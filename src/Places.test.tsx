@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Running } from "./api";
+import { Refused } from "./lib/refused";
 import { StepBox } from "./StepBox";
 import { StepWords } from "./StepWords";
 import { part, plan, step } from "./testPlan";
@@ -81,6 +82,17 @@ describe("the places of a step, in the notebook", () => {
     await user.keyboard("t");
     await waitFor(() => expect(names()[0]).toBe("Go there again"));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("copies the way to a place that the app refuses, and hasn't been there then", async () => {
+    api.takeMeTo.mockRejectedValueOnce(new Refused("Lantern couldn't take you there: The door is shut."));
+    const user = inNotebook();
+    await user.keyboard("t");
+    await waitFor(() => expect(names()).toEqual(["Copied", "Go there", "Go there"]));
+    expect(writeText).toHaveBeenCalledWith("go 1 2 3");
+    expect(screen.getByRole("alert").textContent).toContain("The command is copied");
+    await user.keyboard("t");
+    await waitFor(() => expect(went()).toEqual(["go 1 2 3", "go 1 2 3"]));
   });
 
   it("copies the way to a place that the app can't take you to", async () => {

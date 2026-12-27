@@ -21,7 +21,7 @@ struct Ask {
     wants: Value,
 }
 
-/// With `stays`, the step in the small box has more to do, so the box doesn't close.
+/// With `stays`, the step in the small box has more to do, so the box doesn't close. If the app says no, this is why.
 #[tauri::command(async)]
 pub fn take_me_there(
     app: AppHandle,
@@ -29,7 +29,7 @@ pub fn take_me_there(
     project: String,
     id: String,
     stays: bool,
-) -> Result<()> {
+) -> Result<Option<String>> {
     let note = dogear.store.one(&project, &id)?.note;
     if note.place.is_empty() {
         return Err(Error::said("This note doesn't say where you made it."));
@@ -47,7 +47,7 @@ pub fn take_me_to(
     project: String,
     command: String,
     stays: bool,
-) -> Result<()> {
+) -> Result<Option<String>> {
     let command = command.trim();
     if hidden(command).is_some() || !command.contains(' ') {
         return Err(Error::said("This step doesn't say where to go."));
@@ -79,18 +79,22 @@ fn usual_window(dogear: &Dogear, project: &str) -> String {
     recorded.map(|window| window.title).or_else(|| noted().map(|it| it.note.window)).unwrap_or_default()
 }
 
-/// Has the app take you there, and puts its window in front: the one with this title, or else its largest.
-fn go(app: &AppHandle, dogear: &Dogear, project: &str, ask: Ask, window: &str, stays: bool) -> Result<()> {
+/// Has the app take you there, and puts its window in front: the one with this title, or else its largest. If the app says
+/// no, this is why.
+fn go(app: &AppHandle, dogear: &Dogear, project: &str, ask: Ask, window: &str, stays: bool) -> Result<Option<String>> {
     let settings = dogear.settings();
     let name = settings.name_of(project);
     let Some((live, pid)) = ask.app else {
-        return Err(Error::said(format!("{name} can't take you there by itself yet.")));
+        return Ok(Some(format!("{name} can't take you there by itself yet.")));
     };
     if stays {
         // First, as it may do a part of it and then say that it couldn't.
         note_box::went_on(app);
     }
-    ask::ask(&live, pid, &ask.kind, ask.wants, name, "take you there")?;
+    let refused = ask::ask(&live, pid, &ask.kind, ask.wants, name, "take you there")?;
+    if refused.is_some() {
+        return Ok(refused);
+    }
     let under = lock(&dogear.pending).as_ref().map(|pending| pending.target.pid);
     // The small box is over the app already, and keeps the keyboard for what's next.
     if !(stays && under == Some(pid))
@@ -101,7 +105,7 @@ fn go(app: &AppHandle, dogear: &Dogear, project: &str, ask: Ask, window: &str, s
     if !stays {
         note_box::leave_step(app);
     }
-    Ok(())
+    Ok(None)
 }
 
 #[cfg(test)]

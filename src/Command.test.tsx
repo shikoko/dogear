@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Running } from "./api";
+import { Refused } from "./lib/refused";
 import { StepWords } from "./StepWords";
 import { part, plan, step } from "./testPlan";
 
@@ -73,6 +74,22 @@ it("copies a command that the app doesn't run, and all of them once it's closed"
   await user.click(button("Copy sit near"));
   expect(writeText).toHaveBeenCalledWith("sit near");
   expect(api.runInApp).not.toHaveBeenCalled();
+  // The notebook stays in front.
+  expect(backToApp).not.toHaveBeenCalled();
+});
+
+it("copies a command that the app refuses, and says so under it until something else is copied", async () => {
+  const why = "Lantern couldn't run \"sit near\": It only works in the console.";
+  api.runInApp.mockRejectedValueOnce(new Refused(why));
+  const { user } = open();
+  await user.click(button("Run sit near in the app"));
+  await screen.findByRole("button", { name: "Copied sit near" });
+  expect(writeText.mock.calls).toEqual([["sit near"]]);
+  expect(screen.getByRole("alert").textContent).toBe(`${why} The command is copied, so you can paste it.`);
+  await user.click(button("Copy lamps count"));
+  await screen.findByRole("button", { name: "Copied lamps count" });
+  expect(screen.getByRole("alert").textContent).toBe(why);
+  expect(button("Run sit near in the app")).toBeTruthy();
   // The notebook stays in front.
   expect(backToApp).not.toHaveBeenCalled();
 });

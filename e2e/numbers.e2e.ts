@@ -22,6 +22,11 @@ const STEPS = {
   "with a long command": step("Look at the well", { commands: [LONG, "day 14:30"] }),
 };
 
+const SILENT = "Lantern didn't answer. Look whether it's still loading, and try again.";
+const NO = "Lantern couldn't run \"day 14:30\": It only works in the console.";
+const PASTE = `${NO} The command is copied, so you can paste it.`;
+const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
 async function open(page: Page, on: keyof typeof STEPS, more: Partial<Parameters<typeof openPage>[1]> = {}) {
   await page.setViewportSize({ width: 520, height: 212 });
   const plan = { ...PLAN, sections: [{ name: "", about: "", steps: [STEPS[on]] }], before: {}, on: STEPS[on].key };
@@ -65,15 +70,26 @@ test("a command that the app doesn't run is copied, and the box stays open", asy
   await open(page, "with a line for each");
   await page.keyboard.press("4");
   await expect(page.getByRole("button", { name: "Copied lamps count" })).toBeInViewport({ ratio: 1 });
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("lamps count");
+  expect(await clipboard(page)).toBe("lamps count");
   expect(await asked(page)).toEqual(["back_to_app"]);
 });
 
-test("it says why the app couldn't run a command", async ({ page }) => {
-  const why = "Lantern couldn't run \"day 14:30\": You're in the main menu.";
-  await open(page, "with a line for each", { fails: { run_in_app: why } });
+test("a command that the app refuses is copied, and the box says so", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, "with a line for each", { others: { run_in_app: NO } });
   await page.keyboard.press("1");
-  await expect(page.getByRole("alert")).toHaveText(why);
+  await expect(page.getByRole("alert")).toHaveText(PASTE);
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Copied day 14:30" })).toBeInViewport({ ratio: 1 });
+  expect(await clipboard(page)).toBe("day 14:30");
+  expect(await asked(page)).toEqual(["day 14:30", "back_to_app"]);
+  expect(await cutOff(page)).toEqual([]);
+});
+
+test("it says why the app couldn't run a command", async ({ page }) => {
+  await open(page, "with a line for each", { fails: { run_in_app: SILENT } });
+  await page.keyboard.press("1");
+  await expect(page.getByRole("alert")).toHaveText(SILENT);
   await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
   await expect(page.locator(".command.is-running")).toHaveCount(0);
 });
@@ -111,14 +127,25 @@ test("a click in the notebook runs a command in the app, and copies one that the
   await page.getByRole("button", { name: "Run shop open in the app" }).click();
   await expect(page.locator(".body .command.is-worked")).toHaveCount(2);
   await page.getByRole("button", { name: "Copy lamps count" }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("lamps count");
+  expect(await clipboard(page)).toBe("lamps count");
   expect(await asked(page)).toEqual(["day 14:30", "shop open"]);
 });
 
 test("the notebook says under a command why the app couldn't run it", async ({ page }) => {
-  const why = "Lantern couldn't run \"day 14:30\": You're in the main menu.";
-  await openNotebook(page, "with a line for each", { fails: { run_in_app: why } });
+  await openNotebook(page, "with a line for each", { fails: { run_in_app: SILENT } });
   await page.getByRole("button", { name: "Run day 14:30 in the app" }).click();
-  await expect(page.locator("li", { hasText: "Make it day" }).getByRole("alert")).toHaveText(why);
+  await expect(page.locator("li", { hasText: "Make it day" }).getByRole("alert")).toHaveText(SILENT);
+  expect(await cutOff(page)).toEqual([]);
+});
+
+test("the notebook copies a command that the app refuses, and says so under it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 760, height: 480 });
+  await openNotebook(page, "with a line for each", { others: { run_in_app: NO } });
+  await page.getByRole("button", { name: "Run day 14:30 in the app" }).click();
+  await expect(page.locator("li", { hasText: "Make it day" }).getByRole("alert")).toHaveText(PASTE);
+  await expect(page.getByRole("button", { name: "Copied day 14:30" })).toBeVisible();
+  expect(await clipboard(page)).toBe("day 14:30");
+  expect(await asked(page)).toEqual(["day 14:30"]);
   expect(await cutOff(page)).toEqual([]);
 });

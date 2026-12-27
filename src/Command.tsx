@@ -1,6 +1,4 @@
-import { useState } from "react";
 import { CopyDots, PlayDots, StepDots } from "./dots";
-import { copyText } from "./lib/clipboard";
 import { RunDots } from "./RunState";
 import { type Numbers, SAID } from "./useNumbers";
 import "./styles/in-app.css";
@@ -19,13 +17,9 @@ export function Commands({ commands, from, numbers }: Props) {
   return (
     <>
       <div className="commands">
-        {commands.map((text, index) =>
-          numbers.runs(from + index) ? (
-            <InApp key={index} text={text} number={from + index} numbers={numbers} />
-          ) : (
-            <Command key={index} text={text} />
-          ),
-        )}
+        {commands.map((text, index) => (
+          <Command key={index} text={text} number={from + index} numbers={numbers} />
+        ))}
       </div>
       {[...problems].map((why) => (
         <p className="why-not" role="alert" key={why}>
@@ -36,39 +30,30 @@ export function Commands({ commands, from, numbers }: Props) {
   );
 }
 
-/** A command that the app runs. You stay in the notebook, so that you can go on with the next. */
-function InApp({ text, number, numbers }: { text: string; number: number; numbers: Numbers }) {
-  const went = numbers.went(number);
+/** You stay in the notebook, so that you can go on with the next. */
+function Command({ text, number, numbers }: { text: string; number: number; numbers: Numbers }) {
+  const [runs, went] = [numbers.runs(number), numbers.went(number)];
+  const does = runs ? `Run ${text} in the app` : `Copy ${text}`;
   return (
     <button
       type="button"
-      className={went ? `command runs is-${went}` : "command runs"}
-      title={`Run ${text} in the app`}
-      aria-label={went ? SAID[went](text) : `Run ${text} in the app`}
+      className={["command", runs && "runs", went && `is-${went}`].filter(Boolean).join(" ")}
+      title={does}
+      aria-label={went ? SAID[went](text) : does}
       aria-busy={went === "running"}
       onClick={() => numbers.press(number)}
     >
-      {went === "running" || went === "worked" ? <RunDots state={went} /> : <PlayDots />}
+      {went === "running" || went === "worked" ? (
+        <RunDots state={went} />
+      ) : went === "copied" ? (
+        <StepDots kind="done" />
+      ) : runs ? (
+        <PlayDots />
+      ) : (
+        <CopyDots small />
+      )}
       <code>{text}</code>
-    </button>
-  );
-}
-
-/** A command, which a click copies. */
-function Command({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className={copied ? "command is-done" : "command"}
-      title={copied ? "Copied" : `Copy ${text}`}
-      aria-label={copied ? `Copied ${text}` : `Copy ${text}`}
-      onClick={() => void copyText(text).then(() => setCopied(true), () => setCopied(false))}
-      // It may be the one you need again.
-      onPointerLeave={() => setCopied(false)}
-    >
-      {copied ? <StepDots kind="done" /> : <CopyDots small />}
-      <code>{text}</code>
+      {went === "copied" && <span className="took">Copied</span>}
     </button>
   );
 }

@@ -62,16 +62,18 @@ pub fn first(settings: &Settings, project: &str, can: impl Fn(&Running) -> bool)
     Ok(apps.into_iter().find(|(_, app)| can(app)).map(|(pid, _)| (live, pid)))
 }
 
-/// Asks the app with this process id, and waits until it has done it. `couldnt` says what the app couldn't do.
-pub fn ask(live: &Path, pid: u32, kind: &Kind, wants: Value, name: &str, couldnt: &str) -> Result<()> {
+/// Asks the app with this process id, and waits until it has done it. If the app says no, this is why, and `couldnt` is what
+/// it couldn't do.
+pub fn ask(live: &Path, pid: u32, kind: &Kind, wants: Value, name: &str, couldnt: &str) -> Result<Option<String>> {
     let _turn = lock(&ASKING);
     let id = Local::now().timestamp_millis().to_string();
-    wait_for(live, pid, kind, &id, wants, ANSWERS_IN)?.map_err(|problem| match problem {
-        Problem::Said(why) => Error::said(format!("{name} couldn't {couldnt}: {why}")),
-        Problem::NoAnswer => {
-            Error::said(format!("{name} didn't answer. Look whether it's still loading, and try again."))
+    match wait_for(live, pid, kind, &id, wants, ANSWERS_IN)? {
+        Ok(()) => Ok(None),
+        Err(Problem::Said(why)) => Ok(Some(format!("{name} couldn't {couldnt}: {why}"))),
+        Err(Problem::NoAnswer) => {
+            Err(Error::said(format!("{name} didn't answer. Look whether it's still loading, and try again.")))
         }
-    })
+    }
 }
 
 fn wait_for(
@@ -157,8 +159,8 @@ mod tests {
     fn the_app_can_say_why_not() {
         let live = tempfile::tempdir().unwrap();
         let app = app(live.path(), &RUN, |id| json!({ "id": id, "problem": " You're in the\nmain menu. " }));
-        let answer = wait_for(live.path(), PID, &RUN, "7", "day".into(), ANSWERS_IN).unwrap();
-        assert_eq!(answer, Err(Problem::Said("You're in the main menu.".into())));
+        let refused = ask(live.path(), PID, &RUN, "day".into(), "Lantern", "run \"day\"").unwrap();
+        assert_eq!(refused.unwrap(), "Lantern couldn't run \"day\": You're in the main menu.");
         app.join().unwrap();
     }
 
