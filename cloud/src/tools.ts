@@ -77,7 +77,7 @@ function* filesIn(folder: Directory, path = ""): Generator<[string, File]> {
 }
 
 /** Dogear writes a note's page and how to write a plan for AIs that read the files. Here nobody can. */
-const isKept = (path: string) => /(^|\/)note\.json$|\/plans\/[^/]+\.(md|json)$/.test(path) && !path.endsWith("/how-to-write-one.md");
+const isKept = (path: string) => /(^|\/)note\.json$|\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/.test(path) && !path.endsWith("/how-to-write-one.md");
 
 export function run(texts: Map<string, Kept>, sent: Map<string, Pieces>, question: Question): Ran {
   const notes = new Directory(new Map());

@@ -170,6 +170,10 @@ pub struct ReadResults {
     /// Gives the ids of the plan's steps instead of its whole text. That's enough for `change_plan`.
     #[serde(default)]
     pub without_text: bool,
+    /// Gives an earlier time they tested this plan instead, before it got a new version or their steps changed: what they
+    /// ticked, answered and noted then. It's the number of one that the results list at their end.
+    #[serde(default)]
+    pub earlier: Option<u32>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

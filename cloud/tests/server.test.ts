@@ -136,6 +136,17 @@ describe.skipIf(!built)("the cloud copy's server", () => {
     await server.dogear("change", { after: done[0].number + 1, set: [], gone: [] });
   });
 
+  it("keeps what you said about a plan before it changed", async () => {
+    // As Dogear sends your answers.
+    const said = JSON.stringify({ steps: { "look up": { verdict: "done" } } });
+    await server.dogear("change", { after: 0, set: [{ path: "Town/plans/rain.json", stamp: "said", text: said }], gone: [] });
+    await ai.call("change_plan", { project: "Town", plan: "rain", changes: [{ action: "version", version: "0.5" }] });
+    expect((await ai.call("read_results", { project: "Town", earlier: 1 })).text).toContain("- Done: Look up");
+    expect(await server.dogear("have")).toHaveProperty("Town/plans/rain.earlier/1.md");
+    const { done } = await server.dogear<News>("news");
+    await server.dogear("change", { after: done.at(-1)?.number, set: [], gone: [] });
+  });
+
   it("promises no more than 9 GB in all", async () => {
     const GB = 1_000_000_000;
     const fits = async (...sizes: number[]) => (await server.dogear<Room>("room", { sizes })) !== null;

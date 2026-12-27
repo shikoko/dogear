@@ -226,10 +226,14 @@ impl Store {
         let old = self.replaced_by(&project, &new);
         // The old plan still says which step an answer is for.
         old.as_ref().map_or(Ok(()), |old| self.settle(old))?;
+        let is_new = old.is_none();
         let name = old.map_or_else(|| free_name(&folder, &new, now), |old| old.name);
         {
             // It's written beside the answers, by way of a file with the same name as theirs.
             let _turn = self.turn_to_answer();
+            if !is_new {
+                self.keep_earlier(&project, &name, &new, now)?;
+            }
             write_whole(&folder.join(format!("{name}.md")), text.as_bytes())?;
         }
         self.plan(&project, &name)
@@ -248,9 +252,14 @@ impl Store {
         goes_on.then_some(old)
     }
 
-    /// Changes your answers to a plan, and gives it as it is after.
+    /// Changes your answers to a plan.
     pub(crate) fn change_answers(&self, plan: &ListedPlan, change: impl FnOnce(&mut Answers)) -> Result<()> {
         let _turn = self.turn_to_answer();
+        self.write_answers(plan, change)
+    }
+
+    /// The same, for whoever has the turn already.
+    pub(crate) fn write_answers(&self, plan: &ListedPlan, change: impl FnOnce(&mut Answers)) -> Result<()> {
         let kept = plan.file.with_extension("json");
         // A file that's there and can't be read is never written over.
         let mut answers = if kept.exists() { Answers::read(&kept)? } else { Answers::default() };
@@ -332,7 +341,7 @@ impl Store {
                 }
                 let (text, version) = (text.trim().to_string(), plan.plan.version.clone());
                 let before = std::mem::take(&mut before);
-                Answer { verdict, text, told: false, note, again: step.again.clone(), version, before }
+                Answer { verdict, text, note, again: step.again.clone(), version, before, ..Answer::default() }
             });
             // Taken back, it says again what you said the time before, and the step is as open as it was.
             let new = new.or_else(|| before.pop().map(|last| Answer { before, ..last }));
@@ -396,9 +405,10 @@ impl Store {
     /// To the Recycle Bin, with your answers.
     pub fn bin_plan(&self, project: &str, name: &str) -> Result<()> {
         let (file, printed) = (self.plan_file(project, name)?, self.printed_folder(project, name)?);
+        let earlier = self.earlier_folder(project, name)?;
         bin(&file)?;
-        // And what its commands printed.
-        for kept in [file.with_extension("json"), printed].into_iter().filter(|kept| kept.exists()) {
+        // And what its commands printed, and what you said before it changed.
+        for kept in [file.with_extension("json"), printed, earlier].into_iter().filter(|kept| kept.exists()) {
             bin(&kept)?;
         }
         Ok(())

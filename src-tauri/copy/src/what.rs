@@ -71,6 +71,8 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String]) -> Vec<P
             words.extend(store.answers_as_given(&plan).map(|answers| Item::words(format!("{path}.json"), answers)));
             let runs = store.runs_for_the_cloud(&plan.project, &plan.name);
             words.extend(runs.map(|runs| Item::words(format!("{path}.printed/runs.json"), runs)));
+            let earlier = store.earlier(&plan.project, &plan.name).into_iter();
+            words.extend(earlier.map(|it| Item::words(format!("{path}.earlier/{}.md", it.number), it.text)));
         }
     }
     let notes = store.list().into_iter().filter(|it| projects.contains(&it.project) && is_open(it));

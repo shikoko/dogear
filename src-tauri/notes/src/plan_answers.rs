@@ -42,6 +42,9 @@ pub struct Answer {
     /// The version of the app that the plan was for then.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub version: String,
+    /// It's in what's kept of an earlier time you tested the plan (plan_earlier.rs).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub kept: bool,
     /// What you said the times before, the oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub before: Vec<Answer>,
@@ -130,6 +133,16 @@ impl Answers {
         self.was.remove(to);
     }
 
+    /// All of it is kept as an earlier time now. `given` are the answers as they stand.
+    pub(crate) fn keep(&mut self, given: &BTreeMap<String, Answer>) {
+        // The ones you gave by answering a note are written down now, too.
+        self.steps.extend(given.clone());
+        for answer in self.steps.values_mut() {
+            answer.kept = true;
+            answer.before.iter_mut().for_each(|before| before.kept = true);
+        }
+    }
+
     /// The other keys this step had.
     pub(crate) fn had<'a>(&'a self, key: &'a str) -> impl Iterator<Item = &'a String> {
         self.was.iter().filter(move |(_, now)| *now == key).map(|(old, _)| old)
@@ -172,7 +185,7 @@ pub(crate) fn stands(step: &Step, said: Option<&Answer>, note: Option<&Note>) ->
     let answer = match from_note.and_then(answer_of) {
         Some(answer) if said.is_none_or(|said| !is_same(answer, (said.verdict, &said.text))) => {
             let (verdict, text) = (answer.0, answer.1.to_string());
-            Some(Answer { verdict, text, told: false, ..said.cloned().unwrap_or_default() })
+            Some(Answer { verdict, text, told: false, kept: false, ..said.cloned().unwrap_or_default() })
         }
         _ => said.cloned(),
     };

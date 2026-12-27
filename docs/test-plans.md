@@ -208,12 +208,18 @@ You can also look for yourself. Dogear keeps the answers beside the plan, in `<n
   `told` means it was in results they copied for you.
 - `version` is what the plan said when they answered.
 - `again` is what the step said when they tested it again, and `before` has what they said the times before.
+- `kept` means that it's in `<name>.earlier` too (below).
 - `was` says what a step was under before you gave it an id, or another note.
 - `on` is the step they're at. It's empty until they start.
 - `ended` is there if they ended the plan themselves, also with steps left. Go on without those. A new step, or `[again: why]`
   on one, brings the plan back, so only add one if they have to test it.
 
 Never write in that file: it's theirs.
+
+When the plan gets a new version, or a step they've answered is changed, taken out or opened again, what they said until then
+is kept as words in the folder `<name>.earlier`, in `1.md`, `2.md` and so on. `read_results` gives one of them with `earlier`.
+**Look there before you ask them something again.** Dogear can only do that when the plan is changed with its tools or pasted. If
+you write the file yourself, read `<name>.json` first. The answers to steps that you take out stay in it.
 
 What a command printed is in the folder `<name>.printed`, and the message says in which file. Of a command that failed, the
 message has the lines that say error and the last ones. What a command printed only shows what happened. It's never an

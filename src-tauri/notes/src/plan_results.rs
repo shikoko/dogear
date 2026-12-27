@@ -45,7 +45,7 @@ impl Store {
     }
 
     /// How a step's commands went, by the step's key. Only for steps with one you ran.
-    fn runs_in_words(&self, plan: &ListedPlan) -> BTreeMap<String, String> {
+    pub(crate) fn runs_in_words(&self, plan: &ListedPlan) -> BTreeMap<String, String> {
         let runs = self.runs(&plan.project, &plan.name);
         let in_words = |step: &Step| {
             let of_step = commands(step).filter_map(|command| run_of(&runs, step, command));
@@ -61,10 +61,9 @@ impl Store {
 fn results(plan: &ListedPlan, notes: &[Listed], runs: &BTreeMap<String, String>) -> Results {
     let made: Vec<&Listed> = notes.iter().filter(|it| it.note.plan == plan.name).collect();
     let finished = plan.steps().all(|step| plan.answers.contains_key(&step.key));
-    let title = [&plan.plan.title, &plan.plan.branch, &plan.name].into_iter().find(|it| !it.is_empty());
     let mut text = format!(
         "Here's how the test plan \"{}\"{} went{}, from Dogear.\nThe plan: {}\n",
-        title.map_or("", String::as_str),
+        title_of(plan),
         if plan.plan.version.is_empty() { String::new() } else { format!(" for {}", plan.plan.version) },
         if finished || plan.ended { "" } else { " so far" },
         plan.file.display()
@@ -103,13 +102,19 @@ fn results(plan: &ListedPlan, notes: &[Listed], runs: &BTreeMap<String, String>)
     Results { name: plan.name.clone(), text, notes: new.iter().map(|it| it.id.clone()).collect() }
 }
 
+/// What to call it.
+pub(crate) fn title_of(plan: &ListedPlan) -> &str {
+    let names = [&plan.plan.title, &plan.plan.branch, &plan.name];
+    names.into_iter().find(|it| !it.is_empty()).map_or("", String::as_str)
+}
+
 /// The note that says what's wrong at a step: the newest made there, or the one it checks.
 fn note_of<'a>(step: &Step, notes: &'a [Listed], made: &[&'a Listed]) -> Option<&'a Listed> {
     let own = made.iter().find(|it| step.is(&it.note.step)).copied();
     own.or_else(|| notes.iter().find(|it| !step.note.is_empty() && it.id == step.note))
 }
 
-fn page_of(folder: &Path) -> String {
+pub(crate) fn page_of(folder: &Path) -> String {
     folder.join("note.md").display().to_string()
 }
 
@@ -140,7 +145,11 @@ fn in_words(
     }
     let mut words = format!("{name}:");
     for (step, answer) in steps.into_iter().zip(answers) {
-        words += &format!("\n- {}", step_in_words(step, answer, notes, made));
+        let mut what = step.in_words(", ");
+        if step.of > 1 {
+            what += &format!(" [note: {}]", step.note);
+        }
+        words += &format!("\n- {}", step_in_words(step, &what, answer, notes, made));
         if let Some(how) = runs.get(&step.key) {
             words += &format!("\n  {}", indented(how));
         }
@@ -148,11 +157,14 @@ fn in_words(
     words
 }
 
-fn step_in_words(step: &Step, answer: Option<&Answer>, notes: &[Listed], made: &[&Listed]) -> String {
-    let mut what = step.in_words(", ");
-    if step.of > 1 {
-        what += &format!(" [note: {}]", step.note);
-    }
+/// `what` is what to call the step.
+pub(crate) fn step_in_words(
+    step: &Step,
+    what: &str,
+    answer: Option<&Answer>,
+    notes: &[Listed],
+    made: &[&Listed],
+) -> String {
     let Some(answer) = answer else {
         let again = if step.again.is_empty() { "" } else { " (to test again)" };
         return format!("Not yet{again}: {what}");
@@ -172,7 +184,7 @@ fn step_in_words(step: &Step, answer: Option<&Answer>, notes: &[Listed], made: &
     }
 }
 
-fn indented(text: &str) -> String {
+pub(crate) fn indented(text: &str) -> String {
     text.lines().collect::<Vec<_>>().join("\n  ")
 }
 

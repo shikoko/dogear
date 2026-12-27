@@ -149,6 +149,29 @@ fn an_agent_is_told_which_answers_a_plan_lost_and_how_to_keep_them() {
 }
 
 #[test]
+fn an_agent_can_read_what_was_said_before_a_plan_changed() {
+    let mut agent = Agent::new();
+    agent.note("Town", "Too dark", 0.0);
+    let plan = "# Rain\nBranch: rain\nVersion: 0.4\n\n- Is it too heavy? [id: heavy]\n- Look up [id: up]\n";
+    let send = |plan: &str| agent.call("send_plan", json!({ "project": "Town", "plan": plan })).1;
+    let read = |earlier: Option<u32>| agent.call("read_results", json!({ "project": "Town", "earlier": earlier }));
+    send(plan);
+    let (worked, why) = read(Some(1));
+    assert!(!worked && why.contains("Nothing is kept of an earlier time for `rain`"), "{why}");
+    assert!(!read(None).1.contains("earlier"));
+    agent.store.answer_step("Town", "rain", "heavy", Some((Verdict::Done, "A bit")), true).unwrap();
+
+    let said = send(&plan.replace("0.4", "0.5").replace("- Is it too heavy? [id: heavy]\n", ""));
+    assert!(said.contains("`read_results` still gives what they said, with `earlier`"), "{said}");
+    let now = read(None).1;
+    assert!(now.contains("gives what they said then:\n- 1: \"Rain\" for 0.4, until 20"), "{now}");
+    let (worked, then) = read(Some(1));
+    assert!(worked && then.contains("- Is it too heavy? [id: heavy]\n  My answer: A bit\n"), "{then}");
+    let (worked, why) = read(Some(2));
+    assert!(!worked && why.contains("no earlier time 2 for `rain`") && why.contains("- 1: \"Rain\""), "{why}");
+}
+
+#[test]
 fn an_agent_is_told_how_to_write_what_is_only_for_some_cases() {
     let mut agent = Agent::new();
     agent.note("Town", "Too dark", 0.0);
