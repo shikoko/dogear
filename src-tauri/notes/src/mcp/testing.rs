@@ -6,8 +6,7 @@ use std::fs;
 use chrono::{DateTime, Local};
 
 use super::pages::{AT_ONCE, project_name, start};
-use super::rounds;
-use super::waits;
+use super::{archive, rounds, waits};
 use crate::done::{Done, Seen};
 use crate::error::{Error, Result};
 use crate::note::{Note, Status};
@@ -21,7 +20,8 @@ use crate::settings;
 use crate::store::{Listed, Store};
 
 pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> Result<String> {
-    let mistakes = store.check_plan(project, text);
+    let mut mistakes = store.check_plan(project, text);
+    mistakes.extend(archive::mistake(&plan::read(text)));
     if !mistakes.is_empty() {
         let mut words = "The plan isn't saved. Put these right, and send all of it again:".to_string();
         for mistake in mistakes {
@@ -161,6 +161,7 @@ fn too_early(linked: &[&str], notes: &[Listed]) -> String {
 /// Changes single steps, and says only how those are now.
 pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> Result<(String, Done)> {
     let old = named(store, project, name)?.0;
+    archive::can_change(&old, changes)?;
     let name = old.name;
     let (plan, keys) = store.change_plan(project, &name, changes, true)?;
     let count = plan.steps().count();
@@ -184,6 +185,7 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
             (Action::NotReady, _) => write!(words, "\n- It's marked as not ready: {}", plan.plan.not_ready),
             (Action::Ready, _) => write!(words, "\n- It's ready to test, and the person sees its steps."),
             (Action::Round, _) => write!(words, "\n- {}", rounds::place(&plan.plan)),
+            (Action::Replaced, _) => write!(words, "\n- {}", archive::is_there(&plan)),
             (Action::Replace, 0) => write!(words, "\n- Changed `{goes_by}`. It keeps its answer."),
             (Action::Replace, open) if open < keys.len() => {
                 write!(words, "\n- Changed `{goes_by}`. Left to do: {open} of its {} steps.", keys.len())
@@ -194,6 +196,9 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
     words += still_over(&plan);
     if plan.is_waiting() {
         words += &format!("\n\n{}", waiting(&plan));
+    }
+    if changes.iter().any(|change| change.action == Action::Replaced) {
+        words += &archive::left_behind(store, &plan);
     }
     if changes.iter().any(|change| change.action == Action::Round) {
         words += &rounds::about(&plan, &of_project(store, project));
@@ -264,11 +269,7 @@ pub fn results(store: &Store, project: &str, name: &str, without_text: bool) -> 
     }
     words += &earlier_times(&store.earlier(project, &plan.name));
     words += &rounds::so_far(&plan, &plans);
-    // The round's are there already.
-    let others: Vec<_> = plans.iter().filter(|it| it.name != plan.name && !it.plan.is_beside(&plan.plan)).collect();
-    if !others.is_empty() {
-        let _ = write!(words, "\nThe other plans for {project}, newest first: {}.", names(others));
-    }
+    words += &archive::others(&plan, &plans);
     let seen = |id: &String| Some(Seen::of(id, &store.one(project, id).ok()?.note));
     let answers = plan.answers.iter().map(|(key, answer)| (key.clone(), (answer.verdict, answer.text.clone())));
     let told = Done::Told {

@@ -63,6 +63,9 @@ pub(crate) struct Answers {
     /// Only if you ended the plan yourself.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ended: Option<Ended>,
+    /// The plans that it was replaced by when you took it out of the archive (plan_archive.rs).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) back: Vec<String>,
     /// The version that the plan was for when you last went past the page about it.
     #[serde(skip_serializing_if = "Option::is_none")]
     begun: Option<String>,

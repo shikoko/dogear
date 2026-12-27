@@ -12,7 +12,7 @@ impl ListedPlan {
     /// It isn't ready, and there's something left to do in it once it is.
     pub fn is_waiting(&self) -> bool {
         let is_left = || self.steps().any(|step| !self.answers.contains_key(&step.key));
-        !self.plan.not_ready.is_empty() && !self.ended && is_left()
+        !self.plan.not_ready.is_empty() && !self.ended && !self.archived && is_left()
     }
 }
 

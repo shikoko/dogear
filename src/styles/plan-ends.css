@@ -76,6 +76,17 @@
   gap: 12px;
 }
 
+/* Its words start where the others do. */
+.parts button {
+  min-width: 0;
+  height: 28px;
+  margin: -4px 0 -4px -8px;
+  overflow: hidden;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .parts b {
   font: 500 14px/20px var(--mono);
   color: var(--text-muted);

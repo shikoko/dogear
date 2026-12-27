@@ -34,7 +34,7 @@ fn others(plan: &Plan, lines: &[Written], but: &Range<usize>) -> Vec<(String, St
 }
 
 /// What it says about itself, and each section's name with the sentences in it.
-fn said(plan: &Plan) -> ([String; 6], Vec<(String, String)>) {
+fn said(plan: &Plan) -> ([String; 7], Vec<(String, String)>) {
     let about = About::ALL.map(|about| about.of(plan));
     (about, plan.sections.iter().map(|section| (section.name.clone(), section.about.clone())).collect())
 }

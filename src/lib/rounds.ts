@@ -27,6 +27,20 @@ export function inRounds(plans: Plan[]): (Plan | Round)[] {
   });
 }
 
+/** What replaces a plan that's in the archive, as it's listed. If that's in the archive too, it's what replaces that. */
+export function replacing(plan: Plan, plans: Plan[]): (Plan | Round)[] {
+  const found = new Set<string>();
+  const follow = ({ project, newer }: Plan) => {
+    for (const it of plans.filter((it) => it.project === project && newer.includes(it.name) && !found.has(it.name))) {
+      found.add(it.name);
+      if (it.archived) follow(it);
+    }
+  };
+  follow(plan);
+  const inUse = plans.filter((it) => !it.archived && it.project === plan.project);
+  return inRounds(inUse).filter((it) => (isRound(it) ? it.plans : [it]).some(({ name }) => found.has(name)));
+}
+
 export const isRound = (it: Plan | Round): it is Round => "plans" in it;
 
 /** Nothing is left to do in it, whether or not Claude knows how it went. */

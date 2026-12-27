@@ -12,7 +12,7 @@ import { partsOf } from "./lib/labels";
 import { type Filter, forClaude, keyOf, shown } from "./lib/notes";
 import { canTest, keyOf as planKey, nextPart } from "./lib/plans";
 import { projectsOf, suggestedName } from "./lib/projects";
-import { type Round, roundOf } from "./lib/rounds";
+import { replacing, type Round, roundOf } from "./lib/rounds";
 import { NoneFit, NoNotes } from "./NoNotes";
 import { NoteList } from "./NoteList";
 import { OpenNote } from "./OpenNote";
@@ -66,9 +66,11 @@ export function Notebook() {
   const checking = showing === "notes" && status === "check";
   const ofProject = plans.filter((it) => it.project === planned.project);
   const plan = ofProject.find((it) => it.name === planned.name) ?? ofProject[0];
+  /** Without the archive. */
+  const inUse = ofProject.filter((it) => !it.archived);
   const toTest = ofChosen(plans).filter((it) => it !== plan && canTest(it));
-  const nextPlan = plan && (nextPart(plan, ofProject) ?? toTest.find((it) => it.project === plan.project) ?? toTest[0]);
-  const round = roundOf(plan, ofProject);
+  const nextPlan = plan && (nextPart(plan, inUse) ?? toTest.find((it) => it.project === plan.project) ?? toTest[0]);
+  const round = plan && !plan.archived ? roundOf(plan, inUse) : undefined;
   const showsRound = showing === "round" && !!round;
   // The last plan of a round can be deleted while it's showing.
   const showsPlan = showing === "plan" || (showing === "round" && !round);
@@ -203,7 +205,8 @@ export function Notebook() {
           <PlanPage
             key={planKey(plan)}
             plan={plan}
-            others={ofProject.filter((it) => it !== plan)}
+            others={inUse.filter((it) => it !== plan)}
+            newer={plan.archived ? replacing(plan, ofProject) : []}
             round={round}
             onRound={showRound}
             next={nextPlan}

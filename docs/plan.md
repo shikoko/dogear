@@ -279,6 +279,14 @@ steps, the commands, the points to stop at and the questions.
     every plan's whole title in order, a light for each step, and **Go on**. Bogdan chose that on 2026-12-27 over a group in
     the sidebar that folds open. A plan in a round says which one it is, and that goes back to the round.
   - An AI is told where a plan is in its round, and how far the others are, when it sends one and when it reads the results.
+- **The archive has the plans that newer ones replace** (`plan_archive.rs`). An AI says that with the action `replaced` of
+  `change_plan`, which writes a line under the plan's title (`Replaced by: the-sea-at-night | the-old-well`). Bogdan asked for
+  it on 2026-12-27, as old plans piled up beside the new ones. Nothing is deleted, and only you can delete a plan.
+  - A plan in the archive isn't in your list, on Home or behind `Alt+A`, and a new plan for its branch doesn't take its place.
+    It's folded away under **Archive** in the sidebar. Its page (`Archived.tsx`) says what replaced it, and puts it back.
+  - One you put back stays in your list, unless an AI names other plans that replace it. `back` in its answers says so.
+  - The AI has to have read your answers first. It's told which steps without an answer no newer plan has, and it can't change
+    a plan in the archive any more.
 - Plans from before that say which part they are in their titles ("part 2 of 5", "Part 2", "2/5" or "2.") are listed in that
   order, and one never takes the place of another.
   - All of a project's plans with a number are in one order, whether or not a title also says "of 5". Of two with the same

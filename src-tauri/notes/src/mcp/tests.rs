@@ -11,6 +11,7 @@ use crate::note::Note;
 use crate::plan_answers::Verdict;
 use crate::settings::Settings;
 
+mod archive;
 mod marked;
 mod plans;
 mod rounds;

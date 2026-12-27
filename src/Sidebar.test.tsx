@@ -80,3 +80,12 @@ it("has one row for a round, with how many of its plans you're done with", async
   rerender(sidebar([1, 2, 3].map((number) => inRound(number, answered(true)))));
   expect(listed()).toEqual(["Finished 1"]);
 });
+
+it("has the plans that newer ones replace in the archive, also while you look at one", async () => {
+  const old = (number: number) => part(number, { archived: true, newer: ["part-3"] });
+  const { rerender } = render(sidebar([old(1), part(3), old(2)]));
+  expect(listed()).toEqual(["Rain, part 3 of 5 5", "Archive 2"]);
+  await userEvent.click(screen.getByRole("button", { name: /^Archive/ }));
+  rerender(sidebar([old(1), part(3), old(2)], "Lantern/part-1"));
+  expect(listed()).toEqual(["Rain, part 3 of 5 5", "Archive 2", "Rain, part 1 of 5", "Rain, part 2 of 5"]);
+});

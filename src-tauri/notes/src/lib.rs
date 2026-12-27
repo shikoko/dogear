@@ -18,6 +18,7 @@ mod old_videos;
 mod page;
 pub mod plan;
 pub mod plan_answers;
+pub mod plan_archive;
 pub mod plan_change;
 pub mod plan_check;
 mod plan_commit;

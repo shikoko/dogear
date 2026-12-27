@@ -34,7 +34,7 @@ impl Store {
             None => self
                 .plans()
                 .into_iter()
-                .find(|plan| plan.project == project)
+                .find(|plan| plan.project == project && !plan.archived)
                 .ok_or_else(|| Error::said(format!("There's no test plan for {project}.")))?,
         };
         if !plan.unreadable.is_empty() {

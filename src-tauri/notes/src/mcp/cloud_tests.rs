@@ -251,3 +251,21 @@ fn a_round_sent_there_has_the_same_plans_here() {
     assert_eq!(names(&both.pc), names(&both.there));
     assert_eq!(names(&both.pc).len(), 2);
 }
+
+#[test]
+fn a_plan_that_is_replaced_there_is_in_the_archive_here_too() {
+    let both = Both::new();
+    let send = |title: &str| {
+        let text = format!("# {title}\nBranch: {title}\n\n- Look at {title}\n");
+        both.catch_up(&both.call("send_plan", &json!({ "project": "town", "plan": text })).2);
+    };
+    ["harbour", "sea"].into_iter().for_each(send);
+    let changes = json!([{ "action": "replaced", "by": ["sea"] }]);
+    let asked = json!({ "project": "Town", "plan": "harbour", "changes": changes });
+    let (worked, said, reply) = both.call("change_plan", &asked);
+    assert!(worked, "{said}");
+    // The person deleted the new one meanwhile. It's in the archive all the same, and they can put it back.
+    fs::remove_file(both.pc.plan("Town", "sea").unwrap().file).unwrap();
+    both.catch_up(&reply);
+    assert!([&both.pc, &both.there].iter().all(|store| store.plan("Town", "harbour").unwrap().archived));
+}

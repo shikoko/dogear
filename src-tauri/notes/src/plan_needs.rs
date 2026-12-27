@@ -52,7 +52,7 @@ impl ListedPlan {
 
     /// There's nothing left in it to wait for.
     pub(crate) fn is_over(&self) -> bool {
-        self.ended || self.is_finished()
+        self.ended || self.archived || self.is_finished()
     }
 
     fn answered(&self) -> impl Iterator<Item = Fact<'_>> {
@@ -83,7 +83,7 @@ impl Store {
 
     /// What an AI that only knows this much has to hear, in words. Empty if you don't need it.
     pub(crate) fn needs(&self, plan: &ListedPlan, known: &Known) -> Vec<String> {
-        if !plan.unreadable.is_empty() {
+        if !plan.unreadable.is_empty() || plan.archived {
             return Vec::new();
         }
         let runs = self.runs(&plan.project, &plan.name);

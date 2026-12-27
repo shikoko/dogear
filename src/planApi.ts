@@ -70,6 +70,8 @@ export interface Plan {
   notReady: string;
   /** The round of testing it belongs to, or empty. */
   round: string;
+  /** The names of the plans that replace it. */
+  newer: string[];
   /** Its place in its round, or which part its title says it is. */
   part: { number: number; of: number | null } | null;
   sections: Section[];
@@ -83,6 +85,8 @@ export interface Plan {
   begun: boolean;
   /** You ended it yourself, and there's nothing new to test in it since. */
   ended: boolean;
+  /** Newer ones replace it, and you didn't put it back. */
+  archived: boolean;
   unreadable: string;
 }
 
@@ -108,6 +112,8 @@ export const planResults = (plan: Which) => invoke<Results>("plan_results", whic
 export const toldResults = (plan: Which, notes: string[]) => invoke<void>("told_results", { ...which(plan), notes });
 /** Ends the plan, or goes on with it. */
 export const endPlan = (plan: Which, end: boolean) => invoke<void>("end_plan", { ...which(plan), end });
+/** Takes the plan out of the archive. */
+export const putPlanBack = (plan: Which) => invoke<void>("put_plan_back", which(plan));
 export const deletePlan = (plan: Which) => invoke<void>("delete_plan", which(plan));
 /** The file that tells an agent how to write a plan for this project. */
 export const planGuide = (project: string) => invoke<string>("plan_guide", { project });

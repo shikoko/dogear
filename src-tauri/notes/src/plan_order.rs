@@ -107,7 +107,8 @@ impl Store {
     /// you or your agent did something with last. If that one is finished, it's from the newest. An older one that you left
     /// doesn't come back by itself. One that isn't ready yet only says why, so any that is comes before it.
     pub fn live_plan(&self, project: Option<&str>) -> Option<ListedPlan> {
-        let all = together(self.plans());
+        // One that was just replaced is the newest file.
+        let all = together(self.plans().into_iter().filter(|plan| !plan.archived).collect());
         let project_of = |group: &[ListedPlan]| group.first().map(|plan| plan.project.clone());
         let mut seen = HashSet::new();
         let mut projects: Vec<_> = all.iter().filter_map(|group| project_of(group)).collect();

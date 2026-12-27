@@ -73,6 +73,7 @@ pub fn run() {
             plan_page::wrong_at_step,
             plan_page::go_to_step,
             plan_page::end_plan,
+            plan_page::put_plan_back,
             plan_page::plan_results,
             plan_page::told_results,
             plan_page::delete_plan,

@@ -9,9 +9,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 use crate::plan::{self, Step, plain};
+use crate::plan_archive::plain_name;
 use crate::plan_check::Mistake;
 use crate::plan_draft::Draft;
-use crate::plan_head::About;
+use crate::plan_head::{About, BETWEEN};
 use crate::plan_keys::{by_words, normal};
 use crate::plan_named::{find, ids, named, one_step, place_for, section_for_text};
 use crate::plan_ready::wrong_reason;
@@ -32,6 +33,7 @@ pub enum Action {
     NotReady,
     Ready,
     Round,
+    Replaced,
 }
 
 /// One change to a test plan.
@@ -70,6 +72,9 @@ pub struct Change {
     /// The plan's place in its round, from 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<u32>,
+    /// The names of the plans that replace this one, as `send_plan` gives them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by: Vec<String>,
 }
 
 /// What's wrong with a change, and in which line of its step, from 1. 0 if it's not about a line.
@@ -96,6 +101,13 @@ impl Store {
             // It's written by way of a file with the same name as the answers', and nobody else changes it meanwhile.
             let _turn = self.turn_to_answer();
             let before = fs::read_to_string(&old.file)?;
+            if check {
+                let found = self.not_to_archive(&old, changes);
+                if !found.is_empty() {
+                    let found: Vec<_> = found.iter().map(|(at, words)| in_words(*at, &wrong(words)[0])).collect();
+                    return Err(nothing_changed(&found));
+                }
+            }
             let draft = changed(&before, changes)?;
             let after = draft.text();
             if check {
@@ -253,6 +265,13 @@ fn make(draft: &mut Draft, at: usize, change: &Change) -> std::result::Result<()
             let named = round.is_empty() || draft.put_about(at, About::Round, round);
             let order = change.order.map(|order| order.to_string());
             named && order.is_none_or(|order| draft.put_about(at, About::Order, &order))
+        }
+        Action::Replaced => {
+            let by: Vec<_> = change.by.iter().map(|name| plain_name(name)).filter(|name| !name.is_empty()).collect();
+            if by.is_empty() {
+                return Err(wrong("Write the names of the plans that replace this one in `by`."));
+            }
+            draft.put_about(at, About::Newer, &by.join(BETWEEN))
         }
     };
     let words =

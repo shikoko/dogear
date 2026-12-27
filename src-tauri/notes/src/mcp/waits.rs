@@ -26,6 +26,7 @@ use crate::plans::ListedPlan;
 use crate::store::{Store, write_whole};
 use crate::turns;
 
+const REPLACED: &str = "There's nothing to wait for: newer plans replace that one. Wait for those.";
 const FILE: &str = ".waits.json";
 const LOCK: &str = ".lock-waits";
 /// The file on this computer costs nothing to read. Cloudflare counts every question, and lets 100,000 a day be free: one
@@ -140,6 +141,9 @@ fn begin(store: &Store, asked: &WaitForPerson, can_wait: bool, name: &str) -> Re
         all.write(store, now)?;
         return Ok(Answer::Now(words));
     }
+    if plans.iter().all(|plan| plan.archived) {
+        return Ok(Answer::Now(REPLACED.into()));
+    }
     if plans.iter().all(ListedPlan::is_over) {
         return Ok(Answer::Now(
             "There's nothing to wait for: the person is through with that, and you know how it went.".into(),
@@ -170,6 +174,8 @@ fn look(store: &Store, name: &str) -> Result<Option<Wait>> {
     let plans: Vec<_> = of_wait.collect();
     let words = if plans.is_empty() {
         Some("There's nothing to wait for any more: that plan isn't in Dogear now.".into())
+    } else if plans.iter().all(|(plan, _)| plan.archived) {
+        Some(REPLACED.into())
     } else {
         news(store, plans.iter().map(|(plan, known)| (plan, *known)))
     };

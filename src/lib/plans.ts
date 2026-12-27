@@ -27,11 +27,11 @@ export const left = (plan: Plan) => stepsOf(plan).filter((step) => stateOf(plan,
 /** There's something left to do, or to tell Claude. */
 export const canEnd = (plan: Plan) => stepsOf(plan).some((step) => !plan.answers[step.key]?.told);
 
-/** The same, and you didn't end it. One that can't be read needs you too. */
-export const isGoing = (plan: Plan) => !!plan.unreadable || (!plan.ended && canEnd(plan));
+/** The same, and you didn't end it, nor do newer ones replace it. One that can't be read needs you too. */
+export const isGoing = (plan: Plan) => !plan.archived && (!!plan.unreadable || (!plan.ended && canEnd(plan)));
 
 /** Its steps don't show yet, because Claude says that it isn't ready to be tested. */
-export const isWaiting = (plan: Plan) => plan.notReady !== "" && !plan.unreadable && !plan.ended && left(plan) > 0;
+export const isWaiting = (plan: Plan) => plan.notReady !== "" && !plan.unreadable && !plan.ended && !plan.archived && left(plan) > 0;
 
 /** There's a step to do now. */
 export const canTest = (plan: Plan) => isGoing(plan) && left(plan) > 0 && !isWaiting(plan);

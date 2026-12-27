@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Plan } from "../planApi";
 import { plan, step } from "../testPlan";
 import { nextPart } from "./plans";
-import { doneIn, inRounds, isRound, nextIn, placeIn, roundOf, stepsIn } from "./rounds";
+import { doneIn, inRounds, isRound, nextIn, placeIn, replacing, roundOf, stepsIn } from "./rounds";
 
 const all = 12;
 const inRound = (number: number, rest: Partial<Plan> = {}): Plan =>
@@ -57,6 +57,14 @@ describe("a round", () => {
     expect(next(inRound(1, { answers: done }), inRound(2), inRound(3))).toBe("plan-2");
     expect(next(inRound(1, { answers: told }), inRound(2, { answers: done }))).toBe("plan-2");
     expect(next(inRound(1, { answers: told }), inRound(2, { answers: told }))).toBeUndefined();
+  });
+
+  it("replaces a plan as a whole, also if one of its plans is replaced again", () => {
+    const old = plan({ name: "old", archived: true, newer: ["plan-1", "gone", "well"] });
+    const [first, second] = [inRound(1, { archived: true, newer: ["plan-2"] }), inRound(2)];
+    const plans = [old, first, second, inRound(3), plan({ name: "well" }), plan({ name: "plan-2", project: "Garden" })];
+    expect(replacing(old, plans).map((it) => (isRound(it) ? names(it.plans) : it.name))).toEqual([["plan-2", "plan-3"], "well"]);
+    expect(replacing(old, [old])).toEqual([]);
   });
 
   it("is what a plan goes on in, and not another round or a plan with a number", () => {

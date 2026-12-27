@@ -68,6 +68,7 @@ function standIn(answers: Answers) {
       [found.on, found.begun] = [key || first, found.begun || key !== ""];
     }
     if (command === "told_results" && found) for (const answer of Object.values(found.answers)) answer.told = true;
+    if (command === "put_plan_back" && found) found.archived = false;
     if (command === "end_plan" && found) [found.ended, found.on] = [args.end === true, args.end ? "" : (found.sections[0]?.steps[0]?.key ?? "")];
     if ((command === "answer_step" || command === "wrong_at_step") && found) {
       const answer = command === "wrong_at_step" ? { verdict: "wrong", text: args.text } : args.answer;
@@ -105,7 +106,7 @@ function standIn(answers: Answers) {
     return null;
   }
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
-  const PLANS = /^(plans|(add|delete)_plan|plan_(guide|results)|told_results|end_plan|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
+  const PLANS = /^(plans|(add|delete)_plan|plan_(guide|results)|told_results|end_plan|put_plan_back|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
 
   function tell(event: string, payload: unknown = null) {
     for (const id of listeners[event] ?? []) callbacks.get(id)?.({ event, id, payload });

@@ -17,7 +17,12 @@ pub(crate) enum About {
     Round,
     /// Its place in that, from 1.
     Order,
+    /// The plans that replace it, so it's in the archive (plan_archive.rs).
+    Newer,
 }
+
+/// Between the names of plans, as no file can have this in its name. A comma can be in one.
+pub(crate) const BETWEEN: &str = " | ";
 
 /// Which line each of them is on, from 0.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -53,6 +58,7 @@ impl About {
             Self::NotReady => format!("Not ready: {value}"),
             Self::Round => format!("Round: {value}"),
             Self::Order => format!("Order: {value}"),
+            Self::Newer => format!("Replaced by: {value}"),
         }
     }
 
@@ -64,11 +70,17 @@ impl About {
             Self::NotReady => plan.not_ready.clone(),
             Self::Round => plan.round.clone(),
             Self::Order => plan.order.map(|order| order.to_string()).unwrap_or_default(),
+            Self::Newer => plan.newer.join(BETWEEN),
         }
     }
 
-    pub(crate) const ALL: [Self; 6] =
-        [Self::Title, Self::Branch, Self::Version, Self::NotReady, Self::Round, Self::Order];
+    pub(crate) const ALL: [Self; 7] =
+        [Self::Title, Self::Branch, Self::Version, Self::NotReady, Self::Round, Self::Order, Self::Newer];
+
+    /// Only right under the title, as a plan can have a step or a section that says such a thing.
+    pub(crate) fn is_under_the_title(self) -> bool {
+        matches!(self, Self::Round | Self::Order | Self::Newer)
+    }
 }
 
 /// What a line like "Branch: fix/a" or "Version: 0.4.12" says, however it's marked.
@@ -81,11 +93,12 @@ pub(crate) fn said(words: &str) -> Option<(About, String)> {
         "not ready" => About::NotReady,
         "round" => About::Round,
         "order" => About::Order,
+        "replaced by" => About::Newer,
         _ => return None,
     };
     let value = value.trim();
     let fits = match about {
-        About::Round | About::NotReady => true,
+        About::Round | About::NotReady | About::Newer => true,
         About::Order => order_in(value).is_some(),
         _ => !value.contains(char::is_whitespace),
     };

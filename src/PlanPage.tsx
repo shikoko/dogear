@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Listed, Running } from "./api";
 import { AnswerBar } from "./AnswerBar";
+import { Archived } from "./Archived";
 import { answerable, checkedAt, copyResults, draftAt, isWaiting, left, madeOn, stateOf, stepsOf } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
@@ -8,7 +9,7 @@ import { wayAt } from "./lib/there";
 import { sayingYes } from "./lib/ways";
 import type { Round } from "./lib/rounds";
 import { NotReady } from "./NotReady";
-import { type Answer, answerStep, deletePlan, endPlan, goToStep, type Plan, type Step, wrongAtStep } from "./planApi";
+import { type Answer, answerStep, deletePlan, endPlan, goToStep, type Plan, putPlanBack, type Step, wrongAtStep } from "./planApi";
 import { PlanBar } from "./PlanBar";
 import { PlanEnd } from "./PlanEnd";
 import { PlanIntro } from "./PlanIntro";
@@ -27,6 +28,8 @@ interface Props {
   plan: Plan;
   /** The project's other plans, without the ones in a round. */
   others: Plan[];
+  /** The ones that replace it, if it's in the archive. */
+  newer?: (Plan | Round)[];
   /** The round it's in, if it's in one. */
   round?: Round | undefined;
   onRound?: (round: Round) => void;
@@ -43,11 +46,14 @@ interface Props {
 }
 
 /** A test plan: its steps, and the one you're on. */
-export function PlanPage({ plan, others, round, onRound, next, onNext, notes, running, change, onPlan, onNote }: Props) {
+export function PlanPage({ plan, others, newer = [], round, onRound, next, onNext, notes, running, change, onPlan, onNote }: Props) {
   const [on, setOn] = useStep(plan, change);
   const waiting = isWaiting(plan);
   const [showsIntro, setIntro] = useIntro(plan, on === "");
   const atIntro = showsIntro && !waiting;
+  /** You're looking at a step of a plan that's in the archive. */
+  const [inside, setInside] = useState(false);
+  const atArchive = plan.archived && !inside;
   const [wrong, setWrong] = useState(false);
   /** The plan as it was when you copied the results. Any new answer makes them old. */
   const [copied, setCopied] = useState("");
@@ -59,13 +65,15 @@ export function PlanPage({ plan, others, round, onRound, next, onNext, notes, ru
   const { runs, start } = useRuns(plan);
 
   const steps = stepsOf(plan);
-  const step = waiting || atIntro ? undefined : (steps.find((it) => it.key === on) ?? steps.find((it) => it.was.includes(on)));
+  /** A page about the plan shows, and not a step or its end. */
+  const isAbout = atIntro || waiting || atArchive;
+  const step = isAbout ? undefined : (steps.find((it) => it.key === on) ?? steps.find((it) => it.was.includes(on)));
   const same = useSameStep(step);
   const at = step ? steps.indexOf(step) : steps.length;
   const checks = step && checkedAt(plan, step, notes);
   const before = steps[at - 1];
-  // The end is only there once every step has an answer, or you ended the plan.
-  const over = plan.ended || left(plan) === 0;
+  // The end is only there once every step has an answer, you ended the plan, or it's in the archive.
+  const over = plan.ended || plan.archived || left(plan) === 0;
   const after = at < steps.length - 1 ? steps[at + 1]?.key : over ? "" : undefined;
   const isCopied = copied === answersOf(plan);
   // Before the first step is the page about the plan, unless it's over.
@@ -74,6 +82,7 @@ export function PlanPage({ plan, others, round, onRound, next, onNext, notes, ru
   function go(key: string) {
     setWrong(false);
     setIntro(false);
+    setInside(key !== "");
     setOn(key);
   }
 
@@ -121,10 +130,10 @@ export function PlanPage({ plan, others, round, onRound, next, onNext, notes, ru
       <PlanBar
         plan={plan}
         notes={notes}
-        on={atIntro || waiting ? "" : on}
+        on={isAbout ? "" : on}
         heads={atIntro}
         // At the end, the button to end it is beside the results.
-        ends={waiting || atIntro || !!step || plan.ended}
+        ends={!plan.archived && (waiting || atIntro || !!step || plan.ended)}
         round={round}
         onRound={onRound}
         onStep={go}
@@ -133,7 +142,8 @@ export function PlanPage({ plan, others, round, onRound, next, onNext, notes, ru
       />
       {waiting && <NotReady plan={plan} notes={ofProject} next={next} onNext={onNext} />}
       {atIntro && <PlanIntro plan={plan} others={others} notes={notes} running={running} onStart={() => go(plan.on)} />}
-      {!waiting && !atIntro && !step && !plan.unreadable && (
+      {atArchive && <Archived plan={plan} newer={newer} onPlan={onPlan} onRound={onRound} onPutBack={() => void change(putPlanBack(plan))} />}
+      {!isAbout && !step && !plan.unreadable && (
         <PlanEnd
           plan={plan}
           notes={ofProject}
@@ -147,7 +157,7 @@ export function PlanPage({ plan, others, round, onRound, next, onNext, notes, ru
           onNote={onNote}
         />
       )}
-      {(step || plan.unreadable) && (
+      {(step || (plan.unreadable && !atArchive)) && (
         <div className="both">
           <StepList
             plan={plan}
@@ -232,7 +242,7 @@ function useIntro(plan: Plan, atEnd: boolean) {
     // You began in the small box, or there's a new version. That one only gets its page now if you had nothing left to do.
     if (plan.begun || atEnd) setIntro(!plan.begun);
   }
-  return [intro && left(plan) > 0 && !plan.ended && !plan.unreadable, setIntro] as const;
+  return [intro && left(plan) > 0 && !plan.ended && !plan.archived && !plan.unreadable, setIntro] as const;
 }
 
 /** The step that's showing. The small box over the app can move it too, so it follows the plan. */

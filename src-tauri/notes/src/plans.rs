@@ -47,6 +47,8 @@ pub struct ListedPlan {
     pub begun: bool,
     /// You ended it yourself, and there's nothing new to test in it since.
     pub ended: bool,
+    /// Newer ones replace it, and you didn't put it back.
+    pub archived: bool,
     /// Why there are no steps, if the file can't be read.
     pub unreadable: String,
     #[serde(skip)]
@@ -77,7 +79,9 @@ impl ListedPlan {
 
     /// There's something left to do, or to tell the agent.
     pub fn is_live(&self) -> bool {
-        !self.ended && self.steps().any(|step| self.answers.get(&step.key).is_none_or(|answer| !answer.told))
+        !self.archived
+            && !self.ended
+            && self.steps().any(|step| self.answers.get(&step.key).is_none_or(|answer| !answer.told))
     }
 
     /// Nothing is left to do in it, whether or not the agent knows how it went.
@@ -169,6 +173,7 @@ impl Store {
         let went = DateTime::parse_from_rfc3339(&said.went).ok().map(SystemTime::from);
         let begun = said.has_begun(&plan.version);
         let (written, on, ended) = (at, said.on, said.ended);
+        let archived = !plan.newer.is_empty() && said.back != plan.newer;
         let part = part_of(&plan).or_else(|| part_in(&name));
         let at = at.map(|at| DateTime::<Local>::from(at).to_rfc3339()).unwrap_or_default();
         let mut listed = ListedPlan {
@@ -183,6 +188,7 @@ impl Store {
             before,
             begun,
             ended: false,
+            archived,
             unreadable,
             written,
             went,
