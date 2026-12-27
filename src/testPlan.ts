@@ -66,6 +66,7 @@ export const plan = (rest: Partial<Plan> = {}): Plan => ({
   branch: "feature/rain",
   version: "0.4.12",
   notReady: "",
+  round: "",
   part: null,
   sections: [
     { name: "Build", about: "", steps: [step("Build it", { commands: ["npm run game"] }), step("Tell Claude", { kind: "stop" })] },

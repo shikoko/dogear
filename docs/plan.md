@@ -42,7 +42,8 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `preview.rs` | The pictures shown in the note box and the settings |
 | `plan.rs`, `plan_step.rs`, `plan_parts.rs`, `plan_check.rs` | Reads a test plan written in Markdown, what each step says and the menu in it, and tells an agent what's wrong with one |
 | `plans.rs`, `plan_results.rs` | The plans on disk, your answers beside them, and the message with how it went |
-| `plan_order.rs`, `src/Sidebar.tsx` | The order of the plans, with the numbered ones together, and which one you're testing |
+| `plan_order.rs`, `src/PlanList.tsx` | The order of the plans, with the ones of a round together, and which one you're testing |
+| `src/lib/rounds.ts`, `src/RoundPage.tsx` | A round: how far you are in it, and its page |
 | `plan_end.rs`, `src/EndPlan.tsx` | Ending a plan yourself, and going on with it |
 | `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx`, `src/InLights.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
 | `plan_change.rs`, `plan_draft.rs` | Changes single steps of a plan for an agent, and leaves its other lines as they are |
@@ -271,8 +272,15 @@ steps, the commands, the points to stop at and the questions.
     stay in `<name>.json`, and go into the next copy without the words of their steps.
 - There's one plan for each branch, because an agent would otherwise write a new one for every build. Pasting a plan for a
   branch that has one updates it. Dogear never deletes one by itself.
-- An agent can split a round of testing into several plans. If their titles say which part each is ("part 2 of 5", "Part 2",
-  "2/5" or "2."), they're listed in that order, and one never takes the place of another (`plan_order.rs`).
+- **A round is several plans that are tested together.** Under its title each one says which round it's in and its place in it
+  (`Round: The big build`, `Order: 3`), so the title only says what's tested (`plan_order.rs`). Bogdan asked for it on
+  2026-12-27, as the plans of a round all looked alike in the list. Plans of the same round never take each other's place.
+  - The sidebar has one row for a round, with how many of its plans you're done with. It opens a page (`RoundPage.tsx`) with
+    every plan's whole title in order, a light for each step, and **Go on**. Bogdan chose that on 2026-12-27 over a group in
+    the sidebar that folds open. A plan in a round says which one it is, and that goes back to the round.
+  - An AI is told where a plan is in its round, and how far the others are, when it sends one and when it reads the results.
+- Plans from before that say which part they are in their titles ("part 2 of 5", "Part 2", "2/5" or "2.") are listed in that
+  order, and one never takes the place of another.
   - All of a project's plans with a number are in one order, whether or not a title also says "of 5". Of two with the same
     number the newest comes first. Bogdan saw 1, 20 to 29 and then 2 to 10 on 2026-12-27, because the ones with "of 10"
     were kept apart from the others.
@@ -284,7 +292,7 @@ steps, the commands, the points to stop at and the questions.
 - An agent can say that a plan isn't ready yet, and why, with a line `Not ready: a fix is being merged` under its title
   (`plan_ready.rs`). Bogdan asked for that on 2026-12-27, because an agent had to write a first step that said to wait.
   - The notebook and the small box show the reason instead of the steps, and the sidebar has an hourglass instead of the
-    number of steps left. Your answers stay as they are.
+    number of steps left. So does a round's page, where **Go on** passes the plan. Your answers stay as they are.
   - Going on to the next plan, Home and `Alt+A` take a plan that's ready first. A note you make isn't about one that isn't.
   - It's over when the agent says `ready` with `change_plan`, or sends the plan without the line. A plan you ended, or
     with nothing left to do, isn't waiting for anything.

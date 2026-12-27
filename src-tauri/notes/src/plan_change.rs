@@ -31,6 +31,7 @@ pub enum Action {
     Version,
     NotReady,
     Ready,
+    Round,
 }
 
 /// One change to a test plan.
@@ -63,6 +64,12 @@ pub struct Change {
     /// Why the plan can't be tested yet, in a few words that the person understands.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
+    /// The name of the round of testing that the plan belongs to, the same in every plan of that round.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub round: String,
+    /// The plan's place in its round, from 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<u32>,
 }
 
 /// What's wrong with a change, and in which line of its step, from 1. 0 if it's not about a line.
@@ -238,6 +245,15 @@ fn make(draft: &mut Draft, at: usize, change: &Change) -> std::result::Result<()
             draft.put_about(at, About::NotReady, change.reason.trim()) && !draft.plan.not_ready.is_empty()
         }
         Action::Ready => draft.take_about(About::NotReady),
+        Action::Round => {
+            let round = change.round.trim();
+            if (round.is_empty() && change.order.is_none()) || round.lines().count() > 1 {
+                return Err(wrong("Write the round's name in `round`, the plan's place in it in `order`, or both."));
+            }
+            let named = round.is_empty() || draft.put_about(at, About::Round, round);
+            let order = change.order.map(|order| order.to_string());
+            named && order.is_none_or(|order| draft.put_about(at, About::Order, &order))
+        }
     };
     let words =
         "This plan is written in a way that Dogear can't change a step at a time. Send all of it with `send_plan`.";

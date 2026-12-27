@@ -139,9 +139,14 @@ pub struct FileToSend {
 pub struct SendPlan {
     /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
     pub project: String,
-    /// The whole plan, in Markdown, as this tool's description says. If you split a round of testing into several plans, say
-    /// in each title which part it is, like `# Rainy evenings, part 2 of 5`: they're tested in that order, and can have the
-    /// same branch.
+    /// The whole plan, in Markdown, as this tool's description says. The title is only what they test in it, like `# The sea
+    /// at night`.
+    ///
+    /// Several small plans are easier than a long one: one for each thing to test. Then they're a round. Give each of them
+    /// two more lines under `Branch:`, `Round: The big build` with the same name in all, and `Order: 3` for its place. The
+    /// person sees them as one group in that order, with how far they are in each plan and in the round. So never put a number
+    /// or "part 2 of 5" in a title. They can have the same branch. To send one again, keep its
+    /// `Round:` and its title.
     ///
     /// Never write "only if the build fails" or "if it isn't 12, tell me" in a step's words, because they'd have to tick it
     /// either way. End the step before it with `Ask:` and a question that Yes or No answers, like `Ask: Did it get to the
@@ -168,7 +173,8 @@ pub struct SendPlan {
 pub struct ReadResults {
     /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
     pub project: String,
-    /// The plan's name, as `send_plan` gives it. Leave it out for the newest.
+    /// The plan's name, as `send_plan` gives it. Leave it out for the newest. If that's in a round, you get the plan of the
+    /// round that the person did something in last.
     #[serde(default)]
     pub plan: String,
     /// Gives the ids of the plan's steps instead of its whole text. That's enough for `change_plan`.

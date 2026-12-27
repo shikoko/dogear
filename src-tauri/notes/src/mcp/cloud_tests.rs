@@ -236,3 +236,18 @@ fn steps_changed_there_change_in_the_plan_thats_here() {
     change(json!([{ "action": "replace", "id": "down", "step": "- Look at the ground" }]));
     assert_eq!((steps(&both.pc).len(), steps(&both.there).len()), (2, 3));
 }
+
+#[test]
+fn a_round_sent_there_has_the_same_plans_here() {
+    let both = Both::new();
+    for (order, title) in [(1, "The sea"), (2, "The well")] {
+        let text = format!("# {title}\nBranch: big-build\nRound: The big build\nOrder: {order}\n\n- Look at {title}\n");
+        let reply = both.call("send_plan", &json!({ "project": "town", "plan": text })).2;
+        // An older Dogear would put the second one in the place of the first, so it has to wait there.
+        assert_eq!(serde_json::to_value(&reply.done[0]).unwrap()["needs"], 2);
+        both.catch_up(&reply);
+    }
+    let names = |store: &Store| store.plans_in_order().into_iter().map(|plan| plan.name).collect::<Vec<_>>();
+    assert_eq!(names(&both.pc), names(&both.there));
+    assert_eq!(names(&both.pc).len(), 2);
+}

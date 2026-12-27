@@ -43,11 +43,18 @@ export const isTold = (plan: Plan) =>
 /** What the plan says about itself, under its title. */
 export const introOf = ({ sections: [first] }: Plan): string => (first && !first.name ? first.about : "");
 
+/** What a round is called, however it's written. plan_order.rs knows it the same way. */
+export const roundKey = (plan: Plan) => `${plan.project}/${plan.round.toLowerCase().split(/\s+/).join(" ")}`;
+
+/** The two say that they're in the same round. */
+export const isBeside = (plan: Plan, other: Plan) => !!plan.round && !!other.round && roundKey(plan) === roundKey(other);
+
 const numberOf = (plan: Plan) => plan.part?.number ?? 0;
 
-/** What to go on with after a plan with a number: the next number, or else one before it. `plans` are the project's, in order. */
+/** What to go on with after a plan in a round, or one with a number: the next of them, or else one before it. `plans` are the project's, in order. */
 export function nextPart(plan: Plan, plans: Plan[]): Plan | undefined {
-  const others = plan.part ? plans.filter((it) => it.part && it !== plan && canTest(it)) : [];
+  const goesWith = (it: Plan) => (plan.round ? isBeside(it, plan) : !!plan.part && !!it.part && !it.round);
+  const others = plans.filter((it) => it !== plan && goesWith(it) && canTest(it));
   return others.find((it) => numberOf(it) > numberOf(plan)) ?? others[0];
 }
 

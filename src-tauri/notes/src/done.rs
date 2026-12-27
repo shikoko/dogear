@@ -43,7 +43,14 @@ pub enum Done {
     /// It said what notes are about.
     Labelled { project: String, notes: Vec<Labels> },
     /// It sent a test plan.
-    Plan { project: String, text: String, at: DateTime<Local> },
+    Plan {
+        project: String,
+        text: String,
+        at: DateTime<Local>,
+        /// As in `Changed`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        needs: Option<u32>,
+    },
     /// It changed single steps of one. They're made in the plan that's here, whatever else has changed in it.
     Changed {
         project: String,
@@ -58,10 +65,16 @@ pub enum Done {
 }
 
 /// What this Dogear knows of what's written as before and means more now. An older one would do such a thing wrongly or not
-/// at all, so it waits for a newer one, as anything new does. 1: a change can have a step for one answer.
-const KNOWS: u32 = 1;
+/// at all, so it waits for a newer one, as anything new does. 1: a change can have a step for one answer. 2: a plan can be
+/// in a round, beside others on the same branch.
+const KNOWS: u32 = 2;
 
 impl Done {
+    pub fn plan(project: String, text: String, at: DateTime<Local>) -> Self {
+        let needs = (!plan::read(&text).round.is_empty()).then_some(2);
+        Self::Plan { project, text, at, needs }
+    }
+
     pub fn changed(project: &str, plan: String, changes: &[Change]) -> Self {
         let for_an_answer = |change: &Change| plan::read(&change.step).steps().any(|step| step.when.is_some());
         let needs = changes.iter().any(for_an_answer).then_some(1);
@@ -70,7 +83,8 @@ impl Done {
 
     /// This Dogear can do it here the way it was done there.
     pub fn is_known(&self) -> bool {
-        !matches!(self, Self::Changed { needs: Some(needs), .. } if *needs > KNOWS)
+        let (Self::Plan { needs, .. } | Self::Changed { needs, .. }) = self else { return true };
+        needs.is_none_or(|needs| needs <= KNOWS)
     }
 }
 
@@ -111,7 +125,7 @@ impl Store {
                     self.label_for_you(project, id, kind, part)?;
                 }
             }
-            Done::Plan { project, text, at } => self.add_plan(project, text, *at).map(drop)?,
+            Done::Plan { project, text, at, .. } => self.add_plan(project, text, *at).map(drop)?,
             Done::Changed { project, plan, changes, .. } => match self.change_plan(project, plan, changes, false) {
                 // They were right there, so what's wrong is that the plan here isn't the same any more.
                 Ok(_) | Err(Error::Said(_)) => {}
@@ -259,7 +273,7 @@ mod tests {
         let (folder, store, id) = noted("Seen on the way");
         let (project, at) = (String::from("Town"), Local::now());
         let text = "# Rain\nBranch: rain\n\n- One\n- Two\n".to_string();
-        store.catch_up(&Done::Plan { project: project.clone(), text, at }, folder.path()).unwrap();
+        store.catch_up(&Done::plan(project.clone(), text, at), folder.path()).unwrap();
         let plan = store.plans().remove(0);
         let keys: Vec<_> = plan.plan.steps().map(|step| step.key.clone()).collect();
         store.answer_step("Town", &plan.name, &keys[0], Some((Verdict::Done, "")), true).unwrap();

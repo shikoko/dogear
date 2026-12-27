@@ -135,3 +135,15 @@ fn sentences_under_the_title_are_about_the_plan() {
         plan.sections.iter().map(|it| (it.name.as_str(), it.about.as_str(), it.steps.len())).collect();
     assert_eq!(sections, [("", "It can rain now.\nLook at the lamps first.", 0), ("Build", "", 1)]);
 }
+
+#[test]
+fn a_plan_says_which_round_it_belongs_to() {
+    let plan = read("# The sea at night\nBranch: sea\nRound: **The big build**\norder: 3\n\nIt's dark now.\n\n- Look");
+    assert_eq!((plan.round.as_str(), plan.order), ("The big build", Some(3)));
+    assert_eq!((plan.sections[0].about.as_str(), plan.branch.as_str()), ("It's dark now.", "sea"));
+    // From before there were rounds, these were steps and sentences.
+    let plan = read("# Shop\n## Buy\nRound: they walk around the table.\n- Order: 3 loaves\n- Round: The table");
+    assert_eq!((plan.round.as_str(), plan.order), ("", None));
+    assert_eq!(outline(&plan), ["Buy: Order: 3 loaves | Round: The table"]);
+    assert_eq!(plan.sections[0].about, "Round: they walk around the table.");
+}

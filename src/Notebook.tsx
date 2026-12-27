@@ -12,12 +12,14 @@ import { partsOf } from "./lib/labels";
 import { type Filter, forClaude, keyOf, shown } from "./lib/notes";
 import { canTest, keyOf as planKey, nextPart } from "./lib/plans";
 import { projectsOf, suggestedName } from "./lib/projects";
+import { type Round, roundOf } from "./lib/rounds";
 import { NoneFit, NoNotes } from "./NoNotes";
 import { NoteList } from "./NoteList";
 import { OpenNote } from "./OpenNote";
 import { goToStep, type Plan } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { ProjectSwitch } from "./ProjectSwitch";
+import { RoundPage } from "./RoundPage";
 import { Settings } from "./Settings";
 import { type Overall, Sidebar } from "./Sidebar";
 import { Statistics } from "./Statistics";
@@ -28,9 +30,9 @@ import { useNotebook } from "./useNotebook";
 import { useProject } from "./useProject";
 import "./styles/notebook.css";
 
-type Page = Overall | "notes" | "settings" | "plan";
+type Page = Overall | "notes" | "settings" | "plan" | "round";
 
-/** The notebook window: Home, the notes, a plan, the statistics or the settings, beside the sidebar. */
+/** The notebook window: Home, the notes, a plan or a round of them, the statistics or the settings, beside the sidebar. */
 export function Notebook() {
   const { now, notes, plans, fixed, problem, uncounted, change } = useNotebook();
   const [page, setPage] = useState<Page | null>(null);
@@ -41,7 +43,7 @@ export function Notebook() {
   /** The notes answered in this round of checking. */
   const [done, setDone] = useState<string[]>([]);
   const [copied, setCopied] = useState<Copied | null>(null);
-  /** The plan that's showing. A new one if it has no project. */
+  /** The plan that's showing, or one in the round that is. A new one if it has no project. */
   const [planned, setPlanned] = useState({ project: "", name: "" });
   const projects = now && notes && plans ? projectsOf(now.settings, notes, plans) : [];
   const [project, chooseProject] = useProject(projects);
@@ -66,7 +68,11 @@ export function Notebook() {
   const plan = ofProject.find((it) => it.name === planned.name) ?? ofProject[0];
   const toTest = ofChosen(plans).filter((it) => it !== plan && canTest(it));
   const nextPlan = plan && (nextPart(plan, ofProject) ?? toTest.find((it) => it.project === plan.project) ?? toTest[0]);
-  const planOn = showing === "plan" ? (plan ? planKey(plan) : "") : null;
+  const round = roundOf(plan, ofProject);
+  const showsRound = showing === "round" && !!round;
+  // The last plan of a round can be deleted while it's showing.
+  const showsPlan = showing === "plan" || (showing === "round" && !round);
+  const planOn = showsPlan || showsRound ? (plan ? planKey(plan) : "") : null;
   const problems = [problem, uncounted, now.settingsProblem, now.shortcutProblem, now.recordingProblem].filter(Boolean);
 
   /** Copies first: a note that says it's with Claude must have been given to it. */
@@ -81,9 +87,13 @@ export function Notebook() {
     <CopyNew notes={from} copied={copied} onCopy={(together) => void copyAll(together)} />
   );
 
-  function showPlan(project: string, name: string) {
+  function showPlan(project: string, name: string, page: "plan" | "round" = "plan") {
     setPlanned({ project, name });
-    setPage("plan");
+    setPage(page);
+  }
+
+  function showRound({ plans: [first] }: Round) {
+    if (first) showPlan(first.project, first.name, "round");
   }
 
   /** Opens the plan. It's the one you're testing from then on, so the small box over the app shows it too. */
@@ -153,6 +163,7 @@ export function Notebook() {
             plans={ofChosen(plans)}
             planOn={planOn}
             onPlan={(it) => void goOn(it)}
+            onRound={showRound}
             onAddPlan={() => showPlan("", "")}
           >
             {projects.length > 0 && (
@@ -187,11 +198,14 @@ export function Notebook() {
           />
         )}
         {showing === "statistics" && <Statistics fixed={ofChosen(fixed)} notes={notes} onNote={openNote} />}
-        {showing === "plan" && plan && (
+        {showsRound && <RoundPage round={round} notes={notes} onPlan={(it, step) => void goOn(it, step)} />}
+        {showsPlan && plan && (
           <PlanPage
             key={planKey(plan)}
             plan={plan}
             others={ofProject.filter((it) => it !== plan)}
+            round={round}
+            onRound={showRound}
             next={nextPlan}
             onNext={() => (nextPlan ? void goOn(nextPlan) : openOverall("home"))}
             notes={notes}
@@ -201,7 +215,7 @@ export function Notebook() {
             onNote={openNote}
           />
         )}
-        {showing === "plan" && !plan && (
+        {showsPlan && !plan && (
           <AddPlan
             projects={projects.map((it) => it.folder)}
             current={project?.folder ?? null}

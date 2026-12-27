@@ -5,6 +5,7 @@ use serde::Serialize;
 
 use crate::plan::{self, Kind, Line, Step, line};
 use crate::plan_commit::{self, branch_in};
+use crate::plan_head;
 use crate::plan_keys::{by_words, normal};
 use crate::plan_parts::{What, part};
 use crate::plan_ready;
@@ -173,6 +174,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
         add(line, "This block of code has no end. Close it with ```.".into());
     }
     found.extend(plan_ways::mistakes(&plan).into_iter().chain(plan_commit::mistakes(&plan)));
+    found.extend(plan_head::mistakes(&plan, text));
     found.sort_by_key(|mistake| mistake.line);
     found
 }
@@ -340,6 +342,19 @@ mod tests {
         let found: Vec<_> = mistakes(&text).into_iter().map(|it| (it.line, it.words)).collect();
         assert_eq!(found.iter().map(|(line, _)| *line).collect::<Vec<_>>(), [2, 6], "{found:#?}");
         assert_eq!(found[0].1, "This step has 10 commands, and 9 is the most. Split it.");
+    }
+
+    #[test]
+    fn a_round_needs_a_name_and_a_place() {
+        let found = |head: &str| {
+            let found = mistakes(&format!("# Sea\n{head}\n\nIt's dark.\n\n## Look\n- Order: x\n- Look"));
+            found.into_iter().map(|it| format!("{}: {}", it.line, it.words)).collect::<Vec<_>>().join("\n")
+        };
+        assert_eq!(found("Round: The big build\nOrder: 3"), "");
+        assert!(found("Branch: a\nRound: The big build").starts_with("3: Say with `Order:`"));
+        assert!(found("Order: 3").starts_with("2: Say with `Round:`"));
+        assert!(found("Round: The big build\nOrder: 3 of 12").starts_with("3: Write only a number"));
+        assert!(found("Round:\nOrder: 0").starts_with("2: Write the round's name"));
     }
 
     #[test]

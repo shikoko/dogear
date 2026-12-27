@@ -179,3 +179,21 @@ fn a_new_question_doesnt_take_another_ones_steps() {
     let by_hand = plan.steps().find(|step| step.key == "by-hand").unwrap();
     assert_eq!(by_hand.only.as_ref().unwrap().step, "script");
 }
+
+#[test]
+fn a_part_becomes_one_of_a_round_and_can_change_its_place() {
+    let town = Town::with(PLAN);
+    town.answer("start it");
+    let round = |round: &str, order: Option<u32>| Change { round: round.into(), order, ..change(Action::Round) };
+    let why = town.refused(&[round("The big build", None)]);
+    assert!(why.contains("- Change 1, line 1: Say with `Order:`"), "{why}");
+    assert!(town.refused(&[round("", Some(2))]).contains("Say with `Round:`"));
+    assert!(town.refused(&[round("", None)]).contains("Write the round's name in `round`"));
+    assert!(town.refused(&[round("The big build", Some(0))]).contains("Write only a number"));
+    town.change(&[title("The harbour"), round("The big build", Some(2))]).unwrap();
+    let head = "# The harbour\nBranch: feature/harbour\nRound: The big build\nOrder: 2\n\nThe boats have lights.\n";
+    assert!(town.text().starts_with(head), "{}", town.text());
+    town.change(&[round("", Some(12))]).unwrap();
+    let plan = town.plan();
+    assert_eq!((plan.plan.round.as_str(), plan.plan.order, plan.answers.len()), ("The big build", Some(12), 1));
+}

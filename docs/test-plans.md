@@ -20,8 +20,11 @@ Make the folder if it's missing. They see every plan with something left to do, 
 - **Keep one plan for each branch.** Look in the folder first. If there's a plan with your branch in it, change that file,
   after a new build too. Don't start another one.
 - **Start a new file only for other work.** Name it after the branch, with `-` for `/`: `feature-rainy-evenings.md`.
-- **If you split a round of testing into several plans,** say in each title which part it is: `# Rainy evenings, part 2 of 5`.
-  They're tested in that order, and they can have the same branch. One plan with sections is usually enough.
+- **Several small plans are easier than a long one.** Make one for each thing to test, and give each of them two more lines
+  under `Branch:`. `Round: The big build` has the same name in all of them, and `Order: 3` is the plan's place in the round.
+  They see the round as one group in that order, with how far they are in each plan. The plans can have the same branch, and
+  each needs a file of its own.
+- **The title is only what they test,** like `# The sea at night`. Never put a number or "part 2 of 5" in it.
 - **Give every step an `[id: …]`,** and it keeps its answer when you change its words or add a note to it. Take out the
   steps that don't matter any more, and add new ones.
 - Write to another name first, then move it over, so Dogear never reads half a file. Save it as UTF-8.

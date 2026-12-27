@@ -13,6 +13,7 @@ use crate::settings::Settings;
 
 mod marked;
 mod plans;
+mod rounds;
 mod waits;
 
 struct Agent {

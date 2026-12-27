@@ -68,6 +68,9 @@ fn results(plan: &ListedPlan, notes: &[Listed], runs: &BTreeMap<String, String>)
         if finished || plan.ended { "" } else { " so far" },
         plan.file.display()
     );
+    if let Some(part) = plan.part.filter(|_| !plan.plan.round.is_empty()) {
+        text += &format!("It's number {} in the round \"{}\".\n", part.number, plan.plan.round);
+    }
     if plan.ended && !finished {
         text += "I ended this plan before its last step. Go on without what says \"not yet\".\n";
     }

@@ -68,7 +68,9 @@ export interface Plan {
   version: string;
   /** Why it can't be tested yet, in the agent's words. Empty if it can. */
   notReady: string;
-  /** Which part of a round of testing it is, if it says so. */
+  /** The round of testing it belongs to, or empty. */
+  round: string;
+  /** Its place in its round, or which part its title says it is. */
   part: { number: number; of: number | null } | null;
   sections: Section[];
   /** The key of the step you're on. Empty after the last one. */
@@ -93,7 +95,7 @@ export interface Results {
 type Which = Pick<Plan, "project" | "name">;
 const which = ({ project, name }: Which) => ({ project, name });
 
-/** Every plan, the newest first. A project's plans with a number are together, from the lowest to the highest. */
+/** Every plan, the newest first. The plans of a round are together, in its order, and so are a project's others with a number. */
 export const plans = () => invoke<Plan[]>("plans");
 export const addPlan = (project: string, text: string) => invoke<Plan>("add_plan", { project, text });
 /** Null takes the answer back. `goOn` goes to the next step. */

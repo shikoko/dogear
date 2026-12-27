@@ -3,7 +3,7 @@ import type { Connection, Overview } from "./api";
 import type { CloudCopy } from "./cloudApi";
 import { BackDots, SettingsDots, StatusDots, WarningDots } from "./dots";
 import type { SettingsPage } from "./Settings";
-import { Item } from "./Sidebar";
+import { Item } from "./SidebarItem";
 import "./styles/pixel-button.css";
 import "./styles/settings-sidebar.css";
 
