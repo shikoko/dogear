@@ -84,6 +84,11 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   give the branch: it's how one plan is told from another.
 - **`Version:` is the version of the app to test,** exactly as the app says it in its live file (`telling-dogear.md`).
   Dogear says so if another one is running, and keeps the version with each answer. Leave it out if there are none.
+- **`Not ready:` says why they can't test the plan yet,** in a few words that they understand:
+  `Not ready: a fix for the lamps is being merged`. It goes under the title too, and has at most 200 letters.
+  - They see that instead of the steps, and Dogear takes them to another plan if there is one. What they've answered stays.
+  - Never write a first step that says to wait.
+  - Take the line out as soon as they can test it. `change_plan` does both, with `not_ready` and `ready`.
 - **One to three sentences under that say what the build is about:** what's new in it, and what to look at most. Dogear
   shows them on a page before the first step, large and with a picture from one of their notes. That page counts the steps,
   the questions and the notes by itself, so don't write those down. After a new build, say what's new in that one.

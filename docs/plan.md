@@ -46,6 +46,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `plan_end.rs`, `src/EndPlan.tsx` | Ending a plan yourself, and going on with it |
 | `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx`, `src/InLights.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
 | `plan_change.rs`, `plan_draft.rs` | Changes single steps of a plan for an agent, and leaves its other lines as they are |
+| `plan_ready.rs`, `src/NotReady.tsx` | A plan that can't be tested yet, and why |
 | `plan_earlier.rs` | What you said about a plan before it changed, for an agent to look up |
 | `plan_keys.rs`, `plan_answers.rs` | Which step an answer belongs to, also after the agent wrote the step in another way |
 | `run_line.rs`, `runner.rs`, `run_now.rs`, `run_page.rs`, `src/RunCard.tsx`, `src/BoxRuns.tsx` | Runs a step's command when you press Run: what a `Run:` line may say, starting and stopping it, and its card |
@@ -279,6 +280,13 @@ steps, the commands, the points to stop at and the questions.
   - An ended plan isn't on Home or behind `Alt+A`. Its results say that you ended it, so the agent goes on without the rest.
   - A new step, or a new `[again: …]`, brings it back by itself. Another version, other words, or a fix for a note in it
     don't. An AI can't end a plan.
+- An agent can say that a plan isn't ready yet, and why, with a line `Not ready: a fix is being merged` under its title
+  (`plan_ready.rs`). Bogdan asked for that on 2026-12-27, because an agent had to write a first step that said to wait.
+  - The notebook and the small box show the reason instead of the steps, and the sidebar has an hourglass instead of the
+    number of steps left. Your answers stay as they are.
+  - Going on to the next plan, Home and `Alt+A` take a plan that's ready first. A note you make isn't about one that isn't.
+  - It's over when the agent says `ready` with `change_plan`, or sends the plan without the line. A plan you ended, or
+    with nothing left to do, isn't waiting for anything.
 - A plan opens on a page that says what it's about, and ends on one with a checkmark that draws itself. Bogdan asked for both
   on 2026-12-25. They look like Home: a large picture with tiles under it, and no list of steps beside them.
   - The words on the first page are the ones under the plan's title, which is only in the bar over them. Dogear counts

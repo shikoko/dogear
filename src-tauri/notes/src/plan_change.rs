@@ -14,6 +14,7 @@ use crate::plan_draft::Draft;
 use crate::plan_head::About;
 use crate::plan_keys::{by_words, normal};
 use crate::plan_named::{find, ids, named, one_step, place_for, section_for_text};
+use crate::plan_ready::wrong_reason;
 use crate::plan_ways;
 use crate::plans::ListedPlan;
 use crate::store::{Store, write_whole};
@@ -28,6 +29,8 @@ pub enum Action {
     Title,
     Text,
     Version,
+    NotReady,
+    Ready,
 }
 
 /// One change to a test plan.
@@ -57,6 +60,9 @@ pub struct Change {
     /// The new version, for the plan's `Version:` line.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub version: String,
+    /// Why the plan can't be tested yet, in a few words that the person understands.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reason: String,
 }
 
 /// What's wrong with a change, and in which line of its step, from 1. 0 if it's not about a line.
@@ -225,6 +231,13 @@ fn make(draft: &mut Draft, at: usize, change: &Change) -> std::result::Result<()
             }
             draft.put_about(at, About::Version, version)
         }
+        Action::NotReady => {
+            if let Some(words) = wrong_reason(&change.reason) {
+                return Err(wrong(words));
+            }
+            draft.put_about(at, About::NotReady, change.reason.trim()) && !draft.plan.not_ready.is_empty()
+        }
+        Action::Ready => draft.take_about(About::NotReady),
     };
     let words =
         "This plan is written in a way that Dogear can't change a step at a time. Send all of it with `send_plan`.";

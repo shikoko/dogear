@@ -66,6 +66,8 @@ export interface Plan {
   title: string;
   branch: string;
   version: string;
+  /** Why it can't be tested yet, in the agent's words. Empty if it can. */
+  notReady: string;
   /** Which part of a round of testing it is, if it says so. */
   part: { number: number; of: number | null } | null;
   sections: Section[];

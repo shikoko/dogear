@@ -34,8 +34,9 @@ fn others(plan: &Plan, lines: &[Written], but: &Range<usize>) -> Vec<(String, St
 }
 
 /// What it says about itself, and each section's name with the sentences in it.
-fn said(plan: &Plan) -> ([String; 3], Vec<(String, String)>) {
-    let about = [About::Title, About::Branch, About::Version].map(|about| about.of(plan).to_string());
+fn said(plan: &Plan) -> ([String; 4], Vec<(String, String)>) {
+    let about = [About::Title, About::Branch, About::Version, About::NotReady];
+    let about = about.map(|about| about.of(plan).to_string());
     (about, plan.sections.iter().map(|section| (section.name.clone(), section.about.clone())).collect())
 }
 
@@ -86,10 +87,16 @@ impl Draft {
         self.put(place, written, true)
     }
 
-    /// Puts the line with the title or the version there.
+    /// Puts a line about the plan itself there.
     pub(crate) fn put_about(&mut self, by: usize, about: About, value: &str) -> bool {
         let line = Written { text: about.line(value), by: Some((by, 0)), empty: false };
         self.put(self.plan.head.place(about), vec![line], false)
+    }
+
+    /// Takes a line about the plan itself out, if it's there.
+    pub(crate) fn take_about(&mut self, about: About) -> bool {
+        let place = self.plan.head.place(about);
+        place.is_empty() || self.put(self.with_blank(place), Vec::new(), false)
     }
 
     /// Puts these sentences under a section's heading, or under the title, instead of the ones there. False if they'd be

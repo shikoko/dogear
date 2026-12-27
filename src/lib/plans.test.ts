@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed } from "../api";
 import { part, plan, step } from "../testPlan";
 import {
-  besides, commandsOf, copyResults, inParts, isAt, keyAt, kindOf, left, linesOf, nameOf, nextPart, onlyWait, placeOf, SAID, saidIn, stepsOf, tally, titleOf, wordsOf,
+  besides, canTest, commandsOf, copyResults, inParts, isAt, isWaiting, keyAt, kindOf, left, linesOf, nameOf, nextPart, onlyWait, placeOf, SAID, saidIn, stepsOf, tally, titleOf, wordsOf,
 } from "./plans";
 
 const api = vi.hoisted(() => ({ planResults: vi.fn(), toldResults: vi.fn() }));
@@ -33,6 +33,17 @@ describe("a plan", () => {
     const all = [plan(), one, old, two, three];
     expect(all.map((it) => nextPart(it, all)?.name)).toEqual([undefined, "3", "3", "3", "1"]);
     expect(nextPart(one, [plan(), one])).toBeUndefined();
+  });
+
+  it("waits while it isn't ready, if there's something left in it", () => {
+    const part = (number: number, rest = {}) => plan({ name: `${number}`, part: { number, of: null }, ...rest });
+    const notReady = "a fix is being merged";
+    const [one, two, three] = [part(1), part(2, { notReady }), part(3)];
+    expect([one, two, three].map((it) => [isWaiting(it), canTest(it)])).toEqual([[false, true], [true, false], [false, true]]);
+    expect(nextPart(one, [one, two, three])?.name).toBe("3");
+    const answers = Object.fromEntries(stepsOf(two).map((it) => [it.key, done]));
+    const over = [{ ...two, ended: true }, { ...two, answers }, { ...two, sections: [], unreadable: "There are no steps in this plan." }];
+    expect(over.map(isWaiting)).toEqual([false, false, false]);
   });
 
   it("is called after its title, its branch or its file", () => {

@@ -7,6 +7,7 @@ use crate::plan::{self, Kind, Line, Step, line};
 use crate::plan_commit::{self, branch_in};
 use crate::plan_keys::{by_words, normal};
 use crate::plan_parts::{What, part};
+use crate::plan_ready;
 use crate::plan_step;
 use crate::plan_there;
 use crate::plan_ways;
@@ -107,6 +108,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
         }
         ids.push(id);
         let raw = rest.as_str();
+        plan_ready::mistake(line(raw), &plan, at - 1).into_iter().for_each(|words| add(at, words));
         match line(raw) {
             Line::Heading(level, words) => {
                 if let Some((line, name)) = heading.take() {

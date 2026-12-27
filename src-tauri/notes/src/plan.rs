@@ -101,6 +101,9 @@ pub struct Plan {
     pub branch: String,
     /// The version of the app to test, as the app says it.
     pub version: String,
+    /// Why it can't be tested yet (plan_ready.rs). Empty if it can.
+    #[serde(rename = "notReady")]
+    pub not_ready: String,
     pub sections: Vec<Section>,
     /// Where the lines about the plan itself are.
     #[serde(skip)]
@@ -227,7 +230,7 @@ impl Reading {
         }
     }
 
-    /// "Branch: fix/a" and "Version: 0.4.12", before the first step.
+    /// "Branch: fix/a", "Version: 0.4.12" and "Not ready: a fix is being merged", before the first step.
     fn is_about_the_build(&mut self, words: &str) -> bool {
         if self.plan.steps().next().is_some() {
             return false;
@@ -238,6 +241,7 @@ impl Reading {
             About::Title => self.plan.title = value,
             About::Branch => self.plan.branch = value,
             About::Version => self.plan.version = value,
+            About::NotReady => self.plan.not_ready = value,
         }
         true
     }

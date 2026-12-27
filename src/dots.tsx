@@ -122,6 +122,9 @@ const PART = {
   asks: ["...#...", "...#...", "..###..", ".##.##.", "##...##", "#.....#", "#.....#"],
 };
 
+/** For what isn't ready yet, too. */
+export const WAIT_LIGHTS = PART.wait;
+
 export const PartDots = ({ kind, small = false }: { kind: keyof typeof PART; small?: boolean }) =>
   small ? (
     <Dots rows={litOnly(PART[kind])} size={13 / 7} className={`part-${kind}`} />

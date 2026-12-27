@@ -5,7 +5,7 @@ import { CopyDots, PlanDots, StatusDots } from "./dots";
 import { Empty } from "./Empty";
 import { byBranch } from "./lib/checking";
 import { newByProject, when } from "./lib/notes";
-import { isGoing, keyOf as planKey, left } from "./lib/plans";
+import { canTest, isWaiting, keyOf as planKey } from "./lib/plans";
 import { lately } from "./lib/statistics";
 import { Lights } from "./Lights";
 import { FirstNote } from "./NoNotes";
@@ -37,7 +37,8 @@ export function Home({ notes, plans, fixed, settings, copied, onCopy, onStatus, 
   const [check, fresh, claude] = [of("check"), of("new"), of("claude")];
   // A message goes to one Claude, so new notes from more than one project aren't copied together.
   const [together, ...others] = newByProject(fresh).map(([, all]) => all);
-  const plan = plans.find((it) => isGoing(it) && left(it) > 0);
+  const plan = plans.find(canTest);
+  const waiting = plan ? undefined : plans.find(isWaiting);
   const week = lately(fixed, 7);
   const since = sinceWhen(claude);
 
@@ -81,6 +82,14 @@ export function Home({ notes, plans, fixed, settings, copied, onCopy, onStatus, 
               <Lights key={planKey(plan)} plan={plan} notes={notes} on={plan.on} onStep={(step) => onPlan(plan, step)} />
               <button type="button" className="pixel" onClick={() => onPlan(plan)}>
                 <span className="caps">Go on</span>
+              </button>
+            </>
+          ) : waiting ? (
+            <>
+              <h3 title={waiting.title}>{waiting.title || waiting.name}</h3>
+              <p>Not ready yet: {waiting.notReady}</p>
+              <button type="button" className="pixel" onClick={() => onPlan(waiting)}>
+                <span className="caps">See it</span>
               </button>
             </>
           ) : (

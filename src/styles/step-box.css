@@ -303,6 +303,11 @@
   z-index: 1;
 }
 
+/* Why a plan isn't ready can take a few lines. They stay beside the picture. */
+.note .shows-wait ~ .now .all {
+  max-width: 310px;
+}
+
 /* A key that was pressed, while what it does takes a moment. It's as wide as its letter was, so nothing moves. */
 .note footer .switch[aria-busy="true"] kbd {
   padding-inline: 4.1px;

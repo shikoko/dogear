@@ -46,6 +46,11 @@ pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> R
         words += " It has no `Branch:`, so Dogear can only tell by its title that a later one is about the same work.";
     }
     words += still_over(&plan);
+    if plan.is_waiting() {
+        words += &format!("\n\n{}", waiting(&plan));
+    } else if old.as_ref().is_some_and(ListedPlan::is_waiting) {
+        words += "\n\nIt was marked as not ready. This one has no `Not ready:` line, so the person sees its steps now.";
+    }
     let notes: Vec<_> = store.list().into_iter().filter(|it| it.project == project).collect();
     words += &old.map(|old| lost(&old, &plan)).unwrap_or_default();
     words += &about_notes(&plan, &notes);
@@ -79,6 +84,15 @@ fn still_over(plan: &ListedPlan) -> &'static str {
     } else {
         ""
     }
+}
+
+/// The person can't see its steps, because an agent said that it isn't ready.
+fn waiting(plan: &ListedPlan) -> String {
+    format!(
+        "The person doesn't see the steps yet, only that the plan isn't ready, and why: \"{}\". Once they can test it, \
+         call `change_plan` with `ready`.",
+        plan.plan.not_ready
+    )
 }
 
 /// The steps the person had answered that aren't in the plan any more, with how to keep an answer if only the words are
@@ -164,6 +178,8 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
             }
             (Action::Text, _) => write!(words, "\n- Changed the text under \"{}\".", change.section.trim()),
             (Action::Version, _) => write!(words, "\n- The version is {} now.", plan.plan.version),
+            (Action::NotReady, _) => write!(words, "\n- It's marked as not ready: {}", plan.plan.not_ready),
+            (Action::Ready, _) => write!(words, "\n- It's ready to test, and the person sees its steps."),
             (Action::Replace, 0) => write!(words, "\n- Changed `{goes_by}`. It keeps its answer."),
             (Action::Replace, open) if open < keys.len() => {
                 write!(words, "\n- Changed `{goes_by}`. Left to do: {open} of its {} steps.", keys.len())
@@ -172,6 +188,9 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
         };
     }
     words += still_over(&plan);
+    if plan.is_waiting() {
+        words += &format!("\n\n{}", waiting(&plan));
+    }
     let notes: Vec<_> = store.list().into_iter().filter(|it| it.project == project).collect();
     let has = |plan: &Plan, note: &Listed| plan.steps().any(|step| step.note == note.id);
     let gone = notes.iter().filter(|it| it.note.status == Status::Check && has(&old.plan, it) && !has(&plan.plan, it));
@@ -220,6 +239,9 @@ pub fn results(store: &Store, project: &str, name: &str, without_text: bool) -> 
     if !without_text && plan.plan.steps().any(|step| step.id.is_empty() && plan.answers.contains_key(&step.key)) {
         words += "\nSome steps with an answer have no `[id: …]`. To change the words of one and keep its answer, end it with \
                   `[id: …]` and its words until now.\n";
+    }
+    if plan.is_waiting() {
+        words += &format!("\n{}\n", waiting(&plan));
     }
     words += &earlier_times(&store.earlier(project, &plan.name));
     if names.len() > 1 {

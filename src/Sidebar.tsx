@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from "react";
 import type { Listed, Status } from "./api";
-import { BarsDots, DownDots, HomeDots, PlanDots, StatusDots, StepDots, UpDots } from "./dots";
+import { BarsDots, DownDots, HomeDots, PartDots, PlanDots, StatusDots, StepDots, UpDots } from "./dots";
 import { AllIcon, PlusIcon } from "./icons";
 import { GROUPS } from "./lib/notes";
-import { inList, isGoing, keyOf, left, nameOf } from "./lib/plans";
+import { inList, isGoing, isWaiting, keyOf, left, nameOf } from "./lib/plans";
 import type { Plan } from "./planApi";
 
 export type Overall = "home" | "statistics";
@@ -35,7 +35,11 @@ export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, pl
   const item = (plan: Plan) => (
     <Item key={keyOf(plan)} on={planOn === keyOf(plan)} onClick={() => onPlan(plan)}>
       <PlanDots /> <b title={[nameOf(plan), plan.title && plan.branch].filter(Boolean).join("\n")}>{inList(plan)}</b>{" "}
-      {isGoing(plan) ? (
+      {isWaiting(plan) ? (
+        <span title={`Not ready yet: ${plan.notReady}`}>
+          <PartDots kind="wait" small />
+        </span>
+      ) : isGoing(plan) ? (
         <span title="Steps left">{left(plan)}</span>
       ) : (
         <span title={left(plan) > 0 ? "You ended it" : "Finished"}>
