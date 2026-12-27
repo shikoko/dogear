@@ -152,6 +152,7 @@ export const PLAN: Plan = {
   version: "0.4.12",
   notReady: "",
   round: "",
+  newer: [],
   part: null,
   sections: [
     {
@@ -179,6 +180,7 @@ export const PLAN: Plan = {
   before: { "pull and build. if it fails, stop and copy the error": { verdict: "wrong", text: "It stops at the shops", version: "0.4.11" } },
   begun: true,
   ended: false,
+  archived: false,
   unreadable: "",
 };
 

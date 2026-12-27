@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { DownDots, PlanDots, UpDots } from "./dots";
 import { inList, isGoing, isWaiting, keyOf, left, nameOf } from "./lib/plans";
 import { doneIn, inRounds, isRound, type Round } from "./lib/rounds";
@@ -15,10 +15,11 @@ interface Props {
   onRound: (round: Round) => void;
 }
 
-/** The test plans in the sidebar, with one row for all the plans of a round, and the finished ones folded under them. */
+/** The test plans in the sidebar, with one row for all the plans of a round. Folded under them are the finished ones, and
+    the archive with the ones that newer plans replace. */
 export function PlanList({ plans, on, onPlan, onRound }: Props) {
-  const [finished, setFinished] = useState(false);
-  const all = inRounds(plans);
+  const archived = plans.filter((plan) => plan.archived);
+  const all = inRounds(plans.filter((plan) => !plan.archived));
   const plansIn = (it: Plan | Round) => (isRound(it) ? it.plans : [it]);
   const isOn = (it: Plan | Round) => plansIn(it).some((plan) => keyOf(plan) === on);
   // The one you're looking at stays where it is.
@@ -37,12 +38,22 @@ export function PlanList({ plans, on, onPlan, onRound }: Props) {
   return (
     <>
       {going.map(item)}
-      {done.length > 0 && (
-        <button type="button" aria-expanded={finished} onClick={() => setFinished(!finished)}>
-          {finished ? <UpDots /> : <DownDots />} <b>Finished</b> <span>{done.length}</span>
-        </button>
-      )}
-      {finished && done.map(item)}
+      <Folded name="Finished">{done.map(item)}</Folded>
+      <Folded name="Archive">{archived.map(item)}</Folded>
+    </>
+  );
+}
+
+/** Rows that are only there once you open them. */
+function Folded({ name, children }: { name: string; children: ReactNode[] }) {
+  const [open, setOpen] = useState(false);
+  if (children.length === 0) return null;
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? <UpDots /> : <DownDots />} <b>{name}</b> <span>{children.length}</span>
+      </button>
+      {open && children}
     </>
   );
 }

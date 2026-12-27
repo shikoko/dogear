@@ -3,6 +3,7 @@
 //! same files as the app, and works while Dogear is closed. Nothing leaves this computer through
 //! it, and it uses no AI of its own.
 
+mod archive;
 mod asked;
 pub mod cloud;
 mod cloud_words;
@@ -272,6 +273,9 @@ impl Server {
     /// - `version` needs the app's new `version`.
     /// - `round` needs the name of the `round` the plan belongs to, its `order` in it, or both.
     /// - `not_ready` needs a `reason`, like "a fix is being merged". The person sees that instead of the steps, until `ready`.
+    /// - `replaced` puts a plan in the person's archive, once newer ones have what's left to test in it. It needs their names
+    ///   in `by`. Nothing is deleted, `read_results` still reads it, and they can put it back. Only they can end or delete a
+    ///   plan.
     ///
     /// Write a step as in `send_plan`, one in each change, with all its lines. One that starts with `If yes:` or `If no:` goes
     /// after the step whose `Ask:` it's for, in the same section:

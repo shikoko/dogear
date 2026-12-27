@@ -24,6 +24,9 @@ Make the folder if it's missing. They see every plan with something left to do, 
   under `Branch:`. `Round: The big build` has the same name in all of them, and `Order: 3` is the plan's place in the round.
   They see the round as one group in that order, with how far they are in each plan. The plans can have the same branch, and
   each needs a file of its own.
+- **If newer plans replace one, say so in it,** and don't delete it. Write `Replaced by:` and their files' names without the
+  ending under its title, with ` | ` between them: `Replaced by: the-sea-at-night | the-old-well`. It goes to an archive with
+  all their answers, and they can put it back. Only they can delete a plan.
 - **The title is only what they test,** like `# The sea at night`. Never put a number or "part 2 of 5" in it.
 - **Give every step an `[id: …]`,** and it keeps its answer when you change its words or add a note to it. Take out the
   steps that don't matter any more, and add new ones.

@@ -67,6 +67,7 @@ export const plan = (rest: Partial<Plan> = {}): Plan => ({
   version: "0.4.12",
   notReady: "",
   round: "",
+  newer: [],
   part: null,
   sections: [
     { name: "Build", about: "", steps: [step("Build it", { commands: ["npm run game"] }), step("Tell Claude", { kind: "stop" })] },
@@ -78,6 +79,7 @@ export const plan = (rest: Partial<Plan> = {}): Plan => ({
   before: {},
   begun: true,
   ended: false,
+  archived: false,
   unreadable: "",
   ...rest,
 });

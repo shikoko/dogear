@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Plan } from "../src/planApi";
 import { NOTES, OVERVIEW, PLAN } from "./made-up";
-import { cutOff, openPage } from "./stand-in";
+import { cutOff, openPage, sent } from "./stand-in";
 
 const TITLES = [
   "The lamps come on at dusk",
@@ -73,5 +73,26 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
     await rows.last().getByRole("button").first().click();
     await expect(page.locator(".plan-bar h1")).toHaveText(TITLES[11]);
     expect(await cutOff(page)).toEqual([]);
+  });
+}
+
+for (const width of [760, 1100]) {
+  test(`a plan that a round replaces is in the archive until you put it back, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    const old = { ...PLAN, name: "old", title: "The harbour", archived: true, newer: ["plan-3", "plan-4"] };
+    await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [old, ...plans] });
+    const sidebar = page.getByRole("navigation");
+    await sidebar.getByRole("button", { name: "Archive 1" }).click();
+    await sidebar.getByRole("button", { name: "The harbour" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plan is in the archive");
+    expect(await cutOff(page)).toEqual([]);
+    await page.getByRole("button", { name: /^Go to the round/ }).click();
+    await expect(page.getByRole("heading", { name: "The big build" })).toBeVisible();
+    await sidebar.getByRole("button", { name: "The harbour" }).click();
+    await page.getByRole("button", { name: "Put it back" }).click();
+    await expect(sidebar.getByRole("button", { name: /^Archive/ })).toBeHidden();
+    expect((await sent(page)).find(([command]) => command === "put_plan_back")?.[1]).toEqual({ project: "Lantern", name: "old" });
+    await expect(page.locator(".plan-bar b").first()).toHaveText("The harbour");
+    await expect(page.getByRole("button", { name: "End plan" })).toBeVisible();
   });
 }

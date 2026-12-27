@@ -135,3 +135,17 @@ fn an_ai_whose_program_cant_wait_is_told_so() {
     done(&agent, "build");
     assert!(agent.call("wait_for_person", json!({ "project": "Town" })).1.contains("They're at a stop"));
 }
+
+#[test]
+fn nobody_waits_for_a_plan_in_the_archive() {
+    let agent = with_a_plan();
+    agent.store.add_plan("Town", "# Fish\nBranch: fish\n\n- Fish\n", Local::now()).unwrap();
+    let one = wait(&agent, json!(["rain"]));
+    let changes = json!([{ "action": "replaced", "by": ["fish"] }]);
+    let (worked, said) = agent.call("change_plan", json!({ "project": "Town", "plan": "rain", "changes": changes }));
+    assert!(worked, "{said}");
+    let words = json!("There's nothing to wait for: newer plans replace that one. Wait for those.");
+    assert_eq!(how(&agent, &one)["result"]["content"][0]["text"], words);
+    assert_eq!(wait(&agent, json!(["rain"]))["content"][0]["text"], words);
+    assert_eq!(wait(&agent, json!([]))["resultType"], json!("task"));
+}

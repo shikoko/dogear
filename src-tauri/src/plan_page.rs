@@ -85,6 +85,13 @@ pub fn end_plan(app: AppHandle, dogear: State<'_, Dogear>, project: String, name
     changed(&app)
 }
 
+/// Takes the plan out of the archive.
+#[tauri::command(async)]
+pub fn put_plan_back(app: AppHandle, dogear: State<'_, Dogear>, project: String, name: String) -> Result<()> {
+    dogear.store.put_back(&project, &name)?;
+    changed(&app)
+}
+
 /// How it went so far, in words for your coding agent.
 #[tauri::command(async)]
 pub fn plan_results(dogear: State<'_, Dogear>, project: String, name: String) -> Result<Results> {

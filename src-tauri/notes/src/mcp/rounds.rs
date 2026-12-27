@@ -2,6 +2,7 @@
 
 use std::fmt::Write;
 
+use super::archive;
 use crate::plan::Plan;
 use crate::plan_head::About;
 use crate::plans::ListedPlan;
@@ -13,6 +14,9 @@ pub fn place(plan: &Plan) -> String {
 
 /// For an AI that just sent or moved it. `plans` are the project's.
 pub fn about(plan: &ListedPlan, plans: &[ListedPlan]) -> String {
+    if plan.archived {
+        return String::new();
+    }
     if plan.plan.round.is_empty() {
         let is_part = plan.part.is_some_and(|part| part.of().is_some());
         let better = "\n\nIts title says which part of a round it is. With the lines `Round:` and `Order:` under the title, \
@@ -35,6 +39,9 @@ pub fn about(plan: &ListedPlan, plans: &[ListedPlan]) -> String {
 
 /// How far they are in each plan of the round. Empty if it's in none.
 pub fn so_far(plan: &ListedPlan, plans: &[ListedPlan]) -> String {
+    if plan.archived {
+        return format!("\n{}\n", archive::is_there(plan));
+    }
     let round = beside(plan, plans);
     if round.is_empty() {
         return String::new();
@@ -72,15 +79,15 @@ fn in_a_line(plan: &ListedPlan, is_this: bool) -> String {
 /// The one an AI means without a name: the newest. In a round, that's the one they did something in last, or the first if
 /// they haven't started. `plans` are the project's, the newest first.
 pub fn newest(plans: &[ListedPlan]) -> Option<&ListedPlan> {
-    let newest = plans.first()?;
+    let newest = plans.iter().find(|plan| !plan.archived).or_else(|| plans.first())?;
     let round = beside(newest, plans);
     let went = round.iter().filter(|plan| plan.went.is_some()).max_by_key(|plan| plan.went);
     Some(went.or(round.first()).copied().unwrap_or(newest))
 }
 
-/// The plans of its round, in their order. None if it's in none.
+/// The plans of its round, in their order. None if it's in none. The ones in the archive don't count.
 fn beside<'a>(plan: &ListedPlan, plans: &'a [ListedPlan]) -> Vec<&'a ListedPlan> {
-    let mut round: Vec<_> = plans.iter().filter(|it| it.plan.is_beside(&plan.plan)).collect();
+    let mut round: Vec<_> = plans.iter().filter(|it| !it.archived && it.plan.is_beside(&plan.plan)).collect();
     round.sort_by_key(|plan| plan.number());
     round
 }

@@ -11,7 +11,7 @@ impl Store {
     /// The plan whose place a new one takes: the one for the same work. A finished one that has nothing in common with it
     /// stays as it is.
     pub(crate) fn replaced_by(&self, project: &str, new: &Plan) -> Option<ListedPlan> {
-        let its: Vec<_> = self.plans().into_iter().filter(|old| old.project == project).collect();
+        let its: Vec<_> = self.plans().into_iter().filter(|old| old.project == project && !old.archived).collect();
         // In a round, another plan can have had this one's place, and its title says more.
         let titled = its.iter().find(|old| old.plan.is_beside(new) && has_same_title(&old.plan, new));
         let old = titled.or_else(|| its.iter().find(|old| is_same_work(old, new)))?;

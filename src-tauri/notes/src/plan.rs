@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use serde::Serialize;
 
-use crate::plan_head::{About, Head, order_in, said};
+use crate::plan_head::{About, BETWEEN, Head, order_in, said};
 use crate::plan_keys;
 use crate::plan_parts::{Part, What, part};
 use crate::plan_step::understood;
@@ -108,6 +108,8 @@ pub struct Plan {
     pub round: String,
     #[serde(skip)]
     pub order: Option<u32>,
+    /// The names of the plans that replace it.
+    pub newer: Vec<String>,
     pub sections: Vec<Section>,
     /// Where the lines about the plan itself are.
     #[serde(skip)]
@@ -235,14 +237,14 @@ impl Reading {
     }
 
     /// "Branch: fix/a", "Version: 0.4.12" and "Not ready: a fix is being merged", before the first step. "Round: The big
-    /// build" and "Order: 3" are only under the title, because a plan can have a step or a section that says such a thing.
+    /// build" and others are only under the title.
     fn is_about_the_plan(&mut self, words: &str, is_item: bool) -> bool {
         if self.plan.steps().next().is_some() {
             return false;
         }
         let Some((about, value)) = said(words) else { return false };
         let under_the_title = !is_item && self.plan.sections.iter().all(|section| section.name.is_empty());
-        if matches!(about, About::Round | About::Order) && !under_the_title {
+        if about.is_under_the_title() && !under_the_title {
             return false;
         }
         self.plan.head.found(about, self.at);
@@ -253,6 +255,10 @@ impl Reading {
             About::NotReady => self.plan.not_ready = value,
             About::Round => self.plan.round = value,
             About::Order => self.plan.order = order_in(&value),
+            About::Newer => {
+                let names = value.split(BETWEEN.trim()).map(|name| name.trim().to_string());
+                self.plan.newer = names.filter(|name| !name.is_empty()).collect();
+            }
         }
         true
     }

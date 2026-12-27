@@ -55,7 +55,8 @@ pub(super) fn change(action: Action) -> Change {
     let none = String::new;
     let (id, step, after, section, title) = (none(), none(), none(), none(), none());
     let (text, version, reason, round) = (none(), none(), none(), none());
-    Change { action, id, step, after, section, title, text, version, reason, round, order: None }
+    let (order, by) = (None, Vec::new());
+    Change { action, id, step, after, section, title, text, version, reason, round, order, by }
 }
 
 pub(super) fn replace(id: &str, step: &str) -> Change {
