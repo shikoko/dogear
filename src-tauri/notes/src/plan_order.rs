@@ -46,55 +46,58 @@ pub(crate) fn part_of(plan: &Plan) -> Option<Part> {
     part_in(&plan.title).or_else(|| part_in(&plan.branch))
 }
 
-/// Puts the parts of a round together, in their order. Any other plan is a round of its own. `plans` are the newest first,
-/// and so are the rounds.
-fn rounds(plans: Vec<ListedPlan>) -> Vec<Vec<ListedPlan>> {
-    let mut rounds: Vec<Vec<ListedPlan>> = Vec::new();
-    let missing = |round: &[ListedPlan], plan: &ListedPlan| {
-        round.iter().all(|other| {
-            let parts = other.part.zip(plan.part);
-            other.project == plan.project && parts.is_some_and(|(it, new)| it.of == new.of && it.number != new.number)
-        })
-    };
+/// Puts a project's plans with a number together, from the lowest to the highest. Titles don't always say it in the same
+/// way ("1. Pull" and "Rain, part 2 of 10"), so only the number counts. Of two with the same one, the newest comes first.
+/// Any other plan is on its own. `plans` are the newest first, and so are the groups.
+fn together(plans: Vec<ListedPlan>) -> Vec<Vec<ListedPlan>> {
+    let mut groups: Vec<Vec<ListedPlan>> = Vec::new();
     for plan in plans {
-        match rounds.iter_mut().find(|round| missing(round, &plan)) {
-            Some(round) => round.push(plan),
-            None => rounds.push(vec![plan]),
+        let goes_with = |it: &ListedPlan| it.project == plan.project && it.part.is_some() && plan.part.is_some();
+        match groups.iter_mut().find(|group| group.iter().any(goes_with)) {
+            Some(group) => group.push(plan),
+            None => groups.push(vec![plan]),
         }
     }
-    for round in &mut rounds {
-        round.sort_by_key(|plan| plan.part.map(|part| part.number));
+    for group in &mut groups {
+        group.sort_by_key(ListedPlan::number);
     }
-    rounds
+    groups
 }
 
-/// The part you were at, or the first that has something left.
-fn next_in(round: &[ListedPlan]) -> Option<&ListedPlan> {
-    let yours = round.iter().filter(|plan| plan.went.is_some()).max_by_key(|plan| plan.went);
-    yours.into_iter().chain(round).find(|plan| plan.is_live())
+/// The one you were at, the next one after it that has something left, or else the first.
+fn next_in(group: &[ListedPlan]) -> Option<&ListedPlan> {
+    let yours = group.iter().filter(|plan| plan.went.is_some()).max_by_key(|plan| plan.went);
+    let after = group.iter().filter(|plan| yours.is_some_and(|yours| plan.number() > yours.number()));
+    yours.into_iter().chain(after).chain(group).find(|plan| plan.is_live())
+}
+
+impl ListedPlan {
+    fn number(&self) -> Option<u32> {
+        self.part.map(|part| part.number)
+    }
 }
 
 impl Store {
-    /// Every plan, in the order to list them: the newest round first, and its parts from the first to the last.
+    /// Every plan, in the order to list them: the newest first, and the ones with a number together, in their order.
     pub fn plans_in_order(&self) -> Vec<ListedPlan> {
-        rounds(self.plans()).into_iter().flatten().collect()
+        together(self.plans()).into_iter().flatten().collect()
     }
 
-    /// The plan to show for this project, or for the first of the others if it has none to test. It's from the round that
+    /// The plan to show for this project, or for the first of the others if it has none to test. It's from the group that
     /// you or your agent did something with last. If that one is finished, it's from the newest. An older one that you left
     /// doesn't come back by itself.
     pub fn live_plan(&self, project: Option<&str>) -> Option<ListedPlan> {
-        let all = rounds(self.plans());
-        let project_of = |round: &[ListedPlan]| round.first().map(|plan| plan.project.clone());
+        let all = together(self.plans());
+        let project_of = |group: &[ListedPlan]| group.first().map(|plan| plan.project.clone());
         let mut seen = HashSet::new();
-        let mut projects: Vec<_> = all.iter().filter_map(|round| project_of(round)).collect();
+        let mut projects: Vec<_> = all.iter().filter_map(|group| project_of(group)).collect();
         projects.retain(|project| seen.insert(project.clone()));
         projects.sort_by_key(|it| Some(it.as_str()) != project);
         projects.iter().find_map(|project| {
-            let its: Vec<_> = all.iter().filter(|round| project_of(round).as_ref() == Some(project)).collect();
+            let its: Vec<_> = all.iter().filter(|group| project_of(group).as_ref() == Some(project)).collect();
             // The last of the ones that are the same is the newest.
-            let last = its.iter().rev().max_by_key(|round| round.iter().map(ListedPlan::used).max());
-            last.into_iter().chain(its.first()).find_map(|round| next_in(round)).cloned()
+            let last = its.iter().rev().max_by_key(|group| group.iter().map(ListedPlan::used).max());
+            last.into_iter().chain(its.first()).find_map(|group| next_in(group)).cloned()
         })
     }
 

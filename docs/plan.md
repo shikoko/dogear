@@ -42,7 +42,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `preview.rs` | The pictures shown in the note box and the settings |
 | `plan.rs`, `plan_step.rs`, `plan_parts.rs`, `plan_check.rs` | Reads a test plan written in Markdown, what each step says and the menu in it, and tells an agent what's wrong with one |
 | `plans.rs`, `plan_results.rs` | The plans on disk, your answers beside them, and the message with how it went |
-| `plan_order.rs`, `src/Sidebar.tsx` | The order of the plans, with the parts of one round together, and which one you're testing |
+| `plan_order.rs`, `src/Sidebar.tsx` | The order of the plans, with the numbered ones together, and which one you're testing |
 | `plan_end.rs`, `src/EndPlan.tsx` | Ending a plan yourself, and going on with it |
 | `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
 | `plan_change.rs`, `plan_draft.rs` | Changes single steps of a plan for an agent, and leaves its other lines as they are |
@@ -261,6 +261,9 @@ steps, the commands, the points to stop at and the questions.
   branch that has one updates it. Dogear never deletes one by itself.
 - An agent can split a round of testing into several plans. If their titles say which part each is ("part 2 of 5", "Part 2",
   "2/5" or "2."), they're listed in that order, and one never takes the place of another (`plan_order.rs`).
+  - All of a project's plans with a number are in one order, whether or not a title also says "of 5". Of two with the same
+    number the newest comes first. Bogdan saw 1, 20 to 29 and then 2 to 10 on 2026-12-27, because the ones with "of 10"
+    were kept apart from the others.
 - **End plan** puts a plan under Finished, also with steps left, and deletes nothing (`plan_end.rs`). Bogdan asked for a
   way to end one on 2026-12-25. **Go on with it** takes it back.
   - An ended plan isn't on Home or behind `Alt+A`. Its results say that you ended it, so the agent goes on without the rest.
@@ -282,8 +285,8 @@ steps, the commands, the points to stop at and the questions.
 - After a new build only some steps open again: the ones with a new `[again: …]`, and a wrong one whose note Claude has set
   to `check`. They show what you said the last time, and in which version.
 - `Alt+A` shows the step you're on over the app, and closes it. It's from the plan you or your agent did something with last,
-  and opening one in the notebook counts. After a part it goes on with the next one. An older plan you left doesn't come
-  back by itself.
+  and opening one in the notebook counts. After a numbered one it goes on with the next number. An older plan you left
+  doesn't come back by itself.
 - A click in the app takes the keyboard from the small box, and the box stays where it is. Bogdan pressed its keys then, and
   nothing happened. Now it dims them and says "Alt+A to use the keys", and pressing that once gives the keyboard back. It
   only closes the box if the box has the keyboard. While you type a note there, it's the note's shortcut (`NoKeys.tsx`).
