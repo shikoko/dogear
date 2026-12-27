@@ -91,7 +91,7 @@ export interface Results {
 type Which = Pick<Plan, "project" | "name">;
 const which = ({ project, name }: Which) => ({ project, name });
 
-/** Every plan, the newest first. The parts of one round of testing are together, from the first to the last. */
+/** Every plan, the newest first. A project's plans with a number are together, from the lowest to the highest. */
 export const plans = () => invoke<Plan[]>("plans");
 export const addPlan = (project: string, text: string) => invoke<Plan>("add_plan", { project, text });
 /** Null takes the answer back. `goOn` goes to the next step. */

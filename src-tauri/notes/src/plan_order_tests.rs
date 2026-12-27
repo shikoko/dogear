@@ -93,14 +93,21 @@ fn the_parts_of_a_round_are_together_and_in_order() {
 }
 
 #[test]
-fn two_rounds_arent_mixed() {
+fn plans_with_a_number_are_in_its_order_however_their_titles_say_it() {
     let town = Town::new();
-    town.write_all(&["1. Old town", "2. Old well", "Shops 1/2", "Shops 2/2", "1. Town", "2. Well"]);
-    town.write("Garden", "weeds", "1. Weeds", 90);
-    assert_eq!(
-        town.listed(),
-        ["1. Town", "2. Well", "Shops 1/2", "Shops 2/2", "1. Old town", "2. Old well", "1. Weeds"]
-    );
+    let build = |part: u32| format!("The next build, part {part} of 10");
+    let titles: Vec<_> =
+        (1..=10).map(build).chain([1, 20, 21, 9].map(|number| format!("{number}. The well"))).collect();
+    town.write_all(&["Snow"].into_iter().chain(titles.iter().map(String::as_str)).collect::<Vec<_>>());
+    town.write("Garden", "weeds", "3. Weeds", 90);
+    let numbers = town.store.plans_in_order().into_iter().map(|plan| plan.part.map(|part| part.number));
+    let in_order = [1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 20, 21].map(Some);
+    assert_eq!(numbers.collect::<Vec<_>>(), [&in_order[..], &[None, Some(3)]].concat());
+    // The newest comes first, and after it the next number.
+    assert_eq!(town.listed()[..2], ["1. The well".to_string(), build(1)]);
+    assert_eq!(town.live(Some("Town")).unwrap(), "1. The well");
+    town.finish("Town", "1. The well");
+    assert_eq!(town.live(Some("Town")).unwrap(), build(2));
 }
 
 #[test]

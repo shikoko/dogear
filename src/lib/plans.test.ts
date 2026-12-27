@@ -27,11 +27,12 @@ describe("a plan", () => {
     expect(placeOf(it, step("Is it too dark?", { kind: "ask" }))).toBe("Question 1 of 1");
   });
 
-  it("goes on with the next part of the same round that isn't over, and then with one before it", () => {
-    const part = (number: number, rest = {}) => plan({ name: `${number}`, part: { number, of: 3 }, ...rest });
-    const [one, two, three, before] = [part(1), part(2, { ended: true }), part(3), part(1)];
-    const all = [plan(), one, two, three, before];
-    expect(all.map((it) => nextPart(it, all))).toEqual([undefined, three, three, one, undefined]);
+  it("goes on with the next number that isn't over, and then with one before it", () => {
+    const part = (number: number, name = `${number}`, rest = {}) => plan({ name, part: { number, of: null }, ...rest });
+    const [one, old, two, three] = [part(1), part(1, "old"), part(2, "2", { ended: true }), part(3)];
+    const all = [plan(), one, old, two, three];
+    expect(all.map((it) => nextPart(it, all)?.name)).toEqual([undefined, "3", "3", "3", "1"]);
+    expect(nextPart(one, [plan(), one])).toBeUndefined();
   });
 
   it("is called after its branch, its title or its file", () => {

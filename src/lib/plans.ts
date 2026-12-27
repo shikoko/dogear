@@ -37,14 +37,12 @@ export const isTold = (plan: Plan) =>
 /** What the plan says about itself, under its title. */
 export const introOf = ({ sections: [first] }: Plan): string => (first && !first.name ? first.about : "");
 
-/** The part of the same round to go on with: the next one, or else one before it. `plans` has a round's parts in order. */
+const numberOf = (plan: Plan) => plan.part?.number ?? 0;
+
+/** What to go on with after a plan with a number: the next number, or else one before it. `plans` are the project's, in order. */
 export function nextPart(plan: Plan, plans: Plan[]): Plan | undefined {
-  const at = plans.indexOf(plan);
-  const follows = (it: Plan | undefined, before: Plan | undefined) => !!it?.part && !!before?.part && it.part.number > before.part.number;
-  let [first, last] = [at, at];
-  while (follows(plans[first], plans[first - 1])) first -= 1;
-  while (follows(plans[last + 1], plans[last])) last += 1;
-  return [...plans.slice(at + 1, last + 1), ...plans.slice(first, at)].find(isGoing);
+  const others = plan.part ? plans.filter((it) => it.part && it !== plan && isGoing(it)) : [];
+  return others.find((it) => numberOf(it) > numberOf(plan)) ?? others[0];
 }
 
 /** How many steps have each answer. */
