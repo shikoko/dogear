@@ -1,6 +1,8 @@
 import type { Listed, Running } from "./api";
 import { BigPicture, hasPicture, NotePicture } from "./BigPicture";
 import { PlanDots, StatusDots, StepDots } from "./dots";
+import { InLights } from "./InLights";
+import { lentTo } from "./lib/lent";
 import { checkedAt, introOf, nameOf, stateOf, stepsOf } from "./lib/plans";
 import { runningFor } from "./lib/version";
 import { neededIn } from "./lib/ways";
@@ -16,6 +18,8 @@ import "./styles/plan-ends.css";
 
 interface Props {
   plan: Plan;
+  /** The project's other plans. */
+  others: Plan[];
   notes: Listed[];
   /** The versions of the apps that are running. */
   running: Running[];
@@ -23,13 +27,15 @@ interface Props {
 }
 
 /** What a plan is about and what's in it, before its first step. */
-export function PlanIntro({ plan, notes, running, onStart }: Props) {
+export function PlanIntro({ plan, others, notes, running, onStart }: Props) {
   const open = stepsOf(plan).filter((step) => stateOf(plan, step) === "open");
   const count = (kind: "ask" | "stop") => open.filter((step) => step.kind === kind).length;
   const checks = open.flatMap((step) => checkedAt(plan, step, notes) ?? []);
   const again = open.filter((step) => plan.before[step.key]).length;
   const about = introOf(plan);
   const shown = checks.find(hasPicture);
+  const lent = shown ? undefined : lentTo(plan, others, notes);
+  const waits = <Wall shows="plan" draws dog />;
   const yours = runningFor(plan.project, plan.version, running);
   const sections = plan.sections
     .map((section) => ({ name: section.name, steps: neededIn(plan, section).filter((step) => open.includes(step)) }))
@@ -37,7 +43,7 @@ export function PlanIntro({ plan, notes, running, onStart }: Props) {
   return (
     <main className="home plan-end">
       <BigPicture
-        behind={shown ? <NotePicture listed={shown} /> : <Wall shows="plan" />}
+        behind={shown ? <NotePicture listed={shown} /> : lent ? <InLights key={lent.id} listed={lent} instead={waits} /> : waits}
         count={open.length}
         what={open.length === 1 ? "step" : "steps"}
         title={nameOf(plan).replaceAll("`", "")}

@@ -54,7 +54,7 @@ const TAIL_BACK: Part = {
   rows: ["..oo....", "..ooo...", "..ooo...", "...ooo..", "...ooo..", "...ooo..", "...ooo..", "..oooo..", "ooooo...", "oooo...."],
 };
 
-/** Its face is turned to the right, where the tick is. */
+/** Its face is turned to the right, to what it lies beside. */
 const LOOKING: Part = {
   x: 6,
   y: 10,
@@ -137,4 +137,12 @@ export const WATCHES: Beat[] = [
   ...beats(800, withParts(TAIL_DOWN, LOOKING)),
   ...HOPS.map(([up, ms], at) => ({ rows: at % 4 < 2 ? SMILES : WAGS, up, ms })),
   ...Array.from({ length: 12 }, (_, at) => ({ rows: at % 2 ? WAGS : SMILES, ms: 150 })),
+];
+
+/** It reads the plan while that lights up, a line at a time (wall.css), and then looks at you. */
+export const READS: Beat[] = [
+  ...beats(250, withParts(TAIL_DOWN)),
+  ...beats(100, withParts(TAIL_DOWN, CLOSED)),
+  ...beats(1700, withParts(TAIL_DOWN, LOOKING)),
+  ...beats(120, withParts(TAIL_UP, CLOSED)),
 ];

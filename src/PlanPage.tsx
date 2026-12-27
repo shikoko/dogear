@@ -121,7 +121,7 @@ export function PlanPage({ plan, others, next, onNext, notes, running, change, o
         onEnd={end}
         onDelete={() => void change(deletePlan(plan))}
       />
-      {atIntro && <PlanIntro plan={plan} notes={notes} running={running} onStart={() => go(plan.on)} />}
+      {atIntro && <PlanIntro plan={plan} others={others} notes={notes} running={running} onStart={() => go(plan.on)} />}
       {!atIntro && !step && !plan.unreadable && (
         <PlanEnd
           plan={plan}

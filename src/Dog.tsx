@@ -1,5 +1,5 @@
 import { type CSSProperties, memo, useEffect, useState } from "react";
-import { type Beat, type Mood, MOODS, WATCHES } from "./dogPictures";
+import { type Beat, type Mood, MOODS, READS, WATCHES } from "./dogPictures";
 import { Dots } from "./dots";
 
 const Picture = memo(Dots);
@@ -31,13 +31,19 @@ export function Dog({ mood }: { mood: Mood }) {
   return <Picture rows={useBeat(MOODS[mood], 0).rows} size={6} className="dog" />;
 }
 
-const WATCHES_AND_WAGS = [...WATCHES, ...MOODS.happy];
+/** What it does while the picture beside it draws itself, and from then on. */
+const BESIDE = {
+  tick: { first: WATCHES, then: MOODS.happy, both: [...WATCHES, ...MOODS.happy] },
+  plan: { first: READS, then: MOODS.waiting, both: [...READS, ...MOODS.waiting] },
+};
 
-/** The dog beside a tick on a wall of lights. It watches one that draws itself, and is happy with it from then on. */
-export function DogByTick({ draws }: { draws: boolean }) {
-  const { rows, up = 0 } = useBeat(draws ? WATCHES_AND_WAGS : MOODS.happy, draws ? WATCHES.length : 0);
+/** The dog beside a picture on a wall of lights. It watches one that draws itself. Then it's happy with a tick, and waits
+ *  for you beside a plan. */
+export function DogBeside({ shows, draws }: { shows: keyof typeof BESIDE; draws: boolean }) {
+  const { first, then, both } = BESIDE[shows];
+  const { rows, up = 0 } = useBeat(draws ? both : then, draws ? first.length : 0);
   return (
-    <div className="by-tick" style={{ "--up": up } as CSSProperties}>
+    <div className="beside" style={{ "--up": up } as CSSProperties}>
       <Picture rows={rows} size={6} className="dog" />
     </div>
   );
