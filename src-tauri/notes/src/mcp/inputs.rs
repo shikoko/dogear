@@ -59,7 +59,8 @@ pub struct ListNotes {
     /// Only this project's notes, by its name in Dogear. Leave it out for every project.
     pub project: Option<String>,
     /// `to_do`, unless you ask for others: new ones, ones you have, and ones that came back as still
-    /// wrong. `to_check`: waiting for the person to check your fix.
+    /// wrong. `to_check`: waiting for the person to check your fix, which is how to find the ones that were
+    /// marked with an old branch or version.
     pub show: Show,
     /// Only notes of this kind.
     pub kind: Option<Kind>,
