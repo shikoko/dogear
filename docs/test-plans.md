@@ -5,8 +5,8 @@ your questions, in Dogear's notebook or in a small box over the app they're test
 write the plan as a file instead of only saying it.
 
 **If you have Dogear's tools** (`send_plan`, `change_plan` and `read_results`), use them instead of writing the file.
-`send_plan` says at once what's wrong in a plan, and `change_plan` changes single steps of it. What follows is the same for
-both.
+`send_plan` says at once what's wrong in a plan, and `change_plan` changes single steps of it, its title or a text in it.
+What follows is the same for both.
 
 ## Where
 

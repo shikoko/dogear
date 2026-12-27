@@ -8,38 +8,42 @@ const PLAN: &str = "# Rain\nBranch: feature/rain\nVersion: 0.4.12\n\n## Build\n-
                     ## The well\nIt's behind the bakery.\n\n- Draw water: `go well` [id: well]\n  See: It comes up full\n- The cat sits there\n\n\
                     ## Questions\n- Is it too dark? [id: dark]\n";
 
-struct Town {
+pub(super) struct Town {
     _folder: tempfile::TempDir,
-    store: Store,
+    pub store: Store,
 }
 
 impl Town {
-    fn with(plan: &str) -> Self {
+    pub fn with(plan: &str) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let store = Store::new(folder.path().to_path_buf());
         store.add_plan("Town", plan, Local::now()).unwrap();
         Self { _folder: folder, store }
     }
 
-    fn plan(&self) -> ListedPlan {
+    pub fn plan(&self) -> ListedPlan {
         self.store.plans().remove(0)
     }
 
-    fn text(&self) -> String {
+    pub fn text(&self) -> String {
         fs::read_to_string(self.plan().file).unwrap()
     }
 
-    fn answer(&self, key: &str) {
-        self.store.answer_step("Town", &self.plan().name, key, Some((Verdict::Done, "")), true).unwrap();
+    pub fn answer(&self, key: &str) {
+        self.say(key, "");
     }
 
-    fn change(&self, changes: &[Change]) -> std::result::Result<Vec<Vec<String>>, String> {
+    pub fn say(&self, key: &str, words: &str) {
+        self.store.answer_step("Town", &self.plan().name, key, Some((Verdict::Done, words)), true).unwrap();
+    }
+
+    pub fn change(&self, changes: &[Change]) -> std::result::Result<Vec<Vec<String>>, String> {
         let changed = self.store.change_plan("Town", &self.plan().name, changes, true);
         changed.map(|(_, keys)| keys).map_err(|problem| problem.to_string())
     }
 
     /// What's wrong, when nothing is changed.
-    fn refused(&self, changes: &[Change]) -> String {
+    pub fn refused(&self, changes: &[Change]) -> String {
         let before = self.text();
         let why = self.change(changes).unwrap_err();
         assert_eq!(self.text(), before);
@@ -47,28 +51,29 @@ impl Town {
     }
 }
 
-fn change(action: Action) -> Change {
+pub(super) fn change(action: Action) -> Change {
     let none = String::new;
-    Change { action, id: none(), step: none(), after: none(), section: none(), version: none() }
+    let (id, step, after, section, title) = (none(), none(), none(), none(), none());
+    Change { action, id, step, after, section, title, text: none(), version: none() }
 }
 
-fn replace(id: &str, step: &str) -> Change {
+pub(super) fn replace(id: &str, step: &str) -> Change {
     Change { id: id.into(), step: step.into(), ..change(Action::Replace) }
 }
 
-fn add_after(after: &str, step: &str) -> Change {
+pub(super) fn add_after(after: &str, step: &str) -> Change {
     Change { after: after.into(), step: step.into(), ..change(Action::Add) }
 }
 
-fn add_to(section: &str, step: &str) -> Change {
+pub(super) fn add_to(section: &str, step: &str) -> Change {
     Change { section: section.into(), step: step.into(), ..change(Action::Add) }
 }
 
-fn remove(id: &str) -> Change {
+pub(super) fn remove(id: &str) -> Change {
     Change { id: id.into(), ..change(Action::Remove) }
 }
 
-fn version(version: &str) -> Change {
+pub(super) fn version(version: &str) -> Change {
     Change { version: version.into(), ..change(Action::Version) }
 }
 

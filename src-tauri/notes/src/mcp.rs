@@ -249,9 +249,9 @@ impl Server {
         in_words(self.plan(&asked.project, asked.plan))
     }
 
-    /// Changes single steps of a test plan in Dogear, without sending the rest: after a new build, or to add what else to
-    /// try. The other steps and the person's answers stay as they are. All the changes go in, or none do, and then this
-    /// says which one is wrong and why.
+    /// Changes single steps of a test plan in Dogear, its title or a text in it, without sending the rest: after a new build,
+    /// or to add what else to try. The rest of the plan and the person's answers and notes stay as they are. All the changes
+    /// go in, or none do, and then this says which one is wrong and why.
     ///
     /// - `replace` needs the step's `id` and all of its new text in `step`, with its `[note: …]` if it has one. It stays the
     ///   same step and keeps its answer. End it with `[again: what changed]` to have it tested again, in other words each
@@ -259,9 +259,13 @@ impl Server {
     /// - `add` needs the new `step`, with an `[id: …]` of its own, and where it goes: `after` the id of another step, or at
     ///   the end of a `section`, by its name.
     /// - `remove` needs the step's `id`.
+    /// - `title` needs the plan's new `title`.
+    /// - `text` needs the new `text`, in plain sentences, for under the title, or for under the heading in `section`. It takes
+    ///   the place of the sentences that are there.
     /// - `version` needs the app's new `version`.
     ///
-    /// Write a step as in `send_plan`, one in each change, with all its lines:
+    /// Write a step as in `send_plan`, one in each change, with all its lines. One that starts with `If yes:` or `If no:` goes
+    /// after the step whose `Ask:` it's for, in the same section:
     ///
     /// ```markdown
     /// - The lamps come on by themselves: `weather rain` [id: lamps] [again: they're brighter now]

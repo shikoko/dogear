@@ -222,6 +222,16 @@ fn steps_changed_there_change_in_the_plan_thats_here() {
     ]));
     assert_eq!(steps(&both.pc), [there("up", "Look at the sky"), there("back", "Look back")]);
     assert!(both.pc.plan("Town", &name).unwrap().answers.contains_key("up"));
+    change(json!([
+        { "action": "title", "title": "The sky" },
+        { "action": "text", "text": "Go outside first." },
+        { "action": "replace", "id": "back", "step": "- Look back\n  Ask: Is it blue?" },
+        { "action": "add", "after": "back", "step": "- If no: Look again [id: again]" },
+    ]));
+    let plan = both.pc.plan("Town", &name).unwrap().plan;
+    assert_eq!((plan.title.as_str(), plan.sections[0].about.as_str()), ("The sky", "Go outside first."));
+    assert!(plan.steps().last().unwrap().only.is_some());
+    change(json!([{ "action": "remove", "id": "again" }]));
     // What isn't here any more can't be changed, and that stops nothing.
     change(json!([{ "action": "replace", "id": "down", "step": "- Look at the ground" }]));
     assert_eq!((steps(&both.pc).len(), steps(&both.there).len()), (2, 3));

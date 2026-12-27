@@ -3,7 +3,8 @@
 
 use std::ops::Range;
 
-use crate::plan::{self, Line, Plan, Section, Step, line};
+use crate::plan::{self, Line, Plan, Section, Step, line, plain};
+use crate::plan_head::About;
 
 pub(crate) struct Draft {
     lines: Vec<Written>,
@@ -30,6 +31,12 @@ fn others(plan: &Plan, lines: &[Written], but: &Range<usize>) -> Vec<(String, St
     let steps = plan.sections.iter().flat_map(|section| section.steps.iter().map(|step| (&section.name, &step.lines)));
     let text = |at: &Range<usize>| lines[at.clone()].iter().map(|line| line.text.as_str()).collect::<Vec<_>>();
     steps.filter(|(_, at)| !but.contains(&at.start)).map(|(name, at)| (name.clone(), text(at).join("\n"))).collect()
+}
+
+/// What it says about itself, and each section's name with the sentences in it.
+fn said(plan: &Plan) -> ([String; 3], Vec<(String, String)>) {
+    let about = [About::Title, About::Branch, About::Version].map(|about| about.of(plan).to_string());
+    (about, plan.sections.iter().map(|section| (section.name.clone(), section.about.clone())).collect())
 }
 
 impl Draft {
@@ -79,9 +86,60 @@ impl Draft {
         self.put(place, written, true)
     }
 
-    pub(crate) fn put_version(&mut self, by: usize, version: &str) -> bool {
-        let line = Written { text: format!("Version: {version}"), by: Some((by, 0)), empty: false };
-        self.put(self.plan.version_line.clone(), vec![line], false)
+    /// Puts the line with the title or the version there.
+    pub(crate) fn put_about(&mut self, by: usize, about: About, value: &str) -> bool {
+        let line = Written { text: about.line(value), by: Some((by, 0)), empty: false };
+        self.put(self.plan.head.place(about), vec![line], false)
+    }
+
+    /// Puts these sentences under a section's heading, or under the title, instead of the ones there. False if they'd be
+    /// read as something else, or something else would be read in another way.
+    pub(crate) fn put_text(&mut self, by: usize, section: Option<usize>, text: &str) -> bool {
+        let old = section.or_else(|| self.plan.sections.iter().position(|it| it.name.is_empty()));
+        let old = old.map(|at| &self.plan.sections[at]);
+        let gone = old.map_or(&[][..], |section| &section.about_lines);
+        let steps = old.and_then(|section| section.steps.first()).map_or(usize::MAX, |step| step.lines.start);
+        let under = section.map_or(self.plan.head.end(), |at| self.plan.sections[at].lines.start + 1);
+        let place = gone.first().copied().filter(|at| *at < steps).unwrap_or(under);
+        let blank = || Written { text: String::new(), by: None, empty: false };
+        let is_blank = |line: Option<&Written>| line.is_none_or(|line| line.text.trim().is_empty());
+
+        let (above, below) = self.lines.split_at(place);
+        let mut after = above.to_vec();
+        let is_new = !gone.contains(&place);
+        if is_new && section.is_none() && !is_blank(after.last()) {
+            after.push(blank());
+        }
+        let text: Vec<_> = text.trim().lines().map(str::trim).collect();
+        let written = |(at, text): (usize, &&str)| Written { text: (*text).into(), by: Some((by, at)), empty: false };
+        after.extend(text.iter().enumerate().map(written));
+        for (at, line) in (place..).zip(below) {
+            // Neither the old sentences nor a second empty line where they were.
+            let is_double = is_blank(Some(line)) && is_blank(after.last()) && gone.contains(&at.saturating_sub(1));
+            if gone.contains(&at) || is_double {
+                continue;
+            }
+            if is_new && at == place && !is_blank(Some(line)) {
+                after.push(blank());
+            }
+            after.push(line.clone());
+        }
+
+        let mut expected = said(&self.plan);
+        let name = section.map(|at| self.plan.sections[at].name.clone()).unwrap_or_default();
+        let text: Vec<_> = text.into_iter().map(plain).filter(|text| !text.is_empty()).collect();
+        let nth = section.map_or(0, |at| self.plan.sections[..at].iter().filter(|it| it.name == name).count());
+        match expected.1.iter_mut().filter(|it| it.0 == name).nth(nth) {
+            Some(it) => it.1 = text.join("\n"),
+            None => expected.1.insert(0, (name, text.join("\n"))),
+        }
+        let plan = read(&after);
+        let none = 0..0;
+        let fits = said(&plan) == expected && others(&plan, &after, &none) == others(&self.plan, &self.lines, &none);
+        if fits {
+            (self.lines, self.plan) = (after, plan);
+        }
+        fits
     }
 
     /// Takes a step out, and the heading over it if there's nothing else under that.

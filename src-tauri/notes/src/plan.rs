@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use serde::Serialize;
 
+use crate::plan_head::{About, Head, said};
 use crate::plan_keys;
 use crate::plan_parts::{Part, What, part};
 use crate::plan_step::understood;
@@ -89,6 +90,9 @@ pub struct Section {
     /// From its heading to its last sentence that isn't a step.
     #[serde(skip)]
     pub lines: Range<usize>,
+    /// The lines with those sentences.
+    #[serde(skip)]
+    pub about_lines: Vec<usize>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -98,9 +102,9 @@ pub struct Plan {
     /// The version of the app to test, as the app says it.
     pub version: String,
     pub sections: Vec<Section>,
-    /// The line with the version. Without one it's empty, and is where that line would go.
+    /// Where the lines about the plan itself are.
     #[serde(skip)]
-    pub version_line: Range<usize>,
+    pub head: Head,
 }
 
 impl Section {
@@ -210,7 +214,7 @@ impl Reading {
             // The title, unless something came before it.
             Line::Heading(1, words) if self.plan.title.is_empty() && self.plan.sections.is_empty() => {
                 self.plan.title = plain(words);
-                self.no_version_yet();
+                self.plan.head.found(About::Title, self.at);
             }
             Line::Heading(_, words) => self.section(words),
             Line::Numbered(words) if starts_a_section(after) => self.section(words),
@@ -228,23 +232,14 @@ impl Reading {
         if self.plan.steps().next().is_some() {
             return false;
         }
-        if let Some(branch) = named(words, &["branch", "git branch"]) {
-            self.plan.branch = branch;
-            self.no_version_yet();
-        } else if let Some(version) = named(words, &["version", "build version"]) {
-            self.plan.version = version;
-            self.plan.version_line = self.at..self.at + 1;
-        } else {
-            return false;
+        let Some((about, value)) = said(words) else { return false };
+        self.plan.head.found(about, self.at);
+        match about {
+            About::Title => self.plan.title = value,
+            About::Branch => self.plan.branch = value,
+            About::Version => self.plan.version = value,
         }
         true
-    }
-
-    /// It would go under this line.
-    fn no_version_yet(&mut self) {
-        if self.plan.version_line.is_empty() {
-            self.plan.version_line = self.at + 1..self.at + 1;
-        }
     }
 
     fn words(&mut self, words: &str, indented: bool, after: &[&str]) {
@@ -259,6 +254,7 @@ impl Reading {
             let at = self.at;
             let section = self.last_section();
             section.lines.end = at + 1;
+            section.about_lines.push(at);
             section.about = format!("{}\n{}", section.about, plain(words)).trim().to_string();
         }
     }
@@ -351,15 +347,6 @@ fn starts_a_section(after: &[&str]) -> bool {
         Some(Line::Words(_)) => matches!(next.next(), Some(Line::Bullet(_))),
         _ => false,
     }
-}
-
-/// What a line like "Branch: fix/a" gives, however it's marked.
-fn named(words: &str, names: &[&str]) -> Option<String> {
-    let words = plain(words).replace('`', "");
-    let (name, value) = words.split_once(':')?;
-    let value = value.trim();
-    let is_it = names.contains(&name.trim().to_lowercase().as_str());
-    (is_it && !value.is_empty() && !value.contains(char::is_whitespace)).then(|| value.to_string())
 }
 
 fn is_questions(name: &str) -> bool {

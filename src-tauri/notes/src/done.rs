@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::answer::Answer;
 use crate::error::{Error, Result};
 use crate::note::{Note, Status};
+use crate::plan;
 use crate::plan_answers::Verdict;
 use crate::plan_change::Change;
 use crate::store::{Store, change_in, read, to_claude, write_page};
@@ -44,9 +45,33 @@ pub enum Done {
     /// It sent a test plan.
     Plan { project: String, text: String, at: DateTime<Local> },
     /// It changed single steps of one. They're made in the plan that's here, whatever else has changed in it.
-    Changed { project: String, plan: String, changes: Vec<Change> },
+    Changed {
+        project: String,
+        plan: String,
+        changes: Vec<Change>,
+        /// What Dogear has to know to do this as it was done there, if that's more than the first one did (`KNOWS`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        needs: Option<u32>,
+    },
     /// It read how a plan went: these new notes are with it, and it knows these answers.
     Told { project: String, plan: String, notes: Vec<Seen>, answers: BTreeMap<String, (Verdict, String)> },
+}
+
+/// What this Dogear knows of what's written as before and means more now. An older one would do such a thing wrongly or not
+/// at all, so it waits for a newer one, as anything new does. 1: a change can have a step for one answer.
+const KNOWS: u32 = 1;
+
+impl Done {
+    pub fn changed(project: &str, plan: String, changes: &[Change]) -> Self {
+        let for_an_answer = |change: &Change| plan::read(&change.step).steps().any(|step| step.when.is_some());
+        let needs = changes.iter().any(for_an_answer).then_some(1);
+        Self::Changed { project: project.into(), plan, changes: changes.to_vec(), needs }
+    }
+
+    /// This Dogear can do it here the way it was done there.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, Self::Changed { needs: Some(needs), .. } if *needs > KNOWS)
+    }
 }
 
 impl Seen {
@@ -87,7 +112,7 @@ impl Store {
                 }
             }
             Done::Plan { project, text, at } => self.add_plan(project, text, *at).map(drop)?,
-            Done::Changed { project, plan, changes } => match self.change_plan(project, plan, changes, false) {
+            Done::Changed { project, plan, changes, .. } => match self.change_plan(project, plan, changes, false) {
                 // They were right there, so what's wrong is that the plan here isn't the same any more.
                 Ok(_) | Err(Error::Said(_)) => {}
                 Err(problem) => return Err(problem),

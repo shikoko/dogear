@@ -93,6 +93,31 @@ impl ListedPlan {
     }
 }
 
+pub(crate) const NOTHING_ASKS: &str =
+    "There's no step with an `Ask:` before this one in its section, so nothing decides whether it's needed.";
+
+/// The steps that nobody touched, and that would be for the answer to another question than before. `old` is the plan
+/// before, and `touched` says whether a step in the new one was changed. One that was put there instead of the step that
+/// asked is fine.
+pub(crate) fn strayed(old: &Plan, new: &Plan, touched: impl Fn(&Step) -> bool) -> Vec<Mistake> {
+    let asks = |plan: &Plan, step: &Step| {
+        let only = step.only.as_ref()?;
+        plan.steps().find(|it| it.key == only.step).cloned()
+    };
+    let strayed = |step: &Step| {
+        let was = asks(old, old.steps().find(|it| it.is_same(step))?)?;
+        let now = asks(new, step)?;
+        let still_asks = new.steps().any(|it| it.is_same(&was) && !it.asks.is_empty());
+        let words = format!(
+            "This step is for an answer to \"{}\", and it would be for the answer to \"{}\". Put the step with that question \
+             after this one, or change this one too.",
+            was.asks, now.asks
+        );
+        (!was.is_same(&now) && (still_asks || !touched(&now))).then_some(Mistake { line: step.lines.start + 1, words })
+    };
+    new.steps().filter(|step| !touched(step)).filter_map(strayed).collect()
+}
+
 /// What's wrong with the steps that depend on another.
 pub(crate) fn mistakes(plan: &Plan) -> Vec<Mistake> {
     plan.steps().filter_map(|step| Some(Mistake { line: step.lines.start + 1, words: mistake(step)?.into() })).collect()
@@ -100,9 +125,7 @@ pub(crate) fn mistakes(plan: &Plan) -> Vec<Mistake> {
 
 fn mistake(step: &Step) -> Option<&'static str> {
     if step.when.is_some() {
-        let lost =
-            "There's no step with an `Ask:` before this one in its section, so nothing decides whether it's needed.";
-        return step.only.is_none().then_some(lost);
+        return step.only.is_none().then_some(NOTHING_ASKS);
     }
     let words = step.text.to_lowercase();
     // "If you could change one thing, what is it?" is fine as a question.

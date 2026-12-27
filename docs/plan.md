@@ -408,11 +408,16 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - `send_plan` refuses a plan with mistakes, and says all of them at once with their lines (`plan_check.rs`). Only a project
   that Dogear knows can have one, so a wrong name doesn't make a new project.
 - `change_plan` changes single steps, so a plan with 86 of them isn't sent again to change two (`plan_change.rs`). It
-  replaces, adds or removes a step by its id, or changes the version. All the changes go in, or none do.
+  replaces, adds or removes a step by its id, or changes the title, the version, or the text under the title or a heading.
+  All the changes go in, or none do.
   - Every other line stays as it is. A change that would make something else of another step is refused (`plan_draft.rs`).
+  - A step for one answer (`If yes:`, `If no:`) is checked in the whole plan, after all the changes: there has to be a step
+    with an `Ask:` before it. A new question can't come between another one and its steps, as they'd be for the wrong answer
+    then (`strayed` in `plan_ways.rs`).
   - A replaced step is still the same one, so it keeps its id, its answer and its `[again: …]`, also when the agent leaves
     those out. Without an id, its old words become the id.
-  - In the cloud copy, the PC gets the changes and not the whole plan, and makes them in the plan it has.
+  - In the cloud copy, the PC gets the changes and not the whole plan, and makes them in the plan it has. The server there can
+    be newer than Dogear, so a change that an older Dogear would refuse says what it `needs`, and waits (`done.rs`).
 - `read_results` counts as copying the results: the new notes in it are with Claude then. It ends with the plan's text, as
   the next plan is made from it. With `without_text` it only gives the ids of the steps, which is enough for `change_plan`.
   With `earlier` it gives what you said before the plan changed.

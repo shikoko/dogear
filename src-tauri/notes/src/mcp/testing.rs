@@ -10,8 +10,9 @@ use crate::done::{Done, Seen};
 use crate::error::{Error, Result};
 use crate::note::{Note, Status};
 use crate::plan::{self, Plan, Step};
-use crate::plan_change::{Action, Change, ids};
+use crate::plan_change::{Action, Change};
 use crate::plan_earlier::Earlier;
+use crate::plan_named::ids;
 use crate::plan_ways::has_an_if;
 use crate::plans::ListedPlan;
 use crate::settings;
@@ -157,6 +158,11 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
         let _ = match (change.action, keys.iter().filter(is_left).count()) {
             (Action::Add, _) => write!(words, "\n- Added `{goes_by}`."),
             (Action::Remove, _) => write!(words, "\n- Removed `{goes_by}`."),
+            (Action::Title, _) => write!(words, "\n- The title is \"{}\" now.", plan.plan.title),
+            (Action::Text, _) if change.section.trim().is_empty() => {
+                write!(words, "\n- Changed the text under the title.")
+            }
+            (Action::Text, _) => write!(words, "\n- Changed the text under \"{}\".", change.section.trim()),
             (Action::Version, _) => write!(words, "\n- The version is {} now.", plan.plan.version),
             (Action::Replace, 0) => write!(words, "\n- Changed `{goes_by}`. It keeps its answer."),
             (Action::Replace, open) if open < keys.len() => {
@@ -178,7 +184,7 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
         );
     }
     words += &too_early(&linked, &notes);
-    Ok((words, Done::Changed { project: project.into(), plan: name, changes: changes.to_vec() }))
+    Ok((words, Done::changed(project, name, changes)))
 }
 
 /// The project's plan with this name, and the names of all it has. The newest if there's no name.
