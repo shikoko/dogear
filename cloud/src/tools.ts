@@ -76,8 +76,13 @@ function* filesIn(folder: Directory, path = ""): Generator<[string, File]> {
   }
 }
 
+/** What the AIs wait for. Only the server has it, and Dogear never sees it. */
+export const WAITS = ".waits.json";
+
 /** Dogear writes a note's page and how to write a plan for AIs that read the files. Here nobody can. */
-const isKept = (path: string) => /(^|\/)note\.json$|\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/.test(path) && !path.endsWith("/how-to-write-one.md");
+const NOTES_AND_PLANS = /(^|\/)note\.json$|\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/;
+const isKept = (path: string) =>
+  path === WAITS || (NOTES_AND_PLANS.test(path) && !path.endsWith("/how-to-write-one.md"));
 
 export function run(texts: Map<string, Kept>, sent: Map<string, Pieces>, question: Question): Ran {
   const notes = new Directory(new Map());

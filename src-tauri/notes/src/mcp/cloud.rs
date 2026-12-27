@@ -144,6 +144,10 @@ impl Cloud {
         lock(&self.done).push(done);
     }
 
+    pub(super) fn name_for_a_wait(&self) -> String {
+        format!("wait-{}", self.fresh)
+    }
+
     /// The names of a note's files, without the small pictures, and how large they are.
     fn files_of<'a>(&'a self, listed: &Listed) -> impl Iterator<Item = (&'a str, u64)> {
         let folder = format!("{}/{}/", listed.project, listed.id);

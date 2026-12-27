@@ -8,7 +8,7 @@ import { FOR_AN_AI, FOR_DOGEAR, KEPT, toDownload, toSend } from "./links";
 import { Counter, MOST } from "./room";
 import { look, type Pieces } from "./sent";
 import { type Change, newKey, Shelf } from "./shelf";
-import { type Reply, run, type Wanted } from "./tools";
+import { type Reply, run, WAITS, type Wanted } from "./tools";
 
 const SENT = "sent/";
 /** Cloudflare lets a server ask its storage for 1,000 things in one call, and a video takes up to three. */
@@ -32,12 +32,14 @@ interface Message {
   jsonrpc?: string;
   id?: unknown;
   method?: string;
-  params?: { name?: string; arguments?: { notes?: { after_picture?: unknown; after_video?: unknown }[] } };
+  params?: { taskId?: unknown; name?: string; arguments?: { notes?: { after_picture?: unknown; after_video?: unknown }[] } };
 }
 
 export class Box extends DurableObject<Env> {
   private shelf!: Shelf;
   private counter!: Counter;
+  /** How often something changed since the server started. */
+  private changes = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -50,6 +52,7 @@ export class Box extends DurableObject<Env> {
     this.counter = new Counter(sql);
     sql.exec("CREATE TABLE IF NOT EXISTS done (number INTEGER PRIMARY KEY AUTOINCREMENT, did TEXT)");
     sql.exec("CREATE TABLE IF NOT EXISTS about (name TEXT PRIMARY KEY, value TEXT)");
+    sql.exec("CREATE TABLE IF NOT EXISTS looked (wait TEXT PRIMARY KEY, answer TEXT)");
   }
 
   private about(name: string): string | undefined {
@@ -64,21 +67,55 @@ export class Box extends DurableObject<Env> {
 
   private changed() {
     this.say("revision", String(this.revision() + 1));
+    this.lookAgain();
+  }
+
+  /** Something is different, so whoever waits for it can't have the same answer any more. */
+  private lookAgain() {
+    this.changes += 1;
+    this.ctx.storage.sql.exec("DELETE FROM looked");
+  }
+
+  /**
+   * An AI's program asks every half a minute whether a wait is over, for days. Nearly always nothing has changed since, so
+   * it gets the answer it had. That takes hardly any of what's free at Cloudflare.
+   */
+  private async askAboutAWait(message: Message, wait: string): Promise<unknown> {
+    const { sql } = this.ctx.storage;
+    const last = sql.exec<{ answer: string }>("SELECT answer FROM looked WHERE wait = ?", wait).toArray()[0];
+    if (last) return { ...(JSON.parse(last.answer) as object), id: message.id };
+    const before = this.changes;
+    const answer = await this.answer(message);
+    if (this.changes === before) sql.exec("INSERT OR REPLACE INTO looked VALUES (?, ?)", wait, JSON.stringify(answer));
+    return answer;
   }
 
   /** An AI's message, and its answer. Null if it wants none. */
   async ask(message: Message, by: string): Promise<unknown> {
+    const wait = message.params?.taskId;
+    if (message.method === "tasks/get" && typeof wait === "string") return this.askAboutAWait(message, wait);
+    const answer = await this.answer(message);
+    this.say("asked", JSON.stringify({ by, at: new Date().toISOString() }));
+    return answer;
+  }
+
+  private async answer(message: Message): Promise<unknown> {
     try {
       const { sent, coming } = await this.lookAtSent(message);
       // Nothing waits from here until what changed is saved, so nothing comes in between.
       const question = { message, code: random(), fresh: random().slice(0, 12), files: this.shelf.sizes(), coming };
-      const { reply, texts, taken } = run(this.shelf.texts(), sent, question);
+      const { reply, texts, taken } = run(this.shelf.texts().set(WAITS, { text: this.about("waits") ?? "{}", at: 0 }), sent, question);
       this.ctx.storage.transactionSync(() => {
+        const waits = texts.get(WAITS);
+        if (waits !== undefined) {
+          this.say("waits", waits);
+          this.lookAgain();
+        }
+        texts.delete(WAITS);
         for (const [path, text] of texts) this.shelf.write(path, text, "cloud");
         this.shelf.share([...taken].map(([path, name]) => ({ path, key: SENT + name })), "cloud");
         for (const did of reply.done) this.ctx.storage.sql.exec("INSERT INTO done (did) VALUES (?)", JSON.stringify(did));
         if (texts.size + taken.size + reply.done.length) this.changed();
-        this.say("asked", JSON.stringify({ by, at: new Date().toISOString() }));
       });
       await this.tidyLater();
       return await this.filledIn(reply, question.code);
