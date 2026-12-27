@@ -1,5 +1,5 @@
-//! Which test plan comes first. An agent can split a round of testing into several plans, and says in each title which
-//! part it is.
+//! Which test plan comes first. An agent can split a round of testing into several plans, and says in each one which round
+//! that is and where it comes in it. Plans from before that say in their titles which part they are.
 
 use std::collections::HashSet;
 use std::time::Duration;
@@ -7,6 +7,7 @@ use std::time::Duration;
 use serde::Serialize;
 
 use crate::plan::{Plan, Step};
+use crate::plan_keys::normal;
 use crate::plans::ListedPlan;
 use crate::store::Store;
 
@@ -18,6 +19,12 @@ const RECENT: Duration = Duration::from_secs(12 * 60 * 60);
 pub struct Part {
     pub(crate) number: u32,
     of: Option<u32>,
+}
+
+impl Part {
+    pub(crate) fn of(self) -> Option<u32> {
+        self.of
+    }
 }
 
 /// "Rain, part 2 of 5", "Rain (2/5)" and "2. Rain" are all the second one.
@@ -43,16 +50,28 @@ pub(crate) fn part_in(words: &str) -> Option<Part> {
 
 /// Which part it says it is.
 pub(crate) fn part_of(plan: &Plan) -> Option<Part> {
-    part_in(&plan.title).or_else(|| part_in(&plan.branch))
+    let order = plan.order.filter(|_| !plan.round.is_empty()).map(|number| Part { number, of: None });
+    order.or_else(|| part_in(&plan.title)).or_else(|| part_in(&plan.branch))
 }
 
-/// Puts a project's plans with a number together, from the lowest to the highest. Titles don't always say it in the same
-/// way ("1. Pull" and "Rain, part 2 of 10"), so only the number counts. Of two with the same one, the newest comes first.
-/// Any other plan is on its own. `plans` are the newest first, and so are the groups.
+impl Plan {
+    /// They say that they're in the same round.
+    pub(crate) fn is_beside(&self, other: &Self) -> bool {
+        !self.round.is_empty() && normal(&self.round) == normal(&other.round)
+    }
+}
+
+/// Puts the plans of a round together, from the first to the last. A project's plans with only a number in their titles are
+/// together, too. Those don't always say it in the same way ("1. Pull" and "Rain, part 2 of 10"), so only the number counts.
+/// Of two with the same one, the newest comes first. Any other plan is on its own. `plans` are the newest first, and so are
+/// the groups.
 fn together(plans: Vec<ListedPlan>) -> Vec<Vec<ListedPlan>> {
     let mut groups: Vec<Vec<ListedPlan>> = Vec::new();
     for plan in plans {
-        let goes_with = |it: &ListedPlan| it.project == plan.project && it.part.is_some() && plan.part.is_some();
+        let numbered = |it: &ListedPlan| it.plan.round.is_empty() && it.part.is_some();
+        let goes_with = |it: &ListedPlan| {
+            it.project == plan.project && (it.plan.is_beside(&plan.plan) || (numbered(it) && numbered(&plan)))
+        };
         match groups.iter_mut().find(|group| group.iter().any(goes_with)) {
             Some(group) => group.push(plan),
             None => groups.push(vec![plan]),
@@ -72,13 +91,14 @@ fn next_in(group: &[ListedPlan], fits: impl Fn(&ListedPlan) -> bool) -> Option<&
 }
 
 impl ListedPlan {
-    fn number(&self) -> Option<u32> {
-        self.part.map(|part| part.number)
+    /// One without a number comes after the others in its round.
+    pub(crate) fn number(&self) -> u32 {
+        self.part.map_or(u32::MAX, |part| part.number)
     }
 }
 
 impl Store {
-    /// Every plan, in the order to list them: the newest first, and the ones with a number together, in their order.
+    /// Every plan, in the order to list them: the newest first, and the ones of a round together, in their order.
     pub fn plans_in_order(&self) -> Vec<ListedPlan> {
         together(self.plans()).into_iter().flatten().collect()
     }

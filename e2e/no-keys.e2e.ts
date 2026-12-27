@@ -25,6 +25,8 @@ test("the small box dims its keys while another window has the keyboard", async 
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, running }, plans: [plan] });
   const says = page.locator(".no-keys");
   await expect(page.getByText("Draw water")).toBeVisible();
+  // The words are wider before the app's own letters are there.
+  await page.evaluate(() => document.fonts.ready);
   const before = await spots(page);
   expect(await faint(page)).not.toContain(true);
   await keyboard(page, false);

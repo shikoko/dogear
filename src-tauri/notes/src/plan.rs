@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use serde::Serialize;
 
-use crate::plan_head::{About, Head, said};
+use crate::plan_head::{About, Head, order_in, said};
 use crate::plan_keys;
 use crate::plan_parts::{Part, What, part};
 use crate::plan_step::understood;
@@ -104,6 +104,10 @@ pub struct Plan {
     /// Why it can't be tested yet (plan_ready.rs). Empty if it can.
     #[serde(rename = "notReady")]
     pub not_ready: String,
+    /// The round of testing it belongs to, if there are several plans for that, and its place in it.
+    pub round: String,
+    #[serde(skip)]
+    pub order: Option<u32>,
     pub sections: Vec<Section>,
     /// Where the lines about the plan itself are.
     #[serde(skip)]
@@ -222,7 +226,7 @@ impl Reading {
             Line::Heading(_, words) => self.section(words),
             Line::Numbered(words) if starts_a_section(after) => self.section(words),
             Line::Bullet(words) | Line::Numbered(words) => {
-                if !self.is_about_the_build(words) {
+                if !self.is_about_the_plan(words, true) {
                     self.step(words);
                 }
             }
@@ -230,25 +234,32 @@ impl Reading {
         }
     }
 
-    /// "Branch: fix/a", "Version: 0.4.12" and "Not ready: a fix is being merged", before the first step.
-    fn is_about_the_build(&mut self, words: &str) -> bool {
+    /// "Branch: fix/a", "Version: 0.4.12" and "Not ready: a fix is being merged", before the first step. "Round: The big
+    /// build" and "Order: 3" are only under the title, because a plan can have a step or a section that says such a thing.
+    fn is_about_the_plan(&mut self, words: &str, is_item: bool) -> bool {
         if self.plan.steps().next().is_some() {
             return false;
         }
         let Some((about, value)) = said(words) else { return false };
+        let under_the_title = !is_item && self.plan.sections.iter().all(|section| section.name.is_empty());
+        if matches!(about, About::Round | About::Order) && !under_the_title {
+            return false;
+        }
         self.plan.head.found(about, self.at);
         match about {
             About::Title => self.plan.title = value,
             About::Branch => self.plan.branch = value,
             About::Version => self.plan.version = value,
             About::NotReady => self.plan.not_ready = value,
+            About::Round => self.plan.round = value,
+            About::Order => self.plan.order = order_in(&value),
         }
         true
     }
 
     fn words(&mut self, words: &str, indented: bool, after: &[&str]) {
         let goes_on = self.joined || indented;
-        if self.is_about_the_build(words) {
+        if self.is_about_the_plan(words, false) {
             self.joined = false;
         } else if goes_on && self.last_step().is_some() {
             self.go_on(words);

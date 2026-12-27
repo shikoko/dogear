@@ -65,7 +65,7 @@ export function PlanEnd({ plan, notes, next, fresh, copied, onCopy, onNext, onEn
               aria-keyshortcuts={told ? "Enter" : undefined}
               onClick={onNext}
             >
-              <span className="caps">{next?.part ? `Go to part ${next.part.number}` : next ? "Go to the next plan" : "Go Home"}</span>
+              <span className="caps">{next?.part && !next.round ? `Go to part ${next.part.number}` : next ? "Go to the next plan" : "Go Home"}</span>
               {told && <kbd aria-hidden="true">Enter</kbd>}
             </button>
           )}

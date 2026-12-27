@@ -1,10 +1,12 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { Listed, Status } from "./api";
-import { BarsDots, DownDots, HomeDots, PartDots, PlanDots, StatusDots, StepDots, UpDots } from "./dots";
+import { BarsDots, HomeDots, StatusDots } from "./dots";
 import { AllIcon, PlusIcon } from "./icons";
 import { GROUPS } from "./lib/notes";
-import { inList, isGoing, isWaiting, keyOf, left, nameOf } from "./lib/plans";
+import type { Round } from "./lib/rounds";
 import type { Plan } from "./planApi";
+import { PlanList } from "./PlanList";
+import { Item } from "./SidebarItem";
 
 export type Overall = "home" | "statistics";
 
@@ -19,35 +21,16 @@ interface Props {
   onStatus: (status: Status | null) => void;
   /** The project's, or everyone's, in the order to list them. */
   plans: Plan[];
-  /** The key of the plan that's showing, "" while you add one, and null while something else is showing. */
+  /** The key of the plan that's showing, or of one in the round that is. "" while you add one, and null while something else is showing. */
   planOn: string | null;
   onPlan: (plan: Plan) => void;
+  onRound: (round: Round) => void;
   onAddPlan: () => void;
   /** Which project it's about, at the top. */
   children: ReactNode;
 }
 
-export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, planOn, onPlan, onAddPlan, children }: Props) {
-  const [finished, setFinished] = useState(false);
-  // The one you're looking at stays where it is.
-  const going = plans.filter((plan) => isGoing(plan) || keyOf(plan) === planOn);
-  const done = plans.filter((plan) => !going.includes(plan));
-  const item = (plan: Plan) => (
-    <Item key={keyOf(plan)} on={planOn === keyOf(plan)} onClick={() => onPlan(plan)}>
-      <PlanDots /> <b title={[nameOf(plan), plan.title && plan.branch].filter(Boolean).join("\n")}>{inList(plan)}</b>{" "}
-      {isWaiting(plan) ? (
-        <span title={`Not ready yet: ${plan.notReady}`}>
-          <PartDots kind="wait" small />
-        </span>
-      ) : isGoing(plan) ? (
-        <span title="Steps left">{left(plan)}</span>
-      ) : (
-        <span title={left(plan) > 0 ? "You ended it" : "Finished"}>
-          <StepDots kind={left(plan) > 0 ? "skipped" : "done"} small />
-        </span>
-      )}
-    </Item>
-  );
+export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children }: Props) {
   return (
     <nav className="sidebar" aria-label="Notebook">
       {children}
@@ -58,13 +41,7 @@ export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, pl
         <BarsDots /> <b>Statistics</b>
       </Item>
       <h2>Test plans</h2>
-      {going.map(item)}
-      {done.length > 0 && (
-        <button type="button" aria-expanded={finished} onClick={() => setFinished(!finished)}>
-          {finished ? <UpDots /> : <DownDots />} <b>Finished</b> <span>{done.length}</span>
-        </button>
-      )}
-      {finished && done.map(item)}
+      <PlanList plans={plans} on={planOn} onPlan={onPlan} onRound={onRound} />
       <Item on={planOn === ""} onClick={onAddPlan}>
         <PlusIcon /> <b>Add a plan</b>
       </Item>
@@ -79,13 +56,5 @@ export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, pl
         </Item>
       ))}
     </nav>
-  );
-}
-
-export function Item({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick}>
-      {children}
-    </button>
   );
 }

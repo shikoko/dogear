@@ -151,6 +151,7 @@ export const PLAN: Plan = {
   branch: "feature/rainy-evenings-by-the-well-and-the-bakery",
   version: "0.4.12",
   notReady: "",
+  round: "",
   part: null,
   sections: [
     {

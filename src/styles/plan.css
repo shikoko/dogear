@@ -50,6 +50,13 @@
   padding: 0 4px;
 }
 
+/* Its words start where the plan's name does. */
+.plan-bar .about .in-round {
+  flex: none;
+  margin: 0 4px 0 -4px;
+  font-size: 14px;
+}
+
 .plan .both {
   display: flex;
   flex: 1;

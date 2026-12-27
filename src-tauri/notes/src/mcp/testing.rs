@@ -6,6 +6,7 @@ use std::fs;
 use chrono::{DateTime, Local};
 
 use super::pages::{AT_ONCE, project_name, start};
+use super::rounds;
 use super::waits;
 use crate::done::{Done, Seen};
 use crate::error::{Error, Result};
@@ -43,7 +44,7 @@ pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> R
          Then call `wait_for_person` with it, and you hear by yourself when they need you. `read_results` says how it went.",
         plan.name
     );
-    if plan.plan.branch.is_empty() {
+    if plan.plan.branch.is_empty() && plan.plan.round.is_empty() {
         words += " It has no `Branch:`, so Dogear can only tell by its title that a later one is about the same work.";
     }
     words += still_over(&plan);
@@ -52,6 +53,7 @@ pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> R
     } else if old.as_ref().is_some_and(ListedPlan::is_waiting) {
         words += "\n\nIt was marked as not ready. This one has no `Not ready:` line, so the person sees its steps now.";
     }
+    words += &rounds::about(&plan, &of_project(store, project));
     let notes: Vec<_> = store.list().into_iter().filter(|it| it.project == project).collect();
     words += &old.map(|old| lost(&old, &plan)).unwrap_or_default();
     words += &about_notes(&plan, &notes);
@@ -181,6 +183,7 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
             (Action::Version, _) => write!(words, "\n- The version is {} now.", plan.plan.version),
             (Action::NotReady, _) => write!(words, "\n- It's marked as not ready: {}", plan.plan.not_ready),
             (Action::Ready, _) => write!(words, "\n- It's ready to test, and the person sees its steps."),
+            (Action::Round, _) => write!(words, "\n- {}", rounds::place(&plan.plan)),
             (Action::Replace, 0) => write!(words, "\n- Changed `{goes_by}`. It keeps its answer."),
             (Action::Replace, open) if open < keys.len() => {
                 write!(words, "\n- Changed `{goes_by}`. Left to do: {open} of its {} steps.", keys.len())
@@ -191,6 +194,9 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
     words += still_over(&plan);
     if plan.is_waiting() {
         words += &format!("\n\n{}", waiting(&plan));
+    }
+    if changes.iter().any(|change| change.action == Action::Round) {
+        words += &rounds::about(&plan, &of_project(store, project));
     }
     let notes: Vec<_> = store.list().into_iter().filter(|it| it.project == project).collect();
     let has = |plan: &Plan, note: &Listed| plan.steps().any(|step| step.note == note.id);
@@ -207,27 +213,37 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
     Ok((words, Done::changed(project, name, changes)))
 }
 
-/// The project's plan with this name, and the names of all it has. The newest if there's no name.
-pub fn named(store: &Store, project: &str, name: &str) -> Result<(ListedPlan, Vec<String>)> {
+/// The project's, the newest first.
+fn of_project(store: &Store, project: &str) -> Vec<ListedPlan> {
+    store.plans().into_iter().filter(|plan| plan.project == project).collect()
+}
+
+/// The project's plan with this name, and all it has. The newest if there's no name.
+pub fn named(store: &Store, project: &str, name: &str) -> Result<(ListedPlan, Vec<ListedPlan>)> {
     let name = name.trim().trim_matches(['`', '"']);
-    let mut plans: Vec<_> = store.plans().into_iter().filter(|plan| plan.project == project).collect();
-    let names: Vec<_> = plans.iter().map(|plan| format!("`{}`", plan.name)).collect();
-    match plans.iter().position(|plan| name.is_empty() || plan.name.eq_ignore_ascii_case(name)) {
-        Some(at) => Ok((plans.swap_remove(at), names)),
-        None if names.is_empty() => {
+    let plans = of_project(store, project);
+    let is_it = |plan: &&ListedPlan| plan.name.eq_ignore_ascii_case(name);
+    let found = if name.is_empty() { rounds::newest(&plans) } else { plans.iter().find(is_it) };
+    match found.cloned() {
+        Some(plan) => Ok((plan, plans)),
+        None if plans.is_empty() => {
             Err(Error::said(format!("There's no test plan for {project} yet. `send_plan` makes one.")))
         }
         None => Err(Error::said(format!(
             "There's no test plan called \"{name}\" for {project}. There are {}.",
-            names.join(", ")
+            names(&plans)
         ))),
     }
+}
+
+fn names<'a>(plans: impl IntoIterator<Item = &'a ListedPlan>) -> String {
+    plans.into_iter().map(|plan| format!("`{}`", plan.name)).collect::<Vec<_>>().join(", ")
 }
 
 /// With the plan as it is now, because the next one is made from it, or only with the ids of its steps. Also says what the
 /// AI knows now.
 pub fn results(store: &Store, project: &str, name: &str, without_text: bool) -> Result<(String, Done)> {
-    let (plan, names) = named(store, project, name)?;
+    let (plan, plans) = named(store, project, name)?;
     let results = store.results(project, Some(&plan.name))?;
     let text = fs::read_to_string(&plan.file)?;
     store.told_results(project, &plan.name, &results.notes)?;
@@ -247,8 +263,11 @@ pub fn results(store: &Store, project: &str, name: &str, without_text: bool) -> 
         words += &format!("\n{}\n", waiting(&plan));
     }
     words += &earlier_times(&store.earlier(project, &plan.name));
-    if names.len() > 1 {
-        let _ = write!(words, "\nThe plans for {project}, newest first: {}.", names.join(", "));
+    words += &rounds::so_far(&plan, &plans);
+    // The round's are there already.
+    let others: Vec<_> = plans.iter().filter(|it| it.name != plan.name && !it.plan.is_beside(&plan.plan)).collect();
+    if !others.is_empty() {
+        let _ = write!(words, "\nThe other plans for {project}, newest first: {}.", names(others));
     }
     let seen = |id: &String| Some(Seen::of(id, &store.one(project, id).ok()?.note));
     let answers = plan.answers.iter().map(|(key, answer)| (key.clone(), (answer.verdict, answer.text.clone())));

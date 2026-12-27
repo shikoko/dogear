@@ -8,8 +8,9 @@ import { plan, step } from "./testPlan";
 afterEach(cleanup);
 
 const onPlan = vi.fn();
+const onRound = vi.fn();
 const sidebar = (plans: Plan[], planOn: string | null = null) => (
-  <Sidebar overall="home" onOverall={vi.fn()} notes={[]} status={undefined} onStatus={vi.fn()} plans={plans} planOn={planOn} onPlan={onPlan} onAddPlan={vi.fn()}>
+  <Sidebar overall="home" onOverall={vi.fn()} notes={[]} status={undefined} onStatus={vi.fn()} plans={plans} planOn={planOn} onPlan={onPlan} onRound={onRound} onAddPlan={vi.fn()}>
     {null}
   </Sidebar>
 );
@@ -63,4 +64,19 @@ it("puts a plan that you ended under Finished, with steps left", async () => {
   expect(listed()).toEqual(["Rain, part 2 of 5 5", "Finished 1"]);
   await userEvent.click(screen.getByRole("button", { name: /^Finished/ }));
   expect(screen.getByTitle("You ended it")).toBeTruthy();
+});
+
+it("has one row for a round, with how many of its plans you're done with", async () => {
+  const inRound = (number: number, rest: Partial<Plan> = {}) =>
+    plan({ name: `night-${number}`, title: `Night ${number}`, round: "The big build", part: { number, of: null }, ...rest });
+  const plans = [inRound(1, answered(false)), inRound(2), inRound(3), plan({ title: "The well" })];
+  const { rerender } = render(sidebar(plans, "Lantern/night-2"));
+  expect(listed()).toEqual(["The big build 1/3", "The well 5"]);
+  const row = screen.getByRole("button", { name: /^The big build/ });
+  expect(row.getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(row);
+  expect(onRound).toHaveBeenCalledWith(expect.objectContaining({ name: "The big build", plans: plans.slice(0, 3) }));
+  // It's finished once Claude has the results of them all.
+  rerender(sidebar([1, 2, 3].map((number) => inRound(number, answered(true)))));
+  expect(listed()).toEqual(["Finished 1"]);
 });

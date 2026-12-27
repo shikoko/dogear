@@ -1,0 +1,144 @@
+/* A round of testing: a row for each of its plans, with a light for each step. */
+.round-page {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 0 14px 14px 2px;
+  container-type: inline-size;
+}
+
+.round-page .page-top {
+  gap: 20px;
+  height: auto;
+  min-height: 48px;
+  margin-bottom: 14px;
+}
+
+.round-page .page-top > div:first-child {
+  min-width: 0;
+}
+
+.round-page h1 {
+  overflow-wrap: anywhere;
+}
+
+.round-page .page-top p {
+  margin: 5px 2px 0;
+  font: 14px/18px var(--mono);
+  color: var(--text-muted);
+}
+
+.round-page .actions {
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
+.round-page ol {
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  background: var(--bg-panel);
+  border-radius: 6px;
+}
+
+.round-page li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 46px;
+  padding: 6px 18px;
+}
+
+.round-page li:hover,
+.round-page .next {
+  background: var(--bg-raised);
+}
+
+/* All of the row opens the plan, but for its lights: each of those opens its step. */
+.round-page li > button {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  text-align: left;
+  background: none;
+}
+
+.round-page li > button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.round-page i {
+  flex: none;
+  width: 22px;
+  font: 500 14px/1 var(--mono);
+  text-align: right;
+  color: var(--text-faint);
+}
+
+.round-page b {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.round-page .over b {
+  color: var(--text-muted);
+}
+
+.round-page .progress {
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.round-page .lights {
+  z-index: 1;
+  justify-content: flex-end;
+}
+
+.round-page .far {
+  width: 72px;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+.round-page .next .far {
+  color: var(--accent);
+}
+
+/* A tick or an hourglass says it, where the others have their number. */
+.round-page .over .far {
+  visibility: hidden;
+}
+
+.round-page li > span {
+  position: absolute;
+  right: 18px;
+  display: flex;
+  color: var(--text-muted);
+}
+
+@container (max-width: 640px) {
+  .round-page li {
+    padding: 6px 12px;
+  }
+
+  .round-page li > span {
+    right: 12px;
+  }
+
+  .round-page .lights {
+    display: none;
+  }
+}

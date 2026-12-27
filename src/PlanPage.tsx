@@ -6,6 +6,7 @@ import { nextToRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
 import { wayAt } from "./lib/there";
 import { sayingYes } from "./lib/ways";
+import type { Round } from "./lib/rounds";
 import { NotReady } from "./NotReady";
 import { type Answer, answerStep, deletePlan, endPlan, goToStep, type Plan, type Step, wrongAtStep } from "./planApi";
 import { PlanBar } from "./PlanBar";
@@ -24,8 +25,11 @@ import "./styles/plan.css";
 
 interface Props {
   plan: Plan;
-  /** The project's other plans. */
+  /** The project's other plans, without the ones in a round. */
   others: Plan[];
+  /** The round it's in, if it's in one. */
+  round?: Round | undefined;
+  onRound?: (round: Round) => void;
   /** The plan to go on with. */
   next?: Plan | undefined;
   /** Goes on with it, or to Home. */
@@ -39,7 +43,7 @@ interface Props {
 }
 
 /** A test plan: its steps, and the one you're on. */
-export function PlanPage({ plan, others, next, onNext, notes, running, change, onPlan, onNote }: Props) {
+export function PlanPage({ plan, others, round, onRound, next, onNext, notes, running, change, onPlan, onNote }: Props) {
   const [on, setOn] = useStep(plan, change);
   const waiting = isWaiting(plan);
   const [showsIntro, setIntro] = useIntro(plan, on === "");
@@ -121,6 +125,8 @@ export function PlanPage({ plan, others, next, onNext, notes, running, change, o
         heads={atIntro}
         // At the end, the button to end it is beside the results.
         ends={waiting || atIntro || !!step || plan.ended}
+        round={round}
+        onRound={onRound}
         onStep={go}
         onEnd={end}
         onDelete={() => void change(deletePlan(plan))}
@@ -145,7 +151,8 @@ export function PlanPage({ plan, others, next, onNext, notes, running, change, o
         <div className="both">
           <StepList
             plan={plan}
-            others={others}
+            // The ones of a round are on its page.
+            others={others.filter((it) => !it.round)}
             notes={notes}
             on={on}
             copied={isCopied}

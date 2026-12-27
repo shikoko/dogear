@@ -36,7 +36,7 @@ pub struct ListedPlan {
     pub at: String,
     #[serde(flatten)]
     pub plan: Plan,
-    /// Which part of a round of testing it is, if it says so.
+    /// Its place in its round, or which part its title says it is.
     pub part: Option<Part>,
     /// The key of the step you're on. Empty at the end.
     pub on: String,
@@ -80,6 +80,11 @@ impl ListedPlan {
         !self.ended && self.steps().any(|step| self.answers.get(&step.key).is_none_or(|answer| !answer.told))
     }
 
+    /// Nothing is left to do in it, whether or not the agent knows how it went.
+    pub(crate) fn is_done(&self) -> bool {
+        self.ended || self.steps().all(|step| self.answers.contains_key(&step.key))
+    }
+
     /// "Step 10 of 13"
     pub fn place(&self, key: &str) -> String {
         let at = self.steps().position(|step| step.key == key).map_or(0, |at| at + 1);
@@ -101,19 +106,6 @@ pub enum Wrong {
 
 fn modified(path: &Path) -> Option<SystemTime> {
     fs::metadata(path).and_then(|file| file.modified()).ok()
-}
-
-/// Two plans for the same work: the same branch, or the same title if one doesn't say its branch. Two parts of a round
-/// aren't, even on the same branch.
-fn same_work(one: &Plan, other: &Plan) -> bool {
-    if part_of(one).zip(part_of(other)).is_some_and(|(one, other)| one.number != other.number) {
-        return false;
-    }
-    if !one.branch.is_empty() && !other.branch.is_empty() {
-        one.branch == other.branch
-    } else {
-        !one.title.is_empty() && one.title.to_lowercase() == other.title.to_lowercase()
-    }
 }
 
 impl Store {
@@ -244,15 +236,7 @@ impl Store {
         if plan.moved { self.change_answers(plan, |_| ()) } else { Ok(()) }
     }
 
-    /// The plan whose place a new one takes: the one for the same work. A finished one that has nothing in common with it
-    /// stays as it is.
-    pub(crate) fn replaced_by(&self, project: &str, new: &Plan) -> Option<ListedPlan> {
-        let old = self.plans().into_iter().find(|old| old.project == project && same_work(&old.plan, new))?;
-        let goes_on = old.is_live() || old.plan.steps().any(|it| new.steps().any(|new| new.is_same(it)));
-        goes_on.then_some(old)
-    }
-
-    /// Changes your answers to a plan.
+    /// Changes your answers to a plan, and gives it as it is after.
     pub(crate) fn change_answers(&self, plan: &ListedPlan, change: impl FnOnce(&mut Answers)) -> Result<()> {
         let _turn = self.turn_to_answer();
         self.write_answers(plan, change)
@@ -451,12 +435,16 @@ pub fn write_guide_beside(note: &Path) -> Result<PathBuf> {
 
 /// A plan for a branch is named after it, as an agent names it.
 fn free_name(folder: &Path, plan: &Plan, now: DateTime<Local>) -> String {
+    let is_free = |name: &String| !folder.join(format!("{name}.md")).exists();
     let branch = folder_name(&plan.branch.replace(['/', '\\'], "-"));
-    if !plan.branch.is_empty() && !folder.join(format!("{branch}.md")).exists() {
+    if !plan.branch.is_empty() && is_free(&branch) {
         return branch;
     }
     let title = if plan.title.is_empty() { "Pasted" } else { &plan.title };
-    folder_name(&format!("{} {title}", now.format("%Y-%m-%d %H%M%S")))
+    let name = folder_name(&format!("{} {title}", now.format("%Y-%m-%d %H%M%S")));
+    // An agent can send several at once.
+    let numbered = (2..).map(|number| format!("{name} {number}"));
+    [name.clone()].into_iter().chain(numbered).find(is_free).unwrap_or(name)
 }
 
 fn plan_files(folder: &Path) -> Vec<PathBuf> {

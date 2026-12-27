@@ -325,6 +325,23 @@ describe("a test plan", () => {
     expect(top.getByRole("button", { name: "Copy the branch's name" })).toBeTruthy();
   });
 
+  it("says where it is in its round, and goes to the whole round", async () => {
+    const [sea, rain] = [3, 4].map((number) => plan({ name: `${number}`, title: "The sea at night", round: "The big build", part: { number, of: null } }));
+    const onRound = vi.fn();
+    const round = { key: "big", name: "The big build", plans: [rain, sea] };
+    render(<PlanPage plan={sea} others={[]} round={round} onRound={onRound} notes={[]} running={[]} change={change} onNext={vi.fn()} onPlan={onPlan} onNote={onNote} />);
+    expect(screen.getByRole("banner").querySelector("b")?.textContent).toBe("The sea at night");
+    await userEvent.click(button("2 of 2 in The big build"));
+    expect(onRound).toHaveBeenCalledWith(round);
+  });
+
+  it("lists the other plans beside its steps, but not the ones of a round", () => {
+    const [bag, sea] = ["The bag", "The sea at night"].map((title) => plan({ name: title, title }));
+    open({}, [bag!, { ...sea!, round: "The big build" }]);
+    expect(button(/^The bag/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^The sea/ })).toBeNull();
+  });
+
   it("is called after its branch without a title", () => {
     open({ title: "" });
     expect(within(screen.getByRole("banner")).getAllByText("feature/rain").map((it) => it.tagName)).toEqual(["B"]);

@@ -3,7 +3,8 @@ import type { Listed } from "./api";
 import { CopyButton } from "./CopyButton";
 import { BinIcon } from "./icons";
 import { EndPlan } from "./EndPlan";
-import { inList, isWaiting } from "./lib/plans";
+import { inList, isWaiting, nameOf } from "./lib/plans";
+import { placeIn, type Round } from "./lib/rounds";
 import { Lights } from "./Lights";
 import { when } from "./lib/notes";
 import type { Plan } from "./planApi";
@@ -17,16 +18,20 @@ interface Props {
   heads: boolean;
   /** The button to end it goes here. */
   ends: boolean;
+  /** The round it's in, if it's in one. */
+  round?: Round | undefined;
+  onRound?: ((round: Round) => void) | undefined;
   onStep: (key: string) => void;
   onEnd: () => void;
   onDelete: () => void;
 }
 
 /** Which plan it is, then its branch and version, and under them a light for each step. */
-export function PlanBar({ plan, notes, on, heads, ends, onStep, onEnd, onDelete }: Props) {
+export function PlanBar({ plan, notes, on, heads, ends, round, onRound, onStep, onEnd, onDelete }: Props) {
   const [asking, setAsking] = useState(false);
   const Name = heads ? "h1" : "b";
-  const name = inList(plan).replaceAll("`", "");
+  // Its place in a round is on the next line.
+  const name = (round ? nameOf(plan) : inList(plan)).replaceAll("`", "");
   return (
     <header className="plan-bar">
       <div className="branch">
@@ -54,6 +59,11 @@ export function PlanBar({ plan, notes, on, heads, ends, onStep, onEnd, onDelete 
         )}
       </div>
       <div className="branch about">
+        {round && (
+          <button type="button" className="quiet in-round" title="See the whole round" onClick={() => onRound?.(round)}>
+            {placeIn(round, plan)}
+          </button>
+        )}
         {plan.title && plan.branch && <code title={plan.branch}>{plan.branch}</code>}
         {plan.branch && <CopyButton key={plan.branch} text={plan.branch} what="the branch's name" />}
         <small>{[plan.version, when(plan.at)].filter(Boolean).join(", ")}</small>

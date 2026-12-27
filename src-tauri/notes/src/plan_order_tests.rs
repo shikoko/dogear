@@ -200,3 +200,31 @@ fn a_plan_that_isnt_ready_comes_after_the_ones_that_are() {
     town.write("Town", "plan-a", "Rain, part 1 of 2", 60);
     assert_eq!((shown().as_deref(), about().as_deref()), (Some("plan-a"), Some("plan-a")));
 }
+
+#[test]
+fn the_plans_of_a_round_are_in_its_order_whatever_they_are_called() {
+    let town = Town::new();
+    let write = |name: &str, title: &str, round: &str, ago: u64| {
+        town.write("Town", name, &format!("{title}\n{round}"), ago);
+    };
+    write("a", "The sea at night", "Round: The big build\nOrder: 10", 60);
+    write("b", "3. The well", "Round: the big build\nOrder: 2", 50);
+    write("c", "Old part 1", "", 45);
+    write("d", "The baker", "Round: The next build\nOrder: 1", 40);
+    write("e", "The cats", "Round: The big build", 30);
+    write("f", "The boats", "Round: The big build\nOrder: 1", 20);
+    write("g", "Old part 2", "", 10);
+    let all = ["Old part 1", "Old part 2", "The boats", "3. The well", "The sea at night", "The cats", "The baker"];
+    assert_eq!(town.listed(), all);
+
+    // It goes on with the one after yours, and then with what's left before it.
+    town.go_to("3. The well");
+    town.finish("Town", "3. The well");
+    assert_eq!(town.live(None).as_deref(), Some("The sea at night"));
+    town.finish("Town", "The sea at night");
+    town.finish("Town", "The cats");
+    assert_eq!(town.live(None).as_deref(), Some("The boats"));
+    // The same round in another project is another one.
+    town.write("Village", "a", "The mill\nRound: The big build\nOrder: 1", 5);
+    assert_eq!(town.listed()[0], "The mill");
+}

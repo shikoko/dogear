@@ -1,0 +1,60 @@
+import type { Listed } from "./api";
+import { Lights } from "./Lights";
+import { isWaiting, keyOf, left, nameOf } from "./lib/plans";
+import { doneIn, isDone, nextIn, type Round, stepsIn } from "./lib/rounds";
+import type { Plan } from "./planApi";
+import { Over, Waits } from "./PlanSigns";
+import { useKeys } from "./useKeys";
+import "./styles/page-top.css";
+import "./styles/pixel-button.css";
+import "./styles/rounds.css";
+
+interface Props {
+  round: Round;
+  notes: Listed[];
+  /** Opens the plan, at a step if you chose one. */
+  onPlan: (plan: Plan, step?: string) => void;
+}
+
+/** A round of testing: its plans in their order, and how far you are in each and in all of them. */
+export function RoundPage({ round, notes, onPlan }: Props) {
+  const next = nextIn(round);
+  const steps = stepsIn(round);
+  useKeys(next ? { enter: () => onPlan(next) } : null);
+  return (
+    <main className="round-page">
+      <header className="page-top">
+        <div>
+          <h1>{round.name}</h1>
+          <p>
+            {doneIn(round)} of {round.plans.length} plans, {steps.done} of {steps.all} steps
+          </p>
+        </div>
+        {next && (
+          <div className="actions">
+            <button type="button" className="pixel accent" title={nameOf(next)} aria-keyshortcuts="Enter" onClick={() => onPlan(next)}>
+              <span className="caps">Go on</span>
+              <kbd aria-hidden="true">Enter</kbd>
+            </button>
+          </div>
+        )}
+      </header>
+      <ol>
+        {round.plans.map((plan) => (
+          <li key={keyOf(plan)} className={[plan === next && "next", isDone(plan) && "over"].filter(Boolean).join(" ")}>
+            <button type="button" title={nameOf(plan)} onClick={() => onPlan(plan)}>
+              <i>{plan.part?.number}</i>
+              <b>{nameOf(plan).replaceAll("`", "")}</b>
+            </button>
+            {isWaiting(plan) ? (
+              <Waits plan={plan} />
+            ) : (
+              <Lights plan={plan} notes={notes} on={plan === next ? plan.on : ""} onStep={(step) => onPlan(plan, step)} />
+            )}
+            {isDone(plan) && <Over whole={left(plan) === 0} />}
+          </li>
+        ))}
+      </ol>
+    </main>
+  );
+}

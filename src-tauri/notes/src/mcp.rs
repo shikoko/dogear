@@ -11,6 +11,7 @@ mod labels;
 mod pages;
 pub mod pictures;
 mod ready;
+mod rounds;
 mod testing;
 mod waits;
 
@@ -192,8 +193,8 @@ impl Server {
         in_words(self.ready(asked))
     }
 
-    /// Gives the person a test plan in Dogear: what to try in what you built. If something's wrong in it, this says what
-    /// and where, and saves nothing.
+    /// Gives the person a test plan in Dogear: what to try in what you built. If something's wrong, this says what and
+    /// where, and saves nothing.
     ///
     /// ```markdown
     /// # Rainy evenings
@@ -224,20 +225,19 @@ impl Server {
     /// ```
     ///
     /// - Under the title, say what's new and what to look at. They read it first.
-    /// - Each list item is a step: one thing to test, in a few words. What it takes goes under it, in order:
-    ///   `Do:` is one action, `Menu:` the way through a menu, `Wait:` how long it takes, and `See:` one thing to
-    ///   see.
+    /// - Each list item is a step: one thing to test, in a few words. What it takes goes under it, in order: `Do:` is one
+    ///   action, `Menu:` the way through a menu, `Wait:` how long it takes, and `See:` one thing to see.
     /// - A command goes between backticks at the end of the step or the `Do:` it's for.
     /// - `There:` is the command to a place, shown as a button. `go` anywhere else is refused.
-    /// - `Run:` is a command for a terminal in the project's folder, without backticks. It has to end by itself. They run
-    ///   it, and `read_results` has its errors.
-    /// - `Ask:` is a yes or no question about the step. `If yes:` or `If no:` starts a step only for that answer.
+    /// - `Run:` is a command for a terminal in the project's folder, without backticks. It must end by itself. They run it,
+    ///   and `read_results` has its errors.
+    /// - `Ask:` is a yes or no question. A step with `If yes:` or `If no:` is only for that answer.
     /// - `Commit:` is the branch to commit on, with `new` before one to make.
     /// - `Stop:` is where they report back before going on. Under Questions goes what you want to know.
     /// - `[note: …]` shows a note of theirs at the step that checks it. Give every note this build fixes a step, with
     ///   commas between several. Call `ready_to_check` with them first.
     ///
-    /// Each branch has one plan. After a new build, change its steps with `change_plan`, or send it all again with the same
+    /// Small plans can make a round: see `plan`. After a new build, use `change_plan`, or send it all again with the same
     /// `Branch:`. End every step with an `[id: …]` of its own: it keeps its answer when its words or notes change.
     /// `[again: what changed]` at the end has it tested again.
     #[tool(annotations(
@@ -270,6 +270,7 @@ impl Server {
     /// - `text` needs the new `text`, in plain sentences, for under the title, or for under the heading in `section`. It takes
     ///   the place of the sentences that are there.
     /// - `version` needs the app's new `version`.
+    /// - `round` needs the name of the `round` the plan belongs to, its `order` in it, or both.
     /// - `not_ready` needs a `reason`, like "a fix is being merged". The person sees that instead of the steps, until `ready`.
     ///
     /// Write a step as in `send_plan`, one in each change, with all its lines. One that starts with `If yes:` or `If no:` goes
@@ -298,8 +299,9 @@ impl Server {
     }
 
     /// Reads how a Dogear test plan went so far: what was done, what was wrong and in which note, what the person
-    /// answered, how its commands went with the errors they printed, and what's left. It ends with the plan's text, or with
-    /// only the ids of its steps if you ask for it `without_text`. The new notes in it are yours from then on.
+    /// answered, how its commands went with the errors they printed, and what's left. Then comes the plan's text, or only the
+    /// ids of its steps if you ask for it `without_text`. For a plan in a round, it ends with how far the person is in each
+    /// plan of the round, and where there are answers you haven't read. The new notes in it are yours from then on.
     ///
     /// What they said before the plan changed is kept too, also about steps that aren't in it any more. The results list
     /// those earlier times with a number, and `earlier` gives one. Look there before you ask them something again.
@@ -426,7 +428,7 @@ impl Server {
     fn plan(&self, project: &str, text: String) -> error::Result<String> {
         let (project, at) = (testing::known(&self.store, project)?, Local::now());
         let words = testing::send(&self.store, &project, &text, at)?;
-        self.did(|| Done::Plan { project, text, at });
+        self.did(|| Done::plan(project, text, at));
         Ok(words)
     }
 
