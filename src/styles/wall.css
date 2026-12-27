@@ -62,8 +62,8 @@
   filter: drop-shadow(0 0 14px color-mix(in srgb, var(--fixed) 45%, transparent));
 }
 
-/* The words have to be readable over the lights. */
-.big-picture:has(> .wall)::before {
+/* The words have to be readable over the lights. Over a picture made of them it's the shade for pictures (home.css). */
+.big-picture:has(> .wall:not(.in-lights))::before {
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -82,8 +82,26 @@
   }
 }
 
-/* The dog lies on the same lights, to the left of the tick. */
-.by-tick {
+/* A note's picture, made larger from one pixel for each light. Its lights are always 8 pixels apart (InLights.tsx). */
+.wall.in-lights {
+  --light: 8px;
+}
+
+.in-lights canvas {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  mask: url("./light.svg") 0 0 / var(--light) var(--light);
+}
+
+.in-lights.dark canvas {
+  visibility: hidden;
+}
+
+/* The dog lies on the same lights, to the left of the tick or the plan. */
+.beside {
   display: none;
   position: absolute;
   z-index: 1;
@@ -93,24 +111,54 @@
   height: calc(25 * var(--light));
 }
 
-.by-tick .dog {
+.beside .dog {
   width: 100%;
   height: 100%;
 }
 
-/* It takes a window with room for it over the words, which are 150 pixels high with their buttons. */
+/* It takes a window with room for it over the words. At the end of a plan they're 150 pixels high with their buttons. */
 @media (min-height: 690px) {
   @container (min-width: 760px) {
-    .wall.has-dog {
+    .wall.shows-tick.has-dog {
       --top: round(down, calc(50% - 75px - var(--side) / 2), var(--light));
     }
 
-    .has-dog .by-tick {
+    .shows-tick.has-dog .beside {
       display: block;
     }
 
-    .home .big-picture:has(> .has-dog) {
+    .home .big-picture:has(> .shows-tick) {
       min-height: 410px;
+    }
+  }
+
+  /* Before a plan there can be more of them, so it's in the middle of what they leave. The plan is as bright as the dog. */
+  @container (min-width: 820px) {
+    .wall.shows-plan {
+      /* Only what's beside the words can be placed by them, so what's in it stands in for the wall. */
+      display: contents;
+      --ink: var(--text-secondary);
+      --left: round(down, calc(82% - var(--side) / 2), var(--light));
+      --top: round(down, calc((anchor(--words top) - var(--side)) / 2), var(--light));
+    }
+
+    .shows-plan .beside {
+      display: block;
+    }
+
+    .wall.shows-plan .sign {
+      z-index: 1;
+    }
+
+    /* The step to start with. */
+    .shows-plan .next {
+      fill: var(--accent);
+    }
+
+    /* The picture fits between the top of the page and the words, however many there are. */
+    .big-picture:has(> .shows-plan) .over {
+      margin-top: 182px;
+      anchor-name: --words;
     }
   }
 }
@@ -121,8 +169,16 @@
       --light: 12px;
     }
 
-    .home .big-picture:has(> .has-dog) {
+    .wall.shows-plan {
+      --left: round(down, calc(78% - var(--side) / 2), var(--light));
+    }
+
+    .home .big-picture:has(> .shows-tick) {
       min-height: 520px;
+    }
+
+    .big-picture:has(> .shows-plan) .over {
+      margin-top: 294px;
     }
   }
 }
@@ -138,18 +194,28 @@
     animation: light-on 0.5s calc(0.25s + var(--at) * 22ms) backwards;
   }
 
-  .wall.draws .sign {
+  .wall.draws.shows-tick .sign {
     animation: glow 0.9s 0.85s ease-out backwards;
   }
 
   /* The light runs over the wall from the middle of the tick. */
-  .wall.draws::after {
+  .wall.draws.shows-tick::after {
     background: var(--fixed);
     mask:
       url("./light.svg") 0 0 / var(--light) var(--light),
       radial-gradient(circle at calc(var(--left) + var(--side) / 2) calc(var(--top) + var(--side) / 2), transparent calc(var(--far) - 130px), #000 calc(var(--far) - 12px), transparent var(--far));
     mask-composite: intersect;
     animation: run-over 1.1s 0.85s cubic-bezier(0.2, 0.6, 0.5, 1);
+  }
+
+  /* The picture lights up from the top right, away from the words. */
+  .in-lights.lit canvas {
+    --far: calc(100vw + 100vh);
+    mask:
+      url("./light.svg") 0 0 / var(--light) var(--light),
+      radial-gradient(circle at 84% 24%, #000 calc(var(--far) - 260px), transparent var(--far));
+    mask-composite: intersect;
+    animation: light-up 1.8s cubic-bezier(0.3, 0.2, 0.5, 1);
   }
 }
 
@@ -162,6 +228,12 @@
   30% {
     opacity: 1;
     fill: #fff;
+  }
+}
+
+@keyframes light-up {
+  from {
+    --far: 0px;
   }
 }
 

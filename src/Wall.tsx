@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { DogByTick } from "./Dog";
+import { DogBeside } from "./Dog";
 import { PLAN_LIGHTS, STEP_LIGHTS } from "./dots";
 import "./styles/wall.css";
 
@@ -12,7 +12,7 @@ interface Props {
   shows: keyof typeof PICTURES;
   /** The picture draws itself, and its light runs over the wall. */
   draws?: boolean;
-  /** Dogear's dog lies beside it, if there's room. */
+  /** Dogear's dog lies beside a tick or a plan, if there's room. */
   dog?: boolean;
 }
 
@@ -27,12 +27,13 @@ export function Wall({ shows, draws = false, dog = false }: Props) {
         {lit.flatMap(({ x, y }) =>
           Array.from({ length: TIMES * TIMES }, (_, at) => {
             const [left, top] = [x * TIMES + (at % TIMES), y * TIMES + Math.floor(at / TIMES)];
-            // A tick is drawn from the left to the right.
-            return <rect key={`${left},${top}`} style={{ "--at": left } as CSSProperties} x={left * 3 + 0.3} y={top * 3 + 0.3} width="2.4" height="2.4" rx="0.5" />;
+            // A tick is drawn from the left to the right, and a plan a line at a time.
+            const nth = shows === "plan" ? y * 9 + x : left;
+            return <rect key={`${left},${top}`} className={shows === "plan" && y === 0 ? "next" : undefined} style={{ "--at": nth } as CSSProperties} x={left * 3 + 0.3} y={top * 3 + 0.3} width="2.4" height="2.4" rx="0.5" />;
           }),
         )}
       </svg>
-      {dog && <DogByTick draws={draws} />}
+      {dog && shows !== "dash" && <DogBeside shows={shows} draws={draws} />}
     </div>
   );
 }

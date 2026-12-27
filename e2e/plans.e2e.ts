@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Listed } from "../src/api";
-import { NOTES, NOTE_BOX, OVERVIEW, PLAN } from "./made-up";
+import { NOTES, NOTE_BOX, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
 const older = { ...PLAN, name: "older", title: "A new garden behind the old bakery, with a long name", branch: "feature/a-new-garden-behind-the-old-bakery", at: "2026-12-20T10:00:00+00:00" };
@@ -201,15 +201,15 @@ for (const [width, height] of [[760, 480], [1100, 740]] as const) {
   });
 }
 
-/** The words and the buttons at the end of a plan aren't over the tick or the dog, and neither is over the other. */
+/** The words and the buttons aren't over the tick, the plan or the dog, and none of those is over another. */
 async function isClear(page: Page) {
   const covered = await page.locator(".big-picture").evaluate((picture) => {
-    const boxes = [...picture.querySelectorAll(".sign, .by-tick, h1, p, button")].map((it) => {
+    const boxes = [...picture.querySelectorAll(".sign, .beside, h1, p, button")].map((it) => {
       const range = document.createRange();
       range.selectNodeContents(it);
       return { it, box: (it.matches("h1, p") ? range : it).getBoundingClientRect() };
     });
-    const drawn = boxes.filter(({ it, box }) => it.matches(".sign, .by-tick") && box.width > 0);
+    const drawn = boxes.filter(({ it, box }) => it.matches(".sign, .beside") && box.width > 0);
     return drawn.flatMap((one) =>
       boxes
         .filter(({ it, box }) => it !== one.it && box.left < one.box.right && box.right > one.box.left && box.top < one.box.bottom && box.bottom > one.box.top)
@@ -218,6 +218,14 @@ async function isClear(page: Page) {
   });
   expect(covered).toEqual([]);
 }
+
+/** The steps' number is beside the dog, not under it. */
+const besideCount = (page: Page) =>
+  page.evaluate(() => {
+    const count = document.querySelector(".count")!.getBoundingClientRect();
+    const lit = [...document.querySelectorAll(".beside .lit")].map((it) => it.getBoundingClientRect());
+    return lit.filter((it) => it.left < count.right && it.right > count.left && it.top < count.bottom && it.bottom > count.top).length;
+  });
 
 const ABOUT = "It can rain now, and the lamps come on by themselves. Look at the well too, which has water again.\nThe shops are closed in this build.";
 
@@ -245,13 +253,13 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1100
       expect(words!.y + words!.height).toBeLessThanOrEqual(big!.y + big!.height);
     };
     await sidebar.getByRole("button", { name: /^1\. Rainy/ }).click();
-    await expect(title(page)).toHaveText(first.title);
+    await expect(title(page)).toHaveText(`1. ${first.title}`);
     await expect(page.locator(".over p").first()).toHaveText(ABOUT);
     await fits();
     await page.keyboard.press("Enter");
     await expect(title(page)).toHaveText("Pull and build. If it fails, stop and copy the error");
     await page.keyboard.press("ArrowLeft");
-    await expect(title(page)).toHaveText(first.title);
+    await expect(title(page)).toHaveText(`1. ${first.title}`);
 
     // Every step but the last has an answer.
     await page.keyboard.press("Enter");
@@ -266,7 +274,7 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1100
     await expect(title(page)).toHaveText("That's the whole plan");
     await expect(page.locator(".wall.shows-tick.draws")).toBeVisible();
     // Dogear's dog lies beside the tick if there's room.
-    await expect(page.locator(".by-tick")).toBeVisible({ visible: dog });
+    await expect(page.locator(".beside")).toBeVisible({ visible: dog });
     await fits();
     await isClear(page);
 
@@ -277,7 +285,7 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1100
     await fits();
     await isClear(page);
     await page.clock.runFor(6000);
-    await expect(title(page)).toHaveText(second.title);
+    await expect(title(page)).toHaveText(`2. ${second.title}`);
     await expect(sidebar.getByRole("button", { name: /^2\. Rainy/ })).toHaveAttribute("aria-pressed", "true");
   });
 }
@@ -296,3 +304,37 @@ test("the small box ends with a tick, beside its words", async ({ page }) => {
   expect(tick!.y).toBeGreaterThanOrEqual(middle!.y);
   expect(tick!.y + tick!.height).toBeLessThanOrEqual(middle!.y + middle!.height);
 });
+
+for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1060, 740, false], [1076, 700, true], [1100, 740, true], [1573, 1072, true], [1920, 1080, true]] as const) {
+  test(`a plan without a picture has one in lights, or else the dog, at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const steps = Array.from({ length: 13 }, (_, at) => step(`Look at lamp ${at + 1}`));
+    const shown = { ...structuredClone(PLAN), begun: false, before: {}, sections: [{ name: "", about: `${ABOUT} ${ABOUT}`, steps: [] }, { name: "The lamps", about: "", steps }], on: steps[0]!.key };
+    const well = { ...NOTES[0]!, project: PLAN.project, id: "well", note: { ...NOTES[0]!.note, picture: "picture.png" } };
+
+    await openPlan(page, { ...notebook, notes: [well], plans: [shown] });
+    await expect(page.locator(".in-lights.lit canvas")).toBeVisible();
+    // It goes on to the edges, also after the window gets another size.
+    const missing = () =>
+      page.evaluate(() => {
+        const [wall, lights] = [".wall", ".wall canvas"].map((it) => document.querySelector(it)!.getBoundingClientRect());
+        return Math.max(wall!.right - lights!.right, wall!.bottom - lights!.bottom);
+      });
+    expect(await missing()).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: width + 200, height: height + 100 });
+    await expect.poll(missing).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width, height });
+    expect(await cutOff(page)).toEqual([]);
+
+    const other = await page.context().newPage();
+    await other.setViewportSize({ width, height });
+    await openPlan(other, { ...notebook, notes: [], plans: [shown] });
+    await expect(other.locator(".wall.shows-plan")).toHaveCount(1);
+    await expect(other.locator(".beside")).toBeVisible({ visible: dog });
+    expect(await cutOff(other)).toEqual([]);
+    if (dog) {
+      await isClear(other);
+      expect(await besideCount(other)).toBe(0);
+    }
+  });
+}

@@ -51,7 +51,7 @@ export function commandSteps({ app, press, until, binary, notes, project, window
 
       await app.goTo(".notebook");
       await app.click(".sidebar button", "Hinges");
-      await app.waitFor(".plan-end h1", { text: "Hinges" });
+      await app.waitFor(".plan-bar h1", { text: "Hinges" });
       await app.click("button", "Start");
       await app.waitFor(".where-code .path");
       await app.click("button", "Use this folder");

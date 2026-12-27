@@ -44,7 +44,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `plans.rs`, `plan_results.rs` | The plans on disk, your answers beside them, and the message with how it went |
 | `plan_order.rs`, `src/Sidebar.tsx` | The order of the plans, with the numbered ones together, and which one you're testing |
 | `plan_end.rs`, `src/EndPlan.tsx` | Ending a plan yourself, and going on with it |
-| `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
+| `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx`, `src/InLights.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
 | `plan_change.rs`, `plan_draft.rs` | Changes single steps of a plan for an agent, and leaves its other lines as they are |
 | `plan_earlier.rs` | What you said about a plan before it changed, for an agent to look up |
 | `plan_keys.rs`, `plan_answers.rs` | Which step an answer belongs to, also after the agent wrote the step in another way |
@@ -281,8 +281,13 @@ steps, the commands, the points to stop at and the questions.
     don't. An AI can't end a plan.
 - A plan opens on a page that says what it's about, and ends on one with a checkmark that draws itself. Bogdan asked for both
   on 2026-12-25. They look like Home: a large picture with tiles under it, and no list of steps beside them.
-  - The words on the first page are the ones under the plan's title. Dogear counts the steps, the questions and your notes in
-    it. The picture is from a note that the plan checks, or else it's made of lights.
+  - The words on the first page are the ones under the plan's title, which is only in the bar over them. Dogear counts
+    the steps, the questions and your notes in it. The picture is from a note that the plan checks.
+  - Without one it's a picture from the project's other notes, made of coarse lights, so that it isn't taken for something
+    to test (`InLights.tsx`). Each plan gets another one (`lib/lent.ts`). Bogdan found the page bland without a picture on
+    2026-12-27, and chose this over the dog or the steps themselves.
+  - If the project has no pictures yet, the dog reads the plan as that lights up, and waits. In a small window only the plan
+    is there.
   - The first page shows until you start, and once more for a new version (`begun` in the plan's `.json`). ← from the
     first step goes back to it. The small box goes straight to the step, as you're in the app already.
   - The last page waits until you've copied the results, so that they can't be missed. Then the button to go on fills up for
@@ -611,6 +616,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   front after a command is copied, and a plan that an agent writes while Dogear is open.
 - A plan with `Ask:`, `If no:` and `Commit:` from a real AI, and whether it writes them without being told to. The same goes
   for the words on a plan's first page.
+- A plan's first page with a picture in lights, on Bogdan's own notes: whether the pictures are clear enough, and how fast
+  one of a 4K screen lights up.
 - A step's command on Bogdan's PC: `git pull`, the game's build and its errors, choosing the folder in Windows' own window,
   and the line over a full-screen game when it ends. GitHub's Windows machine tries small commands.
 - The front end in Edge's WebView. It was looked at in Chromium, with made-up answers from the app.

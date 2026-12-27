@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed, Running } from "./api";
 import type { Plan } from "./planApi";
 import { PlanPage } from "./PlanPage";
@@ -52,6 +52,8 @@ afterEach(cleanup);
 it("says what a plan is about and what's in it, and starts with Enter", async () => {
   const user = open({}, [BENCH]);
   expect(title()).toBe("Rainy evenings");
+  // Its title is only in the bar, and not over the picture too.
+  expect(screen.getAllByRole("heading", { level: 1 }).map((it) => it.closest(".plan-bar") !== null)).toEqual([true]);
   expect(document.querySelector(".over p")?.textContent).toBe(ABOUT.replaceAll("`", ""));
   expect(screen.getByLabelText("5")).toBeTruthy();
   expect([...(tile("In this plan")?.querySelectorAll("li") ?? [])].map((it) => it.textContent)).toEqual(["Build 2", "Rain 2", "Questions 1"]);
@@ -63,12 +65,42 @@ it("says what a plan is about and what's in it, and starts with Enter", async ()
   expect(api.goToStep).toHaveBeenCalledWith(expect.anything(), "Build it");
 });
 
-it("has lights behind it if there's no picture, and leaves out what isn't in the plan", () => {
+it("has the dog and a list behind it if there's no picture, and leaves out what isn't in the plan", () => {
   open({ sections: [{ name: "", about: "", steps: plan().sections[1]!.steps }], on: "Walk in the rain" });
   expect(document.querySelector(".shows-plan")).toBeTruthy();
   expect(document.querySelector(".over p")).toBeNull();
   expect(tile("In this plan")?.querySelector("li")?.textContent).toBe("Steps 2");
   expect([tile("Your notes"), tile("Question"), tile("Stop"), tile("Test again")]).toEqual([null, null, null, null].map(() => undefined));
+});
+
+describe("with a picture that no step has", () => {
+  const WELL = { ...BENCH, id: "well", folder: "C:\\Dogear\\Lantern\\well" };
+  const read = (decode: () => Promise<void>) => vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(decode);
+  const wall = () => document.querySelector(".wall")?.className;
+  afterEach(() => void vi.restoreAllMocks());
+
+  it("shows it in lights once it's read", async () => {
+    read(() => Promise.resolve());
+    open({}, [WELL]);
+    expect(wall()).toBe("wall in-lights dark");
+    await waitFor(() => expect(wall()).toBe("wall in-lights lit"));
+    expect(tile("Your notes")).toBeUndefined();
+  });
+
+  it("shows the dog if it can't be read", async () => {
+    read(() => Promise.reject(new Error("It's gone")));
+    open({}, [WELL]);
+    await waitFor(() => expect(wall()).toContain("shows-plan"));
+    expect(document.querySelector(".beside .dog")).toBeTruthy();
+  });
+
+  it("leaves it out for a picture of a note in the plan, or if it's another project's", () => {
+    open({}, [WELL, BENCH]);
+    expect(wall()).toBeUndefined();
+    cleanup();
+    open({}, [{ ...WELL, project: "Paintbox" }]);
+    expect(wall()).toContain("shows-plan");
+  });
 });
 
 it("only counts what's left, after a new version", () => {

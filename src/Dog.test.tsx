@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Dog, DogByTick } from "./Dog";
+import { Dog, DogBeside } from "./Dog";
 import type { Mood } from "./dogPictures";
 
 beforeEach(() => void vi.useFakeTimers());
@@ -38,8 +38,8 @@ it("keeps still behind another window, or if you want nothing to move", () => {
 
 describe("beside the tick", () => {
   const dog = (draws: boolean) => {
-    const { container } = render(<DogByTick draws={draws} />);
-    return { now: () => container.innerHTML, up: () => container.querySelector<HTMLElement>(".by-tick")?.style.getPropertyValue("--up") };
+    const { container } = render(<DogBeside shows="tick" draws={draws} />);
+    return { now: () => container.innerHTML, up: () => container.querySelector<HTMLElement>(".beside")?.style.getPropertyValue("--up") };
   };
   const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 
@@ -73,4 +73,18 @@ describe("beside the tick", () => {
     wait(5000);
     expect(now()).toBe(happy);
   });
+});
+
+it("reads a plan beside it, and then waits for you with its tail up", () => {
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  const { container } = render(<DogBeside shows="plan" draws />);
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  wait(1000);
+  const reading = container.querySelector("svg")?.innerHTML;
+  wait(1300);
+  const waiting = container.querySelector("svg")?.innerHTML;
+  expect(waiting).not.toBe(reading);
+  cleanup();
+  const { container: before } = render(<Dog mood="waiting" />);
+  expect(before.querySelector("svg")?.innerHTML).toBe(waiting);
 });
