@@ -212,3 +212,31 @@ fn a_note_that_another_part_has_isnt_missing() {
     let (worked, said) = agent.ready(&[fixed(&bench), fixed(&lamp)], "rain");
     assert!(worked && said.contains("the-lamp]`") && !said.contains("the-bench]`"), "{said}");
 }
+
+#[test]
+fn an_agent_can_say_that_a_plan_isnt_ready_and_later_that_it_is() {
+    let mut agent = Agent::new();
+    agent.note("Town", "Too dark", 0.0);
+    let plan = "# Rain\nBranch: rain\nNot ready: a fix is being merged\n\n- Look up [id: up]\n- Look down [id: down]\n";
+    let send = |plan: &str| agent.call("send_plan", json!({ "project": "Town", "plan": plan })).1;
+    let change =
+        |change: Value| agent.call("change_plan", json!({ "project": "Town", "plan": "rain", "changes": [change] }));
+    let results = || agent.call("read_results", json!({ "project": "Town", "without_text": true })).1;
+    let hidden =
+        "The person doesn't see the steps yet, only that the plan isn't ready, and why: \"a fix is being merged\".";
+    let said = send(plan);
+    assert!(said.contains(hidden) && results().contains(&format!("\n\n{hidden}")), "{said}");
+
+    let (worked, said) = change(json!({ "action": "ready" }));
+    assert!(worked && said.ends_with("\n- It's ready to test, and the person sees its steps."), "{said}");
+    assert!(!results().contains("isn't ready"));
+    let (worked, said) = change(json!({ "action": "not_ready", "reason": "the build is running" }));
+    assert!(
+        worked && said.contains("\n- It's marked as not ready: the build is running\n\nThe person doesn't"),
+        "{said}"
+    );
+    let (worked, why) = change(json!({ "action": "not_ready" }));
+    assert!(!worked && why.contains("Change 1: Say why the plan isn't ready"), "{why}");
+    let said = send(&plan.replace("Not ready: a fix is being merged\n", ""));
+    assert!(said.contains("It was marked as not ready. This one has no `Not ready:` line"), "{said}");
+}

@@ -3,7 +3,7 @@ import type { Listed } from "./api";
 import { CopyButton } from "./CopyButton";
 import { BinIcon } from "./icons";
 import { EndPlan } from "./EndPlan";
-import { inList } from "./lib/plans";
+import { inList, isWaiting } from "./lib/plans";
 import { Lights } from "./Lights";
 import { when } from "./lib/notes";
 import type { Plan } from "./planApi";
@@ -58,7 +58,7 @@ export function PlanBar({ plan, notes, on, heads, ends, onStep, onEnd, onDelete 
         {plan.branch && <CopyButton key={plan.branch} text={plan.branch} what="the branch's name" />}
         <small>{[plan.version, when(plan.at)].filter(Boolean).join(", ")}</small>
       </div>
-      <Lights plan={plan} notes={notes} on={on} onStep={onStep} />
+      {!isWaiting(plan) && <Lights plan={plan} notes={notes} on={on} onStep={onStep} />}
     </header>
   );
 }

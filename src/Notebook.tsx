@@ -10,7 +10,7 @@ import { fitting, type Group, grouped, groupsBy, stillThere } from "./lib/arrang
 import { fieldsOf } from "./lib/facts";
 import { partsOf } from "./lib/labels";
 import { type Filter, forClaude, keyOf, shown } from "./lib/notes";
-import { isGoing, keyOf as planKey, left, nextPart } from "./lib/plans";
+import { canTest, keyOf as planKey, nextPart } from "./lib/plans";
 import { projectsOf, suggestedName } from "./lib/projects";
 import { NoneFit, NoNotes } from "./NoNotes";
 import { NoteList } from "./NoteList";
@@ -64,7 +64,7 @@ export function Notebook() {
   const checking = showing === "notes" && status === "check";
   const ofProject = plans.filter((it) => it.project === planned.project);
   const plan = ofProject.find((it) => it.name === planned.name) ?? ofProject[0];
-  const toTest = ofChosen(plans).filter((it) => it !== plan && isGoing(it) && left(it) > 0);
+  const toTest = ofChosen(plans).filter((it) => it !== plan && canTest(it));
   const nextPlan = plan && (nextPart(plan, ofProject) ?? toTest.find((it) => it.project === plan.project) ?? toTest[0]);
   const planOn = showing === "plan" ? (plan ? planKey(plan) : "") : null;
   const problems = [problem, uncounted, now.settingsProblem, now.shortcutProblem, now.recordingProblem].filter(Boolean);

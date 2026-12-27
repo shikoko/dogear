@@ -54,6 +54,10 @@
   --ink: var(--accent);
 }
 
+.wall.shows-wait {
+  --ink: var(--claude);
+}
+
 .wall.shows-tick {
   --ink: var(--fixed);
 }

@@ -30,6 +30,12 @@ export const canEnd = (plan: Plan) => stepsOf(plan).some((step) => !plan.answers
 /** The same, and you didn't end it. One that can't be read needs you too. */
 export const isGoing = (plan: Plan) => !!plan.unreadable || (!plan.ended && canEnd(plan));
 
+/** Its steps don't show yet, because Claude says that it isn't ready to be tested. */
+export const isWaiting = (plan: Plan) => plan.notReady !== "" && !plan.unreadable && !plan.ended && left(plan) > 0;
+
+/** There's a step to do now. */
+export const canTest = (plan: Plan) => isGoing(plan) && left(plan) > 0 && !isWaiting(plan);
+
 /** It's over, and Claude knows every answer. */
 export const isTold = (plan: Plan) =>
   stepsOf(plan).every((step) => (plan.answers[step.key] ? plan.answers[step.key]?.told : plan.ended));
@@ -41,7 +47,7 @@ const numberOf = (plan: Plan) => plan.part?.number ?? 0;
 
 /** What to go on with after a plan with a number: the next number, or else one before it. `plans` are the project's, in order. */
 export function nextPart(plan: Plan, plans: Plan[]): Plan | undefined {
-  const others = plan.part ? plans.filter((it) => it.part && it !== plan && isGoing(it)) : [];
+  const others = plan.part ? plans.filter((it) => it.part && it !== plan && canTest(it)) : [];
   return others.find((it) => numberOf(it) > numberOf(plan)) ?? others[0];
 }
 

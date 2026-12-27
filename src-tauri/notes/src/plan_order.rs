@@ -64,11 +64,11 @@ fn together(plans: Vec<ListedPlan>) -> Vec<Vec<ListedPlan>> {
     groups
 }
 
-/// The one you were at, the next one after it that has something left, or else the first.
-fn next_in(group: &[ListedPlan]) -> Option<&ListedPlan> {
+/// The one you were at, the next one after it that `fits`, or else the first.
+fn next_in(group: &[ListedPlan], fits: impl Fn(&ListedPlan) -> bool) -> Option<&ListedPlan> {
     let yours = group.iter().filter(|plan| plan.went.is_some()).max_by_key(|plan| plan.went);
     let after = group.iter().filter(|plan| yours.is_some_and(|yours| plan.number() > yours.number()));
-    yours.into_iter().chain(after).chain(group).find(|plan| plan.is_live())
+    yours.into_iter().chain(after).chain(group).find(|plan| fits(plan))
 }
 
 impl ListedPlan {
@@ -85,7 +85,7 @@ impl Store {
 
     /// The plan to show for this project, or for the first of the others if it has none to test. It's from the group that
     /// you or your agent did something with last. If that one is finished, it's from the newest. An older one that you left
-    /// doesn't come back by itself.
+    /// doesn't come back by itself. One that isn't ready yet only says why, so any that is comes before it.
     pub fn live_plan(&self, project: Option<&str>) -> Option<ListedPlan> {
         let all = together(self.plans());
         let project_of = |group: &[ListedPlan]| group.first().map(|plan| plan.project.clone());
@@ -97,7 +97,10 @@ impl Store {
             let its: Vec<_> = all.iter().filter(|group| project_of(group).as_ref() == Some(project)).collect();
             // The last of the ones that are the same is the newest.
             let last = its.iter().rev().max_by_key(|group| group.iter().map(ListedPlan::used).max());
-            last.into_iter().chain(its.first()).find_map(|group| next_in(group)).cloned()
+            let find = |fits: &dyn Fn(&ListedPlan) -> bool| {
+                last.into_iter().chain(its.first()).find_map(|group| next_in(group, fits))
+            };
+            find(&|plan| plan.is_live() && !plan.is_waiting()).or_else(|| find(&ListedPlan::is_live)).cloned()
         })
     }
 
@@ -106,6 +109,9 @@ impl Store {
         let lately =
             |plan: &ListedPlan| plan.used().and_then(|used| used.elapsed().ok()).is_none_or(|ago| ago < RECENT);
         let plan = self.live_plan(Some(project)).filter(|plan| plan.project == project && lately(plan))?;
+        if plan.is_waiting() {
+            return None;
+        }
         let step = plan.step(&plan.on)?.clone();
         Some((plan, step))
     }

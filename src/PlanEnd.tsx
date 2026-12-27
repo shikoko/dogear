@@ -2,13 +2,11 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { Listed } from "./api";
 import { CopyResults, Steer } from "./AnswerBar";
 import { BigPicture } from "./BigPicture";
-import { PlanDots, StepDots } from "./dots";
 import { EndPlan } from "./EndPlan";
-import { alongWith, inList, isGoing, isTold, left, tally } from "./lib/plans";
-import { Lights } from "./Lights";
+import { alongWith, isGoing, isTold, left, tally } from "./lib/plans";
 import type { Plan } from "./planApi";
+import { PlanTiles } from "./PlanTiles";
 import { NotesAlong } from "./SoFar";
-import { Tile } from "./Tile";
 import { useKeys } from "./useKeys";
 import { Wall } from "./Wall";
 import "./styles/pixel-button.css";
@@ -43,7 +41,7 @@ export function PlanEnd({ plan, notes, next, fresh, copied, onCopy, onNext, onEn
   // Until Claude has the results, copying them is what's left to do.
   useKeys({ enter: told ? onNext : onCopy });
 
-  const { done, wrong, skipped, open } = tally(plan);
+  const { done, wrong, skipped } = tally(plan);
   const whole = left(plan) === 0;
   const says = () => {
     if (copied) return "The results are copied. Paste them to Claude.";
@@ -82,22 +80,7 @@ export function PlanEnd({ plan, notes, next, fresh, copied, onCopy, onNext, onEn
           </span>
         </div>
       </BigPicture>
-      <div className="tiles">
-        <Tile className="plan-tile" picture={<PlanDots />} name="Next">
-          {next ? (
-            <>
-              <h3 title={next.title}>{inList(next)}</h3>
-              <Lights plan={next} notes={notes} on="" onStep={onNext} />
-            </>
-          ) : (
-            <p>Everything is tested.</p>
-          )}
-        </Tile>
-        <Tile picture={<StepDots kind="done" />} name="Done" colour="is-done" count={done} />
-        <Tile picture={<StepDots kind="wrong" />} name="Wrong" colour="is-wrong" count={wrong} />
-        {skipped > 0 && <Tile picture={<StepDots kind="skipped" />} name="Skipped" colour="is-skipped" count={skipped} />}
-        {open > 0 && <Tile picture={<StepDots kind="open" />} name="Not tested" count={open} />}
-      </div>
+      <PlanTiles plan={plan} notes={notes} next={next} none="Everything is tested." onNext={onNext} />
       {alongWith(plan, notes).length > 0 && (
         <section className="panel">
           <h2>These notes go along</h2>

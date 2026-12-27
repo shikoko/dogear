@@ -1,4 +1,5 @@
-//! The lines about a test plan itself, over its steps: its title, its git branch, and the version of the app to test.
+//! The lines about a test plan itself, over its steps: its title, its git branch, the version of the app to test, and why
+//! it can't be tested yet.
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -10,6 +11,7 @@ pub(crate) enum About {
     Title,
     Branch,
     Version,
+    NotReady,
 }
 
 /// Which line each of them is on, from 0.
@@ -43,6 +45,7 @@ impl About {
             Self::Title => format!("# {value}"),
             Self::Branch => format!("Branch: {value}"),
             Self::Version => format!("Version: {value}"),
+            Self::NotReady => format!("Not ready: {value}"),
         }
     }
 
@@ -51,6 +54,7 @@ impl About {
             Self::Title => &plan.title,
             Self::Branch => &plan.branch,
             Self::Version => &plan.version,
+            Self::NotReady => &plan.not_ready,
         }
     }
 }
@@ -62,8 +66,10 @@ pub(crate) fn said(words: &str) -> Option<(About, String)> {
     let about = match name.trim().to_lowercase().as_str() {
         "branch" | "git branch" => About::Branch,
         "version" | "build version" => About::Version,
+        "not ready" => About::NotReady,
         _ => return None,
     };
     let value = value.trim();
-    (!value.is_empty() && !value.contains(char::is_whitespace)).then(|| (about, value.to_string()))
+    let fits = about == About::NotReady || !value.contains(char::is_whitespace);
+    (!value.is_empty() && fits).then(|| (about, value.to_string()))
 }

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { Listed, Running } from "./api";
 import { AnswerBar } from "./AnswerBar";
-import { answerable, checkedAt, copyResults, draftAt, left, madeOn, stateOf, stepsOf } from "./lib/plans";
+import { answerable, checkedAt, copyResults, draftAt, isWaiting, left, madeOn, stateOf, stepsOf } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
 import { wayAt } from "./lib/there";
 import { sayingYes } from "./lib/ways";
+import { NotReady } from "./NotReady";
 import { type Answer, answerStep, deletePlan, endPlan, goToStep, type Plan, type Step, wrongAtStep } from "./planApi";
 import { PlanBar } from "./PlanBar";
 import { PlanEnd } from "./PlanEnd";
@@ -40,7 +41,9 @@ interface Props {
 /** A test plan: its steps, and the one you're on. */
 export function PlanPage({ plan, others, next, onNext, notes, running, change, onPlan, onNote }: Props) {
   const [on, setOn] = useStep(plan, change);
-  const [atIntro, setIntro] = useIntro(plan, on === "");
+  const waiting = isWaiting(plan);
+  const [showsIntro, setIntro] = useIntro(plan, on === "");
+  const atIntro = showsIntro && !waiting;
   const [wrong, setWrong] = useState(false);
   /** The plan as it was when you copied the results. Any new answer makes them old. */
   const [copied, setCopied] = useState("");
@@ -52,7 +55,7 @@ export function PlanPage({ plan, others, next, onNext, notes, running, change, o
   const { runs, start } = useRuns(plan);
 
   const steps = stepsOf(plan);
-  const step = atIntro ? undefined : (steps.find((it) => it.key === on) ?? steps.find((it) => it.was.includes(on)));
+  const step = waiting || atIntro ? undefined : (steps.find((it) => it.key === on) ?? steps.find((it) => it.was.includes(on)));
   const same = useSameStep(step);
   const at = step ? steps.indexOf(step) : steps.length;
   const checks = step && checkedAt(plan, step, notes);
@@ -106,7 +109,7 @@ export function PlanPage({ plan, others, next, onNext, notes, running, change, o
   }
   const toRun = step && nextToRun(runs, step);
   if (step && toRun !== undefined) keys.r = () => runIfSeen(() => void change(start(step.key, toRun)));
-  useKeys(wrong || plan.unreadable ? null : keys);
+  useKeys(wrong || waiting || plan.unreadable ? null : keys);
 
   const ofProject = notes.filter((it) => it.project === plan.project);
   return (
@@ -114,16 +117,17 @@ export function PlanPage({ plan, others, next, onNext, notes, running, change, o
       <PlanBar
         plan={plan}
         notes={notes}
-        on={atIntro ? "" : on}
+        on={atIntro || waiting ? "" : on}
         heads={atIntro}
         // At the end, the button to end it is beside the results.
-        ends={atIntro || !!step || plan.ended}
+        ends={waiting || atIntro || !!step || plan.ended}
         onStep={go}
         onEnd={end}
         onDelete={() => void change(deletePlan(plan))}
       />
+      {waiting && <NotReady plan={plan} notes={ofProject} next={next} onNext={onNext} />}
       {atIntro && <PlanIntro plan={plan} others={others} notes={notes} running={running} onStart={() => go(plan.on)} />}
-      {!atIntro && !step && !plan.unreadable && (
+      {!waiting && !atIntro && !step && !plan.unreadable && (
         <PlanEnd
           plan={plan}
           notes={ofProject}

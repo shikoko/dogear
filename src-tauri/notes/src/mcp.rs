@@ -263,6 +263,7 @@ impl Server {
     /// - `text` needs the new `text`, in plain sentences, for under the title, or for under the heading in `section`. It takes
     ///   the place of the sentences that are there.
     /// - `version` needs the app's new `version`.
+    /// - `not_ready` needs a `reason`, like "a fix is being merged". The person sees that instead of the steps, until `ready`.
     ///
     /// Write a step as in `send_plan`, one in each change, with all its lines. One that starts with `If yes:` or `If no:` goes
     /// after the step whose `Ask:` it's for, in the same section:

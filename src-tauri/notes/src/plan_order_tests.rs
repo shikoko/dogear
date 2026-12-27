@@ -185,3 +185,18 @@ fn a_part_never_takes_another_ones_place() {
     assert_eq!(plan("The rain, part 1 of 2", STEPS), first);
     assert_eq!(town.listed(), ["The rain, part 1 of 2", "Rain, part 2 of 2"]);
 }
+
+#[test]
+fn a_plan_that_isnt_ready_comes_after_the_ones_that_are() {
+    let town = Town::new();
+    let waits = "Rain, part 1 of 2\nNot ready: a fix is being merged\n";
+    town.write_all(&[waits, "Rain, part 2 of 2"]);
+    let shown = || town.store.live_plan(Some("Town")).map(|plan| plan.name);
+    let about = || town.store.testing("Town").map(|(plan, _)| plan.name);
+    assert_eq!((shown().as_deref(), about().as_deref()), (Some("plan-b"), Some("plan-b")));
+    // You're told why when there's nothing else to test, and a note isn't about it.
+    town.store.end_plan("Town", "plan-b", true).unwrap();
+    assert_eq!((shown().as_deref(), about()), (Some("plan-a"), None));
+    town.write("Town", "plan-a", "Rain, part 1 of 2", 60);
+    assert_eq!((shown().as_deref(), about().as_deref()), (Some("plan-a"), Some("plan-a")));
+}
