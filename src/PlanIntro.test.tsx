@@ -52,6 +52,8 @@ afterEach(cleanup);
 it("says what a plan is about and what's in it, and starts with Enter", async () => {
   const user = open({}, [BENCH]);
   expect(title()).toBe("Rainy evenings");
+  // Its title is only in the bar, and not over the picture too.
+  expect(screen.getAllByRole("heading", { level: 1 }).map((it) => it.closest(".plan-bar") !== null)).toEqual([true]);
   expect(document.querySelector(".over p")?.textContent).toBe(ABOUT.replaceAll("`", ""));
   expect(screen.getByLabelText("5")).toBeTruthy();
   expect([...(tile("In this plan")?.querySelectorAll("li") ?? [])].map((it) => it.textContent)).toEqual(["Build 2", "Rain 2", "Questions 1"]);

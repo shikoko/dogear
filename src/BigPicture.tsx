@@ -11,7 +11,7 @@ interface Props {
   what?: string;
   /** The number's colour. */
   colour?: string;
-  title: string;
+  title?: string;
   words?: ReactNode;
   /** What to do. */
   children: ReactNode;
@@ -29,7 +29,7 @@ export const BigPicture = ({ behind, count, what, colour = "", title, words, chi
       )}
     </div>
     <div className="over">
-      <h1>{title}</h1>
+      {title && <h1>{title}</h1>}
       {words && <p>{words}</p>}
       {children}
     </div>

@@ -24,6 +24,13 @@
   -webkit-line-clamp: 5;
 }
 
+/* The plan's title is in the bar, so what it's about is the largest here. */
+.plan-end .over > p:first-child:not(.update-first) {
+  margin-top: 0;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
 .plan-end .over .actions {
   margin-top: 20px;
 }

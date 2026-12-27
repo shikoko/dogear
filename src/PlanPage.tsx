@@ -115,6 +115,7 @@ export function PlanPage({ plan, others, next, onNext, notes, running, change, o
         plan={plan}
         notes={notes}
         on={atIntro ? "" : on}
+        heads={atIntro}
         // At the end, the button to end it is beside the results.
         ends={atIntro || !!step || plan.ended}
         onStep={go}

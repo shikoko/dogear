@@ -253,13 +253,13 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1100
       expect(words!.y + words!.height).toBeLessThanOrEqual(big!.y + big!.height);
     };
     await sidebar.getByRole("button", { name: /^1\. Rainy/ }).click();
-    await expect(title(page)).toHaveText(first.title);
+    await expect(title(page)).toHaveText(`1. ${first.title}`);
     await expect(page.locator(".over p").first()).toHaveText(ABOUT);
     await fits();
     await page.keyboard.press("Enter");
     await expect(title(page)).toHaveText("Pull and build. If it fails, stop and copy the error");
     await page.keyboard.press("ArrowLeft");
-    await expect(title(page)).toHaveText(first.title);
+    await expect(title(page)).toHaveText(`1. ${first.title}`);
 
     // Every step but the last has an answer.
     await page.keyboard.press("Enter");
@@ -285,7 +285,7 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1100
     await fits();
     await isClear(page);
     await page.clock.runFor(6000);
-    await expect(title(page)).toHaveText(second.title);
+    await expect(title(page)).toHaveText(`2. ${second.title}`);
     await expect(sidebar.getByRole("button", { name: /^2\. Rainy/ })).toHaveAttribute("aria-pressed", "true");
   });
 }

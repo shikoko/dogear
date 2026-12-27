@@ -3,7 +3,7 @@ import { BigPicture, hasPicture, NotePicture } from "./BigPicture";
 import { PlanDots, StatusDots, StepDots } from "./dots";
 import { InLights } from "./InLights";
 import { lentTo } from "./lib/lent";
-import { checkedAt, introOf, nameOf, stateOf, stepsOf } from "./lib/plans";
+import { checkedAt, introOf, stateOf, stepsOf } from "./lib/plans";
 import { runningFor } from "./lib/version";
 import { neededIn } from "./lib/ways";
 import type { Plan } from "./planApi";
@@ -26,7 +26,7 @@ interface Props {
   onStart: () => void;
 }
 
-/** What a plan is about and what's in it, before its first step. */
+/** What a plan is about and what's in it, before its first step. Its title is over it, in the bar. */
 export function PlanIntro({ plan, others, notes, running, onStart }: Props) {
   const open = stepsOf(plan).filter((step) => stateOf(plan, step) === "open");
   const count = (kind: "ask" | "stop") => open.filter((step) => step.kind === kind).length;
@@ -46,7 +46,6 @@ export function PlanIntro({ plan, others, notes, running, onStart }: Props) {
         behind={shown ? <NotePicture listed={shown} /> : lent ? <InLights key={lent.id} listed={lent} instead={waits} /> : waits}
         count={open.length}
         what={open.length === 1 ? "step" : "steps"}
-        title={nameOf(plan).replaceAll("`", "")}
         words={about && <Words text={about} />}
       >
         {yours.older && (

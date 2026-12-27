@@ -281,8 +281,8 @@ steps, the commands, the points to stop at and the questions.
     don't. An AI can't end a plan.
 - A plan opens on a page that says what it's about, and ends on one with a checkmark that draws itself. Bogdan asked for both
   on 2026-12-25. They look like Home: a large picture with tiles under it, and no list of steps beside them.
-  - The words on the first page are the ones under the plan's title. Dogear counts the steps, the questions and your notes in
-    it. The picture is from a note that the plan checks.
+  - The words on the first page are the ones under the plan's title, which is only in the bar over them. Dogear counts
+    the steps, the questions and your notes in it. The picture is from a note that the plan checks.
   - Without one it's a picture from the project's other notes, made of coarse lights, so that it isn't taken for something
     to test (`InLights.tsx`). Each plan gets another one (`lib/lent.ts`). Bogdan found the page bland without a picture on
     2026-12-27, and chose this over the dog or the steps themselves.

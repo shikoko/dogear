@@ -13,6 +13,8 @@ interface Props {
   notes: Listed[];
   /** The key of the step that's open. */
   on: string;
+  /** Its name is what the page is about, and not a step's words. */
+  heads: boolean;
   /** The button to end it goes here. */
   ends: boolean;
   onStep: (key: string) => void;
@@ -21,13 +23,14 @@ interface Props {
 }
 
 /** Which plan it is, then its branch and version, and under them a light for each step. */
-export function PlanBar({ plan, notes, on, ends, onStep, onEnd, onDelete }: Props) {
+export function PlanBar({ plan, notes, on, heads, ends, onStep, onEnd, onDelete }: Props) {
   const [asking, setAsking] = useState(false);
+  const Name = heads ? "h1" : "b";
   const name = inList(plan).replaceAll("`", "");
   return (
     <header className="plan-bar">
       <div className="branch">
-        <b title={name}>{name}</b>
+        <Name title={name}>{name}</Name>
         {!asking && ends && <EndPlan plan={plan} onEnd={onEnd} />}
         {asking ? (
           <>
