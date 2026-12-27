@@ -53,6 +53,9 @@ fn single_steps_can_change_and_only_those_come_back() {
         { "action": "add", "section": "Walk", "step": bench_step },
         { "action": "remove", "id": "up" },
         { "action": "version", "version": "0.5" },
+        { "action": "title", "title": "Rain at night" },
+        { "action": "text", "text": "It's dark now." },
+        { "action": "text", "section": "walk", "text": "Go slowly." },
     ]));
     assert!(
         worked && said.starts_with("`rain` is changed. It has 3 steps now, and 2 of them are left to do.\n\n- "),
@@ -60,7 +63,8 @@ fn single_steps_can_change_and_only_those_come_back() {
     );
     for words in [
         "- Changed `lamps`. It keeps its answer.\n- Changed `look down`. It's left to do.\n- Added `bench`.\n- Removed `up`.\n",
-        "- The version is 0.5 now.",
+        "- The version is 0.5 now.\n- The title is \"Rain at night\" now.\n- Changed the text under the title.\n- Changed the text \
+         under \"walk\".",
         &format!("what you changed for `{bench}` yet"),
     ] {
         assert!(said.contains(words), "{words}\n\n{said}");

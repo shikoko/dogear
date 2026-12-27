@@ -38,7 +38,8 @@ impl Did {
     /// None if something about it is only known to a newer Dogear.
     pub fn done(&self) -> Option<Done> {
         let done: Done = serde_json::from_value(self.did.clone()).ok()?;
-        has_all(&serde_json::to_value(&done).ok()?, &self.did).then_some(done)
+        let knows = done.is_known() && has_all(&serde_json::to_value(&done).ok()?, &self.did);
+        knows.then_some(done)
     }
 }
 

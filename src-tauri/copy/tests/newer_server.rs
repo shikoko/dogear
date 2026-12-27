@@ -66,7 +66,10 @@ fn what_only_a_newer_dogear_knows_waits_there() {
     // Something new, and something that has more to it now, deep inside.
     let mut more = serde_json::to_value(&labelled).unwrap();
     more["notes"][0]["colour"] = "red".into();
-    for new in [json!({ "did": "painted", "project": "Town" }), more] {
+    // And something that's written as before, and says that this Dogear would do it wrongly.
+    let change = json!({ "action": "remove", "id": "look" });
+    let needs = json!({ "did": "changed", "project": "Town", "plan": "rain", "changes": [change], "needs": 1000 });
+    for new in [json!({ "did": "painted", "project": "Town" }), more, needs] {
         let done = json!([{ "number": 4, "did": read }, { "number": 5, "did": new }, { "number": 6, "did": labelled }]);
         let (address, heard) = newer(done);
         let mut copying = Copying::new(Server::new(&address, "secret").unwrap());
