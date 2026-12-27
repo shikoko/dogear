@@ -8,12 +8,12 @@ export const keyOf = (plan: Plan) => `${plan.project}/${plan.name}`;
 /** The steps there are to do. One for another answer than yours isn't. */
 export const stepsOf = (plan: Plan): Step[] => plan.sections.flatMap((section) => neededIn(plan, section));
 
-/** What to call it. */
-export const nameOf = (plan: Plan) => plan.branch || plan.title || plan.name;
+/** What to call it. Its branch can have many plans, so its title comes first. */
+export const nameOf = (plan: Plan) => plan.title || plan.branch || plan.name;
 
 /** What to call it in a list. A part starts with its number, because the end of a long title is cut off. */
 export function inList(plan: Plan): string {
-  const words = plan.title || nameOf(plan);
+  const words = nameOf(plan);
   return plan.part && !/^\W*(part\s*)?\d/i.test(words) ? `${plan.part.number}. ${words}` : words;
 }
 

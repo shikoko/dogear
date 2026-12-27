@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed, Running } from "./api";
@@ -318,10 +318,22 @@ describe("a test plan", () => {
     expect(api.answerStep).not.toHaveBeenCalled();
   });
 
+  it("has its title at the top, and its branch under it", () => {
+    open({ title: "The sea at `night`", part: { number: 3, of: null } });
+    const top = within(screen.getByRole("banner"));
+    expect([...screen.getByRole("banner").querySelectorAll("b, code")].slice(0, 2).map((it) => it.textContent)).toEqual(["3. The sea at night", "feature/rain"]);
+    expect(top.getByRole("button", { name: "Copy the branch's name" })).toBeTruthy();
+  });
+
+  it("is called after its branch without a title", () => {
+    open({ title: "" });
+    expect(within(screen.getByRole("banner")).getAllByText("feature/rain").map((it) => it.tagName)).toEqual(["B"]);
+  });
+
   it("opens an earlier plan, and asks before it throws one away", async () => {
-    const older = plan({ name: "older", branch: "feature/bag", at: "2026-12-20T10:00:00+00:00" });
+    const older = plan({ name: "older", title: "The bag", at: "2026-12-20T10:00:00+00:00" });
     const user = open({}, [older]);
-    await user.click(button(/^feature\/bag/));
+    await user.click(button(/^The bag/));
     expect(onPlan).toHaveBeenCalledWith(older);
     await user.click(button("Move this plan to the Recycle Bin"));
     expect(api.deletePlan).not.toHaveBeenCalled();

@@ -40,7 +40,7 @@ export function PlanIntro({ plan, notes, running, onStart }: Props) {
         behind={shown ? <NotePicture listed={shown} /> : <Wall shows="plan" />}
         count={open.length}
         what={open.length === 1 ? "step" : "steps"}
-        title={(plan.title || nameOf(plan)).replaceAll("`", "")}
+        title={nameOf(plan).replaceAll("`", "")}
         words={about && <Words text={about} />}
       >
         {yours.older && (

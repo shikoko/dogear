@@ -35,9 +35,9 @@ describe("a plan", () => {
     expect(nextPart(one, [plan(), one])).toBeUndefined();
   });
 
-  it("is called after its branch, its title or its file", () => {
-    expect(nameOf(plan())).toBe("feature/rain");
-    expect(nameOf(plan({ branch: "" }))).toBe("Rainy evenings");
+  it("is called after its title, its branch or its file", () => {
+    expect(nameOf(plan())).toBe("Rainy evenings");
+    expect(nameOf(plan({ title: "" }))).toBe("feature/rain");
     expect(nameOf(plan({ branch: "", title: "" }))).toBe("rainy-evenings");
   });
 
