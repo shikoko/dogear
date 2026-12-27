@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{Error, Result};
 use crate::plan::Step;
 use crate::plan_parts::What;
+use crate::plans::ListedPlan;
 use crate::printed::Line;
 use crate::run_words::away;
 use crate::store::{Store, folders, write_whole};
@@ -79,11 +80,15 @@ pub fn commands(step: &Step) -> impl Iterator<Item = &String> {
     step.parts.iter().filter(|part| part.what == What::Run).flat_map(|part| &part.commands)
 }
 
+/// The step can have had another key when you ran it.
+pub(crate) fn ran_at(run: &Run, step: &Step) -> bool {
+    step.is(&run.step) || step.whole.contains(&run.step)
+}
+
 /// What became of this command of the step, if you ran it for this build.
 pub fn run_of<'a>(runs: &'a [Run], step: &Step, command: &str) -> Option<&'a Run> {
-    let of_step = |run: &&Run| step.is(&run.step) || step.whole.contains(&run.step);
+    let of_step = |run: &&Run| ran_at(run, step);
     let of_this_build = |run: &&Run| step.again.is_empty() || run.again == step.again;
-    // The step can have had another key when you ran it before.
     runs.iter().rev().filter(|run| run.command == command).filter(of_step).find(of_this_build)
 }
 
@@ -127,6 +132,41 @@ impl Store {
         kept.runs.push(run.clone());
         write(&folder, &kept)?;
         Ok((run, file))
+    }
+
+    /// Copies how the commands of these steps went to the plan they moved to, where they have other keys.
+    pub(crate) fn copy_runs(&self, from: &ListedPlan, to: &ListedPlan, steps: &[(Step, String)]) -> Result<()> {
+        let [old, new] = [from, to].map(|plan| plan.file.with_extension(PRINTED));
+        let mut kept = read(&new);
+        for run in read(&old).runs {
+            let Some((_, key)) = steps.iter().find(|(step, _)| ran_at(&run, step)) else { continue };
+            fs::create_dir_all(&new)?;
+            kept.count += 1;
+            let file = |folder: &Path, number: u32| folder.join(format!("{number}.txt"));
+            let printed = file(&old, run.number);
+            // The cloud copy doesn't have it.
+            if printed.exists() {
+                fs::copy(printed, file(&new, kept.count))?;
+            }
+            kept.runs.push(Run { number: kept.count, step: key.clone(), ..run });
+            write(&new, &kept)?;
+        }
+        Ok(())
+    }
+
+    /// Takes them out of the plan they were in.
+    pub(crate) fn drop_runs(&self, from: &ListedPlan, steps: &[&Step]) -> Result<()> {
+        let folder = from.file.with_extension(PRINTED);
+        let mut kept = read(&folder);
+        let gone: Vec<_> = kept.runs.extract_if(.., |run| steps.iter().any(|step| ran_at(run, step))).collect();
+        if gone.is_empty() {
+            return Ok(());
+        }
+        write(&folder, &kept)?;
+        for run in gone {
+            let _ = fs::remove_file(folder.join(format!("{}.txt", run.number)));
+        }
+        Ok(())
     }
 
     /// Says how it ended.

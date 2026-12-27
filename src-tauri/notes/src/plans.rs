@@ -146,7 +146,8 @@ impl Store {
             Ok(text) => (plan::read(&text), String::new()),
             Err(problem) => (Plan::default(), format!("The plan couldn't be read: {problem}")),
         };
-        if unreadable.is_empty() && plan.steps().next().is_none() {
+        // One in the archive can have none left, if they've all moved to newer plans.
+        if unreadable.is_empty() && plan.steps().next().is_none() && plan.newer.is_empty() {
             unreadable = "There are no steps in this plan.".into();
         }
         let kept = file.with_extension("json");
@@ -250,15 +251,21 @@ impl Store {
 
     /// The same, for whoever has the turn already.
     pub(crate) fn write_answers(&self, plan: &ListedPlan, change: impl FnOnce(&mut Answers)) -> Result<()> {
-        let kept = plan.file.with_extension("json");
-        // A file that's there and can't be read is never written over.
-        let mut answers = if kept.exists() { Answers::read(&kept)? } else { Answers::default() };
-        answers.follow(&plan.plan, |id| self.note_of(&plan.project, id));
+        let mut answers = self.given(plan)?;
         if !plan.ended {
             answers.ended = None;
         }
         change(&mut answers);
-        write_whole(&kept, &serde_json::to_vec_pretty(&answers)?)
+        write_whole(&plan.file.with_extension("json"), &serde_json::to_vec_pretty(&answers)?)
+    }
+
+    /// Your answers as they're kept, each under the key that its step has now.
+    pub(crate) fn given(&self, plan: &ListedPlan) -> Result<Answers> {
+        let kept = plan.file.with_extension("json");
+        // A file that's there and can't be read is never written over.
+        let mut answers = if kept.exists() { Answers::read(&kept)? } else { Answers::default() };
+        answers.follow(&plan.plan, |id| self.note_of(&plan.project, id));
+        Ok(answers)
     }
 
     /// Your answers, with the ones you gave by answering a note: whoever reads them may not have that note.

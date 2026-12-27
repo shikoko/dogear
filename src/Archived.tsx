@@ -24,6 +24,8 @@ interface Props {
 /** A plan in the archive: what replaced it, how far it got, and putting it back in the list. */
 export function Archived({ plan, newer, onPlan, onRound, onPutBack }: Props) {
   const [first] = newer;
+  const isEmpty = plan.sections.every(({ steps }) => steps.length === 0);
+  const says = plan.newer.length === 1 ? "A newer plan replaces it" : "Newer plans replace it";
   const open = (it: Plan | Round) => (isRound(it) ? onRound?.(it) : onPlan(it));
   useKeys(first ? { enter: () => open(first) } : null);
   return (
@@ -31,7 +33,7 @@ export function Archived({ plan, newer, onPlan, onRound, onPutBack }: Props) {
       <BigPicture
         behind={<Wall shows="plan" />}
         title="This plan is in the archive"
-        words={`${plan.newer.length === 1 ? "A newer plan replaces it" : "Newer plans replace it"}. Everything in it is still here.`}
+        words={isEmpty ? `${says}, and all its steps went there with your answers.` : `${says}. Everything in it is still here.`}
       >
         <div className="actions">
           {first && (
@@ -39,9 +41,11 @@ export function Archived({ plan, newer, onPlan, onRound, onPutBack }: Props) {
               <span className="caps">{isRound(first) ? "Go to the round" : "Go to the new plan"}</span> <kbd aria-hidden="true">Enter</kbd>
             </button>
           )}
-          <button type="button" className="pixel" title="Put it back in the list of plans" onClick={onPutBack}>
-            <span className="caps">Put it back</span>
-          </button>
+          {!isEmpty && (
+            <button type="button" className="pixel" title="Put it back in the list of plans" onClick={onPutBack}>
+              <span className="caps">Put it back</span>
+            </button>
+          )}
         </div>
       </BigPicture>
       <div className="tiles">
@@ -64,7 +68,7 @@ export function Archived({ plan, newer, onPlan, onRound, onPutBack }: Props) {
             ))}
           </ul>
         </Tile>
-        <Tallies plan={plan} />
+        {!isEmpty && <Tallies plan={plan} />}
       </div>
     </main>
   );

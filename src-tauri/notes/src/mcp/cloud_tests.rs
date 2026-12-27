@@ -269,3 +269,24 @@ fn a_plan_that_is_replaced_there_is_in_the_archive_here_too() {
     both.catch_up(&reply);
     assert!([&both.pc, &both.there].iter().all(|store| store.plan("Town", "harbour").unwrap().archived));
 }
+
+#[test]
+fn a_step_that_moved_there_has_your_answer_here_too() {
+    let both = Both::new();
+    for (name, steps) in [("harbour", "- Boats [id: boats]\n- Fish [id: fish]"), ("sea", "- Waves [id: waves]")] {
+        let text = format!("# {name}\nBranch: {name}\n\n{steps}\n");
+        both.catch_up(&both.call("send_plan", &json!({ "project": "town", "plan": text })).2);
+    }
+    // They answered it on the PC, and the cloud copy doesn't know that yet.
+    both.pc.answer_step("Town", "harbour", "boats", Some((Verdict::Done, "Three")), true).unwrap();
+    let changes =
+        json!([{ "action": "move", "id": "boats", "to": "sea" }, { "action": "move", "id": "fish", "to": "sea" }]);
+    let (worked, said, reply) =
+        both.call("change_plan", &json!({ "project": "Town", "plan": "harbour", "changes": changes }));
+    assert!(worked, "{said}");
+    both.catch_up(&reply);
+    let [here, there] = [&both.pc, &both.there].map(|store| store.plan("Town", "sea").unwrap());
+    assert_eq!((here.plan.steps().count(), there.plan.steps().count()), (3, 3));
+    assert_eq!(here.answers["boats"].text, "Three");
+    assert!(both.pc.plan("Town", "harbour").unwrap().archived);
+}

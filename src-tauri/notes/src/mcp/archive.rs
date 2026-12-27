@@ -55,9 +55,10 @@ pub fn mistake(plan: &Plan) -> Option<Mistake> {
     (!plan.newer.is_empty()).then(|| Mistake { line, words: words.into() })
 }
 
-/// Nobody would see any other change to a plan that's in the archive.
+/// Nobody would see another change to a plan that's in the archive. Its steps can still move to a newer one.
 pub fn can_change(plan: &ListedPlan, changes: &[Change]) -> Result<()> {
-    if !plan.archived || changes.iter().all(|change| change.action == Action::Replaced) {
+    let is_fine = |change: &Change| matches!(change.action, Action::Replaced | Action::Move);
+    if !plan.archived || changes.iter().all(is_fine) {
         return Ok(());
     }
     let newer = names(&plan.plan.newer);

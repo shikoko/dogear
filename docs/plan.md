@@ -46,6 +46,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `src/lib/rounds.ts`, `src/RoundPage.tsx` | A round: how far you are in it, and its page |
 | `plan_end.rs`, `src/EndPlan.tsx` | Ending a plan yourself, and going on with it |
 | `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx`, `src/InLights.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
+| `plan_move.rs`, `plan_archive.rs`, `src/Archived.tsx` | Moves steps to other plans with your answers, and the archive for plans that newer ones replace |
 | `plan_change.rs`, `plan_draft.rs` | Changes single steps of a plan for an agent, and leaves its other lines as they are |
 | `plan_ready.rs`, `src/NotReady.tsx` | A plan that can't be tested yet, and why |
 | `plan_earlier.rs` | What you said about a plan before it changed, for an agent to look up |
@@ -279,6 +280,13 @@ steps, the commands, the points to stop at and the questions.
     every plan's whole title in order, a light for each step, and **Go on**. Bogdan chose that on 2026-12-27 over a group in
     the sidebar that folds open. A plan in a round says which one it is, and that goes back to the round.
   - An AI is told where a plan is in its round, and how far the others are, when it sends one and when it reads the results.
+- **A step can move to another plan** (`plan_move.rs`), with the action `move` of `change_plan`. Bogdan asked for it on
+  2026-12-27, so that a long plan can be split after it's started. Your answer goes along, with what you said the times before,
+  how the step's commands went, and the notes you made there.
+  - It goes under the same heading, which is made if it isn't there, or where the AI says. If the other plan has a step with
+    that id, only the answer goes there. If you answered both in another way, nothing moves.
+  - What's new is written down first, and only then does it leave the old plan. So if it stops halfway, a step is in both.
+  - Once every step has moved, the old plan is in the archive.
 - **The archive has the plans that newer ones replace** (`plan_archive.rs`). An AI says that with the action `replaced` of
   `change_plan`, which writes a line under the plan's title (`Replaced by: the-sea-at-night | the-old-well`). Bogdan asked for
   it on 2026-12-27, as old plans piled up beside the new ones. Nothing is deleted, and only you can delete a plan.

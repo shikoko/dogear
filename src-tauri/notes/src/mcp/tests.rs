@@ -13,6 +13,7 @@ use crate::settings::Settings;
 
 mod archive;
 mod marked;
+mod moved;
 mod plans;
 mod rounds;
 mod waits;
