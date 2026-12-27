@@ -335,6 +335,8 @@ steps, the commands, the points to stop at and the questions.
   project's folder, and never commits anything itself. Bogdan asked for this on 2026-12-25 (`plan_commit.rs`).
 - A step that checks a note shows it, with Before and After, and answers it: Done closes it and Wrong sends it back, with a
   new picture beside the first. A step that checks several is one step for each, so that each gets its own answer.
+- A plan's title is at the top of its page, with its branch smaller under it, because many plans can have the same branch.
+  Bogdan asked for that on 2026-12-27.
 - Under the branch is a light for each step (`Lights.tsx`). The one under the pointer glows, as the marks beside
   Tributary's list do, a card says which step it is, and a click opens it.
 - At a stop, Enter copies the results. Only **G** goes on, so holding Enter down can't run past it.

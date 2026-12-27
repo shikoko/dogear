@@ -34,7 +34,7 @@ export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, pl
   const done = plans.filter((plan) => !going.includes(plan));
   const item = (plan: Plan) => (
     <Item key={keyOf(plan)} on={planOn === keyOf(plan)} onClick={() => onPlan(plan)}>
-      <PlanDots /> <b title={[plan.title, nameOf(plan)].filter(Boolean).join("\n")}>{inList(plan)}</b>{" "}
+      <PlanDots /> <b title={[nameOf(plan), plan.title && plan.branch].filter(Boolean).join("\n")}>{inList(plan)}</b>{" "}
       {isGoing(plan) ? (
         <span title="Steps left">{left(plan)}</span>
       ) : (

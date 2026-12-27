@@ -3,7 +3,7 @@ import type { Listed } from "../src/api";
 import { NOTES, NOTE_BOX, OVERVIEW, PLAN } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
-const older = { ...PLAN, name: "older", branch: "feature/a-new-garden-behind-the-old-bakery", at: "2026-12-20T10:00:00+00:00" };
+const older = { ...PLAN, name: "older", title: "A new garden behind the old bakery, with a long name", branch: "feature/a-new-garden-behind-the-old-bakery", at: "2026-12-20T10:00:00+00:00" };
 const notebook = { label: "notebook" as const, overview: OVERVIEW, notes: NOTES, plans: [PLAN, older] };
 const box = { label: "note" as const, noteBox: { ...NOTE_BOX, plan: PLAN, project: "Lantern" }, plans: [PLAN] };
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -80,8 +80,9 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
       expect(await actions.evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
       expect(await place()).toBe(before);
     }
-    await page.getByRole("button", { name: /^feature\/a-new-garden/ }).click();
-    await expect(page.locator(".branch b")).toHaveText(older.branch);
+    await page.getByRole("button", { name: /^A new garden/ }).last().click();
+    await expect(page.locator(".plan-bar b").first()).toHaveText(older.title);
+    await expect(page.locator(".plan-bar code")).toHaveText(older.branch);
     await page.getByRole("button", { name: "Add a plan" }).click();
     expect(await cutOff(page)).toEqual([]);
   });
@@ -102,7 +103,7 @@ for (const width of [760, 1100]) {
   test(`a plan with 94 steps has room for its branch, and its marks light up at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
     await openPlan(page, { ...notebook, plans: [longPlan("feature/rainy-evenings")] });
-    for (const part of [".branch b", ".branch small"]) {
+    for (const part of [".plan-bar b", ".plan-bar code", ".plan-bar small"]) {
       expect(await page.locator(part).evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
     }
     const marks = page.locator(".lights u");

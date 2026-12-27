@@ -3,7 +3,7 @@ import type { Listed } from "./api";
 import { CopyButton } from "./CopyButton";
 import { BinIcon } from "./icons";
 import { EndPlan } from "./EndPlan";
-import { nameOf } from "./lib/plans";
+import { inList } from "./lib/plans";
 import { Lights } from "./Lights";
 import { when } from "./lib/notes";
 import type { Plan } from "./planApi";
@@ -20,15 +20,14 @@ interface Props {
   onDelete: () => void;
 }
 
-/** Which plan it is, and under it a light for each step. */
+/** Which plan it is, then its branch and version, and under them a light for each step. */
 export function PlanBar({ plan, notes, on, ends, onStep, onEnd, onDelete }: Props) {
   const [asking, setAsking] = useState(false);
+  const name = inList(plan).replaceAll("`", "");
   return (
     <header className="plan-bar">
       <div className="branch">
-        <b title={nameOf(plan)}>{nameOf(plan)}</b>
-        {plan.branch && <CopyButton key={plan.branch} text={plan.branch} what="the branch's name" />}
-        <small>{[plan.version, when(plan.at)].filter(Boolean).join(", ")}</small>
+        <b title={name}>{name}</b>
         {!asking && ends && <EndPlan plan={plan} onEnd={onEnd} />}
         {asking ? (
           <>
@@ -50,6 +49,11 @@ export function PlanBar({ plan, notes, on, ends, onStep, onEnd, onDelete }: Prop
             <BinIcon />
           </button>
         )}
+      </div>
+      <div className="branch about">
+        {plan.title && plan.branch && <code title={plan.branch}>{plan.branch}</code>}
+        {plan.branch && <CopyButton key={plan.branch} text={plan.branch} what="the branch's name" />}
+        <small>{[plan.version, when(plan.at)].filter(Boolean).join(", ")}</small>
       </div>
       <Lights plan={plan} notes={notes} on={on} onStep={onStep} />
     </header>

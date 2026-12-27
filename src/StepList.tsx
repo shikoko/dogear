@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Listed } from "./api";
 import { CopyDots, PartDots, StepDots } from "./dots";
-import { checkedAt, inList, keyOf, kindOf, left, nameOf, SAID, stateOf, stepsOf, wordsOf } from "./lib/plans";
+import { checkedAt, inList, keyOf, kindOf, left, SAID, stateOf, stepsOf, wordsOf } from "./lib/plans";
 import { when } from "./lib/notes";
 import { isNeeded, treeOf } from "./lib/ways";
 import type { Plan, Step } from "./planApi";
@@ -67,8 +67,8 @@ export function StepList({ plan, others, notes, on, copied, onCopy, onStep, onTi
         <section>
           <h2>{older}</h2>
           {others.map((it) => (
-            <button type="button" className="step earlier" key={keyOf(it)} title={it.title} onClick={() => onPlan(it)}>
-              <span>{it.part ? inList(it) : nameOf(it)}</span> <small>{when(it.at)}</small>
+            <button type="button" className="step earlier" key={keyOf(it)} title={[it.title, it.branch].filter(Boolean).join("\n")} onClick={() => onPlan(it)}>
+              <span>{inList(it)}</span> <small>{when(it.at)}</small>
             </button>
           ))}
         </section>
