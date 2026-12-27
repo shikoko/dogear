@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Refused } from "./lib/refused";
 import { StepBox } from "./StepBox";
 import { part, plan, step } from "./testPlan";
 
@@ -54,6 +55,8 @@ it("says why the app couldn't, until you press another", async () => {
   await user.keyboard("1");
   expect((await screen.findByRole("alert")).textContent).toContain("You're in the main menu.");
   expect(screen.getByRole("button", { name: "1 day 14:30" }).getAttribute("aria-busy")).toBe("false");
+  // The app didn't say no, so there's nothing to paste.
+  expect(writeText).not.toHaveBeenCalled();
   await user.keyboard("2");
   await screen.findByRole("button", { name: "shop open worked" });
   expect(screen.queryByRole("alert")).toBeNull();
@@ -71,4 +74,36 @@ it("copies a command that the app doesn't run, gives the app the keyboard, and s
   await waitFor(() => expect(plans.backToApp).toHaveBeenCalledTimes(2));
   expect(api.runInApp).not.toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
+});
+
+describe("a command that the app refuses", () => {
+  const NO = "Lantern couldn't run \"day 14:30\": It only works in the console";
+
+  it("is copied, and the app gets the keyboard once the others are done", async () => {
+    let [refuse, finish] = [() => {}, () => {}];
+    api.runInApp.mockReturnValueOnce(new Promise<void>((_, fail) => (refuse = () => fail(new Refused(NO)))));
+    api.runInApp.mockReturnValueOnce(new Promise<void>((done) => (finish = done)));
+    const user = open();
+    await user.keyboard("12");
+    refuse();
+    expect(await screen.findByRole("button", { name: "Copied day 14:30" })).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe(`${NO}. The command is copied, so you can paste it.`);
+    expect(writeText.mock.calls).toEqual([["day 14:30"]]);
+    expect(plans.backToApp).not.toHaveBeenCalled();
+    finish();
+    await screen.findByRole("button", { name: "shop open worked" });
+    await waitFor(() => expect(plans.backToApp).toHaveBeenCalledOnce());
+    expect(screen.getByRole("alert").textContent).toContain("is copied");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("isn't said to be copied if it couldn't be", async () => {
+    api.runInApp.mockRejectedValueOnce(new Refused(NO));
+    writeText.mockRejectedValueOnce("no");
+    document.execCommand = () => false;
+    const user = open();
+    await user.keyboard("1");
+    expect((await screen.findByRole("alert")).textContent).toBe(NO);
+    expect(plans.backToApp).not.toHaveBeenCalled();
+  });
 });

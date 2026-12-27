@@ -258,8 +258,12 @@
   height: 13px;
 }
 
-.command:not(.is-done) .dots {
+.command:not(.is-copied) .dots {
   color: var(--text-muted);
+}
+
+.command.is-copied .dots {
+  color: var(--fixed);
 }
 
 /* The room above and below is for letters like g, which would be cut off. */

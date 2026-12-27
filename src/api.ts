@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Mark, Size } from "./lib/marks";
+import { unlessRefused } from "./lib/refused";
 import type { Plan } from "./planApi";
 
 export interface AppRule {
@@ -238,13 +239,15 @@ export const renamePart = (project: string, from: string, to: string) => invoke<
 /** Takes back `closeNote` or `sendBack`. */
 export const checkAgain = (note: Which) => invoke<void>("check_again", which(note));
 export const deleteNote = (note: Which) => invoke<void>("delete_note", which(note));
-/** Back to the spot in the app where you made it. It fails with the reason, if the app can't. With `stays`, the small box
- * stays open. */
-export const takeMeThere = (note: Which, stays: boolean) => invoke<void>("take_me_there", { ...which(note), stays });
+/** Back to the spot in the app where you made it. It fails with the reason, which is `Refused` if the app said no. With
+ * `stays`, the small box stays open. */
+export const takeMeThere = (note: Which, stays: boolean) =>
+  unlessRefused(invoke<string | null>("take_me_there", { ...which(note), stays }));
 /** The same, to a place that a test plan's step has. */
-export const takeMeTo = (project: string, command: string, stays: boolean) => invoke<void>("take_me_to", { project, command, stays });
-/** Has the app run a command of a test plan's step. It fails with the reason, if the app couldn't. */
-export const runInApp = (project: string, command: string) => invoke<void>("run_in_app", { project, command });
+export const takeMeTo = (project: string, command: string, stays: boolean) =>
+  unlessRefused(invoke<string | null>("take_me_to", { project, command, stays }));
+/** Has the app run a command of a test plan's step. It fails in the same way. */
+export const runInApp = (project: string, command: string) => unlessRefused(invoke<string | null>("run_in_app", { project, command }));
 export const openNoteFolder = (note: Which) => invoke<void>("open_note_folder", which(note));
 
 export const overview = () => invoke<Overview>("overview");

@@ -157,7 +157,8 @@ there**, with other files:
    ```
 
    `id` is the one it was given. If it couldn't, `problem` says why in a short sentence, like `You're in the main menu.` or
-   `There's no time 27:00.` Dogear shows it.
+   `There's no time 27:00.` Dogear shows it, and copies the command, so that you can paste it. If a command only works typed
+   in the console, say that: `It only works in the console.`
 
 Dogear waits 5 seconds for the answer. Then it deletes its file, and says that the app didn't answer. So answer as soon as the
 command has started, and don't wait until all of its work is done. Dogear asks for one command at a time.

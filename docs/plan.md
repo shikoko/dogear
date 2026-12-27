@@ -301,6 +301,11 @@ steps, the commands, the points to stop at and the questions.
     the command, the box keeps the keyboard. Commands run one after another, however quickly you press.
   - A command that runs is yellow, like the one for **R**, and all of it shows. It has turning lights until the app answers,
     and then a tick. If the app couldn't, the box says why. One that was copied says **Copied**.
+  - A command that the app refuses is copied too, and the reason says so. Bogdan asked for it on 2026-12-27, as some of the
+    game's commands only work typed in its console, and they had to type them. The app then has the keyboard, as with any
+    command that's copied, but only once the others you pressed are done. A place that the app refuses is copied as well.
+  - Dogear can't tell from the reason whether pasting helps, so it copies after every no. If the app doesn't answer, nothing
+    is copied: it may be running the command, and pasting it would run it twice (`refused.ts`).
   - The app has its own list of commands and runs nothing else. Dogear can't tell a safe one from any other.
   - A note made after a number has a new picture and video, as the ones from when the box opened are from before the command
     (`went_on` in `pending.rs`).

@@ -1,5 +1,6 @@
 // A step's commands in the real app: they run in the app that's tested, which is made up (live.mjs), with a click in the
 // notebook, and with their numbers in the small box, which stays open. run.mjs runs these steps between its own.
+import { execFileSync } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { liveApp } from "./live.mjs";
@@ -12,6 +13,10 @@ const PLAN = `# The lamps
   Do: Count them: \`count lamps\`
 `;
 
+const powershell = (command) => execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
+const copied = () => powershell("Get-Clipboard");
+const REFUSED = "It only works in the console.";
+
 /** `window` is the window that's recorded: its title, and the id of its process. `project` is the folder of its notes. */
 export function numberSteps({ app, press, front, until, named, project, window }) {
   const saying = { area: "Day", runsCommands: ["night", "lamps"] };
@@ -22,7 +27,7 @@ export function numberSteps({ app, press, front, until, named, project, window }
   const hasKeys = () => until("The small box having the keys", () => app.execute("return document.hasFocus();"));
 
   return {
-    "runs a step's command in the app with a click in the notebook, and says why it couldn't": async () => {
+    "runs a step's command in the app with a click in the notebook, and copies one that it refuses": async () => {
       writeFileSync(plan, PLAN);
       live.start();
       await app.goTo(".notebook");
@@ -30,9 +35,10 @@ export function numberSteps({ app, press, front, until, named, project, window }
       await app.click("button", "Start");
       await app.click(".body .command.runs", "lamps on");
       await app.waitFor(".body .command.is-worked", { text: "lamps on" });
-      live.problem = "It's raining.";
+      live.problem = REFUSED;
       await app.click(".body .command.runs", "night 22:00");
-      await app.waitFor(".body .why-not", { text: `couldn't run "night 22:00": ${live.problem}` });
+      await app.waitFor(".body .why-not", { text: `couldn't run "night 22:00": ${REFUSED} The command is copied` });
+      if (copied() !== "night 22:00") throw new Error(copied());
       const asked = live.asked.map(({ command }) => command).join();
       if (asked !== "lamps on,night 22:00") throw new Error(asked);
       [live.asked, live.problem] = [[], ""];
@@ -48,11 +54,17 @@ export function numberSteps({ app, press, front, until, named, project, window }
       if (asked !== "night 22:00,lamps on") throw new Error(asked);
       if (!(await app.execute("return document.hasFocus();"))) throw new Error("The small box lost the keys");
     },
-    "says why the app couldn't, and gives it the keys to paste a command it doesn't run": async () => {
-      live.problem = "It's raining.";
+    "copies a command that the app refuses, or doesn't run, and gives it the keys to paste it": async () => {
+      powershell("Set-Clipboard 'Something else'");
+      live.problem = REFUSED;
       press("1");
-      await app.waitFor(".window-note [role=alert]", { text: `couldn't run "night 22:00": ${live.problem}` });
+      await app.waitFor(".window-note [role=alert]", { text: `couldn't run "night 22:00": ${REFUSED} The command is copied` });
+      await app.waitFor(".now .command.is-copied", { text: "night 22:00" });
+      await until("The app having the keys", () => front() === window.title);
+      if (copied() !== "night 22:00") throw new Error(copied());
       live.problem = "";
+      press("%a", window.title);
+      await hasKeys();
       press("3");
       await app.waitFor(".now .command.is-copied", { text: "count lamps" });
       await until("The app having the keys", () => front() === window.title);

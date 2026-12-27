@@ -35,7 +35,7 @@
   background: var(--bg-raised-hover);
 }
 
-.body .command.runs.is-worked .dots {
+.body .command.runs:is(.is-worked, .is-copied) .dots {
   color: var(--fixed);
 }
 
