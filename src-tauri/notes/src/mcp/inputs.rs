@@ -182,6 +182,17 @@ pub struct ReadResults {
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
+pub struct WaitForPerson {
+    /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
+    pub project: String,
+    /// The names of the plans you sent, as `send_plan` gives them. If a round of testing has several parts, give them all.
+    /// Leave it out for the newest.
+    #[serde(default)]
+    pub plans: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
 pub struct ChangePlan {
     /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
     pub project: String,

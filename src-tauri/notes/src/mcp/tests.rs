@@ -13,6 +13,7 @@ use crate::settings::Settings;
 
 mod marked;
 mod plans;
+mod waits;
 
 struct Agent {
     folder: tempfile::TempDir,
@@ -105,7 +106,8 @@ fn an_agent_of_either_kind_is_told_what_dogear_is() {
             "read_results",
             "ready_to_check",
             "see_pictures",
-            "send_plan"
+            "send_plan",
+            "wait_for_person"
         ]
     );
     // Claude Code cuts what a tool says about itself at this length, too.

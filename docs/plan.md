@@ -56,6 +56,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `plan_page.rs`, `src/PlanPage.tsx`, `src/AddPlan.tsx` | A plan in the notebook: its steps, the one you're on, pasting one |
 | `step_box.rs`, `src/StepBox.tsx` | The step you're on, in the small box over the app |
 | `mcp.rs`, `mcp/` | `dogear.exe mcp`: lets an AI read the notes, say which ones are ready to check, send a test plan, change its steps and read how it went |
+| `plan_needs.rs`, `mcp/waits.rs` | When a plan needs its AI: a stop, a failed command or its end, and the AI waiting for that |
 | `answer.rs`, `after.rs` | An AI's answer to a note, with its After picture or video copied into the note once it's been checked |
 | `copy/`, `cloud.rs`, `cloud_page.rs`, `src/CloudCopy.tsx` | The cloud copy: setting it up, keeping it up to date in the background, and **Cloud copy** in the settings |
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
@@ -402,8 +403,8 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - It works with any AI tool that takes MCP servers. What an AI has to know is in the server's own words: its instructions,
   and what it says about each tool. The instructions are under 2,048 characters, as some versions of Claude Code cut them
   there.
-- It has eight tools: `list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check` for notes, and
-  `send_plan`, `change_plan` and `read_results` for test plans. None of them can mark a note as fixed.
+- It has nine tools: `list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check` for notes, and
+  `send_plan`, `change_plan`, `wait_for_person` and `read_results` for test plans. None of them can mark a note as fixed.
 - `read_note` moves a new note to With Claude, as copying it does.
 - `ready_to_check` takes as many notes as the AI has fixed, because one round had 57. Each is saved or refused by itself, and
   the AI is told which weren't saved and why.
@@ -429,6 +430,16 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - `read_results` counts as copying the results: the new notes in it are with Claude then. It ends with the plan's text, as
   the next plan is made from it. With `without_text` it only gives the ids of the steps, which is enough for `change_plan`.
   With `earlier` it gives what you said before the plan changed.
+- **`wait_for_person` tells the AI by itself when you need it.** Bogdan asked for it on 2026-12-27, and chose this over Dogear
+  writing in the AI's chat and over the AI looking every few minutes.
+  - It ends when you're at a `Stop:`, also one that an answer led to, when a command failed, or when you've finished or ended
+    the plan. It says which plan and step it is, your answers, and the command's errors (`plan_needs.rs`).
+  - It's a task of MCP (the tasks extension of 2026-07-28). The AI's program looks every 5 seconds whether it has ended, and
+    every 30 in the cloud, without asking the AI anything. An AI tool that doesn't know tasks gets what's new at once.
+  - A stop counts once the step before it is answered, so looking ahead in a plan doesn't wake the AI. A failed command
+    doesn't count once you've marked its step Done.
+  - What was said once isn't said again, until something new is answered. `read_results` counts as saying it.
+  - `.waits.json`, beside the notes, has what each AI waits for and knows (`mcp/waits.rs`). A wait is forgotten after 30 days.
 - Claude Code's own command connects it (`claude mcp add`). Dogear reads Claude Code's settings to see whether it worked, and
   never writes them.
 - Claude Code can also be only in the Claude app, for its Code tab, with no `claude` command on the PC. The app downloads
@@ -471,6 +482,9 @@ it. How it works:
   has it (`cloud/src/shelf.ts`). To check a file, only the pieces that say what it is are fetched (`cloud/src/sent.ts`). So an
   answer can be about many large videos, though the server has little memory. One answer can have 300 files.
 - Each file that's missing or can't be played only holds up its own note, and the AI is told which file it is and why.
+- What `wait_for_person` waits for is kept there too, and isn't copied to the PC. The AI's program looks every 30 seconds, so
+  the server keeps its last answer until something changes (`cloud/src/box.ts`). A wait of a whole day is 2,880 of the 100,000
+  requests that are free each day, and reads one row for each.
 - It stays within what's free: 9 of the 10 GB, and 90% of the free reads and changes in a month (`cloud/src/room.ts`).
 - An AI signs in with OAuth, and the page asks for the code from the settings (`cloud/src/consent.ts`).
 - `cloud.json`, beside the notes, has which projects are copied and where. What's secret is in Windows' password store.
@@ -581,6 +595,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 - Claude using Dogear over MCP in a real session on Bogdan's PC, from "check Dogear" to a note that's ready to check. In the
   cloud, Claude Code connected and listed the tools, without a session. On GitHub's Windows machine, a small program answers
   a note over MCP, and the real Claude Code is connected and disconnected with the buttons.
+- `wait_for_person` with a real Claude, in the Claude app and in the cloud. The real Claude Code was tried on Linux, with a
+  stand-in for Claude itself: it asked nothing while it waited, and went on by itself 4 seconds after the stop.
 - Another AI tool than Claude Code, with the settings copied from Dogear.
 - A real update from one published version to the next. GitHub's Windows machines install, update and uninstall the setup
   in every build, but nothing is published yet.

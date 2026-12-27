@@ -6,6 +6,7 @@ use std::fs;
 use chrono::{DateTime, Local};
 
 use super::pages::{AT_ONCE, project_name, start};
+use super::waits;
 use crate::done::{Done, Seen};
 use crate::error::{Error, Result};
 use crate::note::{Note, Status};
@@ -39,7 +40,7 @@ pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> R
     };
     let mut words = format!(
         "It's in Dogear as `{}`. Steps left to do: {left} of {count}.{more}{kept} Tell the person that it's there. \
-         `read_results` says how it went.",
+         Then call `wait_for_person` with it, and you hear by yourself when they need you. `read_results` says how it went.",
         plan.name
     );
     if plan.plan.branch.is_empty() {
@@ -207,7 +208,7 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
 }
 
 /// The project's plan with this name, and the names of all it has. The newest if there's no name.
-fn named(store: &Store, project: &str, name: &str) -> Result<(ListedPlan, Vec<String>)> {
+pub fn named(store: &Store, project: &str, name: &str) -> Result<(ListedPlan, Vec<String>)> {
     let name = name.trim().trim_matches(['`', '"']);
     let mut plans: Vec<_> = store.plans().into_iter().filter(|plan| plan.project == project).collect();
     let names: Vec<_> = plans.iter().map(|plan| format!("`{}`", plan.name)).collect();
@@ -230,6 +231,8 @@ pub fn results(store: &Store, project: &str, name: &str, without_text: bool) -> 
     let results = store.results(project, Some(&plan.name))?;
     let text = fs::read_to_string(&plan.file)?;
     store.told_results(project, &plan.name, &results.notes)?;
+    // The AI gets the results whether this works or not.
+    let _ = waits::has_read(store, &plan);
     let plan_now = if without_text {
         format!("The ids of its steps, for `change_plan`:\n\n{}", ids(&plan.plan))
     } else {

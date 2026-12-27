@@ -4,9 +4,10 @@ Dogear shows a test plan to the person who tests what you built. They tick the s
 your questions, in Dogear's notebook or in a small box over the app they're testing. When you want them to try something,
 write the plan as a file instead of only saying it.
 
-**If you have Dogear's tools** (`send_plan`, `change_plan` and `read_results`), use them instead of writing the file.
-`send_plan` says at once what's wrong in a plan, and `change_plan` changes single steps of it, its title or a text in it.
-What follows is the same for both.
+**If you have Dogear's tools** (`send_plan`, `change_plan`, `wait_for_person` and `read_results`), use them instead of writing
+the file. `send_plan` says at once what's wrong in a plan, and `change_plan` changes single steps of it, its title or a text
+in it. After either, call `wait_for_person`: it tells you when they're at a stop, a command failed or they've finished. What
+follows is the same for both.
 
 ## Where
 

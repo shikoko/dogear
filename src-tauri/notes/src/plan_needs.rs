@@ -1,0 +1,133 @@
+//! When your coding agent has to hear something about a test plan by itself: you're at a stop, a command failed, or you're at
+//! the end. An AI can wait for that (mcp/waits.rs), and hears each thing once.
+
+use std::collections::BTreeSet;
+
+use crate::plan::{Kind, Step};
+use crate::plan_answers::Verdict;
+use crate::plans::ListedPlan;
+use crate::run_words;
+use crate::runs::{Run, State, commands, run_of};
+use crate::store::Store;
+
+/// What an AI was told about a plan: which steps had an answer, and what it heard of.
+pub(crate) type Known = BTreeSet<String>;
+
+const FINISHED: &str = "finished";
+const ENDED: &str = "ended";
+
+/// Something about a step, for this build. The step can have had another key when the AI was told.
+struct Fact<'a>(&'static str, &'a Step);
+
+impl Fact<'_> {
+    fn as_known(&self, key: &str) -> String {
+        format!("{} {key} {}", self.0, self.1.again).trim_end().to_string()
+    }
+
+    fn is_in(&self, known: &Known) -> bool {
+        [&self.1.key].into_iter().chain(&self.1.was).any(|key| known.contains(&self.as_known(key)))
+    }
+}
+
+/// A number starts over if the plan was deleted, so the time is there too.
+fn failure(run: &Run) -> String {
+    format!("failed {} {}", run.number, run.at)
+}
+
+impl ListedPlan {
+    /// The stop you've come to. Only looking at one that's further on doesn't count.
+    fn at_stop(&self) -> Option<&Step> {
+        if self.ended || !self.begun {
+            return None;
+        }
+        let at = self.steps().position(|step| step.key == self.on)?;
+        let is_answered = |step: &Step| self.answers.contains_key(&step.key);
+        let step = self.steps().nth(at).filter(|step| step.kind == Kind::Stop && !is_answered(step))?;
+        self.steps().take(at).last().is_none_or(is_answered).then_some(step)
+    }
+
+    fn is_finished(&self) -> bool {
+        self.steps().all(|step| self.answers.contains_key(&step.key))
+    }
+
+    /// There's nothing left in it to wait for.
+    pub(crate) fn is_over(&self) -> bool {
+        self.ended || self.is_finished()
+    }
+
+    fn answered(&self) -> impl Iterator<Item = Fact<'_>> {
+        self.steps().filter(|step| self.answers.contains_key(&step.key)).map(|step| Fact("answered", step))
+    }
+}
+
+/// The commands that failed, each with its step, at the steps you haven't ticked off since.
+fn failures<'a>(plan: &'a ListedPlan, runs: &'a [Run]) -> impl Iterator<Item = (&'a Step, &'a Run)> {
+    let is_done = |step: &&Step| plan.answers.get(&step.key).is_some_and(|answer| answer.verdict == Verdict::Done);
+    let of_step =
+        move |step: &'a Step| commands(step).filter_map(move |command| Some((step, run_of(runs, step, command)?)));
+    plan.steps().filter(move |step| !is_done(step)).flat_map(of_step).filter(|(_, run)| run.state == State::Failed)
+}
+
+impl Store {
+    /// All there is to know about a plan now.
+    pub(crate) fn known_now(&self, plan: &ListedPlan) -> Known {
+        let runs = self.runs(&plan.project, &plan.name);
+        let stop = plan.at_stop().map(|step| Fact("stop", step));
+        let steps = plan.answered().chain(stop).map(|fact| fact.as_known(&fact.1.key));
+        let over = [(ENDED, plan.ended), (FINISHED, plan.is_finished())].into_iter().filter(|(_, is_so)| *is_so);
+        steps
+            .chain(over.map(|(word, _)| word.into()))
+            .chain(failures(plan, &runs).map(|(_, run)| failure(run)))
+            .collect()
+    }
+
+    /// What an AI that only knows this much has to hear, in words. Empty if you don't need it.
+    pub(crate) fn needs(&self, plan: &ListedPlan, known: &Known) -> Vec<String> {
+        if !plan.unreadable.is_empty() {
+            return Vec::new();
+        }
+        let runs = self.runs(&plan.project, &plan.name);
+        let mut words: Vec<_> = failures(plan, &runs)
+            .filter(|(_, run)| !known.contains(&failure(run)))
+            .map(|(step, run)| {
+                let file = self.printed_file(&plan.project, &plan.name, run.number).unwrap_or_default();
+                format!("A command failed at \"{}\".\n{}", step.in_words(", "), run_words::in_words(run, &file))
+            })
+            .collect();
+        // You can come to the same stop again, or to the end, after your agent added something before it.
+        let went_on = plan.answered().any(|fact| !fact.is_in(known));
+        let is_new = |word: &str| went_on || !known.contains(word);
+        if let Some(stop) = plan.at_stop().filter(|step| went_on || !Fact("stop", step).is_in(known)) {
+            words.push(format!("They're at a stop: \"{}\"{}", stop.in_words(", "), because(plan, stop)));
+        } else if plan.ended && is_new(ENDED) {
+            words.push("They ended the plan themselves.".into());
+        } else if !plan.ended && plan.is_finished() && is_new(FINISHED) {
+            let wrong = plan.steps().filter_map(|step| plan.answers.get(&step.key));
+            let wrong = wrong.filter(|answer| answer.verdict == Verdict::Wrong).count();
+            words.push(match wrong {
+                0 => "They've finished the plan.".into(),
+                1 => "They've finished the plan. Something was wrong at 1 step.".into(),
+                many => format!("They've finished the plan. Something was wrong at {many} steps."),
+            });
+        }
+        words
+    }
+}
+
+/// The answer that led to this step, if one did.
+fn because(plan: &ListedPlan, step: &Step) -> String {
+    let asks = step.only.as_ref().and_then(|only| Some((plan.plan.steps().find(|it| it.key == only.step)?, only.yes)));
+    asks.map(|(asks, yes)| {
+        format!(
+            "\nThey answered \"{}\" with {}, at \"{}\".",
+            asks.asks,
+            if yes { "Yes" } else { "No" },
+            asks.in_words(", ")
+        )
+    })
+    .unwrap_or_default()
+}
+
+#[cfg(test)]
+#[path = "plan_needs_tests.rs"]
+mod tests;
