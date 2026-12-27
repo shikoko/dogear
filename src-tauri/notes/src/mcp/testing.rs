@@ -11,6 +11,7 @@ use crate::error::{Error, Result};
 use crate::note::{Note, Status};
 use crate::plan::{self, Plan, Step};
 use crate::plan_change::{Action, Change, ids};
+use crate::plan_earlier::Earlier;
 use crate::plan_ways::has_an_if;
 use crate::plans::ListedPlan;
 use crate::settings;
@@ -90,8 +91,9 @@ fn lost(old: &ListedPlan, new: &ListedPlan) -> String {
         return String::new();
     }
     let mut words = String::from(
-        "\n\nThe person had answered these steps, and the plan doesn't have them any more. If you only wrote one in another \
-         way, put what's here at its end and send the plan again, and it has its answer again:",
+        "\n\nThe person had answered these steps, and the plan doesn't have them any more. `read_results` still gives what \
+         they said, with `earlier`. If you only wrote one in another way, put what's here at its end and send the plan \
+         again, and it has its answer again:",
     );
     for id in ids.iter().take(AT_ONCE) {
         let _ = write!(words, "\n- [id: {id}]");
@@ -213,6 +215,7 @@ pub fn results(store: &Store, project: &str, name: &str, without_text: bool) -> 
         words += "\nSome steps with an answer have no `[id: …]`. To change the words of one and keep its answer, end it with \
                   `[id: …]` and its words until now.\n";
     }
+    words += &earlier_times(&store.earlier(project, &plan.name));
     if names.len() > 1 {
         let _ = write!(words, "\nThe plans for {project}, newest first: {}.", names.join(", "));
     }
@@ -225,6 +228,35 @@ pub fn results(store: &Store, project: &str, name: &str, without_text: bool) -> 
         answers: answers.collect(),
     };
     Ok((words, told))
+}
+
+/// The times they tested the plan before it changed, the newest last.
+fn earlier_times(all: &[Earlier]) -> String {
+    let Some((first, _)) = all.split_first() else { return String::new() };
+    let mut words = String::from(
+        "\nThey tested this plan before it changed, too. `earlier` with a number gives what they said then:\n",
+    );
+    let shown = &all[all.len().saturating_sub(AT_ONCE)..];
+    if shown.len() < all.len() {
+        let _ = writeln!(words, "- {} to {}: Older ones", first.number, shown[0].number - 1);
+    }
+    for it in shown {
+        let _ = writeln!(words, "- {}: {}", it.number, it.about());
+    }
+    words
+}
+
+/// One of those times.
+pub fn earlier(store: &Store, project: &str, name: &str, number: u32) -> Result<String> {
+    let name = named(store, project, name)?.0.name;
+    let all = store.earlier(project, &name);
+    match all.iter().find(|it| it.number == number) {
+        Some(it) => Ok(format!("In the person's words, before the plan changed:\n\n{}", it.text)),
+        None if all.is_empty() => {
+            Err(Error::said(format!("Nothing is kept of an earlier time for `{name}`. Its results are all there is.")))
+        }
+        None => Err(Error::said(format!("There's no earlier time {number} for `{name}`.\n{}", earlier_times(&all)))),
+    }
 }
 
 /// A project with notes or with an app on the list, by its folder's name. The person may have given it another. A new

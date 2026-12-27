@@ -46,6 +46,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `plan_end.rs`, `src/EndPlan.tsx` | Ending a plan yourself, and going on with it |
 | `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
 | `plan_change.rs`, `plan_draft.rs` | Changes single steps of a plan for an agent, and leaves its other lines as they are |
+| `plan_earlier.rs` | What you said about a plan before it changed, for an agent to look up |
 | `plan_keys.rs`, `plan_answers.rs` | Which step an answer belongs to, also after the agent wrote the step in another way |
 | `run_line.rs`, `runner.rs`, `run_now.rs`, `run_page.rs`, `src/RunCard.tsx`, `src/BoxRuns.tsx` | Runs a step's command when you press Run: what a `Run:` line may say, starting and stopping it, and its card |
 | `printed.rs`, `says_error.rs`, `runs.rs`, `run_words.rs`, `src/Printed.tsx` | What a command printed, the lines that say error, how each one went, and that in words for an agent |
@@ -257,6 +258,15 @@ steps, the commands, the points to stop at and the questions.
   two: the answer stays with the note it was about, and the new note is open. An answer is only moved in the file when
   the next one is written or the plan is sent again, and `was` in the file says what it was under. `send_plan` names the
   answers that a new plan lost, with the id that brings each back.
+- What you said before a plan changed is kept as words, in `<name>.earlier` beside it, so that an agent can look up what it
+  asked already (`plan_earlier.rs`). Bogdan asked for that on 2026-12-27, because an answer couldn't be read any more once its
+  step was gone, and an agent could ask the same thing twice.
+  - A time ends when the plan gets a new version, or when a step you've answered is changed, taken out or opened again. If
+    you've said nothing new since the last one, there's nothing to keep.
+  - Each file has only what you ticked, answered and noted since the one before, with the words that the steps had then. Your
+    ticks stay in the plan as they were.
+  - If an agent writes a plan's file by itself, there's no such copy, because Dogear never sees the old words. Your answers
+    stay in `<name>.json`, and go into the next copy without the words of their steps.
 - There's one plan for each branch, because an agent would otherwise write a new one for every build. Pasting a plan for a
   branch that has one updates it. Dogear never deletes one by itself.
 - An agent can split a round of testing into several plans. If their titles say which part each is ("part 2 of 5", "Part 2",
@@ -400,6 +410,7 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
   - In the cloud copy, the PC gets the changes and not the whole plan, and makes them in the plan it has.
 - `read_results` counts as copying the results: the new notes in it are with Claude then. It ends with the plan's text, as
   the next plan is made from it. With `without_text` it only gives the ids of the steps, which is enough for `change_plan`.
+  With `earlier` it gives what you said before the plan changed.
 - Claude Code's own command connects it (`claude mcp add`). Dogear reads Claude Code's settings to see whether it worked, and
   never writes them.
 - Claude Code can also be only in the Claude app, for its Code tab, with no `claude` command on the PC. The app downloads

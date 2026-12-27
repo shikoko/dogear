@@ -17,6 +17,7 @@ use dogear_copy::update::{Place, Updated};
 use dogear_copy::version::{can_set_up, version};
 use dogear_copy::what::{Amount, amounts};
 use dogear_notes::note::{Note, Status};
+use dogear_notes::plan_answers::Verdict;
 use dogear_notes::runs::{Run, State};
 use dogear_notes::settings::Settings;
 use dogear_notes::store::Store;
@@ -240,6 +241,27 @@ fn how_a_plans_command_went_is_there_without_all_it_printed() {
     assert!(results.contains("`npm run build` failed after 0 s, with code 2"), "{results}");
     assert!(results.contains("line 40: line 40") && results.contains("line 100"), "{results}");
     assert!(results.contains("All of it is on the person's PC.") && !results.contains("line 50"), "{results}");
+}
+
+#[test]
+fn what_you_said_before_a_plan_changed_can_be_read_there() {
+    let Some(mut there) = There::start() else { return };
+    let here = Here::new();
+    let plan = |version: &str| format!("# Rain\nBranch: rain\nVersion: {version}\n\n- Look up [id: up]\n- Too loud?\n");
+    here.store.add_plan("Town", &plan("0.4"), Local::now()).unwrap();
+    let answer = |key: &str, text: &str| {
+        here.store.answer_step("Town", "rain", key, Some((Verdict::Done, text)), true).unwrap();
+    };
+    answer("up", "");
+    let mut copying = there.copying();
+    here.round(&mut copying, &["Town"]);
+    // You go on testing while the AI there gives the plan another version. What's kept here is what counts.
+    answer("too loud?", "A bit");
+    there.ai("send_plan", &json!({ "project": "Town", "plan": plan("0.5") }));
+    here.round(&mut copying, &["Town"]);
+    assert_eq!(here.store.earlier("Town", "rain").len(), 1);
+    let then = there.ai("read_results", &json!({ "project": "Town", "plan": "rain", "earlier": 1 }));
+    assert!(then.contains("- Done: Look up [id: up]") && then.contains("My answer: A bit"), "{then}");
 }
 
 #[test]

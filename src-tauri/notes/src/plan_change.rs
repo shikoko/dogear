@@ -4,6 +4,7 @@
 use std::fs;
 use std::ops::Range;
 
+use chrono::Local;
 use rmcp::schemars;
 use serde::{Deserialize, Serialize};
 
@@ -83,6 +84,7 @@ impl Store {
                     return Err(nothing_changed(&new));
                 }
             }
+            self.keep_earlier(project, name, &draft.plan, Local::now())?;
             write_whole(&old.file, after.as_bytes())?;
             draft
         };

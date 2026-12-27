@@ -288,6 +288,9 @@ impl Server {
     /// Reads how a Dogear test plan went so far: what was done, what was wrong and in which note, what the person
     /// answered, how its commands went with the errors they printed, and what's left. It ends with the plan's text, or with
     /// only the ids of its steps if you ask for it `without_text`. The new notes in it are yours from then on.
+    ///
+    /// What they said before the plan changed is kept too, also about steps that aren't in it any more. The results list
+    /// those earlier times with a number, and `earlier` gives one. Look there before you ask them something again.
     #[tool(annotations(
         title = "Read a test plan's results",
         read_only_hint = false,
@@ -391,6 +394,9 @@ impl Server {
 
     fn results(&self, asked: &ReadResults) -> error::Result<String> {
         let project = testing::known(&self.store, &asked.project)?;
+        if let Some(number) = asked.earlier {
+            return testing::earlier(&self.store, &project, &asked.plan, number);
+        }
         let (words, told) = testing::results(&self.store, &project, &asked.plan, asked.without_text)?;
         self.did(|| told);
         Ok(if self.cloud.is_some() { in_the_cloud(&words) } else { words })
