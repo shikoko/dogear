@@ -146,7 +146,7 @@ pub struct SendPlan {
     /// two more lines under `Branch:`, `Round: The big build` with the same name in all, and `Order: 3` for its place. The
     /// person sees them as one group in that order, with how far they are in each plan and in the round. So never put a number
     /// or "part 2 of 5" in a title. They can have the same branch. To send one again, keep its
-    /// `Round:` and its title.
+    /// `Round:` and its title. To split a plan that they've started, use `change_plan` with `move`, and nothing they did is lost.
     ///
     /// Never write "only if the build fails" or "if it isn't 12, tell me" in a step's words, because they'd have to tick it
     /// either way. End the step before it with `Ask:` and a question that Yes or No answers, like `Ask: Did it get to the

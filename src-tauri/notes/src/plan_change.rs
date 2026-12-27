@@ -14,9 +14,10 @@ use crate::plan_check::Mistake;
 use crate::plan_draft::Draft;
 use crate::plan_head::{About, BETWEEN};
 use crate::plan_keys::{by_words, normal};
+use crate::plan_move::Moves;
 use crate::plan_named::{find, ids, named, one_step, place_for, section_for_text};
 use crate::plan_ready::wrong_reason;
-use crate::plan_ways;
+use crate::plan_ways::{self, NOTHING_ASKS};
 use crate::plans::ListedPlan;
 use crate::store::{Store, write_whole};
 
@@ -33,6 +34,7 @@ pub enum Action {
     NotReady,
     Ready,
     Round,
+    Move,
     Replaced,
 }
 
@@ -41,16 +43,16 @@ pub enum Action {
 #[schemars(crate = "rmcp::schemars", inline)]
 pub struct Change {
     pub action: Action,
-    /// To replace or remove: the step's own `[id: …]`, or its words if it has none.
+    /// To replace, remove or move: the step's own `[id: …]`, or its words if it has none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub id: String,
     /// To replace or add: all of the step, with the lines under it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub step: String,
-    /// To add: the id of the step that it comes after.
+    /// To add or move: the id of the step that it comes after.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub after: String,
-    /// To add at the end of a section, instead of `after`: the section's name. For `text`: the heading that it's under.
+    /// To add or move to the end of a section, instead of `after`: the section's name. For `text`: the heading that it's under.
     /// Leave it out for the text under the plan's title.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub section: String,
@@ -72,6 +74,13 @@ pub struct Change {
     /// The plan's place in its round, from 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<u32>,
+    /// To move: the name of the plan that the step goes to, as `send_plan` gives it. To split a long plan that they've
+    /// started, send the new plans first, and then move the steps there. A step takes along their answer, its notes and how
+    /// its commands went. It goes under the heading that it has here, unless you say `after` or `section`. If the other plan
+    /// has a step with that id, only the answer goes there. Move a step with an `Ask:` together with the ones for its
+    /// answers. Once every step has moved, this plan is in the archive.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub to: String,
     /// The names of the plans that replace this one, as `send_plan` gives them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub by: Vec<String>,
@@ -97,67 +106,98 @@ impl Store {
         let old = self.plan(project, name)?;
         // The plan still says which step an answer is for.
         self.settle(&old)?;
-        let draft = {
+        self.settle_targets(&old, changes)?;
+        let (draft, moves) = {
             // It's written by way of a file with the same name as the answers', and nobody else changes it meanwhile.
             let _turn = self.turn_to_answer();
             let before = fs::read_to_string(&old.file)?;
+            let mut moves = Moves::new(self, &old, changes)?;
+            let draft = changed(&before, changes, &mut moves)?;
             if check {
-                let found = self.not_to_archive(&old, changes);
+                let mut found = self.not_to_archive(&old, changes, &moves);
+                found.extend(self.not_to_move(&moves));
+                let mut found: Vec<_> = found.iter().map(|(at, words)| in_words(*at, &wrong(words)[0])).collect();
+                found.extend(self.new_mistakes(project, &before, &draft, |_| true));
+                for target in &moves.targets {
+                    // Whatever else is wrong with a step that moved there was wrong before.
+                    let new = self.new_mistakes(project, &target.before, &target.draft, |it| it.words == NOTHING_ASKS);
+                    found.extend(new.into_iter().map(|words| format!("In `{}`: {words}", target.plan.name)));
+                }
                 if !found.is_empty() {
-                    let found: Vec<_> = found.iter().map(|(at, words)| in_words(*at, &wrong(words)[0])).collect();
                     return Err(nothing_changed(&found));
                 }
             }
-            let draft = changed(&before, changes)?;
-            let after = draft.text();
-            if check {
-                let had: Vec<_> = self.check_plan(project, &before).into_iter().map(|it| seen(&before, it)).collect();
-                let touched = |step: &Step| draft.by(step.lines.start).is_some();
-                let mut found = self.check_plan(project, &after);
-                found.extend(plan_ways::strayed(&plan::read(&before), &draft.plan, touched));
-                let new: Vec<_> = found.into_iter().filter_map(|it| new_mistake(&draft, &after, it, &had)).collect();
-                if !new.is_empty() {
-                    return Err(nothing_changed(&new));
-                }
+            if moves.went_to().is_empty() {
+                self.keep_earlier(project, name, &draft.plan, Local::now())?;
+            } else {
+                self.move_out(&moves)?;
+                self.keep_earlier(project, name, &moves.with_these(&draft.plan), Local::now())?;
             }
-            self.keep_earlier(project, name, &draft.plan, Local::now())?;
-            write_whole(&old.file, after.as_bytes())?;
-            draft
+            write_whole(&old.file, draft.text().as_bytes())?;
+            (draft, moves)
         };
+        self.notes_follow(&moves)?;
         let written = |change: usize| {
             let own = |step: &&Step| draft.by(step.lines.start).is_some_and(|by| by.0 == change);
             draft.plan.steps().filter(own).map(|step| step.key.clone()).collect()
         };
         Ok((self.plan(project, name)?, (0..changes.len()).map(written).collect()))
     }
+
+    /// What's wrong in the plan now and wasn't before. `counts` says which mistakes in a changed step do.
+    fn new_mistakes(
+        &self,
+        project: &str,
+        before: &str,
+        draft: &Draft,
+        counts: impl Fn(&Mistake) -> bool,
+    ) -> Vec<String> {
+        let after = draft.text();
+        let had: Vec<_> = self.check_plan(project, before).into_iter().map(|it| seen(before, it)).collect();
+        let by = |line: usize| draft.by(line);
+        let mut found = self.check_plan(project, &after);
+        found.retain(|it| by(it.line.saturating_sub(1)).is_none() || counts(it));
+        found.extend(plan_ways::strayed(&plan::read(before), &draft.plan, |step| by(step.lines.start).is_some()));
+        found.into_iter().filter_map(|it| new_mistake(draft, &after, it, &had)).collect()
+    }
 }
 
 /// The plan with all the changes in it. Every change that can't be made is in the error, and not only the first.
-fn changed(text: &str, changes: &[Change]) -> Result<Draft> {
+fn changed(text: &str, changes: &[Change], moves: &mut Moves) -> Result<Draft> {
     if changes.is_empty() {
         return Err(Error::said("There are no changes in `changes`."));
     }
     let mut draft = Draft::new(text);
     let mut found = Vec::new();
     for (at, change) in changes.iter().enumerate() {
-        if let Err(wrong) = make(&mut draft, at, change) {
+        let made = match change.action {
+            Action::Move => moves.make(&mut draft, at, change),
+            _ => make(&mut draft, at, change),
+        };
+        if let Err(wrong) = made {
             found.extend(wrong.iter().map(|it| in_words(at, it)));
         }
     }
     if !found.is_empty() {
         let plan = plan::read(text);
         let is_lost = |named: &String| !named.is_empty() && find(&plan, named).is_none();
-        if changes.iter().any(|change| is_lost(&change.id) || is_lost(&change.after)) {
+        let is_here = |change: &Change| change.action != Action::Move;
+        if changes.iter().any(|change| is_lost(&change.id) || (is_here(change) && is_lost(&change.after))) {
             let last = found.len() - 1;
             found[last] += &format!("\n\nThe steps in the plan:\n{}", ids(&plan));
         }
         return Err(nothing_changed(&found));
     }
     draft.tidy();
-    if draft.plan.steps().next().is_none() {
-        return Err(Error::said("Nothing is changed, because there would be no steps left in the plan."));
+    if draft.plan.steps().next().is_some() {
+        return Ok(draft);
     }
-    Ok(draft)
+    // All of it is in the other plans now, so they replace this one.
+    let newer = moves.went_to().join(BETWEEN);
+    if !newer.is_empty() && (!draft.plan.newer.is_empty() || draft.put_about(changes.len() - 1, About::Newer, &newer)) {
+        return Ok(draft);
+    }
+    Err(Error::said("Nothing is changed, because there would be no steps left in the plan."))
 }
 
 fn nothing_changed(why: &[String]) -> Error {
@@ -273,6 +313,8 @@ fn make(draft: &mut Draft, at: usize, change: &Change) -> std::result::Result<()
             }
             draft.put_about(at, About::Newer, &by.join(BETWEEN))
         }
+        // It's in two plans (plan_move.rs).
+        Action::Move => false,
     };
     let words =
         "This plan is written in a way that Dogear can't change a step at a time. Send all of it with `send_plan`.";

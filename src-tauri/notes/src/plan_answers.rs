@@ -77,6 +77,14 @@ pub(crate) struct Answers {
     extra: Map<String, Value>,
 }
 
+/// What you said at one step, on its way to another plan.
+pub(crate) struct Given {
+    /// What the step goes by there, and what it went by before.
+    key: String,
+    was: Vec<String>,
+    said: Answer,
+}
+
 impl Answers {
     pub(crate) fn go_to(&mut self, key: String) {
         (self.on, self.went) = (key, Local::now().to_rfc3339());
@@ -144,6 +152,24 @@ impl Answers {
             answer.kept = true;
             answer.before.iter_mut().for_each(|before| before.kept = true);
         }
+    }
+
+    /// Takes what you said at a step out, to give it to another plan, where the step goes by `to`. Every time before
+    /// counts as new there, because it's only kept with this plan (plan_earlier.rs).
+    pub(crate) fn take(&mut self, key: &str, to: &str) -> Option<Given> {
+        let was = self.was.extract_if(.., |_, now| *now == key).map(|(old, _)| old).collect();
+        if self.on == key {
+            self.on.clear();
+        }
+        let mut said = self.steps.remove(key)?;
+        said.kept = false;
+        said.before.iter_mut().for_each(|before| before.kept = false);
+        Some(Given { key: to.into(), was, said })
+    }
+
+    pub(crate) fn give(&mut self, Given { key, was, said }: Given) {
+        self.was.extend(was.into_iter().filter(|old| *old != key).map(|old| (old, key.clone())));
+        self.steps.insert(key, said);
     }
 
     /// The other keys this step had.

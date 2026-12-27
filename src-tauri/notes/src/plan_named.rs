@@ -23,7 +23,7 @@ pub(crate) fn place_for(plan: &Plan, change: &Change) -> std::result::Result<Ran
 }
 
 /// Which section has this name.
-fn section_called(plan: &Plan, name: &str) -> std::result::Result<usize, Wrong> {
+pub(crate) fn section_called(plan: &Plan, name: &str) -> std::result::Result<usize, Wrong> {
     let is_it = |section: &Section| normal(name_of(section)) == normal(name);
     plan.sections.iter().position(is_it).ok_or_else(|| {
         let names: Vec<_> = plan.sections.iter().map(|it| format!("\"{}\"", name_of(it))).collect();

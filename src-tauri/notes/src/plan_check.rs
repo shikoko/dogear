@@ -61,7 +61,8 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
     let mut found = Vec::new();
     let mut add = |line: usize, words: String| found.push(Mistake { line, words });
     let plan = plan::read(text);
-    if plan.steps().next().is_none() {
+    // They can all have moved to the plans that replace this one.
+    if plan.steps().next().is_none() && plan.newer.is_empty() {
         add(1, "There are no steps. Start each one with \"- \".".into());
     }
     let mut fence = None;

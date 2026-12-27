@@ -59,3 +59,9 @@ it("doesn't say that it isn't ready, once newer ones replace it", () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("This plan is in the archive");
   expect(screen.queryByText(/a fix is being merged/)).toBeNull();
 });
+
+it("has nothing to put back once all its steps have moved", () => {
+  open([WELL], { ...OLD, sections: [] });
+  expect(screen.getByText("Newer plans replace it, and all its steps went there with your answers.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Put it back" })).toBeNull();
+});

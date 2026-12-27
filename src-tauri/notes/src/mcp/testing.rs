@@ -6,7 +6,7 @@ use std::fs;
 use chrono::{DateTime, Local};
 
 use super::pages::{AT_ONCE, project_name, start};
-use super::{archive, rounds, waits};
+use super::{archive, moved, rounds, waits};
 use crate::done::{Done, Seen};
 use crate::error::{Error, Result};
 use crate::note::{Note, Status};
@@ -169,6 +169,7 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
     let left = plan.steps().filter(|step| is_left(&&step.key)).count();
     let mut words = format!("`{name}` is changed. It has {count} steps now, and {left} of them are left to do.\n");
     let mut linked = Vec::new();
+    let targets = moved::targets(store, project, changes);
     for (change, keys) in changes.iter().zip(&keys) {
         let steps: Vec<_> = plan.plan.steps().filter(|step| keys.contains(&step.key)).collect();
         linked.extend(steps.iter().map(|step| step.note.as_str()).filter(|id| !id.is_empty()));
@@ -185,6 +186,7 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
             (Action::NotReady, _) => write!(words, "\n- It's marked as not ready: {}", plan.plan.not_ready),
             (Action::Ready, _) => write!(words, "\n- It's ready to test, and the person sees its steps."),
             (Action::Round, _) => write!(words, "\n- {}", rounds::place(&plan.plan)),
+            (Action::Move, _) => write!(words, "\n- {}", moved::went(&targets, change)),
             (Action::Replaced, _) => write!(words, "\n- {}", archive::is_there(&plan)),
             (Action::Replace, 0) => write!(words, "\n- Changed `{goes_by}`. It keeps its answer."),
             (Action::Replace, open) if open < keys.len() => {
@@ -193,9 +195,13 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
             (Action::Replace, _) => write!(words, "\n- Changed `{goes_by}`. It's left to do."),
         };
     }
+    words += &moved::how_many(&targets);
     words += still_over(&plan);
     if plan.is_waiting() {
         words += &format!("\n\n{}", waiting(&plan));
+    }
+    if plan.archived && !old.archived && changes.iter().all(|change| change.action != Action::Replaced) {
+        let _ = write!(words, "\n\nNo step is left in `{name}`. {}", archive::is_there(&plan));
     }
     if changes.iter().any(|change| change.action == Action::Replaced) {
         words += &archive::left_behind(store, &plan);
@@ -205,7 +211,10 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
     }
     let notes: Vec<_> = store.list().into_iter().filter(|it| it.project == project).collect();
     let has = |plan: &Plan, note: &Listed| plan.steps().any(|step| step.note == note.id);
-    let gone = notes.iter().filter(|it| it.note.status == Status::Check && has(&old.plan, it) && !has(&plan.plan, it));
+    let gone = notes
+        .iter()
+        .filter(|it| it.note.status == Status::Check && has(&old.plan, it) && !has(&plan.plan, it))
+        .filter(|it| !targets.iter().any(|plan| has(&plan.plan, it)));
     let gone: Vec<_> = gone.map(|it| format!("`{}`", it.id)).collect();
     if !gone.is_empty() {
         let _ = write!(

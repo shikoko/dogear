@@ -51,6 +51,11 @@ impl Draft {
         self.lines.iter().flat_map(|line| [line.text.as_str(), self.ending]).collect()
     }
 
+    /// The step as it's written on these lines.
+    pub(crate) fn text_of(&self, lines: &Range<usize>) -> String {
+        self.lines[lines.clone()].iter().map(|line| line.text.as_str()).collect::<Vec<_>>().join("\n")
+    }
+
     /// The change that wrote this line, and which line of its step it is.
     pub(crate) fn by(&self, line: usize) -> Option<(usize, usize)> {
         self.lines.get(line).and_then(|line| line.by)
@@ -146,6 +151,16 @@ impl Draft {
             (self.lines, self.plan) = (after, plan);
         }
         fits
+    }
+
+    /// Puts a heading at the end, for a step that comes under it.
+    pub(crate) fn add_section(&mut self, by: usize, name: &str) {
+        let written = |text: String| Written { text, by: Some((by, 0)), empty: false };
+        while self.lines.last().is_some_and(|line| line.text.trim().is_empty()) {
+            self.lines.pop();
+        }
+        self.lines.extend(["".into(), format!("## {name}")].map(written));
+        self.plan = read(&self.lines);
     }
 
     /// Takes a step out, and the heading over it if there's nothing else under that.

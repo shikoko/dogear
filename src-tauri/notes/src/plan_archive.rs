@@ -3,7 +3,9 @@
 
 use crate::error::Result;
 use crate::plan::Step;
+use crate::plan_answers::Answer;
 use crate::plan_change::{Action, Change};
+use crate::plan_move::Moves;
 use crate::plans::ListedPlan;
 use crate::store::Store;
 
@@ -20,7 +22,7 @@ impl Store {
     }
 
     /// Why these changes can't put the plan in the archive, each with which change that is.
-    pub(crate) fn not_to_archive(&self, plan: &ListedPlan, changes: &[Change]) -> Vec<(usize, String)> {
+    pub(crate) fn not_to_archive(&self, plan: &ListedPlan, changes: &[Change], moves: &Moves) -> Vec<(usize, String)> {
         let plans: Vec<_> = self.plans().into_iter().filter(|it| it.project == plan.project).collect();
         let mut found = Vec::new();
         for (at, change) in changes.iter().enumerate().filter(|(_, change)| change.action == Action::Replaced) {
@@ -35,7 +37,8 @@ impl Store {
                 };
                 found.push((at, words));
             }
-            let new = plan.answers.values().filter(|answer| !answer.told).count();
+            let is_new = |(key, answer): &(&String, &Answer)| !answer.told && !moves.has(key);
+            let new = plan.answers.iter().filter(is_new).count();
             if new > 0 {
                 let answers = if new == 1 { "an answer".into() } else { format!("{new} answers") };
                 found.push((

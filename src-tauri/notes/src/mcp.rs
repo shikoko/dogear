@@ -9,6 +9,7 @@ pub mod cloud;
 mod cloud_words;
 mod inputs;
 mod labels;
+mod moved;
 mod pages;
 pub mod pictures;
 mod ready;
@@ -271,6 +272,7 @@ impl Server {
     /// - `text` needs the new `text`, in plain sentences, for under the title, or for under the heading in `section`. It takes
     ///   the place of the sentences that are there.
     /// - `version` needs the app's new `version`.
+    /// - `move` needs the step's `id` and the plan it goes `to`, with their answer and notes. It splits a plan they started.
     /// - `round` needs the name of the `round` the plan belongs to, its `order` in it, or both.
     /// - `not_ready` needs a `reason`, like "a fix is being merged". The person sees that instead of the steps, until `ready`.
     /// - `replaced` puts a plan in the person's archive, once newer ones have what's left to test in it. It needs their names
