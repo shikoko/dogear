@@ -384,7 +384,9 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - `read_note` moves a new note to With Claude, as copying it does.
 - `ready_to_check` takes as many notes as the AI has fixed, because one round had 57. Each is saved or refused by itself, and
   the AI is told which weren't saved and why.
-- It asks for the same things as `note.md`, and says at once what's missing. It opens the After picture or
+- `list_notes` and `read_note` show the branch and the version that a fix was marked with, also once the note is fixed. So
+  an AI can find the notes that still have an old one, and mark them again.
+- `ready_to_check` asks for the same things as `note.md`, and says at once what's missing. It opens the After picture or
   video and refuses one that Dogear couldn't show, like a video that isn't finished or isn't H.264.
 - `send_plan` says which notes to check on the plan's branch aren't in any of its steps, and `ready_to_check` says so for
   its notes. The agent then puts each at the step where you can see it.

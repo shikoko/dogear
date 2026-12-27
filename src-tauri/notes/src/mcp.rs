@@ -94,7 +94,7 @@ impl Server {
 
     /// Lists the notes the person made in Dogear: bugs, problems and wishes about an app, newest first.
     /// Without anything else it gives the ones to do, from every project, with the start of what was
-    /// typed.
+    /// typed. Under a note that was marked ready to check are the branch and the version it was marked with.
     #[tool(annotations(title = "List notes", read_only_hint = true, open_world_hint = false))]
     fn list_notes(&self, Parameters(asked): Parameters<ListNotes>, from: RequestContext<RoleServer>) -> String {
         self.was_asked(&from);
@@ -131,7 +131,8 @@ impl Server {
 
     /// Gives everything about one Dogear note: what the person typed, where and when it was, which build,
     /// what was tried before, the folder with its pictures, video and log, and what they expect when it's
-    /// fixed. The person then sees that an AI has the note, so read one when you're going to work on it.
+    /// fixed. Once it's marked ready to check, also the fix, with its branch and version. The person then sees
+    /// that an AI has the note, so read one when you're going to work on it.
     #[tool(annotations(
         title = "Read a note",
         read_only_hint = false,
@@ -166,7 +167,8 @@ impl Server {
     /// the same thing happening, and never something drawn or changed by hand. Look at it yourself first. Several
     /// notes can have the same one, now or in a later call. If something's missing in a note's answer or can't be
     /// played, this says what, and that note stays as it was. The others are saved. Giving the same answer again does
-    /// no harm. The person checks them and closes the notes.
+    /// no harm. The person checks them and closes the notes. `list_notes` shows the branch and the version that each
+    /// was marked with.
     #[tool(annotations(
         title = "Mark notes ready to check",
         read_only_hint = false,

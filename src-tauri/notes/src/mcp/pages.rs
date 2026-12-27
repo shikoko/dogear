@@ -7,7 +7,7 @@ use super::inputs::{ListNotes, Show};
 use super::pictures;
 use crate::labels::{parts_in, same as same_part};
 use crate::note::{Note, Status, version_of};
-use crate::page::what_happened;
+use crate::page::{what_happened, where_the_fix_is};
 use crate::settings::Settings;
 use crate::store::Listed;
 
@@ -83,6 +83,7 @@ pub fn list(notes: &[Listed], settings: &Settings, asked: &ListNotes) -> String 
         if let (Status::Claude, Some(again)) = (listed.note.status, listed.note.still_wrong.last()) {
             let _ = write!(page, "\n  Still wrong: > {}", start(&again.text));
         }
+        page += &marked_with(&listed.note);
     }
     let older = wanted.len().saturating_sub(skip + AT_ONCE);
     if older > 0 {
@@ -96,6 +97,18 @@ pub fn list(notes: &[Listed], settings: &Settings, asked: &ListNotes) -> String 
         let _ = write!(page, "\n\nNot shown: {check} waiting for the person to check, {fixed} fixed.");
     }
     page
+}
+
+/// The branch and the version of the fix that a note has now, in a line of the list. One that came back has none:
+/// `read_note` says what was tried.
+fn marked_with(note: &Note) -> String {
+    let named = [("branch", &note.fix_branch), ("version", &note.fix_version)];
+    let named: Vec<_> = named
+        .into_iter()
+        .filter(|(_, name)| !name.trim().is_empty())
+        .map(|(what, name)| format!("{what} `{}`", start(name)))
+        .collect();
+    if named.is_empty() { String::new() } else { format!("\n  Its fix: {}", named.join(", ")) }
 }
 
 /// Asks for the labels of the notes that have none, with the parts to take them from.
@@ -193,13 +206,17 @@ fn still_saving(note: &Note) -> bool {
 }
 
 fn what_to_do(note: &Note) -> String {
+    let its_fix = format!("> {}\n\n{}", start(&note.fix), where_the_fix_is(&note.fix_branch, &note.fix_version));
     match note.status {
-        Status::Fixed => return "## It's fixed\n\nThe person closed this note. There's nothing left to do.\n".into(),
+        Status::Fixed => {
+            let closed = "## It's fixed\n\nThe person closed this note. There's nothing left to do.\n";
+            // They can close one that nobody answered.
+            return if note.fix.is_empty() { closed.into() } else { format!("{closed}\nThe fix:\n\n{its_fix}") };
+        }
         Status::Check => {
             return format!(
-                "## It's waiting for the person\n\nThis is what they were told was changed:\n\n> {}\n\nIf that isn't right \
-                 any more, call `ready_to_check` again, with all of the answer.\n",
-                start(&note.fix)
+                "## It's waiting for the person\n\nThis is what they were told was changed:\n\n{its_fix}If any of that isn't \
+                 right any more, call `ready_to_check` again, with all of the answer.\n"
             );
         }
         Status::New | Status::Claude => {}

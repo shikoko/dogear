@@ -11,6 +11,7 @@ use crate::note::Note;
 use crate::plan_answers::Verdict;
 use crate::settings::Settings;
 
+mod marked;
 mod plans;
 
 struct Agent {

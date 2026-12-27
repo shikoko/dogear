@@ -96,7 +96,9 @@ describe.skipIf(!built)("the cloud copy's server", () => {
     expect((await fetch(link, { method: "PUT", body: Buffer.concat([bytes, bytes]) })).status).toBe(403);
     expect((await fetch(link, { method: "PUT", body: bytes })).status).toBe(200);
     expect((await ai.call("ready_to_check", fixed)).text).toContain("now under Check this");
-    expect((await ai.call("list_notes", { show: "to_check" })).text).toContain("the-door-is-stuck");
+    const { text: toCheck } = await ai.call("list_notes", { show: "to_check" });
+    expect(toCheck).toContain("the-door-is-stuck");
+    expect(toCheck).toContain("Its fix: branch `fix/door`");
 
     const { done } = await server.dogear<News>("news");
     const ready = { did: "ready", project: "Town", answer: { picture: name, branch: "fix/door" } };
