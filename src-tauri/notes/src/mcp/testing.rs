@@ -91,9 +91,10 @@ fn still_over(plan: &ListedPlan) -> &'static str {
 
 /// The person can't see its steps, because an agent said that it isn't ready.
 fn waiting(plan: &ListedPlan) -> String {
+    let round = if plan.plan.round.is_empty() { "" } else { ", or `change_round` for all of the round" };
     format!(
         "The person doesn't see the steps yet, only that the plan isn't ready, and why: \"{}\". Once they can test it, \
-         call `change_plan` with `ready`.",
+         call `change_plan` with `ready`{round}.",
         plan.plan.not_ready
     )
 }

@@ -6,8 +6,8 @@ use rmcp::service::RequestContext;
 use rmcp::{RoleServer, tool, tool_router};
 
 use super::cloud_words::in_the_cloud;
-use super::inputs::{ChangePlan, ReadResults, SendPlan};
-use super::{Server, in_words, testing};
+use super::inputs::{ChangePlan, ChangeRound, ReadResults, SendPlan};
+use super::{Server, in_words, rounds, testing};
 use crate::done::Done;
 use crate::error;
 
@@ -101,11 +101,12 @@ impl Server {
     /// after the step whose `Ask:` it's for, in the same section:
     ///
     /// ```markdown
-    /// - The lamps come on by themselves: `weather rain` [id: lamps] [again: they're brighter now]
+    /// - The lamps come on: `weather rain` [id: lamps] [again: they're brighter now]
     ///   See: Every lamp in the square is lit
     /// ```
     ///
-    /// `read_results` gives the ids. For a new section, or to change most of the plan, use `send_plan`.
+    /// `read_results` gives the ids. For a new section or most of the plan, use `send_plan`. To do `version`, `not_ready` or
+    /// `ready` for a whole round, use `change_round`.
     #[tool(annotations(
         title = "Change steps of a test plan",
         read_only_hint = false,
@@ -120,6 +121,34 @@ impl Server {
     ) -> Result<String, String> {
         self.was_asked(&from);
         in_words(self.changed(&asked))
+    }
+
+    /// Changes every plan of a round in Dogear at once, so you don't have to call `change_plan` for each: after a new build,
+    /// or when none of them can be tested for a while.
+    ///
+    /// - `version` is the app's new version.
+    /// - `not_ready` marks them as not ready, and says why. The person sees that instead of the steps, until `ready`.
+    /// - `new_name` is another name for the round. Each plan keeps its place in it.
+    ///
+    /// Give one of these or several, and in `except` the names of the plans to leave out. All the others change, or none do,
+    /// and then this says which one can't and why. The person's answers, ticks and notes stay as they are, and plans in the
+    /// archive aren't touched. It says how many plans it changed, and which ones it left out.
+    ///
+    /// For anything else, like a step or a plan's place in the round, use `change_plan`.
+    #[tool(annotations(
+        title = "Change a whole round of test plans",
+        read_only_hint = false,
+        destructive_hint = false,
+        idempotent_hint = true,
+        open_world_hint = false
+    ))]
+    fn change_round(
+        &self,
+        Parameters(asked): Parameters<ChangeRound>,
+        from: RequestContext<RoleServer>,
+    ) -> Result<String, String> {
+        self.was_asked(&from);
+        in_words(self.changed_round(&asked))
     }
 
     /// Reads how a Dogear test plan went so far: what was done, what was wrong and in which note, what the person
@@ -158,6 +187,14 @@ impl Server {
         let project = testing::known(&self.store, &asked.project)?;
         let (words, done) = testing::change(&self.store, &project, &asked.plan, &asked.changes)?;
         self.did(|| done);
+        Ok(words)
+    }
+
+    fn changed_round(&self, asked: &ChangeRound) -> error::Result<String> {
+        let project = testing::known(&self.store, &asked.project)?;
+        let (words, done) = rounds::change(&self.store, &project, asked)?;
+        // One for each plan, so a Dogear on the PC from before this tool does it too.
+        done.into_iter().for_each(|done| self.did(|| done));
         Ok(words)
     }
 

@@ -103,6 +103,7 @@ fn an_agent_of_either_kind_is_told_what_dogear_is() {
         names,
         [
             "change_plan",
+            "change_round",
             "label_notes",
             "list_notes",
             "read_note",

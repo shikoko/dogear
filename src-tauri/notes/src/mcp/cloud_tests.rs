@@ -70,7 +70,7 @@ fn an_agent_starts_there_as_anywhere_and_is_told_what_is_different() {
     );
     let answer = both.ask("tools/list", &json!({})).answer.unwrap();
     let tools = answer["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 11);
+    assert_eq!(tools.len(), 12);
     assert!(!answer.to_string().contains("full path"), "{answer:#}");
     // Something that isn't a question has no answer.
     let message = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
@@ -289,4 +289,37 @@ fn a_step_that_moved_there_has_your_answer_here_too() {
     assert_eq!((here.plan.steps().count(), there.plan.steps().count()), (3, 3));
     assert_eq!(here.answers["boats"].text, "Three");
     assert!(both.pc.plan("Town", "harbour").unwrap().archived);
+}
+
+#[test]
+fn a_round_that_changed_there_changes_here_too() {
+    let both = Both::new();
+    for (order, name) in [(1, "build"), (2, "harbour"), (3, "sea")] {
+        let text = format!("# {name}\nBranch: {name}\nRound: Spring\nOrder: {order}\n\n- Look [id: look]\n");
+        both.catch_up(&both.call("send_plan", &json!({ "project": "town", "plan": text })).2);
+    }
+    both.pc.answer_step("Town", "sea", "look", Some((Verdict::Done, "Blue")), true).unwrap();
+    let asked = json!({
+        "project": "Town", "round": "Spring", "except": ["build"], "version": "1.1", "not_ready": "it's being built",
+        "new_name": "Summer"
+    });
+    let (worked, said, reply) = both.call("change_round", &asked);
+    assert!(
+        worked && said.contains("Changed 2 plans") && said.contains("still in the round with the old name"),
+        "{said}"
+    );
+    // A Dogear from before this tool knows these.
+    assert!(reply.done.len() == 2 && reply.done.iter().all(|done| matches!(done, Done::Changed { needs: None, .. })));
+    both.catch_up(&reply);
+    for store in [&both.pc, &both.there] {
+        let about = |name: &str| {
+            let plan = store.plan("Town", name).unwrap().plan;
+            [plan.round, plan.version, plan.not_ready].join("/")
+        };
+        assert_eq!(
+            ["build", "harbour", "sea"].map(about),
+            ["Spring//", "Summer/1.1/it's being built", "Summer/1.1/it's being built"]
+        );
+    }
+    assert_eq!(both.pc.plan("Town", "sea").unwrap().answers["look"].text, "Blue");
 }

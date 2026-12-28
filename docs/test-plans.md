@@ -4,10 +4,11 @@ Dogear shows a test plan to the person who tests what you built. They tick the s
 your questions, in Dogear's notebook or in a small box over the app they're testing. When you want them to try something,
 write the plan as a file instead of only saying it.
 
-**If you have Dogear's tools** (`send_plan`, `change_plan`, `wait_for_person` and `read_results`), use them instead of writing
-the file. `send_plan` says at once what's wrong in a plan, and `change_plan` changes single steps of it, its title or a text
-in it. After either, call `wait_for_person`: it tells you when they're at a stop, a command failed or they've finished. What
-follows is the same for both.
+**If you have Dogear's tools** (`send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results`), use
+them instead of writing the file. `send_plan` says at once what's wrong in a plan, and `change_plan` changes single
+steps of it, its title or a text in it. `change_round` changes every plan of a round at once. After any of them, call
+`wait_for_person`: it tells you when they're at a stop, a command failed or they've finished. What follows is the same
+for both.
 
 ## Where
 
@@ -24,6 +25,8 @@ Make the folder if it's missing. They see every plan with something left to do, 
   under `Branch:`. `Round: The big build` has the same name in all of them, and `Order: 3` is the plan's place in the round.
   They see the round as one group in that order, with how far they are in each plan. The plans can have the same branch, and
   each needs a file of its own.
+- **After a new build, give every plan of the round its version.** `change_round` does that in one call, and leaves out the
+  plans you name. It also says that the round isn't ready yet, or is again, and gives it another name.
 - **To split a plan that they've started,** use `move` of `change_plan`: a step takes their answer along. Their answers are in
   files of Dogear's own, so a step that you only write in another file is open again.
 - **If newer plans replace one, say so in it,** and don't delete it. Write `Replaced by:` and their files' names without the
@@ -97,7 +100,8 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   `Not ready: a fix for the lamps is being merged`. It goes under the title too, and has at most 200 letters.
   - They see that instead of the steps, and Dogear takes them to another plan if there is one. What they've answered stays.
   - Never write a first step that says to wait.
-  - Take the line out as soon as they can test it. `change_plan` does both, with `not_ready` and `ready`.
+  - Take the line out as soon as they can test it. `change_plan` does both, with `not_ready` and `ready`. For every plan of a
+    round at once, `change_round` does.
 - **One to three sentences under that say what the build is about:** what's new in it, and what to look at most. Dogear
   shows them on a page before the first step, large and with a picture from one of their notes. That page counts the steps,
   the questions and the notes by itself, so don't write those down. After a new build, say what's new in that one.

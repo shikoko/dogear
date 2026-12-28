@@ -73,3 +73,45 @@ fn a_title_that_says_which_part_it_is_still_works_and_hears_of_rounds() {
     let words = agent.call("read_results", json!({ "project": "Town", "plan": plans[1].name })).1;
     assert!(words.ends_with(&format!("The other plans for Town, newest first: `{}`.", plans[0].name)), "{words}");
 }
+
+#[test]
+fn a_whole_round_changes_in_one_call() {
+    let mut agent = Agent::new();
+    agent.note("Town", "Too dark", 0.0);
+    for (order, title) in [(1, "Build it"), (2, "The well"), (3, "The baker")] {
+        let (worked, said) = agent.call("send_plan", plan(title, order, "- Look [id: look]\n"));
+        assert!(worked, "{said}");
+    }
+    let named = |title: &str| agent.store.plans().into_iter().find(|it| it.plan.title == title).unwrap();
+    let [build, well, baker] = ["Build it", "The well", "The baker"].map(|title| named(title).name);
+    agent.store.answer_step("Town", &well, "look", Some((Verdict::Done, "Deep")), true).unwrap();
+    let change = |with: Value| {
+        let mut asked = json!({ "project": "town", "round": "the big build" });
+        asked.as_object_mut().unwrap().extend(with.as_object().unwrap().clone());
+        agent.call("change_round", asked)
+    };
+    let (worked, said) =
+        change(json!({ "version": "0.4.13", "not_ready": "a fix is being merged", "except": [build] }));
+    let expected = format!(
+        "Changed 2 plans of the round \"The big build\":\n\n\
+         - The version is 0.4.13 now.\n\
+         - They're marked as not ready: \"a fix is being merged\". The person sees that instead of the steps. Once they can \
+         test them, call `change_round` with `ready`.\n\n\
+         Left out, as you asked: `{build}`."
+    );
+    assert_eq!((worked, said.as_str()), (true, expected.as_str()));
+    assert_eq!(named("The well").answers["look"].text, "Deep");
+    let (worked, said) = change(json!({ "ready": true, "new_name": "Spring" }));
+    assert!(worked && said.starts_with("Changed 3 plans of the round \"The big build\":\n\n- They're ready"), "{said}");
+    let again = |with: Value| agent.call("change_round", with).1;
+    let said = again(json!({ "project": "Town", "round": "Spring", "version": "0.4.13" }));
+    assert!(said.contains("Changed one plan") && said.contains(&format!("already: `{well}`, `{baker}`.")), "{said}");
+    let said = again(json!({ "project": "Town", "round": "Spring", "version": "0.4.13" }));
+    assert!(said.starts_with("Nothing had to change in the round \"Spring\"."), "{said}");
+    assert!(again(json!({ "project": "Town", "round": "Spring" })).starts_with("Say what to change in the round"));
+    let both = json!({ "project": "Town", "round": "Spring", "ready": true, "not_ready": "it rains" });
+    assert!(again(both).contains("can't be ready and `not_ready` at once"));
+    // The plans it names would change.
+    let misspelled = json!({ "project": "Town", "round": "Spring", "version": "0.5", "exclude": [build] });
+    assert!(!agent.call("change_round", misspelled).0 && named("Build it").plan.version == "0.4.13");
+}

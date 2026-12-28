@@ -3,9 +3,15 @@
 use std::fmt::Write;
 
 use super::archive;
+use super::inputs::ChangeRound;
+use crate::done::Done;
+use crate::error::{Error, Result};
 use crate::plan::Plan;
+use crate::plan_change::{Action, Change};
 use crate::plan_head::About;
+use crate::plan_round::in_ticks;
 use crate::plans::ListedPlan;
+use crate::store::Store;
 
 /// Its place, if it says so.
 pub fn place(plan: &Plan) -> String {
@@ -35,6 +41,62 @@ pub fn about(plan: &ListedPlan, plans: &[ListedPlan]) -> String {
         );
     }
     words
+}
+
+/// Changes every plan of a round, but for the ones it leaves out. Also gives what it did in each.
+pub fn change(store: &Store, project: &str, asked: &ChangeRound) -> Result<(String, Vec<Done>)> {
+    let [round, version, reason, name] =
+        [&asked.round, &asked.version, &asked.not_ready, &asked.new_name].map(|it| it.trim());
+    if asked.ready && !reason.is_empty() {
+        return Err(Error::said("Nothing is changed, because the plans can't be ready and `not_ready` at once."));
+    }
+    let mut changes = Vec::new();
+    let mut now = String::new();
+    if !version.is_empty() {
+        changes.push(Change { version: version.into(), ..Change::new(Action::Version) });
+        let _ = write!(now, "\n- The version is {version} now.");
+    }
+    if !reason.is_empty() {
+        changes.push(Change { reason: reason.into(), ..Change::new(Action::NotReady) });
+        let _ = write!(
+            now,
+            "\n- They're marked as not ready: \"{reason}\". The person sees that instead of the steps. Once they can test \
+             them, call `change_round` with `ready`."
+        );
+    }
+    if asked.ready {
+        changes.push(Change::new(Action::Ready));
+        now += "\n- They're ready to test, and the person sees their steps.";
+    }
+    if !name.is_empty() {
+        changes.push(Change { round: name.into(), ..Change::new(Action::Round) });
+        let _ = write!(now, "\n- The round is called \"{name}\" now.");
+    }
+    if changes.is_empty() {
+        return Err(Error::said("Say what to change in the round: `version`, `not_ready`, `ready` or `new_name`."));
+    }
+    let after = store.change_round(project, round, &asked.except, &changes)?;
+    let [changed, same, left_out, archived] = [&after.changed, &after.same, &after.left_out, &after.archived]
+        .map(|names| (names.len(), in_ticks(names.iter().map(String::as_str))));
+    let round = after.round;
+    let mut words = match changed.0 {
+        0 => format!("Nothing had to change in the round \"{round}\"."),
+        count => format!("Changed {} of the round \"{round}\":\n{now}\n", in_plans(count)),
+    };
+    if left_out.0 > 0 {
+        let _ = write!(words, "\nLeft out, as you asked: {}.", left_out.1);
+        if !name.is_empty() {
+            words += " They're still in the round with the old name.";
+        }
+    }
+    if same.0 > 0 {
+        let _ = write!(words, "\nThese were like that already: {}.", same.1);
+    }
+    if archived.0 > 0 {
+        let _ = write!(words, "\nNot touched, because they're in the archive: {}.", archived.1);
+    }
+    let done = after.changed.into_iter().map(|plan| Done::changed(project, plan, &changes)).collect();
+    Ok((words, done))
 }
 
 /// How far they are in each plan of the round. Empty if it's in none.
@@ -86,7 +148,7 @@ pub fn newest(plans: &[ListedPlan]) -> Option<&ListedPlan> {
 }
 
 /// The plans of its round, in their order. None if it's in none. The ones in the archive don't count.
-fn beside<'a>(plan: &ListedPlan, plans: &'a [ListedPlan]) -> Vec<&'a ListedPlan> {
+pub fn beside<'a>(plan: &ListedPlan, plans: &'a [ListedPlan]) -> Vec<&'a ListedPlan> {
     let mut round: Vec<_> = plans.iter().filter(|it| !it.archived && it.plan.is_beside(&plan.plan)).collect();
     round.sort_by_key(|plan| plan.number());
     round
