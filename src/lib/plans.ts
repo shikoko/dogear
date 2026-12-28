@@ -1,12 +1,12 @@
 import type { Listed } from "../api";
 import { type Answer, type Part, type Plan, planResults, type Step, toldResults } from "../planApi";
 import { copyText } from "./clipboard";
-import { neededIn } from "./ways";
+import { eachOf, forEachNote, onceEach, wholeOf } from "./shared";
 
 export const keyOf = (plan: Plan) => `${plan.project}/${plan.name}`;
 
-/** The steps there are to do. One for another answer than yours isn't. */
-export const stepsOf = (plan: Plan): Step[] => plan.sections.flatMap((section) => neededIn(plan, section));
+/** The steps there are to do. One for another answer than yours isn't, and one that checks several notes is there once. */
+export const stepsOf = (plan: Plan): Step[] => onceEach(eachOf(plan));
 
 /** What to call it. Its branch can have many plans, so its title comes first. */
 export const nameOf = (plan: Plan) => plan.title || plan.branch || plan.name;
@@ -19,13 +19,20 @@ export function inList(plan: Plan): string {
 
 export type State = Answer["verdict"] | "open";
 
-export const stateOf = (plan: Plan, step: Step): State => plan.answers[step.key]?.verdict ?? "open";
+/** What you said about a step, or about one note of a step that checks several. */
+export const saidAt = (plan: Plan, { key }: Step): State => plan.answers[key]?.verdict ?? "open";
+
+/** Where a step stands. One that checks several notes is open until each has an answer, and wrong if any of them is. */
+export function stateOf(plan: Plan, step: Step): State {
+  const all = forEachNote(plan, step).map((it) => saidAt(plan, it));
+  return (["open", "wrong"] as const).find((state) => all.includes(state)) ?? saidAt(plan, step);
+}
 
 /** How many steps have no answer yet. */
 export const left = (plan: Plan) => stepsOf(plan).filter((step) => stateOf(plan, step) === "open").length;
 
 /** There's something left to do, or to tell Claude. */
-export const canEnd = (plan: Plan) => stepsOf(plan).some((step) => !plan.answers[step.key]?.told);
+export const canEnd = (plan: Plan) => eachOf(plan).some((step) => !plan.answers[step.key]?.told);
 
 /** The same, and you didn't end it, nor do newer ones replace it. One that can't be read needs you too. */
 export const isGoing = (plan: Plan) => !plan.archived && (!!plan.unreadable || (!plan.ended && canEnd(plan)));
@@ -38,7 +45,7 @@ export const canTest = (plan: Plan) => isGoing(plan) && left(plan) > 0 && !isWai
 
 /** It's over, and Claude knows every answer. */
 export const isTold = (plan: Plan) =>
-  stepsOf(plan).every((step) => (plan.answers[step.key] ? plan.answers[step.key]?.told : plan.ended));
+  eachOf(plan).every((step) => (plan.answers[step.key] ? plan.answers[step.key]?.told : plan.ended));
 
 /** What the plan says about itself, under its title. */
 export const introOf = ({ sections: [first] }: Plan): string => (first && !first.name ? first.about : "");
@@ -69,7 +76,8 @@ export function tally(plan: Plan): Record<State, number> {
 export function placeOf(plan: Plan, step: Step): string {
   const ask = step.kind === "ask";
   const all = stepsOf(plan).filter((it) => !ask || it.kind === "ask");
-  return `${ask ? "Question" : "Step"} ${all.findIndex((it) => it.key === step.key) + 1} of ${all.length}`;
+  const { key } = wholeOf(plan, step);
+  return `${ask ? "Question" : "Step"} ${all.findIndex((it) => it.key === key) + 1} of ${all.length}`;
 }
 
 export const sectionOf = (plan: Plan, step: Step) =>
@@ -87,13 +95,14 @@ export const isAt = (step: Step, { note }: Listed) => step.key === note.step || 
 
 /** The notes that go along with the results, new ones and what's wrong now, each with the step it's about. */
 export function alongWith(plan: Plan, notes: Listed[]): { note: Listed; step: string }[] {
-  const steps = stepsOf(plan);
+  const steps = eachOf(plan);
+  const numbers = new Map(stepsOf(plan).map((step, index) => [step.key, index + 1]));
   return notes.flatMap((note) => {
     const madeHere = note.note.plan === plan.name;
-    const wrong = steps.findIndex((step) => step.note === note.id && stateOf(plan, step) === "wrong");
-    if (wrong < 0 && !(madeHere && note.note.status === "new")) return [];
-    const at = madeHere ? steps.findIndex((step) => isAt(step, note)) : wrong;
-    return [{ note, step: at < 0 ? "" : `Step ${at + 1}` }];
+    const wrong = steps.find((step) => step.note === note.id && saidAt(plan, step) === "wrong");
+    if (!wrong && !(madeHere && note.note.status === "new")) return [];
+    const at = madeHere ? steps.find((step) => isAt(step, note)) : wrong;
+    return [{ note, step: at ? `Step ${numbers.get(wholeOf(plan, at).key)}` : "" }];
   });
 }
 
@@ -148,6 +157,13 @@ export function onlyWait(step: Step): Part | undefined {
 export const checkedAt = (plan: Plan, step: Step, notes: Listed[]) =>
   notes.find((it) => it.project === plan.project && it.id === step.note);
 
+/** There's a fix to look at, for any of the notes it checks. */
+export const hasFix = (plan: Plan, step: Step, notes: Listed[]) =>
+  forEachNote(plan, step).some((it) => {
+    const its = checkedAt(plan, it, notes);
+    return !!its && answerable(its);
+  });
+
 /** The start of what you said in a note that's deleted. Its name has that: "2026-12-24 184210 the-bench-blocks-the-door". */
 export function saidIn(id: string): string {
   const words = /^[\d-]+ \d+ (\S+)/.exec(id)?.[1]?.split("-") ?? [];
@@ -159,23 +175,21 @@ export function saidIn(id: string): string {
 const inCommands = (step: Step) =>
   [...step.commands, ...step.parts.flatMap((part) => (part.what === "there" ? ["Go there"] : part.commands))].join(", ");
 
-/** A step in a few words. One for each of several notes is told by its note. */
-export const wordsOf = (step: Step, checks: Listed | undefined): string =>
-  (step.of > 1 && (checks?.note.text ?? saidIn(step.note))) || titleOf(step).replaceAll("`", "") || inCommands(step);
+/** A step in a few words. */
+export const wordsOf = (step: Step): string => titleOf(step).replaceAll("`", "") || inCommands(step);
 
 /** What a step says about itself in a list of them. */
 export const SAID = { done: "Done", wrong: "Wrong", skipped: "Skipped", stop: "Stop", ask: "Question", again: "Test again", open: "" };
+
+/** It has to be tested again, or one of its notes has. */
+export const isAgain = (plan: Plan, step: Step) => forEachNote(plan, step).some((it) => plan.before[it.key]);
 
 export function kindOf(plan: Plan, step: Step): keyof typeof SAID {
   const state = stateOf(plan, step);
   if (state !== "open") return state;
   if (step.kind !== "step") return step.kind;
-  return plan.before[step.key] ? "again" : "open";
+  return isAgain(plan, step) ? "again" : "open";
 }
-
-/** The other notes of the same step, each with the step to answer it at. */
-export const besides = (plan: Plan, step: Step): Step[] =>
-  step.of > 1 ? stepsOf(plan).filter((it) => it.of > 1 && it.text === step.text && it.key !== step.key) : [];
 
 export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 

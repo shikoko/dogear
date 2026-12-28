@@ -156,6 +156,10 @@ pub struct SendPlan {
     /// They belong to the last step before them that asks, in the same section, and only the ones for the person's answer
     /// are theirs to do.
     ///
+    /// A step that checks several notes is one step for the person. They see all of those notes in it, and one answer says
+    /// that they're fixed. They can also say that only one of them is still wrong, so `read_results` has a line for each
+    /// note. So when one place shows several fixes, put those notes in one step instead of writing it again for each.
+    ///
     /// Whenever they have to commit something, give that a step with `Commit:` and the branch's name under it. `Files:` can
     /// say what goes in, in a few words, and `Message:` the commit's message.
     ///

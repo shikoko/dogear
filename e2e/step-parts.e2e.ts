@@ -23,6 +23,9 @@ const walk = (turn: number, note: string): Step => ({ ...long, key: `walk ${turn
 const plan: Plan = { ...PLAN, before: {}, on: long.key, sections: [{ name: "The square", about: "Before the shops open.", steps: [long, walk(1, "1"), walk(2, "2")] }] };
 const notes: Listed[] = NOTES.map((it) => ({ ...it, project: PLAN.project, note: { ...it.note, status: "check", fix: "Added a lamp by the well.", fixPicture: "fix.png" } }));
 
+/** The note you're at, of the ones that a step checks. */
+const at = (page: Page) => page.locator(".its-note[aria-current=true]");
+
 async function openPlan(page: Page, shown = plan) {
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes, plans: [shown] });
   await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
@@ -36,13 +39,23 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
     const inside = () => page.locator(".plan .open .body").evaluate((it) => it.scrollWidth - it.clientWidth);
     expect(await inside()).toBe(0);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "Is your note fixed? 1 of 2" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Are your 2 notes fixed?" })).toBeVisible();
+    // It's in the list once.
+    await expect(page.locator(".row")).toHaveCount(2);
     expect(await inside()).toBe(0);
     expect(await cutOff(page)).toEqual([]);
+    await page.keyboard.press("ArrowDown");
+    await expect(at(page)).toContainText(notes[1]!.note.text);
+    await page.keyboard.press("w");
+    await page.keyboard.type("It still flickers");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "Is your note fixed? 2 of 2" })).toBeVisible();
-    await page.locator(".other-note").click();
-    await expect(page.getByRole("heading", { name: "Is your note fixed? 1 of 2" })).toBeVisible();
+    // Back at the one that's left, with the other one wrong.
+    await expect(at(page)).toContainText(notes[0]!.note.text);
+    await expect(page.locator(".its-note.is-wrong")).toContainText("It still flickers");
+    expect(await cutOff(page)).toEqual([]);
+    await page.locator(".verdict.fixed").click();
+    await expect(page.getByRole("heading", { name: "That's the whole plan" })).toBeVisible();
+    await expect(page.locator(".lights .is-wrong")).toHaveCount(1);
   });
 }
 
@@ -54,10 +67,29 @@ test("a step still says which note it checked once that's deleted", async ({ pag
   await expect(step).toContainText("Donaudampfschifffahrtsgesellschaftskapitan cant");
   await expect(step).toContainText("This note is deleted.");
   expect(await cutOff(page)).toEqual([]);
-  await page.locator(".other-note").click();
-  await expect(page.getByRole("heading", { name: "Is your note fixed? 2 of 2" })).toBeVisible();
-  await expect(page.locator(".other-note")).toContainText("Donaudampf");
+  await page.locator(".its-note").last().click();
+  await expect(at(page)).toContainText(notes[1]!.note.text);
+  await expect(page.locator(".its-note").first()).toContainText("Donaudampf");
   expect(await cutOff(page)).toEqual([]);
+});
+
+test("the small box shows every note that a step checks, and stays as tall when you go to another", async ({ page }) => {
+  await page.setViewportSize({ width: 520, height: 212 });
+  const its = notes.slice(0, 2).map((it) => ({ ...it, note: { ...it.note, place: { goThere: "go 1 2 3" } } }));
+  const running = [{ project: PLAN.project, version: "0.4.12", takesYouThere: true }];
+  const shown = { ...plan, on: "walk 1" };
+  await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan: shown, project: PLAN.project, checks: its[0]!, notes: its, running }, plans: [shown] });
+  await expect(page.locator(".its-note")).toHaveCount(2);
+  await expect(page.getByText("This one isn't")).toBeVisible();
+  await expect.poll(() => page.locator(".what").evaluate((it) => it.scrollHeight - it.clientHeight)).toBeLessThanOrEqual(0);
+  expect(await cutOff(page)).toEqual([]);
+  const height = page.viewportSize()?.height;
+  await page.keyboard.press("ArrowDown");
+  await expect(at(page)).toContainText(notes[1]!.note.text);
+  expect(await cutOff(page)).toEqual([]);
+  expect(page.viewportSize()?.height).toBe(height);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".its-note")).toHaveCount(0);
 });
 
 test("the small box shows the menu, and the rest can be scrolled to", async ({ page }) => {

@@ -122,6 +122,7 @@ export const NOTE_BOX: NoteView = {
   planShortcut: "Ctrl+Alt+Shift+Insert",
   plan: null,
   checks: null,
+  notes: [],
   running: [],
 };
 

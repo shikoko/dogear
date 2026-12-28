@@ -2,12 +2,14 @@ import { useState } from "react";
 import type { Listed, Running } from "./api";
 import { AnswerBar } from "./AnswerBar";
 import { Archived } from "./Archived";
-import { answerable, checkedAt, copyResults, draftAt, isWaiting, left, madeOn, stateOf, stepsOf } from "./lib/plans";
+import { checkedAt, copyResults, draftAt, hasFix, isWaiting, left, madeOn, stepsOf } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
+import { eachOf, startOf, tickedIn, toTick, toUndo, wholeOf } from "./lib/shared";
 import { wayAt } from "./lib/there";
 import { sayingYes } from "./lib/ways";
 import type { Round } from "./lib/rounds";
+import { noteKeys } from "./ItsNotes";
 import { NotReady } from "./NotReady";
 import { type Answer, answerStep, deletePlan, endPlan, goToStep, type Plan, putPlanBack, type Step, wrongAtStep } from "./planApi";
 import { PlanBar } from "./PlanBar";
@@ -67,17 +69,21 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
   const steps = stepsOf(plan);
   /** A page about the plan shows, and not a step or its end. */
   const isAbout = atIntro || waiting || atArchive;
-  const step = isAbout ? undefined : (steps.find((it) => it.key === on) ?? steps.find((it) => it.was.includes(on)));
+  const each = eachOf(plan);
+  /** The step you're on, for the note you're at if it checks several. */
+  const here = isAbout ? undefined : (each.find((it) => it.key === on) ?? each.find((it) => it.was.includes(on)));
+  const step = here && wholeOf(plan, here);
   const same = useSameStep(step);
   const at = step ? steps.indexOf(step) : steps.length;
-  const checks = step && checkedAt(plan, step, notes);
+  const checks = here && checkedAt(plan, here, notes);
   const before = steps[at - 1];
   // The end is only there once every step has an answer, you ended the plan, or it's in the archive.
   const over = plan.ended || plan.archived || left(plan) === 0;
-  const after = at < steps.length - 1 ? steps[at + 1]?.key : over ? "" : undefined;
+  const later = steps[at + 1];
+  const after = later ? startOf(plan, later).key : over ? "" : undefined;
   const isCopied = copied === answersOf(plan);
   // Before the first step is the page about the plan, unless it's over.
-  const back = before ? () => go(before.key) : over ? undefined : () => setIntro(true);
+  const back = before ? () => go(startOf(plan, before).key) : over ? undefined : () => setIntro(true);
 
   function go(key: string) {
     setWrong(false);
@@ -86,10 +92,13 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
     setOn(key);
   }
 
-  function answer(to: Step, given: Answer | null, goOn: boolean) {
+  function answer(to: Step[], given: Answer | null, goOn: boolean) {
     setWrong(false);
-    return change(answerStep(plan, to.key, given, goOn));
+    return change(answerStep(plan, to, given, goOn));
   }
+  /** What you say about the step you're on. A tick is for all the notes that are left, and Undo takes that back. */
+  const say = (given: Answer | null, goOn: boolean) =>
+    here && void answer(given ? toTick(plan, here) : toUndo(plan, here), given, goOn);
 
   async function copy() {
     if (await change(copyResults(plan))) setCopied(answersOf(plan));
@@ -102,10 +111,11 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
 
   // What you said the last time is a start, if the question is asked again.
   const reply = draftAt(drafts, step) ?? plan.answers[on]?.text ?? plan.before[on]?.text ?? "";
-  const done = () => step && void answer(step, { verdict: "done" }, true);
+  const done = () => say({ verdict: "done" }, true);
   const keys: Record<string, () => void> = {
     arrowleft: () => !atIntro && back?.(),
     arrowright: () => after !== undefined && step && go(after),
+    ...noteKeys(plan, here, go),
   };
   if (atIntro) keys.enter = keys.arrowright = () => go(plan.on);
   if (step?.kind === "stop") {
@@ -114,11 +124,11 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
   }
   if (step?.kind === "step") {
     if (step.asks) {
-      keys.y = () => void answer(step, sayingYes(true), true);
-      keys.n = () => void answer(step, sayingYes(false), true);
+      keys.y = () => say(sayingYes(true), true);
+      keys.n = () => say(sayingYes(false), true);
     } else keys.enter = () => done();
     keys.w = () => setWrong(true);
-    if (stateOf(plan, step) !== "open") keys["ctrl+z"] = () => void answer(step, null, false);
+    if (here && plan.answers[here.key]) keys["ctrl+z"] = () => say(null, false);
   }
   const toRun = step && nextToRun(runs, step);
   if (step && toRun !== undefined) keys.r = () => runIfSeen(() => void change(start(step.key, toRun)));
@@ -129,7 +139,6 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
     <div className="plan">
       <PlanBar
         plan={plan}
-        notes={notes}
         on={isAbout ? "" : on}
         heads={atIntro}
         // At the end, the button to end it is beside the results.
@@ -140,7 +149,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
         onEnd={end}
         onDelete={() => void change(deletePlan(plan))}
       />
-      {waiting && <NotReady plan={plan} notes={ofProject} next={next} onNext={onNext} />}
+      {waiting && <NotReady plan={plan} next={next} onNext={onNext} />}
       {atIntro && <PlanIntro plan={plan} others={others} notes={notes} running={running} onStart={() => go(plan.on)} />}
       {atArchive && <Archived plan={plan} newer={newer} onPlan={onPlan} onRound={onRound} onPutBack={() => void change(putPlanBack(plan))} />}
       {!isAbout && !step && !plan.unreadable && (
@@ -169,7 +178,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
             onCopy={() => void copy()}
             onStep={go}
             // Ticking the step you're on goes to the next, as its button does.
-            onTick={(it, ticked) => void answer(it, ticked ? { verdict: "done" } : null, ticked && it.key === on)}
+            onTick={(it, ticked) => void answer(ticked ? toTick(plan, it) : tickedIn(plan, it), ticked ? { verdict: "done" } : null, ticked && it === step)}
             onPlan={onPlan}
           />
           <main className="open">
@@ -184,6 +193,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
                 <StepWords
                   plan={plan}
                   step={step}
+                  here={here}
                   checks={checks}
                   notes={notes}
                   made={madeOn(plan, notes)}
@@ -200,24 +210,24 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
                 <Reply
                   text={reply}
                   onText={(text) => setDrafts({ ...drafts, [on]: text })}
-                  onSend={() => void answer(step, { verdict: "done", text: reply }, true)}
+                  onSend={() => say({ verdict: "done", text: reply }, true)}
                 />
               )}
               {!plan.unreadable && step?.kind === "stop" && <SoFar plan={plan} notes={ofProject} onNote={onNote} />}
             </div>
-            {!plan.unreadable && step && (
+            {!plan.unreadable && step && here && (
               <AnswerBar
                 key={`${same} answer`}
                 plan={plan}
-                step={step}
-                fix={!!checks && answerable(checks)}
+                step={here}
+                fix={hasFix(plan, here, notes)}
                 wrong={wrong}
                 copied={isCopied}
                 reply={reply}
-                onAnswer={(given, goOn) => void answer(step, given, goOn)}
+                onAnswer={say}
                 onWrong={setWrong}
                 onSayWrong={async (text) => {
-                  if (await change(wrongAtStep(plan, step.key, text))) setWrong(false);
+                  if (await change(wrongAtStep(plan, here.key, text))) setWrong(false);
                 }}
                 onCopy={() => void copy()}
                 onBack={back}
@@ -265,4 +275,4 @@ function useStep(plan: Plan, change: Props["change"]) {
 
 /** Changes when any answer does. */
 const answersOf = (plan: Plan) =>
-  JSON.stringify([plan.name, stepsOf(plan).map((step) => [step.key, plan.answers[step.key]?.verdict, plan.answers[step.key]?.text])]);
+  JSON.stringify([plan.name, eachOf(plan).map((step) => [step.key, plan.answers[step.key]?.verdict, plan.answers[step.key]?.text])]);

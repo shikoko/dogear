@@ -31,10 +31,9 @@ pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> R
     }
     let old = store.replaced_by(project, &plan::read(text));
     let plan = store.add_plan(project, text, now)?;
-    let count = plan.steps().count();
-    let left = plan.steps().filter(|step| !plan.answers.contains_key(&step.key)).count();
+    let (count, left) = (plan.once_each().count(), plan.left());
     let kept = if left < count { " The others keep their answers." } else { "" };
-    let more = match plan.plan.steps().count() - count {
+    let more = match plan.plan.count() - count {
         0 => String::new(),
         1 => " 1 more depends on what they answer.".into(),
         more => format!(" {more} more depend on what they answer."),
@@ -171,9 +170,8 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
     archive::can_change(&old, changes)?;
     let name = old.name;
     let (plan, keys) = store.change_plan(project, &name, changes, true)?;
-    let count = plan.steps().count();
+    let (count, left) = (plan.once_each().count(), plan.left());
     let is_left = |key: &&String| !plan.answers.contains_key(*key);
-    let left = plan.steps().filter(|step| is_left(&&step.key)).count();
     let mut words = format!("`{name}` is changed. It has {count} steps now, and {left} of them are left to do.\n");
     let mut linked = Vec::new();
     let targets = moved::targets(store, project, changes);
@@ -197,7 +195,7 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
             (Action::Replaced, _) => write!(words, "\n- {}", archive::is_there(&plan)),
             (Action::Replace, 0) => write!(words, "\n- Changed `{goes_by}`. It keeps its answer."),
             (Action::Replace, open) if open < keys.len() => {
-                write!(words, "\n- Changed `{goes_by}`. Left to do: {open} of its {} steps.", keys.len())
+                write!(words, "\n- Changed `{goes_by}`. Left to do: {open} of its {} answers.", keys.len())
             }
             (Action::Replace, _) => write!(words, "\n- Changed `{goes_by}`. It's left to do."),
         };

@@ -13,7 +13,7 @@ beforeEach(() => onPlan.mockReset());
 const steps = [{ name: "", about: "", steps: [step("Look"), step("Listen")] }];
 const inRound = (number: number, title: string, rest: Partial<Plan> = {}) =>
   plan({ name: `${number}`, title, round: "The big build", part: { number, of: null }, sections: steps, begun: false, on: "Look", ...rest });
-const open = (...plans: Plan[]) => render(<RoundPage round={roundOf(plans[0], plans)!} notes={[]} onPlan={onPlan} />);
+const open = (...plans: Plan[]) => render(<RoundPage round={roundOf(plans[0], plans)!} onPlan={onPlan} />);
 
 const LAMPS = inRound(1, "The lamps come on at dusk", { answers: { Look: { verdict: "done" }, Listen: { verdict: "wrong" } } });
 const RAIN = inRound(2, "Walking in the rain", { ended: true });

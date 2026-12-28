@@ -109,8 +109,10 @@ pub struct View {
     pub plan_shortcut: String,
     /// The plan, while its step is what's showing.
     pub plan: Option<ListedPlan>,
-    /// The note that the step checks.
+    /// The note that the step checks, or the one of them you're at.
     pub checks: Option<Listed>,
+    /// All of them, if the step checks several, without the ones that are deleted.
+    pub notes: Vec<Listed>,
     /// The apps that could take you to where that note was made.
     pub running: Vec<Running>,
 }
@@ -169,6 +171,7 @@ impl Pending {
             plan_shortcut: String::new(),
             plan: None,
             checks: None,
+            notes: Vec::new(),
             running: Vec::new(),
         }
     }

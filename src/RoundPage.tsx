@@ -1,4 +1,3 @@
-import type { Listed } from "./api";
 import { Lights } from "./Lights";
 import { isWaiting, keyOf, left, nameOf } from "./lib/plans";
 import { doneIn, isDone, nextIn, type Round, stepsIn } from "./lib/rounds";
@@ -11,13 +10,12 @@ import "./styles/rounds.css";
 
 interface Props {
   round: Round;
-  notes: Listed[];
   /** Opens the plan, at a step if you chose one. */
   onPlan: (plan: Plan, step?: string) => void;
 }
 
 /** A round of testing: its plans in their order, and how far you are in each and in all of them. */
-export function RoundPage({ round, notes, onPlan }: Props) {
+export function RoundPage({ round, onPlan }: Props) {
   const next = nextIn(round);
   const steps = stepsIn(round);
   useKeys(next ? { enter: () => onPlan(next) } : null);
@@ -48,7 +46,7 @@ export function RoundPage({ round, notes, onPlan }: Props) {
               {isWaiting(plan) && <Waits plan={plan} />}
               {isDone(plan) && <Over whole={left(plan) === 0} />}
             </button>
-            {!isWaiting(plan) && <Lights plan={plan} notes={notes} on={plan === next ? plan.on : ""} onStep={(step) => onPlan(plan, step)} />}
+            {!isWaiting(plan) && <Lights plan={plan} on={plan === next ? plan.on : ""} onStep={(step) => onPlan(plan, step)} />}
           </li>
         ))}
       </ol>

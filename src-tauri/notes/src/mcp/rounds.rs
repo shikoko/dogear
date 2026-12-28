@@ -121,15 +121,14 @@ pub fn so_far(plan: &ListedPlan, plans: &[ListedPlan]) -> String {
 }
 
 fn in_a_line(plan: &ListedPlan, is_this: bool) -> String {
-    let steps: Vec<_> = plan.steps().collect();
-    let answers: Vec<_> = steps.iter().filter_map(|step| plan.answers.get(&step.key)).collect();
-    let mut words = format!("- `{}`, {}: {} of {} steps", plan.name, plan.plan.title, answers.len(), steps.len());
-    if plan.ended && answers.len() < steps.len() {
+    let (all, left) = (plan.once_each().count(), plan.left());
+    let mut words = format!("- `{}`, {}: {} of {all} steps", plan.name, plan.plan.title, all - left);
+    if plan.ended && left > 0 {
         words += ", and they ended it";
     } else if plan.is_waiting() {
         words += ", and it's marked as not ready";
     }
-    let new = answers.iter().filter(|answer| !answer.told).count();
+    let new = plan.steps().filter(|step| plan.answers.get(&step.key).is_some_and(|answer| !answer.told)).count();
     if is_this {
         words += ". This is the one above.";
     } else if new > 0 {

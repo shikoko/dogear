@@ -5,7 +5,7 @@ import { sayingYes } from "./lib/ways";
 import type { Plan, Step } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { StepBox } from "./StepBox";
-import { part, plan, runs, step, ways } from "./testPlan";
+import { part, plan, runs, sentAnswers, step, ways } from "./testPlan";
 
 const api = vi.hoisted(() => ({ answerStep: vi.fn(), goToStep: vi.fn(), writeOnStep: vi.fn() }));
 vi.mock("./planApi", () => api);
@@ -71,9 +71,9 @@ it("is answered with Y or N, and not with Enter", async () => {
   await user.keyboard("{Enter}");
   expect(api.answerStep).not.toHaveBeenCalled();
   await user.keyboard("n");
-  expect(api.answerStep).toHaveBeenLastCalledWith(expect.anything(), "Build it", { verdict: "done", text: "No" }, true);
+  expect(sentAnswers(api.answerStep.mock.calls).at(-1)).toEqual([["Build it"], { verdict: "done", text: "No" }, true]);
   await user.click(button("Yes")!);
-  expect(api.answerStep).toHaveBeenLastCalledWith(expect.anything(), "Build it", { verdict: "done", text: "Yes" }, true);
+  expect(sentAnswers(api.answerStep.mock.calls).at(-1)).toEqual([["Build it"], { verdict: "done", text: "Yes" }, true]);
   await user.keyboard("w");
   expect(screen.getByLabelText("What's wrong?")).toBeTruthy();
 });
@@ -89,9 +89,9 @@ it("asks in the small box, too", async () => {
   expect(screen.getByText("Did it end well?")).toBeTruthy();
   expect(button(/Done/)).toBeNull();
   await user.keyboard("{Enter}y");
-  expect(api.answerStep.mock.calls).toEqual([[expect.anything(), "Build it", { verdict: "done", text: "Yes" }, true]]);
+  expect(sentAnswers(api.answerStep.mock.calls)).toEqual([[["Build it"], { verdict: "done", text: "Yes" }, true]]);
   await user.click(button("N No")!);
-  expect(api.answerStep).toHaveBeenLastCalledWith(expect.anything(), "Build it", { verdict: "done", text: "No" }, true);
+  expect(sentAnswers(api.answerStep.mock.calls).at(-1)).toEqual([["Build it"], { verdict: "done", text: "No" }, true]);
 });
 
 it("says which branch to commit on, and where the code is now", async () => {

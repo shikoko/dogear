@@ -1,0 +1,108 @@
+/* The notes of a step that checks several, each with its light and its picture, as in the list of steps (plan.css). All their
+   words show, so nothing moves when you go to another. */
+.its-notes {
+  display: grid;
+  gap: 2px;
+  max-width: 960px;
+}
+
+.its-note {
+  --arm: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  height: auto;
+  min-height: 40px;
+  padding: 10px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+  background: transparent;
+}
+
+.its-note:hover:enabled {
+  background: var(--bg-hover);
+}
+
+.its-note[aria-current="true"],
+.its-note[aria-current="true"]:hover:enabled {
+  color: var(--text);
+  background: var(--bg-raised);
+}
+
+.its-note[aria-current="true"] .off {
+  fill: #3a4150;
+}
+
+.its-note .its-state {
+  flex: none;
+  margin-top: 1px;
+}
+
+.its-note .words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.its-note b {
+  font-weight: inherit;
+}
+
+.its-note .words small {
+  font: 400 14px/20px var(--font);
+  color: var(--text-muted);
+}
+
+.its-note .thumbnail {
+  align-self: center;
+  width: 54px;
+  height: 30px;
+  margin: -5px 0;
+  border-radius: 3px;
+}
+
+.its-note.is-done {
+  color: var(--text-muted);
+}
+
+.is-done > .its-state {
+  color: var(--fixed);
+}
+
+.is-wrong > .its-state {
+  color: var(--danger);
+}
+
+.is-again > .its-state {
+  color: var(--accent);
+}
+
+.note-arrows {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 5px;
+}
+
+/* In the small box over the app. */
+.now .its-notes {
+  margin-top: 8px;
+}
+
+.now .its-note {
+  min-height: 34px;
+  padding: 7px 8px;
+  font-size: 15px;
+}
+
+.now .its-note .words small {
+  margin: 0;
+}
+
+.now .its-note .thumbnail {
+  width: 71px;
+  height: 40px;
+  margin: -3px 0;
+}

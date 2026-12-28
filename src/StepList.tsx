@@ -3,6 +3,7 @@ import type { Listed } from "./api";
 import { CopyDots, PartDots, StepDots } from "./dots";
 import { checkedAt, inList, keyOf, kindOf, left, SAID, stateOf, stepsOf, wordsOf } from "./lib/plans";
 import { when } from "./lib/notes";
+import { onceEach, startOf, wholeKey } from "./lib/shared";
 import { isNeeded, treeOf } from "./lib/ways";
 import type { Plan, Step } from "./planApi";
 import { Thumbnail } from "./Thumbnail";
@@ -29,15 +30,16 @@ export function StepList({ plan, others, notes, on, copied, onCopy, onStep, onTi
   // What comes after a point to stop at waits until you go on.
   const stop = steps.findIndex((step) => step.kind === "stop" && stateOf(plan, step) === "open");
   const waits = new Set(stop < 0 ? [] : steps.slice(stop + 1).map((step) => step.key));
+  const now = wholeKey(plan, on);
   const row = (step: Step) => (
     <Row
       key={step.key}
       plan={plan}
       step={step}
       checks={checkedAt(plan, step, notes)}
-      open={step.key === on}
+      open={step.key === now}
       waits={waits.has(step.key)}
-      onOpen={() => onStep(step.key)}
+      onOpen={() => onStep(startOf(plan, step).key)}
       onTick={(ticked) => onTick(step, ticked)}
     />
   );
@@ -59,7 +61,7 @@ export function StepList({ plan, others, notes, on, copied, onCopy, onStep, onTi
           section.steps.length > 0 && (
             <section key={index}>
               {section.name && <h2>{section.name}</h2>}
-              <Twigs plan={plan} twigs={treeOf(section.steps)} row={row} />
+              <Twigs plan={plan} twigs={treeOf(onceEach(section.steps))} row={row} />
             </section>
           ),
       )}
@@ -95,11 +97,12 @@ function Row({ plan, step, checks, open, waits, onOpen, onTick }: RowProps) {
     if (open) void row.current?.scrollIntoView({ block: "nearest" });
   }, [open]);
   const kind = kindOf(plan, step);
-  const words = wordsOf(step, checks);
+  const words = wordsOf(step);
   const says = (
     <>
       <StepDots kind={kind} /> <span>{words}</span>
       {step.parts.some((part) => part.what === "commit") && <PartDots kind="commit" small />}
+      {step.of > 1 && <small className="how-many">{step.of} notes</small>}
       {checks && <Thumbnail listed={checks} />}
     </>
   );

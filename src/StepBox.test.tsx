@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NoteView } from "./api";
 import { NoteBox } from "./NoteBox";
 import type { Plan } from "./planApi";
-import { menu, part, plan, step } from "./testPlan";
+import { menu, part, plan, sentAnswers, step } from "./testPlan";
 
 const notes = vi.hoisted(() => ({ noteBox: vi.fn(), discardNote: vi.fn(), saveNote: vi.fn(), onNoteBox: vi.fn(), takeMeThere: vi.fn() }));
 vi.mock("./api", () => notes);
@@ -55,6 +55,7 @@ async function open(rest: Partial<Plan> = {}, box: Partial<NoteView> = {}) {
     planShortcut: "Alt+A",
     plan: plan(rest),
     checks: null,
+    notes: [],
     running: [],
     ...box,
   };
@@ -71,7 +72,7 @@ describe("the step you're on, over the app", () => {
     expect(screen.getByText("Step 1 of 5")).toBeTruthy();
     api.answerStep.mockImplementation(async () => void (view = { ...view, plan: plan({ on: "Walk in the rain" }) }));
     await user.keyboard("{Enter}");
-    expect(api.answerStep).toHaveBeenCalledWith(expect.anything(), "Build it", { verdict: "done" }, true);
+    expect(sentAnswers(api.answerStep.mock.calls)).toContainEqual([["Build it"], { verdict: "done" }, true]);
     expect(await screen.findByText("Walk in the rain")).toBeTruthy();
   });
 
@@ -108,13 +109,13 @@ describe("the step you're on, over the app", () => {
     expect(await screen.findByText("Copied. Paste it to Claude.")).toBeTruthy();
     expect(api.answerStep).not.toHaveBeenCalled();
     await user.keyboard("g");
-    expect(api.answerStep).toHaveBeenCalledWith(expect.anything(), "Tell Claude", { verdict: "done" }, true);
+    expect(sentAnswers(api.answerStep.mock.calls)).toContainEqual([["Tell Claude"], { verdict: "done" }, true]);
   });
 
   it("takes the answer to a question", async () => {
     const user = await open({ on: "Is it too dark?" });
     await user.keyboard("wet, 1 of 2{Enter}");
-    expect(api.answerStep).toHaveBeenCalledWith(expect.anything(), "Is it too dark?", { verdict: "done", text: "wet, 1 of 2" }, true);
+    expect(sentAnswers(api.answerStep.mock.calls)).toContainEqual([["Is it too dark?"], { verdict: "done", text: "wet, 1 of 2" }, true]);
   });
 
   it("goes to other steps with the arrows", async () => {
@@ -129,13 +130,11 @@ describe("the step you're on, over the app", () => {
     const walk = step("Walk", {
       parts: [menu("Tools", "Go To", "Bakery"), part("wait", "a minute"), part("see", "the door opens")],
       note: "bench",
-      turn: 1,
-      of: 2,
     });
     const note = { text: "The bench blocks the door", status: "check", fix: "Moved the bench", picture: "picture.png" };
     const checks = { project: "Lantern", id: "bench", folder: "C:\\bench", unreadable: "", note } as NoteView["checks"];
     await open({ on: "Walk", sections: [{ name: "", about: "", steps: [walk] }] }, { checks });
-    for (const words of ["Bakery", "a minute", "The door opens", "Note 1 of 2", "The bench blocks the door", "Moved the bench"]) {
+    for (const words of ["Bakery", "a minute", "The door opens", "The bench blocks the door", "Moved the bench"]) {
       expect(screen.getByText(words)).toBeTruthy();
     }
     expect(screen.getByText("Still wrong")).toBeTruthy();

@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, useRef, useState } from "react";
-import type { Listed } from "./api";
-import { checkedAt, kindOf, left, placeOf, SAID, stateOf, stepsOf, wordsOf } from "./lib/plans";
+import { kindOf, left, placeOf, SAID, stateOf, stepsOf, wordsOf } from "./lib/plans";
+import { onceEach, startOf, wholeKey } from "./lib/shared";
 import { neededIn } from "./lib/ways";
 import type { Plan, Step } from "./planApi";
 import "./styles/lights.css";
@@ -11,7 +11,6 @@ const EDGE = 12;
 
 interface Props {
   plan: Plan;
-  notes: Listed[];
   /** The key of the step that's open. */
   on: string;
   onStep: (key: string) => void;
@@ -21,12 +20,13 @@ interface Props {
  * A light for each step. The one under the pointer glows and says which step it is, as the marks beside Tributary's
  * list do, and a click opens it. It's all for the mouse: the list has the same steps for the keyboard.
  */
-export function Lights({ plan, notes, on, onStep }: Props) {
+export function Lights({ plan, on, onStep }: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState<{ key: string; place: CSSProperties } | null>(null);
   const steps = stepsOf(plan);
   const step = steps.find((it) => it.key === lit?.key);
-  const colour = (it: Step) => `is-${it.key === on ? "now" : stateOf(plan, it)}`;
+  const now = wholeKey(plan, on);
+  const colour = (it: Step) => `is-${it.key === now ? "now" : stateOf(plan, it)}`;
 
   function light(event: PointerEvent<HTMLElement>, key: string) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -47,7 +47,7 @@ export function Lights({ plan, notes, on, onStep }: Props) {
         onPointerLeave={() => setLit(null)}
       >
         {plan.sections
-          .map((section) => neededIn(plan, section))
+          .map((section) => onceEach(neededIn(plan, section)))
           .filter((some) => some.length > 0)
           .map((some, index) => (
             <i key={index}>
@@ -56,7 +56,7 @@ export function Lights({ plan, notes, on, onStep }: Props) {
                   key={it.key}
                   className={it === step ? `${colour(it)} lit` : colour(it)}
                   onPointerEnter={(event) => light(event, it.key)}
-                  onClick={() => onStep(it.key)}
+                  onClick={() => onStep(startOf(plan, it).key)}
                 />
               ))}
             </i>
@@ -65,9 +65,9 @@ export function Lights({ plan, notes, on, onStep }: Props) {
           <div className={`light-card ${colour(step)}`} key={step.key} style={lit?.place}>
             <small>
               {placeOf(plan, step)}
-              <b>{step.key === on ? "You're here" : SAID[kindOf(plan, step)]}</b>
+              <b>{step.key === now ? "You're here" : SAID[kindOf(plan, step)]}</b>
             </small>
-            <p>{wordsOf(step, checkedAt(plan, step, notes))}</p>
+            <p>{wordsOf(step)}</p>
           </div>
         )}
       </div>

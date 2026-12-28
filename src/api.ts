@@ -103,8 +103,10 @@ export interface NoteView {
   planShortcut: string;
   /** The test plan, while its step is showing. Then nothing is typed yet. */
   plan: Plan | null;
-  /** The note that the step checks. */
+  /** The note that the step checks, or the one of them you're at. */
   checks: Listed | null;
+  /** All of them, if the step checks several, without the ones that are deleted. */
+  notes: Listed[];
   running: Running[];
 }
 

@@ -200,7 +200,7 @@ export function Notebook() {
           />
         )}
         {showing === "statistics" && <Statistics fixed={ofChosen(fixed)} notes={notes} onNote={openNote} />}
-        {showsRound && <RoundPage round={round} notes={notes} onPlan={(it, step) => void goOn(it, step)} />}
+        {showsRound && <RoundPage round={round} onPlan={(it, step) => void goOn(it, step)} />}
         {showsPlan && plan && (
           <PlanPage
             key={planKey(plan)}

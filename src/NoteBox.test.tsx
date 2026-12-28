@@ -37,6 +37,7 @@ const NOTE: NoteView = {
   planShortcut: "Alt+A",
   plan: null,
   checks: null,
+  notes: [],
   running: [],
 };
 

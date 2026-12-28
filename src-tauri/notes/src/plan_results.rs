@@ -53,7 +53,9 @@ impl Store {
             let words: Vec<_> = of_step.map(|run| run_words::in_words(run, &file(run.number))).collect();
             (step.key.clone(), words.join("\n"))
         };
-        plan.plan.steps().map(in_words).filter(|(_, words)| !words.is_empty()).collect()
+        // Once for all the notes that a step checks.
+        let steps = plan.plan.steps().filter(|step| step.is_first());
+        steps.map(in_words).filter(|(_, words)| !words.is_empty()).collect()
     }
 }
 
@@ -135,7 +137,7 @@ fn in_words(
 ) -> String {
     let name = if section.name.is_empty() { "Steps" } else { &section.name };
     let steps = plan.steps_in(section);
-    let count = steps.len();
+    let count = plan.count_in(section);
     let s = if count == 1 { "" } else { "s" };
     let answers: Vec<_> = steps.iter().map(|step| plan.answers.get(&step.key)).collect();
     let fine = |answer: &Option<&Answer>| answer.is_some_and(|it| it.verdict == Verdict::Done && it.text.is_empty());

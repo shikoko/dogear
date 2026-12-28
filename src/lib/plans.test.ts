@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed } from "../api";
 import { part, plan, step } from "../testPlan";
 import {
-  besides, canTest, commandsOf, copyResults, inParts, isAt, isWaiting, keyAt, kindOf, left, linesOf, nameOf, nextPart, onlyWait, placeOf, SAID, saidIn, stepsOf, tally, titleOf, wordsOf,
+  canTest, commandsOf, copyResults, inParts, isAt, isWaiting, keyAt, kindOf, left, linesOf, nameOf, nextPart, onlyWait, placeOf, SAID, saidIn, stepsOf, tally, titleOf, wordsOf,
 } from "./plans";
 
 const api = vi.hoisted(() => ({ planResults: vi.fn(), toldResults: vi.fn() }));
@@ -52,13 +52,6 @@ describe("a plan", () => {
     expect(nameOf(plan({ branch: "", title: "" }))).toBe("rainy-evenings");
   });
 
-  it("has steps that belong together, one for each note", () => {
-    const some = [1, 2].map((turn) => step(`walk ${turn}`, { text: "Walk", turn, of: 2 }));
-    const it = plan({ sections: [{ name: "", about: "", steps: [...some, step("Walk")] }] });
-    expect(some.map((one) => besides(it, one).map((other) => other.key))).toEqual([["walk 2"], ["walk 1"]]);
-    expect(besides(it, step("Walk"))).toEqual([]);
-  });
-
   it("knows a note from a step that has another key now", () => {
     const lamps = step("lamps", { was: ["the lamps come on"] });
     const at = (key?: string) => isAt(lamps, { note: { step: key } } as Listed);
@@ -68,17 +61,14 @@ describe("a plan", () => {
   it("says where a step stands, and what it's about", () => {
     const again = plan({ before: { "Walk in the rain": { verdict: "wrong" } }, answers: { "Build it": done } });
     expect(stepsOf(again).map((it) => SAID[kindOf(again, it)])).toEqual(["Done", "Stop", "Test again", "", "Question"]);
-    expect(wordsOf(step("Open `Levels`"), undefined)).toBe("Open Levels");
-    expect(wordsOf(step("", { commands: ["go", "stay"] }), undefined)).toBe("go, stay");
+    expect(wordsOf(step("Open `Levels`"))).toBe("Open Levels");
+    expect(wordsOf(step("", { commands: ["go", "stay"] }))).toBe("go, stay");
   });
 
   it("still has the start of what you said in a note that's deleted", () => {
     expect(saidIn("2026-12-24 184210 too-dark-here")).toBe("Too dark here");
     expect(saidIn("2026-12-24 184210 the-bench-is-blocking-the-door 2")).toBe("The bench is blocking the door…");
     expect(["2026-12-24 184210", "bench"].map(saidIn)).toEqual(["2026-12-24 184210", "bench"]);
-    const one = step("Walk", { note: "2026-12-24 184210 too-dark-here", turn: 1, of: 2 });
-    expect(wordsOf(one, undefined)).toBe("Too dark here");
-    expect(wordsOf({ ...one, turn: 1, of: 1 }, undefined)).toBe("Walk");
   });
 
   it("has a key for each command, in the order they're needed", () => {
