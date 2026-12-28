@@ -58,7 +58,7 @@ pub struct ListedPlan {
     pub(crate) went: Option<SystemTime>,
     /// An answer is still kept under a key that its step had before.
     #[serde(skip)]
-    moved: bool,
+    pub(crate) moved: bool,
 }
 
 impl ListedPlan {

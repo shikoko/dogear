@@ -142,11 +142,13 @@ pub struct SendPlan {
     /// The whole plan, in Markdown, as this tool's description says. The title is only what they test in it, like `# The sea
     /// at night`.
     ///
-    /// Several small plans are easier than a long one: one for each thing to test. Then they're a round. Give each of them
-    /// two more lines under `Branch:`, `Round: The big build` with the same name in all, and `Order: 3` for its place. The
-    /// person sees them as one group in that order, with how far they are in each plan and in the round. So never put a number
-    /// or "part 2 of 5" in a title. They can have the same branch. To send one again, keep its
-    /// `Round:` and its title. To split a plan that they've started, use `change_plan` with `move`, and nothing they did is lost.
+    /// Several small plans are easier than a long one: one for each thing to test. Then they're a round. Give each of
+    /// them two more lines under `Branch:`, `Round: The big build` with the same name in all, and `Order: 3` for its
+    /// place. The person sees them as one group in that order, with how far they are in each plan and in the round. So
+    /// never put a number or "part 2 of 5" in a title. They can have the same branch. To send one again, keep its
+    /// `Round:` and its title. When all of them get a new version, can't be tested for a while or can again, one call
+    /// of `change_round` says so in every plan. To split a plan that they've started, use `change_plan` with `move`,
+    /// and nothing they did is lost.
     ///
     /// Never write "only if the build fails" or "if it isn't 12, tell me" in a step's words, because they'd have to tick it
     /// either way. End the step before it with `Ask:` and a question that Yes or No answers, like `Ask: Did it get to the
@@ -206,6 +208,33 @@ pub struct ChangePlan {
     pub plan: String,
     /// All the changes, in the order to make them.
     pub changes: Vec<Change>,
+}
+
+// A misspelled `except` would change the plans it names, so nothing unknown is taken.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ChangeRound {
+    /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
+    pub project: String,
+    /// The round's name, as its plans have it after `Round:`.
+    pub round: String,
+    /// The names of the plans to leave as they are, as `send_plan` gives them, like the plan that only builds the app.
+    #[serde(default)]
+    pub except: Vec<String>,
+    /// The app's new version, for each plan's `Version:` line.
+    #[serde(default)]
+    pub version: String,
+    /// Marks the plans as not ready, and says why in a few words that the person understands, like "a fix is being merged".
+    /// They see that instead of the steps.
+    #[serde(default)]
+    pub not_ready: String,
+    /// True once they can test the plans: they see the steps again.
+    #[serde(default)]
+    pub ready: bool,
+    /// The round's new name.
+    #[serde(default)]
+    pub new_name: String,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

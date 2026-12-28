@@ -48,6 +48,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx`, `src/InLights.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
 | `plan_move.rs`, `plan_archive.rs`, `src/Archived.tsx` | Moves steps to other plans with your answers, and the archive for plans that newer ones replace |
 | `plan_change.rs`, `plan_draft.rs` | Changes single steps of a plan for an agent, and leaves its other lines as they are |
+| `plan_round.rs`, `mcp/rounds.rs` | Changes every plan of a round at once for an agent, and tells it about the round |
 | `plan_ready.rs`, `src/NotReady.tsx` | A plan that can't be tested yet, and why |
 | `plan_earlier.rs` | What you said about a plan before it changed, for an agent to look up |
 | `plan_keys.rs`, `plan_answers.rs` | Which step an answer belongs to, also after the agent wrote the step in another way |
@@ -281,6 +282,11 @@ steps, the commands, the points to stop at and the questions.
     every plan's whole title in order, a light for each step, and **Go on**. Bogdan chose that on 2026-12-27 over a group in
     the sidebar that folds open. A plan in a round says which one it is, and that goes back to the round.
   - An AI is told where a plan is in its round, and how far the others are, when it sends one and when it reads the results.
+  - An AI changes the version, "not ready", "ready" or the round's name in all of its plans at once, with `change_round`
+    (`plan_round.rs`). Bogdan asked for it on 2026-12-28, because a new build took 46 calls of `change_plan`, and as many
+    again to say that the plans weren't ready. It can leave plans out by name, and never touches the archive.
+  - All the plans change or none do. If one can't, the AI is told which and why. A round only gets the name of another one if
+    no two plans would have the same place in it.
 - **A step can move to another plan** (`plan_move.rs`), with the action `move` of `change_plan`. Bogdan asked for it on
   2026-12-27, so that a long plan can be split after it's started. Your answer goes along, with what you said the times before,
   how the step's commands went, and the notes you made there.
@@ -311,8 +317,8 @@ steps, the commands, the points to stop at and the questions.
   - The notebook and the small box show the reason instead of the steps, and the sidebar has an hourglass instead of the
     number of steps left. So does a round's page, where **Go on** passes the plan. Your answers stay as they are.
   - Going on to the next plan, Home and `Alt+A` take a plan that's ready first. A note you make isn't about one that isn't.
-  - It's over when the agent says `ready` with `change_plan`, or sends the plan without the line. A plan you ended, or
-    with nothing left to do, isn't waiting for anything.
+  - It's over when the agent says `ready` with `change_plan` or `change_round`, or sends the plan without the line. A
+    plan you ended, or with nothing left to do, isn't waiting for anything.
 - A plan opens on a page that says what it's about, and ends on one with a checkmark that draws itself. Bogdan asked for both
   on 2026-12-25. They look like Home: a large picture with tiles under it, and no list of steps beside them.
   - The words on the first page are the ones under the plan's title, which is only in the bar over them. Dogear counts
@@ -428,8 +434,9 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - It works with any AI tool that takes MCP servers. What an AI has to know is in the server's own words: its instructions,
   and what it says about each tool. The instructions are under 2,048 characters, as some versions of Claude Code cut them
   there.
-- It has nine tools: `list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check` for notes, and
-  `send_plan`, `change_plan`, `wait_for_person` and `read_results` for test plans. None of them can mark a note as fixed.
+- It has ten tools: `list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check` for notes, and
+  `send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results` for test plans. None of them can mark
+  a note as fixed.
 - `read_note` moves a new note to With Claude, as copying it does.
 - `ready_to_check` takes as many notes as the AI has fixed, because one round had 57. Each is saved or refused by itself, and
   the AI is told which weren't saved and why.
@@ -438,7 +445,8 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - `ready_to_check` asks for the same things as `note.md`, and says at once what's missing. It opens the After picture or
   video and refuses one that Dogear couldn't show, like a video that isn't finished or isn't H.264.
 - `send_plan` says which notes to check on the plan's branch aren't in any of its steps, and `ready_to_check` says so for
-  its notes. The agent then puts each at the step where you can see it.
+  its notes. The agent then puts each at the step where you can see it. In a round, only the notes that none of its plans has
+  are named.
 - `send_plan` refuses a plan with mistakes, and says all of them at once with their lines (`plan_check.rs`). Only a project
   that Dogear knows can have one, so a wrong name doesn't make a new project.
 - `change_plan` changes single steps, so a plan with 86 of them isn't sent again to change two (`plan_change.rs`). It
@@ -450,8 +458,9 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
     then (`strayed` in `plan_ways.rs`).
   - A replaced step is still the same one, so it keeps its id, its answer and its `[again: …]`, also when the agent leaves
     those out. Without an id, its old words become the id.
-  - In the cloud copy, the PC gets the changes and not the whole plan, and makes them in the plan it has. The server there can
-    be newer than Dogear, so a change that an older Dogear would refuse says what it `needs`, and waits (`done.rs`).
+  - In the cloud copy, the PC gets the changes and not the whole plan, and makes them in the plan it has. For
+    `change_round` that's the same for each plan, so a Dogear from before it does it too. The server there can be newer
+    than Dogear, so a change that an older Dogear would refuse says what it `needs`, and waits (`done.rs`).
 - `read_results` counts as copying the results: the new notes in it are with Claude then. It ends with the plan's text, as
   the next plan is made from it. With `without_text` it only gives the ids of the steps, which is enough for `change_plan`.
   With `earlier` it gives what you said before the plan changed.

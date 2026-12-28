@@ -63,7 +63,7 @@ in the folder it names. Open them there, or look at pictures with `see_pictures`
 notes at once. Only the person decides that a note is fixed.
 
 When you've built something they should try, give them the steps with `send_plan` instead of only saying them. \
-`change_plan` changes single steps later. \
+`change_plan` changes single steps later, and `change_round` a whole round of plans. \
 Then `wait_for_person` tells you when they're at a stop, a command failed or they've finished, and `read_results` says \
 how it went.
 

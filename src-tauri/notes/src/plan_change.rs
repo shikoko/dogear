@@ -86,6 +86,17 @@ pub struct Change {
     pub by: Vec<String>,
 }
 
+impl Change {
+    /// With nothing said for it yet.
+    pub(crate) fn new(action: Action) -> Self {
+        let none = String::new;
+        let (id, step, after, section, title) = (none(), none(), none(), none(), none());
+        let (text, version, reason, round, to) = (none(), none(), none(), none(), none());
+        let (order, by) = (None, Vec::new());
+        Self { action, id, step, after, section, title, text, version, reason, round, order, to, by }
+    }
+}
+
 /// What's wrong with a change, and in which line of its step, from 1. 0 if it's not about a line.
 pub(crate) type Wrong = Vec<Mistake>;
 
@@ -210,7 +221,7 @@ fn in_words(change: usize, wrong: &Mistake) -> String {
 }
 
 /// A mistake with its line in words, as lines move.
-fn seen(text: &str, mistake: Mistake) -> (String, String) {
+pub(crate) fn seen(text: &str, mistake: Mistake) -> (String, String) {
     (text.lines().nth(mistake.line.saturating_sub(1)).unwrap_or_default().trim().to_string(), mistake.words)
 }
 
@@ -223,7 +234,7 @@ fn new_mistake(draft: &Draft, text: &str, mistake: Mistake, had: &[(String, Stri
     (!had.contains(&new)).then(|| format!("At \"{}\" in the plan: {}", new.0, new.1))
 }
 
-fn make(draft: &mut Draft, at: usize, change: &Change) -> std::result::Result<(), Wrong> {
+pub(crate) fn make(draft: &mut Draft, at: usize, change: &Change) -> std::result::Result<(), Wrong> {
     let fits = match change.action {
         Action::Replace => {
             let new = one_step(&change.step)?;
