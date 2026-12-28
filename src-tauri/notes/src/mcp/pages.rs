@@ -3,6 +3,8 @@
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
+use chrono::Local;
+
 use super::inputs::{ListNotes, Show};
 use super::pictures;
 use crate::labels::{parts_in, same as same_part};
@@ -181,8 +183,9 @@ pub fn note(listed: &Listed, parts: &[String], files: Option<String>) -> String 
     if !pictures.is_empty() {
         let _ = writeln!(page, "Pictures for `see_pictures`: {}", pictures.join(", "));
     }
-    if still_saving(note) {
-        page += "Its video is still being saved. Read the note again in a few seconds.\n";
+    if note.is_saving(Local::now()) {
+        let what = if note.wants_video() { "video" } else { "picture" };
+        let _ = writeln!(page, "Its {what} is still being saved. Read the note again in a few seconds.");
     }
     page += "\n";
     let about = what_happened(note);
@@ -199,10 +202,6 @@ pub fn note(listed: &Listed, parts: &[String], files: Option<String>) -> String 
         );
     }
     page + &what_to_do(note)
-}
-
-fn still_saving(note: &Note) -> bool {
-    note.wants_video() && note.clip.is_empty() && note.problem.is_empty() && note.status != Status::Fixed
 }
 
 fn what_to_do(note: &Note) -> String {

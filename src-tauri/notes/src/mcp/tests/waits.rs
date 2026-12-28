@@ -22,11 +22,14 @@ fn ask(agent: &Agent, method: &str, mut with: Value) -> Value {
 }
 
 fn wait(agent: &Agent, plans: Value) -> Value {
-    let with = json!({ "name": "wait_for_person", "arguments": { "project": "Town", "plans": plans } });
-    ask(agent, "tools/call", with)["result"].clone()
+    wait_with(agent, json!({ "project": "Town", "plans": plans }))
 }
 
-fn how(agent: &Agent, wait: &Value) -> Value {
+pub(super) fn wait_with(agent: &Agent, asked: Value) -> Value {
+    ask(agent, "tools/call", json!({ "name": "wait_for_person", "arguments": asked }))["result"].clone()
+}
+
+pub(super) fn how(agent: &Agent, wait: &Value) -> Value {
     ask(agent, "tasks/get", json!({ "taskId": wait["taskId"] }))["result"].clone()
 }
 

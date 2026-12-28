@@ -85,8 +85,8 @@ export class Box extends DurableObject<Env> {
     const last = sql.exec<{ answer: string }>("SELECT answer FROM looked WHERE wait = ?", wait).toArray()[0];
     if (last) return { ...(JSON.parse(last.answer) as object), id: message.id };
     const before = this.changes;
-    const answer = await this.answer(message);
-    if (this.changes === before) sql.exec("INSERT OR REPLACE INTO looked VALUES (?, ?)", wait, JSON.stringify(answer));
+    const { answer, soon } = await this.answer(message);
+    if (this.changes === before && !soon) sql.exec("INSERT OR REPLACE INTO looked VALUES (?, ?)", wait, JSON.stringify(answer));
     return answer;
   }
 
@@ -94,12 +94,13 @@ export class Box extends DurableObject<Env> {
   async ask(message: Message, by: string): Promise<unknown> {
     const wait = message.params?.taskId;
     if (message.method === "tasks/get" && typeof wait === "string") return this.askAboutAWait(message, wait);
-    const answer = await this.answer(message);
+    const { answer } = await this.answer(message);
     this.say("asked", JSON.stringify({ by, at: new Date().toISOString() }));
     return answer;
   }
 
-  private async answer(message: Message): Promise<unknown> {
+  /** `soon` if it can be another one soon, without anything changing here. */
+  private async answer(message: Message): Promise<{ answer: unknown; soon: boolean }> {
     try {
       const { sent, coming } = await this.lookAtSent(message);
       // Nothing waits from here until what changed is saved, so nothing comes in between.
@@ -118,10 +119,11 @@ export class Box extends DurableObject<Env> {
         if (texts.size + taken.size + reply.done.length) this.changed();
       });
       await this.tidyLater();
-      return await this.filledIn(reply, question.code);
+      return { answer: await this.filledIn(reply, question.code), soon: reply.soon };
     } catch (problem) {
       if (!(problem instanceof Refused)) throw problem;
-      return { jsonrpc: "2.0", id: message.id, result: { isError: true, content: [{ type: "text", text: problem.message }] } };
+      const result = { isError: true, content: [{ type: "text", text: problem.message }] };
+      return { answer: { jsonrpc: "2.0", id: message.id, result }, soon: false };
     }
   }
 

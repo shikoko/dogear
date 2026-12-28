@@ -1,9 +1,13 @@
 //! A note, as it's kept in its folder's `note.json`.
 
+use chrono::{DateTime, Local, TimeDelta};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 use crate::marks::Mark;
+
+/// A picture or a video that isn't there by now won't come: Dogear was stopped, or the cloud copy is full.
+const COMES_WITHIN: TimeDelta = TimeDelta::minutes(30);
 
 /// Where a note is on its way to being fixed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,6 +114,9 @@ pub struct Note {
     pub step: String,
     /// Why the picture or the clip is missing, if it is.
     pub problem: String,
+    /// Dogear hasn't saved all of what belongs to it yet: the picture, and the clip if you wanted one.
+    #[serde(skip_serializing_if = "is_false", deserialize_with = "yes")]
+    pub saving: bool,
     /// Anything else in the file (added by hand, or by a later version) is left as it is.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -218,6 +225,16 @@ impl Note {
     /// It was made with a video, so the fix should be shown in one.
     pub fn wants_video(&self) -> bool {
         self.clip_seconds > 0.0
+    }
+
+    /// Its picture or its video is still to come. An older Dogear doesn't write down that it's saving.
+    pub fn is_saving(&self, now: DateTime<Local>) -> bool {
+        let has_no_clip = self.wants_video() && self.clip.is_empty() && self.problem.is_empty();
+        // What you said last can be about a fix, and have a picture and a video of its own.
+        let said = self.moved.last().map_or(&self.at, |moved| &moved.at);
+        let is_recent =
+            DateTime::parse_from_rfc3339(said).is_ok_and(|said| now.signed_duration_since(said) < COMES_WITHIN);
+        (self.saving || has_no_clip) && is_recent && self.status != Status::Fixed
     }
 }
 

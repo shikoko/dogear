@@ -29,7 +29,7 @@ export interface Given {
   kept?: string;
 }
 
-const given = (): Given => ({
+export const given = (): Given => ({
   server: built("server.js").toString(),
   tools: built("dogear.wasm"),
   env: {

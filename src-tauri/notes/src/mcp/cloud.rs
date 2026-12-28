@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, TimeDelta, Utc};
@@ -56,6 +57,8 @@ pub struct Reply {
     pub answer: Option<Value>,
     pub wanted: Vec<Wanted>,
     pub done: Vec<Done>,
+    /// How a wait is, but it can end by itself soon. So this can't be given again the next time an AI's program asks.
+    pub soon: bool,
 }
 
 /// What the server puts in place of a stand-in. The stand-in has its number in this list.
@@ -77,6 +80,7 @@ pub(super) struct Cloud {
     coming: BTreeMap<String, i64>,
     wanted: Mutex<Vec<Wanted>>,
     done: Mutex<Vec<Done>>,
+    soon: AtomicBool,
 }
 
 /// The name a small picture has in the cloud copy, beside the full-size one.
@@ -94,6 +98,7 @@ pub fn answer(root: PathBuf, question: Question) -> error::Result<Reply> {
         coming: question.coming,
         wanted: Mutex::default(),
         done: Mutex::default(),
+        soon: AtomicBool::default(),
     });
     let answer = Arc::default();
     let one = One { message: Some(message), answer: Arc::clone(&answer) };
@@ -104,7 +109,8 @@ pub fn answer(root: PathBuf, question: Question) -> error::Result<Reply> {
         .block_on(async { serve_directly(server, one, None).waiting().await })
         .map_err(|problem| stopped(problem.to_string()))?;
     let answer = lock(&answer).take().map(serde_json::to_value).transpose()?;
-    Ok(Reply { answer, wanted: std::mem::take(&mut lock(&cloud.wanted)), done: std::mem::take(&mut lock(&cloud.done)) })
+    let (wanted, done) = (std::mem::take(&mut *lock(&cloud.wanted)), std::mem::take(&mut *lock(&cloud.done)));
+    Ok(Reply { answer, wanted, done, soon: cloud.soon.load(Ordering::Relaxed) })
 }
 
 /// Gives the server its one message, and keeps the answer.
@@ -142,6 +148,10 @@ impl Cloud {
 
     pub(super) fn did(&self, done: Done) {
         lock(&self.done).push(done);
+    }
+
+    pub(super) fn can_end_by_itself(&self) {
+        self.soon.store(true, Ordering::Relaxed);
     }
 
     pub(super) fn name_for_a_wait(&self) -> String {

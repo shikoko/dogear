@@ -7,8 +7,8 @@ write the plan as a file instead of only saying it.
 **If you have Dogear's tools** (`send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results`), use
 them instead of writing the file. `send_plan` says at once what's wrong in a plan, and `change_plan` changes single
 steps of it, its title or a text in it. `change_round` changes every plan of a round at once. After any of them, call
-`wait_for_person`: it tells you when they're at a stop, a command failed or they've finished. What follows is the same
-for both.
+`wait_for_person`: it tells you when they're at a stop, a command failed or they've finished, and with `notes` also when
+they've made a note. What follows is the same for both.
 
 ## Where
 

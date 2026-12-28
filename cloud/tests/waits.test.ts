@@ -4,42 +4,22 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { letIn, start, type Started } from "./server";
+import { type Wait, waiting } from "./waiting";
 
 const built = existsSync(fileURLToPath(new URL("../dist/server.js", import.meta.url)));
 const PLAN = "# Rain\nBranch: rain\n\n- Build\n  Run: npm run build\n- Stop: Tell me\n- Look up\n";
-const META = {
-  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-  "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/tasks": {} } },
-  "io.modelcontextprotocol/clientInfo": { name: "claude", version: "1" },
-};
-
-interface Wait {
-  resultType: string;
-  taskId: string;
-  status: string;
-  pollIntervalMs: number;
-  result?: { content: { text: string }[] };
-}
 
 describe.skipIf(!built)("a wait in the cloud copy", () => {
   let server: Started;
-  let ai: Awaited<ReturnType<typeof letIn>>;
+  let program: ReturnType<typeof waiting>;
   beforeAll(async () => {
     server = await start();
-    ai = await letIn(server);
+    program = waiting(await letIn(server));
   }, 30_000);
   afterAll(() => server.stop());
 
-  let id = 0;
-  async function ask(method: string, params: object) {
-    const said = await ai.say({ jsonrpc: "2.0", id: ++id, method, params: { ...params, _meta: META } });
-    const answer = (await said.json()) as { id: number; result: Wait; error?: { message: string } };
-    expect(answer.id).toBe(id);
-    return answer;
-  }
-  const wait = async () =>
-    (await ask("tools/call", { name: "wait_for_person", arguments: { project: "Town", plans: ["rain"] } })).result;
-  const how = async ({ taskId }: Wait) => (await ask("tasks/get", { taskId })).result;
+  const wait = () => program.wait({ project: "Town", plans: ["rain"] });
+  const how = (one: Wait) => program.how(one);
 
   /** What the person did, as Dogear sends it. */
   async function person(texts: Record<string, unknown>) {
@@ -83,9 +63,9 @@ describe.skipIf(!built)("a wait in the cloud copy", () => {
   it("can be given up, and one that never was is an error", async () => {
     const three = await wait();
     expect(await how(three)).toMatchObject({ status: "working" });
-    expect((await ask("tasks/cancel", { taskId: three.taskId })).error).toBeUndefined();
+    expect((await program.ask("tasks/cancel", { taskId: three.taskId })).error).toBeUndefined();
     expect(await how(three)).toMatchObject({ status: "cancelled" });
-    expect((await ask("tasks/get", { taskId: "wait-0" })).error?.message).toContain("no such wait");
+    expect((await program.ask("tasks/get", { taskId: "wait-0" })).error?.message).toContain("no such wait");
   });
 
   it("doesn't look like an AI that uses Dogear", async () => {
