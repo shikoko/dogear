@@ -154,9 +154,11 @@ function Write({ note, project, drawing, onDraw, onSaved }: Writing) {
   const thenSave = useRef(false);
   const talk = useTalk(note.talk, (words) => {
     if (!box.current) return;
+    // Typing the words shows that you've stopped talking, and that forgets it.
+    const saves = thenSave.current;
     typeIn(box.current, words);
     setText(box.current.value);
-    if (thenSave.current) void save(box.current.value);
+    if (saves) void save(box.current.value);
   });
   const talking = talk.now !== null;
   const letGo = talk.now && talk.now.stage !== "writing" && <LetGo of={talk.now.by} />;
