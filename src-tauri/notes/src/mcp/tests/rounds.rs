@@ -115,3 +115,32 @@ fn a_whole_round_changes_in_one_call() {
     let misspelled = json!({ "project": "Town", "round": "Spring", "version": "0.5", "exclude": [build] });
     assert!(!agent.call("change_round", misspelled).0 && named("Build it").plan.version == "0.4.13");
 }
+
+#[test]
+fn a_note_that_another_plan_of_the_round_has_isnt_said_to_be_missing() {
+    let mut agent = Agent::new();
+    let notes = ["The well is dry", "The bread is burnt"].map(|text| agent.note("Town", text, 0.0));
+    let fixed: Vec<_> =
+        notes.iter().map(|note| json!({ "note": note, "fix": "It's fixed", "why_no_after": "No screen" })).collect();
+    let (worked, said) = agent.ready(&fixed, "big-build");
+    assert!(worked, "{said}");
+    let [well, bread] = notes.map(|note| note.strip_prefix("Town/").unwrap().to_string());
+    let send = |title: &str, order: u32, steps: &str| agent.call("send_plan", plan(title, order, steps)).1;
+    let said = send("The well", 1, &format!("- Draw water [note: {well}]\n"));
+    let missing = "These notes wait for the person to check them, and no plan of the round has them yet.";
+    assert!(said.contains(missing) && said.contains(&bread) && !said.contains(&well), "{said}");
+    let said = send("The sea", 2, "- Boats\n");
+    assert!(said.contains(&bread) && !said.contains(&well), "{said}");
+    let said = send("The baker", 3, &format!("- Buy bread [note: {bread}]\n"));
+    assert!(!said.contains("These notes wait"), "{said}");
+    // The same when a step with a note goes: another plan can have it too.
+    send("The square", 4, &format!("- Eat bread [id: eat] [note: {bread}]\n- Sit down [id: sit]\n"));
+    let square = agent.store.plans().into_iter().find(|it| it.plan.title == "The square").unwrap().name;
+    let remove = json!([{ "action": "remove", "id": "eat" }]);
+    let (worked, said) = agent.call("change_plan", json!({ "project": "Town", "plan": square, "changes": remove }));
+    assert!(worked && !said.contains("No step checks"), "{said}");
+    // A plan that isn't in the round doesn't count, and doesn't have the round's.
+    let alone = json!({ "project": "Town", "plan": "# The pier\nBranch: big-build\n\n- Planks\n" });
+    let said = agent.call("send_plan", alone).1;
+    assert!(said.contains("and no step has them.") && said.contains(&well) && said.contains(&bread), "{said}");
+}

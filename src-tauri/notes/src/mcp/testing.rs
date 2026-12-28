@@ -53,10 +53,11 @@ pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> R
     } else if old.as_ref().is_some_and(ListedPlan::is_waiting) {
         words += "\n\nIt was marked as not ready. This one has no `Not ready:` line, so the person sees its steps now.";
     }
-    words += &rounds::about(&plan, &of_project(store, project));
+    let plans = of_project(store, project);
+    words += &rounds::about(&plan, &plans);
     let notes: Vec<_> = store.list().into_iter().filter(|it| it.project == project).collect();
     words += &old.map(|old| lost(&old, &plan)).unwrap_or_default();
-    words += &about_notes(&plan, &notes);
+    words += &about_notes(&plan, &plans, &notes);
     // One that has an answer is fine as it is.
     let unwritten = |step: &&Step| !step.title.is_empty() && !plan.answers.contains_key(&step.key);
     if let Some(step) = plan.plan.steps().find(unwritten) {
@@ -123,19 +124,24 @@ fn lost(old: &ListedPlan, new: &ListedPlan) -> String {
     words
 }
 
-/// What the plan leaves out about the person's notes: the ones to check that no step has, and the ones that a step has too
-/// early.
-fn about_notes(plan: &ListedPlan, notes: &[Listed]) -> String {
+/// What the plan leaves out about the person's notes: the ones to check that no step has, also in the rest of its round, and
+/// the ones that a step has too early. `plans` are the project's.
+fn about_notes(plan: &ListedPlan, plans: &[ListedPlan], notes: &[Listed]) -> String {
     let linked: Vec<_> = plan.plan.steps().map(|step| step.note.as_str()).filter(|id| !id.is_empty()).collect();
+    let round = rounds::beside(plan, plans);
+    let is_in_round = |id: &str| round.iter().any(|plan| plan.plan.steps().any(|step| step.note == id));
+    let is_linked = |id: &str| linked.contains(&id) || is_in_round(id);
     let of_this = |note: &Note| note.fix_branch.is_empty() || note.fix_branch == plan.plan.branch;
-    let loose: Vec<_> = notes
-        .iter()
-        .filter(|it| it.note.status == Status::Check && of_this(&it.note) && !linked.contains(&it.id.as_str()))
-        .collect();
+    let loose: Vec<_> =
+        notes.iter().filter(|it| it.note.status == Status::Check && of_this(&it.note) && !is_linked(&it.id)).collect();
     let mut words = String::new();
     if !loose.is_empty() {
-        words += "\n\nThese notes wait for the person to check them, and no step has them. If this build fixes one, put \
-                  `[note: …]` with its name at the end of the step where they'd see it, with `change_plan`:";
+        let nowhere = if round.is_empty() { "no step has them" } else { "no plan of the round has them yet" };
+        let _ = write!(
+            words,
+            "\n\nThese notes wait for the person to check them, and {nowhere}. If this build fixes one, put `[note: …]` with \
+             its name at the end of the step where they'd see it, with `change_plan`:"
+        );
         for it in loose.iter().take(AT_ONCE) {
             let _ = write!(words, "\n- `{}`: {}", it.id, start(&it.note.text));
         }
@@ -216,7 +222,12 @@ pub fn change(store: &Store, project: &str, name: &str, changes: &[Change]) -> R
         .iter()
         .filter(|it| it.note.status == Status::Check && has(&old.plan, it) && !has(&plan.plan, it))
         .filter(|it| !targets.iter().any(|plan| has(&plan.plan, it)));
-    let gone: Vec<_> = gone.map(|it| format!("`{}`", it.id)).collect();
+    let mut gone: Vec<_> = gone.collect();
+    if !gone.is_empty() {
+        let plans = of_project(store, project);
+        gone.retain(|it| !rounds::beside(&plan, &plans).iter().any(|plan| has(&plan.plan, it)));
+    }
+    let gone: Vec<_> = gone.into_iter().map(|it| format!("`{}`", it.id)).collect();
     if !gone.is_empty() {
         let _ = write!(
             words,

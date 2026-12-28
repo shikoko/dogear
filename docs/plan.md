@@ -445,7 +445,8 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - `ready_to_check` asks for the same things as `note.md`, and says at once what's missing. It opens the After picture or
   video and refuses one that Dogear couldn't show, like a video that isn't finished or isn't H.264.
 - `send_plan` says which notes to check on the plan's branch aren't in any of its steps, and `ready_to_check` says so for
-  its notes. The agent then puts each at the step where you can see it.
+  its notes. The agent then puts each at the step where you can see it. In a round, only the notes that none of its plans has
+  are named.
 - `send_plan` refuses a plan with mistakes, and says all of them at once with their lines (`plan_check.rs`). Only a project
   that Dogear knows can have one, so a wrong name doesn't make a new project.
 - `change_plan` changes single steps, so a plan with 86 of them isn't sent again to change two (`plan_change.rs`). It
