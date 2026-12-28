@@ -18,13 +18,16 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub fn name(self) -> String {
-        let ending = match self {
+    pub fn ending(self) -> &'static str {
+        match self {
             Self::Picture(ending) => ending,
             Self::Mp4 => "mp4",
             Self::WebM => "webm",
-        };
-        format!("fix.{ending}")
+        }
+    }
+
+    pub fn name(self) -> String {
+        format!("fix.{}", self.ending())
     }
 }
 
@@ -87,7 +90,7 @@ fn kind(file: &mut File) -> Result<Option<Kind>> {
 }
 
 /// The part of an MP4 that says what's in it. The rest can be very long, so it's skipped.
-fn about_the_video(file: &mut File) -> Result<Option<Vec<u8>>> {
+pub fn about_the_video(file: &mut File) -> Result<Option<Vec<u8>>> {
     let length = file.metadata()?.len();
     let mut at = 0;
     while at + 8 <= length {

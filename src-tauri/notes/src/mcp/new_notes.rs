@@ -132,9 +132,12 @@ fn start(text: &str) -> String {
     text.chars().take(START).chain(['…']).collect()
 }
 
-/// Where in a test plan they were: at the step they made it at, or at the one that checks it.
+/// Which film it's about, or where in a test plan they were: at the step they made it at, or at the one that checks it.
 fn place(plans: &[ListedPlan], listed: &Listed) -> String {
     let (note, id) = (&listed.note, listed.id.as_str());
+    if let Some(moment) = &note.film {
+        return format!(", on {}", moment.in_words());
+    }
     let mut its = plans.iter().filter(|plan| plan.project == listed.project);
     let found: Option<(&ListedPlan, Option<&Step>)> = if note.status == Status::Claude {
         its.find_map(|plan| Some((plan, Some(plan.plan.steps().find(|step| step.note == id)?))))

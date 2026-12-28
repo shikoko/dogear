@@ -4,6 +4,7 @@ use chrono::{DateTime, Local, TimeDelta};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
+use crate::films::Moment;
 use crate::marks::Mark;
 
 /// A picture or a video that isn't there by now won't come: Dogear was stopped, or the cloud copy is full.
@@ -112,6 +113,9 @@ pub struct Note {
     pub plan: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub step: String,
+    /// The moment of a preview film that it's about (films.rs). `picture` is that one of the film.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "moment")]
+    pub film: Option<Moment>,
     /// Why the picture or the clip is missing, if it is.
     pub problem: String,
     /// Dogear hasn't saved all of what belongs to it yet: the picture, and the clip if you wanted one.
@@ -178,6 +182,11 @@ fn is_false(it: &bool) -> bool {
 fn yes<'de, D: Deserializer<'de>>(from: D) -> Result<bool, D::Error> {
     let written = Value::deserialize(from)?;
     Ok(written == true || written.as_str().is_some_and(|word| word.eq_ignore_ascii_case("true")))
+}
+
+/// Something in it that isn't as it should be mustn't make the note unreadable.
+fn moment<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Moment>, D::Error> {
+    Ok(serde_json::from_value(Value::deserialize(from)?).ok())
 }
 
 /// Claude writes this by hand: a version can look like a number, and anything else is left out.

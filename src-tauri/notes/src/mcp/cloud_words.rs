@@ -7,7 +7,7 @@ use rmcp::handler::server::router::tool::ToolRouter;
 use serde_json::Value;
 
 /// What's said there, and what's said here instead.
-const WORDS: [(&str, &str); 10] = [
+const WORDS: [(&str, &str); 11] = [
     (
         "what they typed, a picture, and often a short video with the seconds before.",
         "what they typed, a picture, and often a short video with the seconds before. This is the copy of them in the \
@@ -28,6 +28,7 @@ const WORDS: [(&str, &str); 10] = [
     ("or the path of its folder or its `note.md`", "or the path that `read_results` gives"),
     ("The full path of a video of the fix: H.264", "The name that `send_files` gave for a video of the fix: H.264"),
     ("The full path of a picture of the fix: PNG", "The name that `send_files` gave for a picture of the fix: PNG"),
+    ("The full path of the film: H.264", "The name that `send_files` gave for the film: H.264"),
     (" Dogear copies it.", ""),
     (
         "Start each note with its file: note.md says where the pictures are and what to do when it's fixed.",

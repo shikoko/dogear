@@ -1,12 +1,10 @@
 //! Claude's answer to a note, as its server takes it (mcp.rs). It ends in the same files as an
 //! answer written by hand, as note.md asks for.
 
-use std::fs;
-use std::path::Path;
-
 use serde::{Deserialize, Serialize};
 
 use crate::after::{self, Kind};
+use crate::draft::Draft;
 use crate::error::{Error, Result};
 use crate::note::{Note, Status};
 use crate::store::{Store, change_in, read};
@@ -36,13 +34,18 @@ impl Store {
         let (video, picture) = (video.transpose()?, picture.transpose()?);
         answer.complete(&read(&folder)?, video.is_some(), picture.is_some())?;
         // Copied before it's this one's turn, as a video can take a while.
-        let video = video.map(|(from, kind)| Draft::copy(&from, &folder, kind)).transpose()?;
-        let picture = picture.map(|(from, kind)| Draft::copy(&from, &folder, kind)).transpose()?;
+        let video = video
+            .map(|(from, kind)| Draft::copy(&from, &folder, &kind.name()).map(|draft| (draft, kind)))
+            .transpose()?;
+        let picture = picture
+            .map(|(from, kind)| Draft::copy(&from, &folder, &kind.name()).map(|draft| (draft, kind)))
+            .transpose()?;
 
         let _turn = self.turn();
         open(&read(&folder)?)?;
-        let video = video.map(|draft| draft.keep(&folder)).transpose()?.unwrap_or_default();
-        let picture = picture.map(|draft| draft.keep(&folder)).transpose()?.unwrap_or_default();
+        let keep = |(draft, kind): (Draft, Kind)| draft.keep(&folder, &kind.name());
+        let video = video.map(keep).transpose()?.unwrap_or_default();
+        let picture = picture.map(keep).transpose()?.unwrap_or_default();
         change_in(&folder, |note| {
             note.status = Status::Check;
             note.fix = answer.fix;
@@ -106,67 +109,10 @@ impl Answer {
     }
 }
 
-/// A copy that's only there under its own name once it's whole. If it isn't kept, it's deleted.
-struct Draft {
-    draft: std::path::PathBuf,
-    name: String,
-    kept: bool,
-}
-
-impl Draft {
-    fn copy(from: &Path, folder: &Path, kind: Kind) -> Result<Self> {
-        let name = kind.name();
-        // Not a name that begins with "fix": the notebook would take it for the video.
-        let draft = folder.join(format!("after-{}-{name}.tmp", program()));
-        let this = Self { draft, name, kept: false };
-        copy(from, &this.draft)?;
-        Ok(this)
-    }
-
-    fn keep(mut self, folder: &Path) -> Result<String> {
-        fs::rename(&self.draft, folder.join(&self.name)).map_err(|problem| {
-            Error::said(format!("{} couldn't be saved in the note. Is it open somewhere? ({problem})", self.name))
-        })?;
-        self.kept = true;
-        Ok(self.name.clone())
-    }
-}
-
-/// Two programs can be at the same note.
-#[cfg(not(target_family = "wasm"))]
-fn program() -> u32 {
-    std::process::id()
-}
-
-#[cfg(not(target_family = "wasm"))]
-fn copy(from: &Path, to: &Path) -> Result<()> {
-    fs::copy(from, to)?;
-    Ok(())
-}
-
-/// In the cloud copy there's only this one.
-#[cfg(target_family = "wasm")]
-fn program() -> u32 {
-    0
-}
-
-/// There the file is in memory, and there's no room for it twice.
-#[cfg(target_family = "wasm")]
-fn copy(from: &Path, to: &Path) -> Result<()> {
-    fs::hard_link(from, to)?;
-    Ok(())
-}
-
-impl Drop for Draft {
-    fn drop(&mut self) {
-        if !self.kept {
-            let _ = fs::remove_file(&self.draft);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
     use crate::after::tests::mp4;
     use chrono::Local;

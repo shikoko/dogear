@@ -4,8 +4,11 @@
 mod after;
 mod answer;
 pub mod done;
+mod draft;
 pub mod edit;
 pub mod error;
+mod film_frame;
+pub mod films;
 pub mod fix_files;
 pub mod fixed;
 #[cfg(not(target_family = "wasm"))]

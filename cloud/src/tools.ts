@@ -94,7 +94,7 @@ function* filesIn(folder: Directory, path = ""): Generator<[string, File]> {
 export const WAITS = ".waits.json";
 
 /** Dogear writes a note's page and how to write a plan for AIs that read the files. Here nobody can. */
-const NOTES_AND_PLANS = /(^|\/)note\.json$|\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/;
+const NOTES_AND_PLANS = /(^|\/)note\.json$|\/films\/[^/]+\/film\.json$|\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/;
 const isKept = (path: string) =>
   path === WAITS || (NOTES_AND_PLANS.test(path) && !path.endsWith("/how-to-write-one.md"));
 

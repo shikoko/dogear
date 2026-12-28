@@ -212,6 +212,44 @@ pub struct WaitForPerson {
     /// You don't need a plan for that.
     #[serde(default)]
     pub notes: bool,
+    /// The names of films you sent, as `send_films` gives them. Also ends when they say that one of them looks right. You don't
+    /// need a plan for that. For their notes on a film, give `notes` too.
+    #[serde(default)]
+    pub films: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct SendFilms {
+    /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
+    pub project: String,
+    /// The films to look at, once each.
+    pub films: Vec<FilmToSend>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars", inline)]
+pub struct FilmToSend {
+    /// What happens in it, in a few words the person would use, like "The dog jumps off a wall". No version number.
+    pub title: String,
+    /// What to look for in it, in a sentence. For a newer version, also what's different.
+    pub look: String,
+    /// The full path of the film: H.264 in yuv420p as MP4, or VP9 as WebM. Dogear copies it. Every frame shows for the same
+    /// time, 24 to 60 a second, so that the frames the person names are yours. Put nothing on it, like a frame number.
+    pub video: String,
+    /// The name of the film this is a newer version of, if it has another title now.
+    #[serde(default)]
+    pub film: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ReadFilms {
+    /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
+    pub project: String,
+    /// Only this film, by the name that `send_films` gave. Leave it out for all of them.
+    #[serde(default)]
+    pub film: String,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

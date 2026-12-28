@@ -1,6 +1,6 @@
-//! What goes to the cloud copy: the open notes and the test plans of the projects that are turned on, and what's on this
-//! computer for them (on_pc.rs). Each note is sent as a whole, its files before its words, so that an AI never reads about a
-//! picture that isn't there.
+//! What goes to the cloud copy: the open notes, the test plans, what there is to know of the preview films, and what's on
+//! this computer (on_pc.rs), for the projects that are turned on. Each note is sent as a whole, its files before its words,
+//! so that an AI never reads about a picture that isn't there.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -80,6 +80,12 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String]) -> Vec<P
             let earlier = store.earlier(&plan.project, &plan.name).into_iter();
             words.extend(earlier.map(|it| Item::words(format!("{path}.earlier/{}.md", it.number), it.text)));
         }
+    }
+    // Only what they're called and what you said. The films themselves are big, and an AI has made them itself.
+    for film in store.films().into_iter().filter(|film| projects.contains(&film.project) && film.unreadable.is_empty())
+    {
+        let text = serde_json::to_string(&film.film).ok();
+        words.extend(text.map(|text| Item::words(format!("{}/films/{}/film.json", film.project, film.name), text)));
     }
     let notes = store.list().into_iter().filter(|it| projects.contains(&it.project) && is_open(it));
     let notes = notes.filter_map(|listed| Some(Parcel { is_note: true, items: note(&listed)? }));

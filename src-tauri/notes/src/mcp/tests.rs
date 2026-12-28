@@ -12,6 +12,7 @@ use crate::plan_answers::Verdict;
 use crate::settings::Settings;
 
 mod archive;
+mod films;
 mod marked;
 mod moved;
 mod new_notes;
@@ -107,11 +108,13 @@ fn an_agent_of_either_kind_is_told_what_dogear_is() {
             "change_round",
             "label_notes",
             "list_notes",
+            "read_films",
             "read_note",
             "read_pc",
             "read_results",
             "ready_to_check",
             "see_pictures",
+            "send_films",
             "send_plan",
             "wait_for_person"
         ]

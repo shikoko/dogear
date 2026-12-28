@@ -19,6 +19,11 @@ const A_PREVIEW: &str = "The running app is best. A preview of the fix, one that
      fine too: then also set `fixIsPreview` to `true`, and Dogear labels it as a preview. Either way it has to show the \
      real fix, never something drawn or changed by hand.";
 
+const SHOW_THE_FILM: &str = "This note is about a preview film, and not about the app. Change what the person means, make the \
+     film again, and save it in this folder as `fix.mp4`. Set `fixVideo` to `\"fix.mp4\"` and `fixIsPreview` to `true`. Dogear \
+     plays MP4 files with H.264 video in yuv420p. If you have Dogear's own tools, send it with `send_films` too, as a newer \
+     version of the same film.";
+
 const LABELS: &str = "This note has no labels yet. Set `kind` to what's wrong: `look`, `movement` (also how something is \
      animated), `behaviour`, `speed`, `crash`, `sound`, `text`, or `idea` for something new or missing. Set `part` to the \
      part of the app it's about, in a word or two. Look at `part` in the `note.json` of the other notes beside this folder, \
@@ -55,11 +60,20 @@ pub fn what_happened(note: &Note) -> String {
     if !note.still_wrong.is_empty() {
         page += "## Where it was\n\n";
     }
-    page += &format!("- **App:** {} (window: \"{}\")\n- **When:** {}\n", note.app, note.window, note.at);
-    page += "- **Picture:** `picture.png`, the window when the shortcut was pressed\n";
+    let its = if let Some(moment) = &note.film {
+        page += &format!("- **Preview film:** {}\n- **When:** {}\n", moment.in_words(), note.at);
+        page += "- **Picture:** `picture.png`, the film at that moment\n";
+        "film"
+    } else {
+        page += &format!("- **App:** {} (window: \"{}\")\n- **When:** {}\n", note.app, note.window, note.at);
+        page += "- **Picture:** `picture.png`, the window when the shortcut was pressed\n";
+        "app"
+    };
     if !note.marks.is_empty() {
-        page += "- **The same picture, marked:** `marked.png`. Look at this one first: the person drew on it to show what \
-             they mean. The yellow lines aren't part of the app, and `picture.png` shows what's under them. They drew:\n";
+        page += &format!(
+            "- **The same picture, marked:** `marked.png`. Look at this one first: the person drew on it to show what \
+             they mean. The yellow lines aren't part of the {its}, and `picture.png` shows what's under them. They drew:\n"
+        );
         for mark in &note.marks {
             page += &format!("  - {}\n", mark.in_words());
         }
@@ -93,7 +107,8 @@ pub fn what_happened(note: &Note) -> String {
         let place = serde_json::to_string_pretty(&place).unwrap_or_default();
         page += &format!("- **Where it was, as the app said it:**\n\n```json\n{place}\n```\n");
     }
-    if note.branch.is_empty() && note.log.is_empty() && note.place.is_empty() && note.problem.is_empty() {
+    let is_silent = note.branch.is_empty() && note.log.is_empty() && note.place.is_empty() && note.problem.is_empty();
+    if is_silent && note.film.is_none() {
         page += "- **Where it was, the log and the git branch:** not known, because this app doesn't tell Dogear.\n";
     }
     if !note.problem.is_empty() {
@@ -140,8 +155,12 @@ fn how_to_answer(note: &Note) -> String {
     if !note.has_labels() {
         page += &format!("{LABELS}\n\n");
     }
-    page += if note.wants_video() { SHOW_A_VIDEO } else { SHOW_A_PICTURE };
-    page += &format!("\n\n{A_PREVIEW}");
+    if note.film.is_some() {
+        page += SHOW_THE_FILM;
+    } else {
+        page += if note.wants_video() { SHOW_A_VIDEO } else { SHOW_A_PICTURE };
+        page += &format!("\n\n{A_PREVIEW}");
+    }
     page += "\n\nFinish that file before you change `note.json`. If `unread` is `true` in there, the person changed the note while you \
              worked: read this file again first, as the fix may have to do more. Leave the rest of the file as it is. The person who wrote the note checks it and closes it: never set \
              `fixed` yourself.\n\n\
