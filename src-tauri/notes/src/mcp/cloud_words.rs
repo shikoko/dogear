@@ -68,7 +68,7 @@ mod tests {
 
     #[test]
     fn everything_that_is_changed_is_still_said_somewhere() {
-        let tools = Server::tool_router().list_all();
+        let tools = Server::all_tools().list_all();
         let texts = |value: &Value| {
             let (mut all, mut left) = (Vec::new(), vec![value.clone()]);
             while let Some(value) = left.pop() {
