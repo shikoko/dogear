@@ -45,13 +45,10 @@ export function RoundPage({ round, notes, onPlan }: Props) {
             <button type="button" title={nameOf(plan)} onClick={() => onPlan(plan)}>
               <i>{plan.part?.number}</i>
               <b>{nameOf(plan).replaceAll("`", "")}</b>
+              {isWaiting(plan) && <Waits plan={plan} />}
+              {isDone(plan) && <Over whole={left(plan) === 0} />}
             </button>
-            {isWaiting(plan) ? (
-              <Waits plan={plan} />
-            ) : (
-              <Lights plan={plan} notes={notes} on={plan === next ? plan.on : ""} onStep={(step) => onPlan(plan, step)} />
-            )}
-            {isDone(plan) && <Over whole={left(plan) === 0} />}
+            {!isWaiting(plan) && <Lights plan={plan} notes={notes} on={plan === next ? plan.on : ""} onStep={(step) => onPlan(plan, step)} />}
           </li>
         ))}
       </ol>

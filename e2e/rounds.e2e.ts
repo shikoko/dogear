@@ -77,6 +77,28 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
 }
 
 for (const width of [760, 1100]) {
+  test(`all of a plan's row opens it, and an hourglass has room in it, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    const long = { ...plans[2], notReady: "a fix is being merged" };
+    await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [plans[0], plans[1], long, plans[3]] });
+    await page.getByRole("navigation").getByRole("button", { name: /^The big build/ }).click();
+    const row = page.locator(".round-page li").nth(2);
+    const sign = row.getByTitle("Not ready yet: a fix is being merged");
+    const [around, wait, name] = [await row.boundingBox(), await sign.boundingBox(), await row.locator("b").boundingBox()];
+    const end = await page.locator(".round-page .far").last().boundingBox();
+    expect(Math.round(wait!.x + wait!.width)).toBe(Math.round(end!.x + end!.width));
+    expect(name!.x + name!.width).toBeLessThan(wait!.x);
+    // The corners under the pointer are the row's.
+    await page.mouse.move(around!.x + around!.width - 4, around!.y + 4);
+    const corners = await row.getByRole("button").evaluate((it) => {
+      const { width, height, backgroundImage } = getComputedStyle(it, "::after");
+      return { width: Math.round(parseFloat(width)), height: Math.round(parseFloat(height)), lit: backgroundImage !== "none" };
+    });
+    expect(corners).toEqual({ width: Math.round(around!.width), height: Math.round(around!.height), lit: true });
+    await sign.click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plan isn't ready yet");
+  });
+
   test(`a plan that a round replaces is in the archive until you put it back, at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
     const old = { ...PLAN, name: "old", title: "The harbour", archived: true, newer: ["plan-3", "plan-4"] };
