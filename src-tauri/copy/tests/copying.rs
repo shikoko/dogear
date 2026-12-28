@@ -17,6 +17,7 @@ use dogear_copy::update::{Place, Updated};
 use dogear_copy::version::{can_set_up, version};
 use dogear_copy::what::{Amount, amounts};
 use dogear_notes::note::{Note, Status};
+use dogear_notes::on_pc::{self, Git, OnPc};
 use dogear_notes::plan_answers::Verdict;
 use dogear_notes::runs::{Run, State};
 use dogear_notes::settings::Settings;
@@ -241,6 +242,35 @@ fn how_a_plans_command_went_is_there_without_all_it_printed() {
     assert!(results.contains("`npm run build` failed after 0 s, with code 2"), "{results}");
     assert!(results.contains("line 40: line 40") && results.contains("line 100"), "{results}");
     assert!(results.contains("All of it is on the person's PC.") && !results.contains("line 50"), "{results}");
+}
+
+#[test]
+fn whats_on_this_computer_is_there_only_for_what_you_turned_on() {
+    let Some(mut there) = There::start() else { return };
+    let here = Here::new();
+    here.note("Town", "The door is stuck");
+    let on_pc = |branch: &str| {
+        let git =
+            Git { branch: branch.into(), uncommitted: 1, files: vec!["lamps.txt (new)".into()], ..Git::default() };
+        OnPc { at: Some(Local::now().fixed_offset()), folder: "D:\\Town".into(), git: Some(git), ..OnPc::default() }
+    };
+    let keep = |town: OnPc| {
+        let all = [("Town".to_string(), town), ("Diary".to_string(), on_pc("my-diary"))];
+        on_pc::save(here.folder.path(), &all.into()).unwrap();
+    };
+    keep(on_pc("rain"));
+    let mut copying = there.copying();
+    here.round(&mut copying, &["Town"]);
+    let ask = |there: &mut There| there.ai("read_pc", &json!({ "project": "Town" }));
+    let said = ask(&mut there);
+    assert!(said.contains("read just now") && said.contains("`rain`") && said.contains("lamps.txt"), "{said}");
+    let paths = copying.server.have().unwrap();
+    assert!(paths.contains_key("Town/pc.json") && !paths.contains_key("Diary/pc.json"), "{paths:?}");
+    keep(on_pc("snow"));
+    here.round(&mut copying, &["Town"]);
+    assert!(ask(&mut there).contains("`snow`"));
+    here.round(&mut copying, &[]);
+    assert!(copying.server.have().unwrap().is_empty());
 }
 
 #[test]

@@ -47,6 +47,8 @@ for (const [width, height] of [[760, 480], [1100, 740]] as const) {
     await expect(page.locator(".plan .open")).not.toContainText("go baker");
     expect(await cutOff(page)).toEqual([]);
     const wide = () => all(page).evaluateAll((them) => them.map((it) => Math.round(it.getBoundingClientRect().width)));
+    // The words have another width until their font is there.
+    await page.evaluate(() => document.fonts.ready);
     const [first] = await wide();
     for (const went of [1, 2, 3]) {
       await page.keyboard.press("t");

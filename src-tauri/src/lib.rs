@@ -2,8 +2,8 @@
 
 // The notes themselves, and what an AI can do with them (notes/).
 pub use dogear_notes::{
-    edit, error, fix_files, fixed, marks, mcp, note, plan, plan_answers, plan_check, plan_results, plans, printed,
-    run_line, run_words, runs, settings, store, turns,
+    edit, error, fix_files, fixed, git, marks, mcp, note, on_pc, plan, plan_answers, plan_check, plan_results, plans,
+    printed, run_line, run_words, runs, settings, store, turns,
 };
 
 pub mod app;
@@ -24,6 +24,7 @@ mod in_app;
 mod note_box;
 mod notes;
 mod pace;
+mod pc_watch;
 mod pending;
 mod place;
 mod plan_page;

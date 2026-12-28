@@ -43,14 +43,23 @@ pub fn now(settings: &Settings) -> Vec<Running> {
 
 /// The ones on the list, by their process ids.
 pub fn said_in(live: &Path, settings: &Settings, program: impl Fn(u32) -> Option<String>) -> Vec<(u32, Running)> {
-    let running = |(pid, said): (u32, Map<String, Value>)| {
-        let project = settings.project(&program(pid)?)?.to_string();
+    let running = |(pid, project, said): (u32, String, Map<String, Value>)| {
         let takes_you_there = said.get(told::CAN_TAKE_YOU).and_then(Value::as_bool).unwrap_or(false);
         let words = said.get(told::RUNS).and_then(Value::as_array).into_iter().flatten();
         let runs_commands = words.filter_map(|it| it.as_str().map(str::to_string)).collect();
-        Some((pid, Running { project, version: version_of(&said), takes_you_there, runs_commands }))
+        (pid, Running { project, version: version_of(&said), takes_you_there, runs_commands })
     };
-    told::all(live).into_iter().filter_map(running).collect()
+    listed(live, settings, program).into_iter().map(running).collect()
+}
+
+/// All that each of them says, with its process id and its project.
+pub fn listed(
+    live: &Path,
+    settings: &Settings,
+    program: impl Fn(u32) -> Option<String>,
+) -> Vec<(u32, String, Map<String, Value>)> {
+    let of_project = |(pid, said): (u32, _)| Some((pid, settings.project(&program(pid)?)?.to_string(), said));
+    told::all(live).into_iter().filter_map(of_project).collect()
 }
 
 #[cfg(test)]

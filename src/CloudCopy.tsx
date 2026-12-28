@@ -52,6 +52,10 @@ export function CloudCopy({ now, problem, ask, names }: Props) {
               and videos, what the app said about where you were, the end of its log, and some of what a plan&apos;s
               commands printed.
             </p>
+            <p>
+              Also how the project is on this PC: its folder, the branch and commit there, the names of the files you
+              haven&apos;t committed, and which version of the app ran last. Never what&apos;s in those files.
+            </p>
             <p>A note is deleted from the copy once it&apos;s fixed.</p>
           </div>
         </>

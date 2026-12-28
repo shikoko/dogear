@@ -4,8 +4,8 @@ use tauri::Manager;
 
 use crate::state::Dogear;
 use crate::{
-    cloud, cloud_page, commands, connect, follow, icon, in_app, note_box, notes, place, plan_page, run_page, settings,
-    shortcut, speech_page, step_box, there, told, tray, updates, windows,
+    cloud, cloud_page, commands, connect, follow, icon, in_app, note_box, notes, pc_watch, place, plan_page, run_page,
+    settings, shortcut, speech_page, step_box, there, told, tray, updates, windows,
 };
 
 pub fn run() {
@@ -112,6 +112,7 @@ pub fn run() {
             follow::start(app.handle().clone());
             notes::watch(app.handle().clone());
             updates::start(app.handle().clone());
+            pc_watch::start(app.handle().clone());
             cloud::start(app.handle().clone());
             place::open(app.handle());
             Ok(())

@@ -31,7 +31,7 @@ whether the problem was already fixed in a newer build before changing anything.
 | Name | What it is |
 | --- | --- |
 | `log` | The full path of the log this process writes. Dogear keeps its last 300 lines in the note, as `log.txt` |
-| `folder` | The full path of the project's folder, or one inside it. Dogear reads which git branch it's on |
+| `folder` | The full path of the project's folder, or one inside it. Dogear reads which git branch it's on, and tells your AI how git is there if it asks |
 | `version` | The version of the running build, as text in the app's own way of writing it, like `0.4.12` |
 | `commit` | The full hash of the commit the running build was made from, not where the branch is now |
 | `builtAt` | When that build was made, with the time zone, like `2026-12-24T17:40:00+02:00` |
@@ -52,6 +52,9 @@ whether the problem was already fixed in a newer build before changing anything.
 
 With `version`, Claude can say which version has a fix, and Dogear warns when the running one is older. It can only compare
 versions made of numbers and dots. For any others it shows both.
+
+Dogear also remembers the `version`, `commit` and `builtAt` of the build that ran last, and when that was. Your AI can ask for
+that, so that you don't have to say whether you've built.
 
 The open note shows most of this. The notebook can also filter the notes by it, and put them in groups. That works for
 anything else that's a short text too, or that has a short `name`. Write the same thing the same way each time, because each

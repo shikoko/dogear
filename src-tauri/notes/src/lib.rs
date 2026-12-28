@@ -8,6 +8,8 @@ pub mod edit;
 pub mod error;
 pub mod fix_files;
 pub mod fixed;
+#[cfg(not(target_family = "wasm"))]
+pub mod git;
 pub mod labels;
 pub mod marks;
 pub mod mcp;
@@ -15,6 +17,7 @@ mod moves;
 pub mod note;
 mod old_notes;
 mod old_videos;
+pub mod on_pc;
 mod page;
 pub mod plan;
 pub mod plan_answers;

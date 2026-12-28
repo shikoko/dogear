@@ -58,6 +58,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `strip.rs`, `src/Strip.tsx` | The line over the app you're in when a command ends |
 | `plan_page.rs`, `src/PlanPage.tsx`, `src/AddPlan.tsx` | A plan in the notebook: its steps, the one you're on, pasting one |
 | `step_box.rs`, `src/StepBox.tsx` | The step you're on, in the small box over the app |
+| `on_pc.rs`, `git.rs`, `pc_watch.rs`, `mcp/pc.rs` | What's on this PC for a project, for an AI: the branch, the commit and the uncommitted files in its folder, and which version of the app ran last |
 | `mcp.rs`, `mcp/` | `dogear.exe mcp`: lets an AI read the notes, say which ones are ready to check, send a test plan, change its steps and read how it went |
 | `mcp/plan_tools.rs`, `mcp/testing.rs` | The tools for test plans, and what an AI is told after each |
 | `plan_needs.rs`, `mcp/waits.rs`, `mcp/new_notes.rs` | When a plan needs its AI: a stop, a failed command or its end, and the AI waiting for that, or for new notes |
@@ -434,9 +435,9 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - It works with any AI tool that takes MCP servers. What an AI has to know is in the server's own words: its instructions,
   and what it says about each tool. The instructions are under 2,048 characters, as some versions of Claude Code cut them
   there.
-- It has ten tools: `list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check` for notes, and
-  `send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results` for test plans. None of them can mark
-  a note as fixed.
+- It has tools for the notes (`list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check`), for the test
+  plans (`send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results`), and `read_pc` for what's on this
+  PC. None of them can mark a note as fixed.
 - `read_note` moves a new note to With Claude, as copying it does.
 - `ready_to_check` takes as many notes as the AI has fixed, because one round had 57. Each is saved or refused by itself, and
   the AI is told which weren't saved and why.
@@ -481,6 +482,21 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
   - Notes made close together come in one go: a minute after the last one, and at most 5 minutes after the first one. What
     happens in a plan doesn't wait for that. A note made between two waits is given at the start of the next one.
   - Being told of a note doesn't make it the AI's. Only `read_note` and `read_results` do.
+- **`read_pc` says how a project is on this PC,** so that an AI doesn't have to ask whether you pulled or built. Bogdan asked
+  for it on 2026-12-28. It gives the branch and the commit in the project's folder, how far that is from its remote as of the
+  last fetch, the names of the files that aren't committed, and the version of the app that ran last, with when.
+  - It only reads, and there's no tool that pulls, fetches, commits or changes anything: you do all of that yourself. It asks
+    git one thing, `git status`, in a way that writes nothing in the project, not even in git's own folder (`git.rs`). Git LFS
+    would put copies of changed files there, so it gets a folder elsewhere, which is deleted right after.
+  - It gives names of files and never what's in them. With more than 50, it gives how many there are and the first 50.
+  - The folder is the one you chose for the project's commands. Without that, it's the one that the app says in its live file.
+  - Which version ran last is something Dogear only sees while it's open, from the app's live file. With several versions open
+    at once, it's the one that started last.
+  - On this PC git is asked at that moment, also while Dogear is closed. For the cloud, Dogear reads it every 5 minutes, and
+    within about half a minute of a commit, a pull or a fetch (`pc_watch.rs`). Git runs after everything else that needs the
+    processor, and rests 20 times as long as it took, as you may be playing.
+  - The answer starts with when it was read. If that's more than a few minutes ago, it says that the PC has been off since, or
+    Dogear closed or without a connection.
 - Claude Code's own command connects it (`claude mcp add`). Dogear reads Claude Code's settings to see whether it worked, and
   never writes them.
 - Claude Code can also be only in the Claude app, for its Code tab, with no `claude` command on the PC. The app downloads
@@ -517,6 +533,8 @@ it. How it works:
 - Only open notes and test plans of the projects that are turned on are sent. A note's files go first and its words last. Big
   pictures also get a small JPEG, which is what `see_pictures` shows.
 - Of a command that ran from a plan, only the words that `read_results` gives are sent. All it printed stays on the PC.
+- What `read_pc` gives is sent too, as `pc.json` in the project's folder there, and only for projects that are turned on. On the
+  PC it's in `.pc.json`, beside the notes.
 - An AI in the cloud can't open files on the PC, so it has two more tools: `get_files` gives links to download, and
   `send_files` gives links to send an After picture or video to. The links go straight to R2 and work for 15 minutes.
 - What an AI sent stays for a day, and any number of notes can have it. It's stored once, and deleted with the last note that
@@ -639,6 +657,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   a note over MCP, and the real Claude Code is connected and disconnected with the buttons.
 - `wait_for_person` with a real Claude, in the Claude app and in the cloud. The real Claude Code was tried on Linux, with a
   stand-in for Claude itself: it asked nothing while it waited, and went on by itself 4 seconds after the stop.
+- `read_pc` on Bogdan's PC and through the real cloud copy: whether it finds the game's folder, how long git takes in a project
+  that large, and whether the game notices. On GitHub's Windows machine it reads small folders, with a made-up app.
 - Another AI tool than Claude Code, with the settings copied from Dogear.
 - A real update from one published version to the next. GitHub's Windows machines install, update and uninstall the setup
   in every build, but nothing is published yet.

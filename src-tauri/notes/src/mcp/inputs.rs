@@ -190,6 +190,13 @@ pub struct ReadResults {
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
+pub struct ReadPc {
+    /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
+    pub project: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
 pub struct WaitForPerson {
     /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
     pub project: String,
