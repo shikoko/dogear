@@ -23,6 +23,7 @@ import { startAi } from "./ai.mjs";
 import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
 import { numberSteps } from "./numbers.mjs";
+import { onPcSteps } from "./on-pc.mjs";
 import { end, opensWhereItWas } from "./reopen.mjs";
 import { SAID, talkingSteps } from "./talking.mjs";
 import { thereSteps } from "./there.mjs";
@@ -124,6 +125,7 @@ const named = (text, ready) =>
     .find((it) => it.text === text && ready(it));
 
 const there = thereSteps({ app, press, place, front, until, note, project, window: { title: TITLE, pid: recorded.pid } });
+const onPc = onPcSteps({ until, binary, notes, pid: recorded.pid, code: join(claude, "Lantern Town") });
 
 /** Runs the steps in order. Each needs the one before, so the first that fails is the last. */
 const steps = {
@@ -228,6 +230,7 @@ const steps = {
     await ai.stop();
   },
   ...there.fromNote,
+  ...onPc.fromAi,
   "notices what Claude writes in the file too, and closes the note": async () => {
     writeFileSync(join(folder(), "note.json"), JSON.stringify({ ...note(), status: "check", fix: "Changed the lock" }));
     await app.waitFor(".notebook", { text: "Changed the lock" });
@@ -347,10 +350,12 @@ const steps = {
     // Nothing is there until a project is turned on, and what's secret is in no file.
     if ((await ask("cloud_copy")).used !== 0) throw new Error("Something was copied already");
     if (readFileSync(join(notes, "cloud.json"), "utf8").includes(cloudflare.key)) throw new Error("The key is in a file");
+    onPc.addGit();
     await app.click(".cloud .projects label", "Lantern");
     await app.waitFor(".cloud .state", { text: "Copied just now", timeout: 60_000 });
     const { used, waiting, problem } = await ask("cloud_copy");
     if (used < 1000 || waiting || problem) throw new Error(JSON.stringify({ used, waiting, problem }));
+    await onPc.isReadByItself();
     await app.click(".about-cloud button", "Turn off and delete the copy");
     await app.click(".about-cloud button", "Delete the copy");
     await app.waitFor(".cloud .state", { text: "Not set up", timeout: 60_000 });

@@ -147,6 +147,21 @@ describe.skipIf(!built)("the cloud copy's server", () => {
     await server.dogear("change", { after: done.at(-1)?.number, set: [], gone: [] });
   });
 
+  it("says what's on your computer as Dogear sent it, and when that was", async () => {
+    const pc = {
+      at: "2026-12-24T18:42:10+02:00",
+      folder: "D:\\Town",
+      git: { branch: "rain", commit: "3f9c2b7e", uncommitted: 1, files: ["lamps.txt (new)"] },
+      ran: { version: "0.4.12", at: "2026-12-24T18:40:00+02:00" },
+    };
+    expect((await ai.call("read_pc", { project: "Town" })).text).toContain("hasn't sent anything about Town's folder yet");
+    await server.dogear("change", { after: 0, set: [{ path: "Town/pc.json", stamp: "one", text: JSON.stringify(pc) }], gone: [] });
+    const { text } = await ai.call("read_pc", { project: "Town" });
+    for (const part of ["2026-12-24 18:42 +02:00", "`rain`", "- lamps.txt (new)", "version `0.4.12`"]) expect(text).toContain(part);
+    // Reading it is nothing that Dogear has to do too.
+    expect((await server.dogear<News>("news")).done).toEqual([]);
+  });
+
   it("promises no more than 9 GB in all", async () => {
     const GB = 1_000_000_000;
     const fits = async (...sizes: number[]) => (await server.dogear<Room>("room", { sizes })) !== null;

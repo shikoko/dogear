@@ -70,7 +70,7 @@ fn an_agent_starts_there_as_anywhere_and_is_told_what_is_different() {
     );
     let answer = both.ask("tools/list", &json!({})).answer.unwrap();
     let tools = answer["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 12);
+    assert_eq!(tools.len(), 13);
     assert!(!answer.to_string().contains("full path"), "{answer:#}");
     // Something that isn't a question has no answer.
     let message = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
@@ -322,4 +322,21 @@ fn a_round_that_changed_there_changes_here_too() {
         );
     }
     assert_eq!(both.pc.plan("Town", "sea").unwrap().answers["look"].text, "Blue");
+}
+
+#[test]
+fn whats_on_the_computer_is_said_as_dogear_sent_it() {
+    let both = Both::new();
+    let ask = || both.call("read_pc", &json!({ "project": "Town" }));
+    let (worked, words, _) = ask();
+    assert!(worked && words.contains("hasn't sent anything about Town's folder yet"), "{words}");
+    // A newer Dogear can say more.
+    let sent = json!({ "at": "2026-12-24T18:42:10+02:00", "folder": "D:\\Town", "more": 1,
+        "git": { "branch": "rain", "commit": "3f9c2b7e", "uncommitted": 1, "files": ["lamps.txt (new)"] } });
+    fs::write(both.there.root().join("Town/pc.json"), sent.to_string()).unwrap();
+    let (worked, words, reply) = ask();
+    for part in ["(2026-12-24 18:42 +02:00)", "has been off", "`rain`", "- lamps.txt (new)"] {
+        assert!(worked && words.contains(part), "{part}: {words}");
+    }
+    assert!(reply.done.is_empty() && reply.wanted.is_empty());
 }

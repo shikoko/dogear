@@ -108,6 +108,7 @@ fn an_agent_of_either_kind_is_told_what_dogear_is() {
             "label_notes",
             "list_notes",
             "read_note",
+            "read_pc",
             "read_results",
             "ready_to_check",
             "see_pictures",

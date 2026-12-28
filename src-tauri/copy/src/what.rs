@@ -1,5 +1,6 @@
-//! What goes to the cloud copy: the open notes and the test plans of the projects that are turned on. Each note is sent
-//! as a whole, its files before its words, so that an AI never reads about a picture that isn't there.
+//! What goes to the cloud copy: the open notes and the test plans of the projects that are turned on, and what's on this
+//! computer for them (on_pc.rs). Each note is sent as a whole, its files before its words, so that an AI never reads about a
+//! picture that isn't there.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -11,6 +12,7 @@ use dogear_notes::fix_files::inside;
 use dogear_notes::mcp::cloud::small_name;
 use dogear_notes::mcp::pictures;
 use dogear_notes::note::{Note, Status};
+use dogear_notes::on_pc;
 use dogear_notes::settings::Settings;
 use dogear_notes::store::{Listed, Store};
 use serde_json::json;
@@ -64,6 +66,10 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String]) -> Vec<P
         return Vec::new();
     }
     let mut words = vec![Item::words("settings.json".into(), names(settings, projects))];
+    let on_pc = on_pc::all(store.root()).into_iter().filter(|(project, _)| projects.contains(project));
+    words.extend(on_pc.filter_map(|(project, pc)| {
+        Some(Item::words(format!("{project}/{}", on_pc::THERE), serde_json::to_string(&pc).ok()?))
+    }));
     for plan in store.plans().into_iter().filter(|plan| projects.contains(&plan.project)) {
         let path = format!("{}/plans/{}", plan.project, plan.name);
         if let Ok(text) = fs::read_to_string(&plan.file) {

@@ -24,7 +24,11 @@ Nothing, until you choose a project. Then its open notes and its test plans:
 - what you typed, and what your AI answered,
 - the pictures and videos,
 - what the app told Dogear about where you were, and the last 300 lines of its log,
-- how the commands you ran from a test plan went, with at most 60 lines of what each one printed.
+- how the commands you ran from a test plan went, with at most 60 lines of what each one printed,
+- how the project is on your PC: where its folder is, the git branch and commit there, how far that is from its remote, the
+  names of the files you haven't committed (50 at most, and never what's in them), and which version of the app ran last.
+
+Dogear only reads that, every few minutes while it's open. It never pulls, fetches or commits anything.
 
 A note is deleted from the copy once you mark it as fixed. A project you turn off is deleted from it too. A picture or video
 that your AI sent, and that's in no note, is deleted after a day.
