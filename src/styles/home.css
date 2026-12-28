@@ -28,7 +28,7 @@
   z-index: 1;
 }
 
-.big-picture > img {
+.big-picture > :is(img, video) {
   position: absolute;
   z-index: 0;
   inset: 0;
@@ -38,7 +38,7 @@
 }
 
 /* The words have to be readable on any picture. */
-.big-picture:has(> img, > .in-lights)::before {
+.big-picture:has(> img, > video, > .in-lights)::before {
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -103,6 +103,10 @@
   gap: 10px;
 }
 
+.tiles:has(.film-tile) {
+  grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr;
+}
+
 .tiles .panel {
   display: flex;
   flex-direction: column;
@@ -160,8 +164,23 @@
   margin-bottom: 14px;
 }
 
+/* The plan and the film need more room than a number. */
+@container (max-width: 1040px) {
+  .tiles:has(.film-tile) {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .tiles:has(.film-tile) .panel {
+    grid-column: span 2;
+  }
+
+  .tiles:has(.film-tile) :is(.plan-tile, .film-tile) {
+    grid-column: span 3;
+  }
+}
+
 @container (max-width: 760px) {
-  .tiles {
+  .tiles:not(:has(.film-tile)) {
     grid-template-columns: 1fr 1fr;
   }
 }

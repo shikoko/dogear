@@ -63,13 +63,16 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `mcp.rs`, `mcp/` | `dogear.exe mcp`: lets an AI read the notes, say which ones are ready to check, send a test plan, change its steps and read how it went |
 | `mcp/plan_tools.rs`, `mcp/testing.rs` | The tools for test plans, and what an AI is told after each |
 | `plan_needs.rs`, `mcp/waits.rs`, `mcp/new_notes.rs` | When a plan needs its AI: a stop, a failed command or its end, and the AI waiting for that, or for new notes |
+| `films.rs`, `film_frame.rs`, `draft.rs` | The preview films on disk with their versions, and how long each of their frames shows |
+| `film_page.rs`, `src/FilmPage.tsx`, `src/useFilm.ts`, `src/lib/films.ts` | A film's page: playing it frame by frame, a note on a moment of it, saying that it looks right, two versions beside each other |
+| `mcp/film_tools.rs`, `mcp/film_news.rs` | The tools for preview films, and an AI waiting until one looks right |
 | `answer.rs`, `after.rs` | An AI's answer to a note, with its After picture or video copied into the note once it's been checked |
 | `copy/`, `cloud.rs`, `cloud_page.rs`, `src/CloudCopy.tsx` | The cloud copy: setting it up, keeping it up to date in the background, and **Cloud copy** in the settings |
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
 | `../cloud/`, `cloud/` | The cloud copy's server: what runs at Cloudflare, and the notes code in it as WebAssembly |
 | `mcp/cloud.rs`, `mcp/cloud_words.rs`, `done.rs` | The same tools in the cloud, what's worded differently there, and doing on the PC what an AI did there |
 | `hear/` | `dogear-hear.exe`, a program of its own that listens to the microphone and writes down what you say |
-| `speech.rs`, `src/useTalk.ts`, `src/Talk.tsx` | Talking to the note box: starting that program, holding **Tab**, and the lights that show your voice |
+| `speech.rs`, `src/useTalk.ts`, `src/Talk.tsx` | Talking to the note box, and in a note on a film: starting that program, holding **Tab**, and the lights that show your voice |
 | `speech_model.rs`, `speech_page.rs`, `src/Talking.tsx` | **Talking** in the settings: downloading the speech model, deleting it, and the names it should know |
 | `turns.rs` | Lets the app and the AIs change the notes, and the answers to a plan, one at a time (`.lock`, `.lock-plans`) |
 | `connect.rs`, `find_claude.rs`, `src/Connect.tsx` | **Your AI** in the settings: connects Claude Code, and has what other AI tools need |
@@ -434,6 +437,24 @@ that a build error never has to be copied again.
   goes to its step.
 - A step isn't ticked off by itself. `read_results` and **Copy results** say how each command went, with its errors.
 
+**Preview films.** An AI sends a film of an animation before it's in the app, with a title and what to look for, and you say
+what's wrong in it at that moment of it. Bogdan asked for it on 2026-12-28, and picked the notes beside the film from two
+drawings.
+
+- Films are in the sidebar, under the test plans, and one you haven't seen yet is on Home. They're kept in the project's
+  `films` folder: each has a folder with its versions (`1.mp4`, `2.mp4`) and a `film.json` (`films.rs`).
+- A film with the same title, or with the name of the older one, is a newer version. The older ones stay, with their notes.
+  The same file sent twice is one version.
+- You play it, stop, go one frame on or back, slow it down to a tenth and play it over and over. Browsers don't say how long a
+  frame shows, so that's read from the file (`film_frame.rs`), or measured while it plays (`useFilm.ts`).
+- **W**, the shortcut for a note, or drawing on the picture begins a note at that moment. It's a note like any other, in the
+  same lists. `film` in `note.json` has the film's name, its version, the time and the frame. `picture.png` is that frame in
+  the film's own size, and `marked.png` has what you drew. What you typed is saved first here too (`film_page.rs`). You
+  can also hold **Tab** and say it, as in the note box.
+- **Enter** says that it looks right. The AI can read that, and only you can say it. Your notes on the film stay open.
+- Two versions play side by side, in step. A note on an older version puts that one beside the newer one, at its moment.
+- A film stays until you delete it. Its notes stay then, with their pictures.
+
 **An AI can use Dogear by itself,** over MCP. Bogdan asked for it on 2026-12-24, to stop copying things between Dogear and
 Claude. It's connected once, in the settings. After that, "check Dogear" is enough.
 
@@ -444,8 +465,9 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
   and what it says about each tool. The instructions are under 2,048 characters, as some versions of Claude Code cut them
   there.
 - It has tools for the notes (`list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check`), for the test
-  plans (`send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results`), and `read_pc` for what's on this
-  PC. None of them can mark a note as fixed.
+  plans (`send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results`), for preview films (`send_films`
+  and `read_films`), and `read_pc` for what's on this PC. None of them can mark a note as fixed, or say that a film looks
+  right.
 - `read_note` moves a new note to With Claude, as copying it does.
 - `ready_to_check` takes as many notes as the AI has fixed, because one round had 57. Each is saved or refused by itself, and
   the AI is told which weren't saved and why.
@@ -490,6 +512,10 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
   - Notes made close together come in one go: a minute after the last one, and at most 5 minutes after the first one. What
     happens in a plan doesn't wait for that. A note made between two waits is given at the start of the next one.
   - Being told of a note doesn't make it the AI's. Only `read_note` and `read_results` do.
+- **`send_films` shows you a film of something before it's in the app,** and `read_films` says what you think of it. Bogdan
+  asked for it on 2026-12-28. The page is below, under preview films.
+  - With `films`, `wait_for_person` also ends when you say that one of them looks right (`mcp/film_news.rs`). It doesn't need
+    a plan then. For your notes on them, the AI asks for `notes` too.
 - **`read_pc` says how a project is on this PC,** so that an AI doesn't have to ask whether you pulled or built. Bogdan asked
   for it on 2026-12-28. It gives the branch and the commit in the project's folder, how far that is from its remote as of the
   last fetch, the names of the files that aren't committed, and the version of the app that ran last, with when.
@@ -538,6 +564,7 @@ it. How it works:
   changes, so nothing an AI did is lost. An answer to words that have changed since isn't taken.
 - Dogear looks every 3 seconds for a note that changed, and asks the server every 30 seconds for what's new. One thread does
   everything, one thing after another (`cloud.rs`).
+- Of a preview film, the PC sends only its `film.json`. A film that an AI sent there is deleted once the PC has it.
 - Only open notes and test plans of the projects that are turned on are sent. A note's files go first and its words last. Big
   pictures also get a small JPEG, which is what `see_pictures` shows.
 - Of a command that ran from a plan, only the words that `read_results` gives are sent. All it printed stays on the PC.
@@ -667,6 +694,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   stand-in for Claude itself: it asked nothing while it waited, and went on by itself 4 seconds after the stop.
 - `read_pc` on Bogdan's PC and through the real cloud copy: whether it finds the game's folder, how long git takes in a project
   that large, and whether the game notices. On GitHub's Windows machine it reads small folders, with a made-up app.
+- A preview film from a real Claude, on Bogdan's PC. In Chromium, and in the real app on GitHub's Windows machine, a note had
+  exactly the frame that showed.
 - Another AI tool than Claude Code, with the settings copied from Dogear.
 - A real update from one published version to the next. GitHub's Windows machines install, update and uninstall the setup
   in every build, but nothing is published yet.

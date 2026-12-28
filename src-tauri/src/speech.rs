@@ -1,5 +1,5 @@
 //! Speaking a note. `dogear-hear.exe` (hear/) listens and writes down what you say. This starts it, asks it, and passes on
-//! what it tells to the note box.
+//! what it tells to the window you talk in.
 
 use std::io::BufReader;
 use std::os::windows::process::CommandExt;
@@ -16,9 +16,8 @@ use crate::settings::Settings;
 use crate::speech_model;
 use crate::state::Dogear;
 use crate::turns::lock;
-use crate::windows;
 
-/// Sent to the note box with what the listening program tells.
+/// Sent with what the listening program tells. You talk in the note box, or in a note on a film.
 const TALK: &str = "talk";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -139,12 +138,12 @@ fn start(app: &AppHandle) -> Result<Listener> {
                 }
                 _ => {}
             }
-            let _ = app.emit_to(windows::NOTE, TALK, told);
+            let _ = app.emit(TALK, told);
         }
-        // It ended. If you were talking, you're told, and the note box goes on.
+        // It ended. If you were talking, you're told, and your note goes on.
         if let Some(number) = lock(&waiting).take() {
             let problem = "The program that listens stopped. Try again.".into();
-            let _ = app.emit_to(windows::NOTE, TALK, Told::Problem { number, problem });
+            let _ = app.emit(TALK, Told::Problem { number, problem });
         }
     });
     Ok(Listener { child, to, open })

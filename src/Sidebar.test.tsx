@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import type { Film } from "./filmApi";
 import type { Plan } from "./planApi";
 import { Sidebar } from "./Sidebar";
 import { plan, step } from "./testPlan";
@@ -9,8 +10,9 @@ afterEach(cleanup);
 
 const onPlan = vi.fn();
 const onRound = vi.fn();
-const sidebar = (plans: Plan[], planOn: string | null = null) => (
-  <Sidebar overall="home" onOverall={vi.fn()} notes={[]} status={undefined} onStatus={vi.fn()} plans={plans} planOn={planOn} onPlan={onPlan} onRound={onRound} onAddPlan={vi.fn()}>
+const onFilm = vi.fn();
+const sidebar = (plans: Plan[], planOn: string | null = null, films: Film[] = []) => (
+  <Sidebar overall="home" onOverall={vi.fn()} notes={[]} status={undefined} onStatus={vi.fn()} plans={plans} planOn={planOn} onPlan={onPlan} onRound={onRound} onAddPlan={vi.fn()} films={films} filmOn={null} onFilm={onFilm}>
     {null}
   </Sidebar>
 );
@@ -88,4 +90,17 @@ it("has the plans that newer ones replace in the archive, also while you look at
   await userEvent.click(screen.getByRole("button", { name: /^Archive/ }));
   rerender(sidebar([old(1), part(3), old(2)], "Lantern/part-1"));
   expect(listed()).toEqual(["Rain, part 3 of 5 5", "Archive 2", "Rain, part 1 of 5", "Rain, part 2 of 5"]);
+});
+
+it("lists the films, and folds the ones that look right", async () => {
+  const film = (title: string, rightAt: string): Film => {
+    const version = { file: "1.mp4", at: "2026-12-28T20:00:00+00:00", look: "Does it slide?", frame: 0, rightAt };
+    return { project: "Lantern", name: title, folder: "", title, versions: [version], unreadable: "" };
+  };
+  render(sidebar([], null, [film("The dog jumps", ""), film("Rain", "2026-12-28T20:09:00+00:00")]));
+  const all = () => screen.getAllByRole("button").map((it) => it.textContent.trim());
+  expect(all()).toEqual(expect.arrayContaining(["The dog jumps New", "Finished 1"]));
+  await userEvent.click(screen.getByRole("button", { name: /^Finished/ }));
+  await userEvent.click(screen.getByRole("button", { name: /^Rain/ }));
+  expect(onFilm).toHaveBeenCalledWith(expect.objectContaining({ name: "Rain" }));
 });

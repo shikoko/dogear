@@ -18,8 +18,8 @@ interface Talk {
   microphone: string;
 }
 
-/** Tells one talk from the one before, also in the next note. */
-let last = 0;
+/** Tells one talk from the one before, also in the next note. Two windows don't start at the same number. */
+let last = Date.now();
 
 /** Hold Tab, talk, and let go: then `onWords` gets what you said. Without `on`, Tab does what it always does. */
 export function useTalk(on: boolean, onWords: (words: string) => void) {

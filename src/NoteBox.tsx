@@ -12,7 +12,7 @@ import { NotReadyBox } from "./NotReady";
 import { backToStep } from "./planApi";
 import { StepBox } from "./StepBox";
 import { Tags } from "./Tags";
-import { LetGo, Talk } from "./Talk";
+import { LetGo, PLACEHOLDER, Talk } from "./Talk";
 import { useFit } from "./useFit";
 import { useTalk } from "./useTalk";
 import "./styles/note.css";
@@ -22,9 +22,6 @@ const small = (strip: boolean): Size => [204, strip ? 138 : 171];
 
 /** Escape pressed again this soon after the box is small was meant for the large one. In milliseconds. */
 const TWICE = 500;
-
-/** What the empty box says. It takes a moment until it listens. */
-const PLACEHOLDER = { opening: "What's wrong?", listening: "Listening…", writing: "Writing it down…" };
 
 /** The small window you type a note in. It's one window, hidden between notes. */
 export function NoteBox() {

@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter};
 use crate::capture::Recorder;
 use crate::cloud::Cloud;
 use crate::error::Result;
+use crate::marks::Still;
 use crate::note_box::Wanted;
 use crate::pending::Pending;
 use crate::place::Place;
@@ -45,6 +46,8 @@ pub struct Dogear {
     pub pressing: AtomicBool,
     /// What was asked for by pressing one again before the note box opened.
     pub pressed_again: Mutex<Option<Wanted>>,
+    /// The picture of a preview film that the note you're writing in the notebook is about.
+    pub film_frame: Mutex<Option<Still>>,
     /// The notes whose picture and clip are being saved, so that Quit can wait for them.
     pub saving: Saving,
     /// Why the settings are the defaults, if they couldn't be read.
@@ -83,6 +86,7 @@ impl Dogear {
             pending: Mutex::new(None),
             pressing: AtomicBool::new(false),
             pressed_again: Mutex::new(None),
+            film_frame: Mutex::new(None),
             saving: Saving::default(),
             settings_problem: problem.unwrap_or_default(),
             shortcut_problem: Mutex::new(String::new()),

@@ -11,6 +11,7 @@ const planApi = vi.hoisted(() => ({ plans: vi.fn(), goToStep: vi.fn(), addPlan: 
 vi.mock("./api", () => api);
 vi.mock("./cloudApi", () => ({ cloudCopy: () => new Promise(() => {}), onCloudCopy: async () => () => {} }));
 vi.mock("./planApi", () => planApi);
+vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
 

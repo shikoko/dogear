@@ -4,6 +4,7 @@ import { CopyButton } from "./CopyButton";
 import { useNameOf } from "./useNameOf";
 import { appName, buildOf, dayAndTime, levelOf, positionOf } from "./lib/details";
 import { areaOf, framesOf, lookingAtOf, weatherOf } from "./lib/facts";
+import { momentOf } from "./lib/films";
 import { KEPT_DAYS, keptUntil } from "./lib/notes";
 import "./styles/details.css";
 
@@ -23,8 +24,14 @@ const Row = ({ name, full, children }: RowProps) =>
     </>
   ) : null;
 
+interface Props {
+  listed: Listed;
+  /** Goes to the film the note is about. Nothing if the film isn't there any more. */
+  onFilm?: (() => void) | undefined;
+}
+
 /** Where and when a note was made. */
-export function Details({ listed }: { listed: Listed }) {
+export function Details({ listed, onFilm }: Props) {
   const { note } = listed;
   const name = useNameOf()(listed.project);
   const [level, position, build] = [levelOf(note), positionOf(note), buildOf(note)];
@@ -35,9 +42,21 @@ export function Details({ listed }: { listed: Listed }) {
   return (
     <div className={few ? "details few" : "details"}>
       <dl>
-        <Row name="App" full={note.window || undefined}>
-          {appName(listed, name)}
-        </Row>
+        {note.film ? (
+          <Row name="Film">
+            {onFilm ? (
+              <button type="button" className="words-only" title="Show it there" onClick={onFilm}>
+                {momentOf(note.film)}
+              </button>
+            ) : (
+              momentOf(note.film)
+            )}
+          </Row>
+        ) : (
+          <Row name="App" full={note.window || undefined}>
+            {appName(listed, name)}
+          </Row>
+        )}
         <Row name="When" full={note.at && new Date(note.at).toLocaleString()}>
           {note.at && dayAndTime(note.at)}
         </Row>

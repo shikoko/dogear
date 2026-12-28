@@ -2,6 +2,9 @@ import { Dots, MicDots } from "./dots";
 import type { useTalk } from "./useTalk";
 import "./styles/talk.css";
 
+/** What the empty box says. It takes a moment until it listens. */
+export const PLACEHOLDER = { opening: "What's wrong?", listening: "Listening…", writing: "Writing it down…" };
+
 const WIDE = 41;
 /** The rows above the middle one, and as many are below it. */
 const HIGH = 3;

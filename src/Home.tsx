@@ -1,9 +1,11 @@
 import type { Copied } from "./CopyNew";
 import type { Fixed, Listed, Settings, Status } from "./api";
 import { BigPicture, NotePicture } from "./BigPicture";
-import { CopyDots, PlanDots, StatusDots } from "./dots";
+import { CopyDots, FilmDots, PlanDots, PlayDots, StatusDots } from "./dots";
 import { Empty } from "./Empty";
+import type { Film } from "./filmApi";
 import { byBranch } from "./lib/checking";
+import { filmAddress, newest } from "./lib/films";
 import { newByProject, when } from "./lib/notes";
 import { canTest, isWaiting, keyOf as planKey } from "./lib/plans";
 import { lately } from "./lib/statistics";
@@ -19,6 +21,8 @@ interface Props {
   /** The project's, or everyone's, as the plans and what was fixed. */
   notes: Listed[];
   plans: Plan[];
+  /** The film you haven't looked at yet, if there is one. */
+  film?: Film | undefined;
   fixed: Fixed[];
   settings: Settings;
   copied: Copied | null;
@@ -27,12 +31,13 @@ interface Props {
   /** Opens the plan, at a step if you chose one. */
   onPlan: (plan: Plan, step?: string) => void;
   onAddPlan: () => void;
+  onFilm: (film: Film) => void;
   onStatistics: () => void;
 }
 
-/** What needs you now: the next note to check over the whole page, and under it the test plan, the new notes, the ones
-    Claude has, and what got fixed. */
-export function Home({ notes, plans, fixed, settings, copied, onCopy, onStatus, onPlan, onAddPlan, onStatistics }: Props) {
+/** What needs you now: the next note to check over the whole page, or a film to look at, and under it the test plan, the
+    new notes, the ones Claude has, and what got fixed. */
+export function Home({ notes, plans, film, fixed, settings, copied, onCopy, onStatus, onPlan, onAddPlan, onFilm, onStatistics }: Props) {
   const of = (status: Status) => notes.filter((it) => it.note.status === status);
   const [check, fresh, claude] = [of("check"), of("new"), of("claude")];
   // A message goes to one Claude, so new notes from more than one project aren't copied together.
@@ -68,8 +73,15 @@ export function Home({ notes, plans, fixed, settings, copied, onCopy, onStatus, 
           )}
         </BigPicture>
       )}
-      {!next && notes.length === 0 && <FirstNote settings={settings} before={fixed.length > 0} part />}
-      {!next && notes.length > 0 && (
+      {!next && film && (
+        <BigPicture behind={<FilmPicture film={film} />} title={film.title} words={newest(film)?.look}>
+          <button type="button" className="pixel accent" onClick={() => onFilm(film)}>
+            <PlayDots /> <span className="caps">See the film</span>
+          </button>
+        </BigPicture>
+      )}
+      {!next && !film && notes.length === 0 && <FirstNote settings={settings} before={fixed.length > 0} part />}
+      {!next && !film && notes.length > 0 && (
         <Empty mood="asleep" title="Nothing needs you now" part>
           {claude.length > 0 ? "Claude is still busy." : "Every note is fixed."}
         </Empty>
@@ -101,6 +113,14 @@ export function Home({ notes, plans, fixed, settings, copied, onCopy, onStatus, 
             </>
           )}
         </Tile>
+        {next && film && (
+          <Tile className="film-tile" picture={<FilmDots />} name="Film">
+            <h3 title={film.title}>{film.title}</h3>
+            <button type="button" className="pixel" onClick={() => onFilm(film)}>
+              <span className="caps">See it</span>
+            </button>
+          </Tile>
+        )}
         <Tile picture={<StatusDots status="new" />} name="New" colour="status-new" count={fresh.length}>
           {copied ? (
             <p role="status">Copied {copied.count}. Paste {copied.count === 1 ? "it" : "them"} to Claude.</p>
@@ -134,6 +154,12 @@ function sinceWhen(claude: Listed[]): string {
   const first = claude.flatMap(({ note }) => note.moved?.filter(({ to }) => to === "claude").at(-1)?.at ?? []).sort()[0];
   const said = first ? when(first) : "";
   return said === "Yesterday" ? "yesterday" : said;
+}
+
+/** How a film begins. */
+function FilmPicture({ film }: { film: Film }) {
+  const version = newest(film);
+  return version ? <video src={filmAddress(film, version)} preload="auto" muted playsInline aria-hidden="true" tabIndex={-1} /> : null;
 }
 
 /** The note that needs you next. */

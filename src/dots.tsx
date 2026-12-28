@@ -252,6 +252,24 @@ export const BarsDots = () => (
   <Dots rows={["......#", "......#", "...#..#", "...#..#", "#..#..#", "#..#..#", "#..#..#"]} size={18 / 7} />
 );
 
+/** A piece of film, for the ones that Claude sends. */
+export const FilmDots = () => (
+  <Dots rows={["#.#.#.#", "#######", "#.....#", "#.....#", "#.....#", "#######", "#.#.#.#"]} size={18 / 7} />
+);
+
+export const PauseDots = () => <Dots rows={["## ##", "## ##", "## ##", "## ##", "## ##", "## ##", "## ##"]} size={13 / 7} />;
+
+const ON = ["#   ##", "##  ##", "### ##", "######", "### ##", "##  ##", "#   ##"];
+
+/** One picture of the film on, and one back. */
+export const OnDots = () => <Dots rows={ON} size={13 / 7} />;
+export const BackOneDots = () => <Dots rows={ON.map((row) => [...row].reverse().join(""))} size={13 / 7} />;
+
+/** Over and over. */
+export const LoopDots = () => (
+  <Dots rows={["  ### #", " #   ##", "#   ###", "#      ", "#     #", " #   # ", "  ###  "]} size={13 / 7} />
+);
+
 const DIGITS: Record<string, string> = {
   "0": ".###. #...# #...# #...# #...# #...# .###.",
   "1": "..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.",

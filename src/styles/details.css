@@ -51,7 +51,7 @@
 }
 
 /* No taller than its line, and in the middle of the digits. */
-.details button {
+.details button:not(.words-only) {
   top: -1px;
   display: inline-grid;
   place-items: center;
@@ -65,4 +65,24 @@
 .details .icon {
   width: 14px;
   height: 14px;
+}
+
+/* The film, to go to it. */
+.details .words-only {
+  height: auto;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+}
+
+.details .words-only:hover:enabled {
+  color: var(--accent);
+}
+
+.details .words-only::after {
+  display: none;
 }

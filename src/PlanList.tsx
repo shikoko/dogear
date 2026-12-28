@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from "react";
-import { DownDots, PlanDots, UpDots } from "./dots";
+import { PlanDots } from "./dots";
+import { Folded } from "./Folded";
 import { inList, isGoing, isWaiting, keyOf, left, nameOf } from "./lib/plans";
 import { doneIn, inRounds, isRound, type Round } from "./lib/rounds";
 import type { Plan } from "./planApi";
@@ -40,20 +40,6 @@ export function PlanList({ plans, on, onPlan, onRound }: Props) {
       {going.map(item)}
       <Folded name="Finished">{done.map(item)}</Folded>
       <Folded name="Archive">{archived.map(item)}</Folded>
-    </>
-  );
-}
-
-/** Rows that are only there once you open them. */
-function Folded({ name, children }: { name: string; children: ReactNode[] }) {
-  const [open, setOpen] = useState(false);
-  if (children.length === 0) return null;
-  return (
-    <>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? <UpDots /> : <DownDots />} <b>{name}</b> <span>{children.length}</span>
-      </button>
-      {open && children}
     </>
   );
 }

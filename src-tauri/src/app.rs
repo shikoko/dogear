@@ -4,8 +4,8 @@ use tauri::Manager;
 
 use crate::state::Dogear;
 use crate::{
-    cloud, cloud_page, commands, connect, follow, icon, in_app, note_box, notes, pc_watch, place, plan_page, run_page,
-    settings, shortcut, speech_page, step_box, there, told, tray, updates, windows,
+    cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, note_box, notes, pc_watch, place, plan_page,
+    run_page, settings, shortcut, speech_page, step_box, there, told, tray, updates, windows,
 };
 
 pub fn run() {
@@ -54,6 +54,12 @@ pub fn run() {
             notes::check_again,
             notes::delete_note,
             notes::open_note_folder,
+            film_page::films,
+            film_page::film_looks_right,
+            film_page::keep_film_frame,
+            film_page::note_on_film,
+            film_page::delete_film,
+            film_page::open_film_folder,
             there::take_me_there,
             there::take_me_to,
             in_app::run_in_app,

@@ -1,4 +1,4 @@
-import { type PointerEvent, useState } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useState } from "react";
 import { ArrowDots, CircleDots, PencilDots } from "./dots";
 import { type Mark, type Size, type Spot, closeUp, isDrawn } from "./lib/marks";
 import { Marks } from "./Marks";
@@ -36,8 +36,21 @@ export function SmallPicture({ picture, size, marks, box, onOpen }: Picture & { 
   );
 }
 
-/** The picture, large: drag on it to draw. */
-export function Canvas({ picture, size, marks, shape, onDrawn }: Picture & { shape: Shape; onDrawn: (mark: Mark) => void }) {
+interface OnProps {
+  size: Size;
+  marks: Mark[];
+  shape: Shape;
+  onDrawn: (mark: Mark) => void;
+  /** The pointer goes down on it. */
+  onDown?: () => void;
+  /** It came up again without drawing anything. */
+  onClick?: () => void;
+  /** The picture. */
+  children: ReactNode;
+}
+
+/** Something to draw on, by dragging. */
+export function DrawOn({ size, marks, shape, onDrawn, onDown, onClick, children }: OnProps) {
   const [draft, setDraft] = useState<Mark | null>(null);
 
   function spot(event: PointerEvent<HTMLDivElement>): Spot {
@@ -52,34 +65,43 @@ export function Canvas({ picture, size, marks, shape, onDrawn }: Picture & { sha
     const drawn = { ...draft, to: spot(event) };
     setDraft(null);
     if (isDrawn(drawn, [width, height])) onDrawn(drawn);
+    else onClick?.();
   }
 
   return (
-    <div className="stage">
-      <div
-        className="canvas"
-        data-testid="canvas"
-        style={{ aspectRatio: `${size[0]} / ${size[1]}` }}
-        // Keeps the caret where you're typing.
-        onMouseDown={(event) => event.preventDefault()}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          // Goes on when the pointer leaves the picture.
-          event.currentTarget.setPointerCapture(event.pointerId);
-          const at = spot(event);
-          setDraft({ shape, from: at, to: at });
-        }}
-        onPointerMove={(event) => draft && setDraft({ ...draft, to: spot(event) })}
-        onPointerUp={finish}
-        onPointerCancel={() => setDraft(null)}
-      >
-        {/* Sync, so that it shows together with the rest. */}
-        <img src={picture} alt="The window when you pressed the shortcut" draggable={false} decoding="sync" />
-        <Marks marks={draft ? [...marks, draft] : marks} size={size} />
-      </div>
+    <div
+      className="canvas"
+      data-testid="canvas"
+      style={{ aspectRatio: `${size[0]} / ${size[1]}`, "--shape": size[0] / size[1] } as CSSProperties}
+      // Keeps the caret where you're typing.
+      onMouseDown={(event) => event.preventDefault()}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        onDown?.();
+        // Goes on when the pointer leaves the picture.
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const at = spot(event);
+        setDraft({ shape, from: at, to: at });
+      }}
+      onPointerMove={(event) => draft && setDraft({ ...draft, to: spot(event) })}
+      onPointerUp={finish}
+      onPointerCancel={() => setDraft(null)}
+    >
+      {children}
+      <Marks marks={draft ? [...marks, draft] : marks} size={size} />
     </div>
   );
 }
+
+/** The note box's picture, large. */
+export const Canvas = ({ picture, ...rest }: Picture & { shape: Shape; onDrawn: (mark: Mark) => void }) => (
+  <div className="stage">
+    <DrawOn {...rest}>
+      {/* Sync, so that it shows together with the rest. */}
+      <img src={picture} alt="The window when you pressed the shortcut" draggable={false} decoding="sync" />
+    </DrawOn>
+  </div>
+);
 
 const SHAPES = [
   { shape: "circle", name: "Circle", Dots: CircleDots },

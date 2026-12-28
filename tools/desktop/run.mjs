@@ -1,8 +1,9 @@
 // Tests Dogear itself on Windows, not only its pages: it adds an app, records its window, makes a
 // note with the shortcut, takes the note from New to Fixed, goes through a test plan and runs its commands. An AI
-// answers the note over MCP on the way, and Dogear takes you back to where it was made. A note is spoken, which downloads
-// what that needs (473 MB). Claude Code is connected and disconnected, if it's installed, and the notes are copied to a
-// stand-in for Cloudflare on this computer. Then Dogear is started again, and opens where it was.
+// answers the note over MCP on the way, and Dogear takes you back to where it was made. The AI also sends a preview film
+// to make a note on. A note is spoken, which downloads what that needs (473 MB). Claude Code is connected and
+// disconnected, if it's installed, and the notes are copied to a stand-in for Cloudflare on this computer. Then Dogear is
+// started again, and opens where it was.
 //
 //   npm run test:desktop               build the app, then test it
 //   npm run test:desktop -- --no-build test the app that's built already
@@ -22,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { startAi } from "./ai.mjs";
 import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
+import { filmSteps } from "./films.mjs";
 import { numberSteps } from "./numbers.mjs";
 import { onPcSteps } from "./on-pc.mjs";
 import { end, opensWhereItWas } from "./reopen.mjs";
@@ -112,7 +114,7 @@ let app = await startSession(server, binary);
 const ask = (command, args = {}) =>
   app.executeAsync("const [command, args, done] = arguments; window.__TAURI_INTERNALS__.invoke(command, args).then(done, (error) => done({ error }));", [command, args]);
 const project = join(notes, "Lantern");
-const folders = () => (existsSync(project) ? readdirSync(project) : []).filter((name) => name !== "plans").map((name) => join(project, name));
+const folders = () => (existsSync(project) ? readdirSync(project) : []).filter((name) => !["films", "plans"].includes(name)).map((name) => join(project, name));
 const folder = () => folders()[0];
 const sameFile = (one, other) => one.toLowerCase() === other.toLowerCase();
 const note = () => JSON.parse(readFileSync(join(folder(), "note.json"), "utf8"));
@@ -248,6 +250,7 @@ const steps = {
     await app.click(".sidebar button", "Home");
     await app.waitFor("main", { text: "Every note is fixed" });
   },
+  ...filmSteps({ app, ask, until, named, binary, notes, project, root }),
   "notices a test plan by itself, and shows its step over the app": async () => {
     mkdirSync(join(project, "plans"), { recursive: true });
     writeFileSync(join(project, "plans", "doors.md"), "# Doors\n\n- Open the door\n  Do: Walk up to it: `go door`\n  Menu: Tools > Doors > Open\n  See: It opens\n  Do: Walk around it\n  Do: Look at the hinges\n  Do: Look at the handle\n  Do: Close it again\n- Walk through it\n");

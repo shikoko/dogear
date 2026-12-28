@@ -4,10 +4,12 @@ import * as api from "./api";
 import { Arrange } from "./Arrange";
 import { Checking } from "./Checking";
 import { type Copied, CopyNew } from "./CopyNew";
+import { FilmPage } from "./FilmPage";
 import { Home } from "./Home";
 import { copyText } from "./lib/clipboard";
 import { fitting, type Group, grouped, groupsBy, stillThere } from "./lib/arrange";
 import { fieldsOf } from "./lib/facts";
+import { filmOf, keyOf as filmKey, nextToSee } from "./lib/films";
 import { partsOf } from "./lib/labels";
 import { type Filter, forClaude, keyOf, shown } from "./lib/notes";
 import { canTest, keyOf as planKey, nextPart } from "./lib/plans";
@@ -30,11 +32,11 @@ import { useNotebook } from "./useNotebook";
 import { useProject } from "./useProject";
 import "./styles/notebook.css";
 
-type Page = Overall | "notes" | "settings" | "plan" | "round";
+type Page = Overall | "notes" | "settings" | "plan" | "round" | "film";
 
 /** The notebook window: Home, the notes, a plan or a round of them, the statistics or the settings, beside the sidebar. */
 export function Notebook() {
-  const { now, notes, plans, fixed, problem, uncounted, change } = useNotebook();
+  const { now, notes, plans, films, fixed, problem, uncounted, change } = useNotebook();
   const [page, setPage] = useState<Page | null>(null);
   /** Where the settings were opened from. */
   const [before, setBefore] = useState<Page>("home");
@@ -45,13 +47,18 @@ export function Notebook() {
   const [copied, setCopied] = useState<Copied | null>(null);
   /** The plan that's showing, or one in the round that is. A new one if it has no project. */
   const [planned, setPlanned] = useState({ project: "", name: "" });
+  /** The key of the film that's showing, and of the note you came from. */
+  const [seen, setSeen] = useState({ film: "", from: "" });
   const projects = now && notes && plans ? projectsOf(now.settings, notes, plans) : [];
   const [project, chooseProject] = useProject(projects);
   const arranged = useArranged();
 
   if (!now || !notes || !plans) return null;
   // The first thing to do is to add an app.
-  const showing = page ?? (now.settings.apps.length === 0 && notes.length === 0 ? "settings" : "home");
+  const first = now.settings.apps.length === 0 && notes.length === 0 ? "settings" : "home";
+  const film = films.find((it) => filmKey(it) === seen.film);
+  // A film can be deleted while it's showing.
+  const showing = page === "film" && !film ? first : (page ?? first);
   const overall = showing === "home" || showing === "statistics" ? showing : null;
   const filter: Filter = { status, project: project?.folder ?? null };
   const ofChosen = <Of extends { project: string }>(all: Of[]) => all.filter((it) => !project || it.project === project.folder);
@@ -75,6 +82,7 @@ export function Notebook() {
   // The last plan of a round can be deleted while it's showing.
   const showsPlan = showing === "plan" || (showing === "round" && !round);
   const planOn = showsPlan || showsRound ? (plan ? planKey(plan) : "") : null;
+  const nextFilm = nextToSee(film, ofChosen(films), notes);
   const problems = [problem, uncounted, now.settingsProblem, now.shortcutProblem, now.recordingProblem].filter(Boolean);
 
   /** Copies first: a note that says it's with Claude must have been given to it. */
@@ -103,6 +111,11 @@ export function Notebook() {
     const went = change(goToStep(plan, step ?? (plan.begun ? plan.on : "")));
     // The page starts at the step the plan is on.
     if (!step || (await went)) showPlan(plan.project, plan.name);
+  }
+
+  function showFilm(film: string, from = "") {
+    setSeen({ film, from });
+    setPage("film");
   }
 
   function openOverall(page: Overall) {
@@ -167,6 +180,9 @@ export function Notebook() {
             onPlan={(it) => void goOn(it)}
             onRound={showRound}
             onAddPlan={() => showPlan("", "")}
+            films={ofChosen(films)}
+            filmOn={showing === "film" ? seen.film : null}
+            onFilm={(it) => showFilm(filmKey(it))}
           >
             {projects.length > 0 && (
               <ProjectSwitch
@@ -196,6 +212,8 @@ export function Notebook() {
             onStatus={show}
             onPlan={(it, step) => void goOn(it, step)}
             onAddPlan={() => showPlan("", "")}
+            film={nextToSee(undefined, ofChosen(films), notes)}
+            onFilm={(it) => showFilm(filmKey(it))}
             onStatistics={() => openOverall("statistics")}
           />
         )}
@@ -227,6 +245,18 @@ export function Notebook() {
               if (project && project.folder !== added.project) chooseProject(added.project);
               showPlan(added.project, added.name);
             }}
+          />
+        )}
+        {showing === "film" && film && (
+          <FilmPage
+            key={`${filmKey(film)} ${seen.from}`}
+            film={film}
+            notes={notes}
+            next={nextFilm}
+            onNext={() => nextFilm && showFilm(filmKey(nextFilm))}
+            from={notes.find((it) => keyOf(it) === seen.from)}
+            change={change}
+            onNote={openNote}
           />
         )}
         {checking && (
@@ -263,6 +293,7 @@ export function Notebook() {
                 parts={partsOf(notes.filter((it) => it.project === open.project))}
                 change={change}
                 running={now.running}
+                onFilm={films.some((it) => filmKey(it) === filmOf(open)) ? () => showFilm(filmOf(open), keyOf(open)) : undefined}
               />
             ) : (
               <NoneFit onAll={() => arranged.onWanted({})} />

@@ -1,0 +1,367 @@
+/* A preview film: its name, the film with all the room there is, and under it what plays it, or what you type. That part
+   always has the same height, so the film stays where it is. Your notes are beside the film. With two films, or in a
+   narrow window, they're under it, as the films need the whole width. */
+.film-page {
+  display: grid;
+  flex: 1;
+  grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  min-width: 0;
+  padding: 0 14px 14px 2px;
+}
+
+.film-page > .film-stage {
+  grid-row: 3;
+}
+
+.film-page .page-top {
+  gap: 20px;
+}
+
+.film-page h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.film-page .look {
+  display: flex;
+  gap: 9px;
+  margin: 0 2px 12px;
+  color: var(--text-secondary);
+}
+
+.film-page .look .dots {
+  margin-top: 4px;
+  color: var(--check);
+}
+
+.film-page .look span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.versions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.versions > .caps {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.versions > button {
+  height: 34px;
+  font-size: 14px;
+}
+
+.film-stage {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+  border-radius: 6px 6px 0 0;
+}
+
+.film-side {
+  position: relative;
+  container-type: size;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: #000;
+}
+
+/* You're making a note on the other one. */
+.film-side[inert] .canvas {
+  opacity: 0.35;
+}
+
+/* As large as fits, with the shape of the film, so that a mark sits on the picture and not beside it. */
+.film-side .canvas {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--shape));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.film-side video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.film-side .corner {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  pointer-events: none;
+}
+
+.film-side em {
+  display: flex;
+  align-items: center;
+  height: 23px;
+  padding: 0 8px;
+  font: 500 12.33px/1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: #0a0c11e6;
+  border-radius: 4px;
+}
+
+.film-side em.newer {
+  color: var(--accent);
+}
+
+.film-side [role="alert"] {
+  position: absolute;
+  margin: 0;
+  padding: 0 24px;
+  color: var(--danger-text);
+}
+
+.film-under {
+  container: under / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 158px;
+  padding: 10px 18px 16px;
+  background: var(--bg-panel);
+  border-radius: 0 0 6px 6px;
+}
+
+/* Where it is: lights in a row, lit up to here. */
+.film-line {
+  position: relative;
+  padding-top: 13px;
+}
+
+.lights-line {
+  --light: 5px;
+  position: relative;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.lights-line::before,
+.lights-line .gone {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 100%;
+  height: 8px;
+  content: "";
+  background: repeating-linear-gradient(90deg, var(--bg-raised-hover) 0 var(--light), transparent var(--light) calc(var(--light) + 2px));
+}
+
+.lights-line .gone {
+  background: repeating-linear-gradient(90deg, var(--text-muted) 0 var(--light), transparent var(--light) calc(var(--light) + 2px));
+}
+
+.lights-line .here {
+  position: absolute;
+  top: 2px;
+  width: 5px;
+  height: 16px;
+  margin-left: -2px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-panel);
+}
+
+.lights-line:hover::before {
+  filter: brightness(1.25);
+}
+
+.pins button {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  width: 17px;
+  height: 17px;
+  margin-left: -8px;
+  padding: 0;
+  background: transparent;
+}
+
+.pins button:hover:enabled,
+.pins button[aria-current="true"] {
+  background: transparent;
+}
+
+/* An arrow of lights, pointing at the moment. */
+.pins button::before {
+  position: absolute;
+  inset: 2px 3px 5px;
+  content: "";
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 40%, 73% 40%, 73% 70%, 64% 70%, 64% 100%, 36% 100%, 36% 70%, 27% 70%, 27% 40%, 0 40%);
+}
+
+.pins button::after {
+  display: none;
+}
+
+.pins button:is(:hover, [aria-current="true"])::before {
+  background: var(--text);
+}
+
+.film-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.film-controls > button,
+.film-controls .arrows button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  padding: 0;
+}
+
+.film-controls .arrows {
+  display: flex;
+  gap: 3px;
+}
+
+.film-controls .switch {
+  background: var(--bg-sunk);
+}
+
+.film-controls [aria-pressed="true"] > .dots {
+  color: var(--accent);
+}
+
+.film-controls output {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  font: 500 14px/1 var(--mono);
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.film-controls output b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.film-under .actions {
+  flex-wrap: nowrap;
+  margin-top: auto;
+}
+
+@media (min-width: 1080px) {
+  .film-page:not(.two) {
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) 284px;
+    column-gap: 14px;
+  }
+
+  .film-page:not(.two) > :is(.page-top, .look) {
+    grid-column: 1 / -1;
+  }
+
+  .film-page:not(.two) > .film-under {
+    grid-row: 4;
+  }
+
+  .film-page:not(.two) > .film-notes {
+    grid-row: 3 / 5;
+    grid-column: 2;
+    flex-direction: column;
+    margin-top: 4px;
+  }
+
+  .film-page:not(.two) > .film-notes section > div {
+    flex-direction: column;
+  }
+
+  .film-page:not(.two) > .film-notes .on-film {
+    width: 100%;
+  }
+
+  .film-page:not(.two) > .film-notes .words strong {
+    -webkit-line-clamp: 4;
+  }
+}
+
+.film-under .film-word {
+  color: inherit;
+}
+
+.film-under .actions:has(.done) .verdict.fixed kbd {
+  /* Enter goes to the next film now. */
+  display: none;
+}
+
+/* The tick and the button's corners say it too. */
+@container under (max-width: 1000px) {
+  .film-under .done {
+    padding: 0;
+  }
+
+  .film-under .done > span {
+    display: none;
+  }
+}
+
+@container under (max-width: 760px) {
+  .film-under .actions:has(.done) .verdict kbd {
+    display: none;
+  }
+}
+
+/* The keys work without being on the buttons. The folder and the bin are back when you take your answer back. */
+@container under (max-width: 640px) {
+  .film-under .actions:has(.done) :is(.accent kbd, .tail button:not(.accent)) {
+    display: none;
+  }
+}
+
+@container under (max-width: 560px) {
+  .film-under .film-word {
+    display: none;
+  }
+}
+
+/* Not much room: the time and the frame go over each other, and the keys are only in the hints. */
+@container under (max-width: 660px) {
+  .film-under .verdict kbd {
+    display: none;
+  }
+
+  .film-controls output {
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-end;
+    font-size: 13px;
+  }
+}
+
+/* A low window: the film needs the room more. The marks over the line still go to the notes. */
+@media (max-height: 640px) {
+  .film-page:is(.two, *) > .film-notes {
+    display: none;
+  }
+
+  .film-page .look span {
+    -webkit-line-clamp: 1;
+  }
+}

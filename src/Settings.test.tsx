@@ -31,6 +31,7 @@ const cloudCopy = vi.hoisted(() => vi.fn());
 vi.mock("./cloudApi", () => ({ cloudCopy, onCloudCopy: async () => () => {} }));
 vi.mock("./speechApi", () => ({ speaking: async () => null, onSpeaking: async () => () => {} }));
 vi.mock("./planApi", () => ({ plans: async () => [], backToStep: vi.fn() }));
+vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 
 const NOW: Overview = {
