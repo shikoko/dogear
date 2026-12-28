@@ -54,7 +54,7 @@ function standIn(answers: Answers) {
   const box = answers.noteBox;
   if (box?.plan) box.plan = plans[0] ?? box.plan;
 
-  /** What the app does with a plan, for a step without a note. */
+  /** What the app does with a plan. */
   function plan(command: string, args: Record<string, unknown>): unknown {
     const found = plans.find((it) => it.name === args.name) ?? plans[0];
     const key = String(args.key);
@@ -72,12 +72,17 @@ function standIn(answers: Answers) {
     if (command === "end_plan" && found) [found.ended, found.on] = [args.end === true, args.end ? "" : (found.sections[0]?.steps[0]?.key ?? "")];
     if ((command === "answer_step" || command === "wrong_at_step") && found) {
       const answer = command === "wrong_at_step" ? { verdict: "wrong", text: args.text } : args.answer;
-      delete found.before[key];
-      if (answer) found.answers[key] = answer as Answer;
-      else delete found.answers[key];
+      const keys = (args.keys as string[] | undefined) ?? [key];
+      for (const one of keys) {
+        delete found.before[one];
+        if (answer) found.answers[one] = answer as Answer;
+        else delete found.answers[one];
+      }
       const steps = found.sections.flatMap((section) => section.steps);
       const left = ({ key, only }: Step) => !found.answers[key] && (!only || found.answers[only.step]?.text === (only.yes ? "Yes" : "No"));
-      const after = steps.slice(steps.findIndex((it) => it.key === key) + 1).find(left) ?? steps.find(left);
+      const at = steps.findIndex((it) => it.key === keys.at(-1));
+      const its = steps.filter((it) => it.of > 1 && it.text === steps[at]?.text);
+      const after = [...its, ...steps.slice(at + 1)].find(left) ?? steps.find(left);
       if (args.goOn !== false) found.on = after?.key ?? "";
     }
     tell(command.endsWith("on_step") || command === "back_to_step" ? "note-box" : "changed");

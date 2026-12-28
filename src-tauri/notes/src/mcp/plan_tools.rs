@@ -54,8 +54,8 @@ impl Server {
     /// - `Ask:` is a yes or no question. A step with `If yes:` or `If no:` is only for that answer.
     /// - `Commit:` is the branch to commit on, with `new` before one to make.
     /// - `Stop:` is where they report back before going on. Under Questions goes what you want to know.
-    /// - `[note: …]` shows a note of theirs at the step that checks it. Give every note this build fixes a step, with
-    ///   commas between several. Call `ready_to_check` with them first.
+    /// - `[note: …]` shows their note at the step that checks it. Give every note this build fixes a step. One step can
+    ///   check several, with commas. Call `ready_to_check` first.
     ///
     /// Small plans can make a round: see `plan`. After a new build, use `change_plan`, or send it all again with the same
     /// `Branch:`. End every step with an `[id: …]` of its own: it keeps its answer when its words or notes change.

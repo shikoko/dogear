@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CopyDots } from "./dots";
 import { LeftIcon, RightIcon } from "./icons";
+import { tickSays, wrongSays } from "./lib/shared";
 import { sayingYes } from "./lib/ways";
 import type { Answer, Plan, Step } from "./planApi";
 import { StillWrong } from "./StillWrong";
@@ -10,6 +11,7 @@ import "./styles/pixel-button.css";
 
 interface Props {
   plan: Plan;
+  /** If it checks several notes, it's the one for the note you're at. */
   step: Step;
   /** It checks a fix, so the answers are Fixed and Still wrong. */
   fix: boolean;
@@ -38,7 +40,7 @@ export function AnswerBar(props: Props) {
       <div className="answer">
         <StillWrong
           saves
-          asks={fix ? "What's still wrong?" : "What's wrong?"}
+          asks={`What's ${fix ? "still " : ""}wrong${step.of > 1 ? " with this one" : ""}?`}
           said={answer?.verdict === "wrong" ? answer.text : undefined}
           onSend={props.onSayWrong}
           onCancel={() => onWrong(false)}
@@ -56,7 +58,7 @@ export function AnswerBar(props: Props) {
           <Verdict
             keys
             first="Enter"
-            words={fix ? ["Fixed", "Still wrong"] : ["Done", "Wrong"]}
+            words={[tickSays(plan, step, fix), wrongSays(step, fix)]}
             answer={answer && (answer.verdict === "wrong" ? "wrong" : "fixed")}
             onFixed={() => onAnswer({ verdict: "done" }, true)}
             onWrong={() => onWrong(true)}

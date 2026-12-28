@@ -29,7 +29,8 @@ export interface Step {
   parts: Part[];
   /** The id of the note it checks. */
   note: string;
-  /** A step that checks several notes is one step for each: which of them this is, from 1, and how many there are. */
+  /** A step that checks several notes is one step for each: which of them this is, from 1, and how many there are.
+   *  lib/shared.ts puts them together. */
   turn: number;
   of: number;
   /** Why it has to be tested again. */
@@ -102,9 +103,9 @@ const which = ({ project, name }: Which) => ({ project, name });
 /** Every plan, the newest first. The plans of a round are together, in its order, and so are a project's others with a number. */
 export const plans = () => invoke<Plan[]>("plans");
 export const addPlan = (project: string, text: string) => invoke<Plan>("add_plan", { project, text });
-/** Null takes the answer back. `goOn` goes to the next step. */
-export const answerStep = (plan: Which, key: string, answer: Answer | null, goOn: boolean) =>
-  invoke<void>("answer_step", { ...which(plan), key, answer, goOn });
+/** Null takes the answer back. `goOn` goes to the next step. There are several steps if one answer is for several notes. */
+export const answerStep = (plan: Which, steps: Step[], answer: Answer | null, goOn: boolean) =>
+  invoke<void>("answer_step", { ...which(plan), keys: steps.map((step) => step.key), answer, goOn });
 /** What's wrong at a step, typed in the notebook: a new note, or more about the note it checks. */
 export const wrongAtStep = (plan: Which, key: string, text: string) => invoke<void>("wrong_at_step", { ...which(plan), key, text });
 export const goToStep = (plan: Which, key: string) => invoke<void>("go_to_step", { ...which(plan), key });

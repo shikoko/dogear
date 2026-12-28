@@ -70,13 +70,6 @@ impl ListedPlan {
         now.or_else(|| find(&|step| step.whole.iter().any(|whole| whole == key)))
     }
 
-    /// The first step without an answer after this one, or the first of all. Empty if there's none left.
-    fn next(&self, key: &str) -> String {
-        let left = |step: &&Step| !self.answers.contains_key(&step.key) && self.counts(step);
-        let after = self.plan.steps().skip_while(|step| step.key != key).skip(1).find(left);
-        after.or_else(|| self.plan.steps().find(left)).map(|step| step.key.clone()).unwrap_or_default()
-    }
-
     /// There's something left to do, or to tell the agent.
     pub fn is_live(&self) -> bool {
         !self.archived
@@ -87,12 +80,6 @@ impl ListedPlan {
     /// Nothing is left to do in it, whether or not the agent knows how it went.
     pub(crate) fn is_done(&self) -> bool {
         self.ended || self.steps().all(|step| self.answers.contains_key(&step.key))
-    }
-
-    /// "Step 10 of 13"
-    pub fn place(&self, key: &str) -> String {
-        let at = self.steps().position(|step| step.key == key).map_or(0, |at| at + 1);
-        format!("Step {at} of {}", self.steps().count())
     }
 
     /// When you, or your agent, last did something with it.
@@ -344,6 +331,21 @@ impl Store {
             let new = new.or_else(|| before.pop().map(|last| Answer { before, ..last }));
             new.map(|new| answers.steps.insert(key.to_string(), new));
         })
+    }
+
+    /// The same answer for several notes of a step, or only for the step itself. The plan goes on after the last one.
+    pub fn answer_steps(
+        &self,
+        project: &str,
+        name: &str,
+        keys: &[String],
+        answer: Option<(Verdict, &str)>,
+        go_on: bool,
+    ) -> Result<()> {
+        let last = keys.len().saturating_sub(1);
+        keys.iter()
+            .enumerate()
+            .try_for_each(|(at, key)| self.answer_step(project, name, key, answer, go_on && at == last))
     }
 
     fn answer_note(&self, project: &str, id: &str, answer: Option<(Verdict, &str)>) -> Result<()> {

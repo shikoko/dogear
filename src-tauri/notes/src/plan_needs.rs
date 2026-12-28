@@ -41,9 +41,8 @@ impl ListedPlan {
             return None;
         }
         let at = self.steps().position(|step| step.key == self.on)?;
-        let is_answered = |step: &Step| self.answers.contains_key(&step.key);
-        let step = self.steps().nth(at).filter(|step| step.kind == Kind::Stop && !is_answered(step))?;
-        self.steps().take(at).last().is_none_or(is_answered).then_some(step)
+        let step = self.steps().nth(at).filter(|step| step.kind == Kind::Stop && !self.is_answered(step))?;
+        self.steps().take(at).last().is_none_or(|before| self.is_answered(before)).then_some(step)
     }
 
     fn is_finished(&self) -> bool {
@@ -62,10 +61,11 @@ impl ListedPlan {
 
 /// The commands that failed, each with its step, at the steps you haven't ticked off since.
 fn failures<'a>(plan: &'a ListedPlan, runs: &'a [Run]) -> impl Iterator<Item = (&'a Step, &'a Run)> {
-    let is_done = |step: &&Step| plan.answers.get(&step.key).is_some_and(|answer| answer.verdict == Verdict::Done);
+    let is_done = |step: &Step| plan.answers.get(&step.key).is_some_and(|answer| answer.verdict == Verdict::Done);
     let of_step =
         move |step: &'a Step| commands(step).filter_map(move |command| Some((step, run_of(runs, step, command)?)));
-    plan.steps().filter(move |step| !is_done(step)).flat_map(of_step).filter(|(_, run)| run.state == State::Failed)
+    let is_left = move |step: &&Step| !plan.for_each_note(step).all(is_done);
+    plan.once_each().filter(is_left).flat_map(of_step).filter(|(_, run)| run.state == State::Failed)
 }
 
 impl Store {
@@ -102,8 +102,8 @@ impl Store {
         } else if plan.ended && is_new(ENDED) {
             words.push("They ended the plan themselves.".into());
         } else if !plan.ended && plan.is_finished() && is_new(FINISHED) {
-            let wrong = plan.steps().filter_map(|step| plan.answers.get(&step.key));
-            let wrong = wrong.filter(|answer| answer.verdict == Verdict::Wrong).count();
+            let is_wrong = |step: &Step| plan.answers.get(&step.key).is_some_and(|it| it.verdict == Verdict::Wrong);
+            let wrong = plan.once_each().filter(|step| plan.for_each_note(step).any(is_wrong)).count();
             words.push(match wrong {
                 0 => "They've finished the plan.".into(),
                 1 => "They've finished the plan. Something was wrong at 1 step.".into(),

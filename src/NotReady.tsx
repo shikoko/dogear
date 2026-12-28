@@ -1,4 +1,3 @@
-import type { Listed } from "./api";
 import { BigPicture } from "./BigPicture";
 import { capital } from "./lib/plans";
 import type { Plan } from "./planApi";
@@ -15,15 +14,13 @@ const TITLE = "This plan isn't ready yet";
 
 interface Props {
   plan: Plan;
-  /** The project's. */
-  notes: Listed[];
   /** The plan to go on with meanwhile. Home if there's none. */
   next: Plan | undefined;
   onNext: () => void;
 }
 
 /** Why a plan can't be tested yet, instead of its steps. They come back by themselves once Claude says it's ready. */
-export function NotReady({ plan, notes, next, onNext }: Props) {
+export function NotReady({ plan, next, onNext }: Props) {
   useKeys({ enter: onNext });
   return (
     <main className="home plan-end">
@@ -34,7 +31,7 @@ export function NotReady({ plan, notes, next, onNext }: Props) {
           </button>
         </div>
       </BigPicture>
-      <PlanTiles plan={plan} notes={notes} next={next} none="There's nothing else to test." onNext={onNext} />
+      <PlanTiles plan={plan} next={next} none="There's nothing else to test." onNext={onNext} />
     </main>
   );
 }

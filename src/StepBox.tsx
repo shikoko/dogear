@@ -2,12 +2,14 @@ import { useState } from "react";
 import * as api from "./api";
 import { BoxCommands } from "./BoxCommands";
 import { PartDots, RunningDots } from "./dots";
+import { ItsNotes, NoteArrows, noteKeys } from "./ItsNotes";
 import { address } from "./lib/address";
 import { copyText } from "./lib/clipboard";
 import { numbersOf } from "./lib/numbers";
 import { isElsewhere, nextToRun, toRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
-import { answerable, copyResults, onlyWait, placeOf, stateOf, stepsOf, titleOf } from "./lib/plans";
+import { answerable, copyResults, hasFix, isAgain, left, onlyWait, placeOf, stepsOf, titleOf } from "./lib/plans";
+import { eachOf, startOf, tickSays, toTick, wholeOf, wrongSays } from "./lib/shared";
 import { goThere, says, type Way, wayAt } from "./lib/there";
 import { isOlder } from "./lib/version";
 import { sayingYes } from "./lib/ways";
@@ -25,8 +27,10 @@ import "./styles/step-box.css";
 
 interface Props {
   plan: Plan;
-  /** The note that the step checks. */
+  /** The note that the step checks, or the one of them you're at. */
   checks: api.Listed | null;
+  /** All of them, if it checks several. */
+  notes?: api.Listed[];
   /** The version of the plan's app, if that's in front and says it. */
   version: string;
   /** What gives the box the keyboard back. Empty if nothing does. */
@@ -44,22 +48,25 @@ interface Props {
 }
 
 /** The step you're on, in the small box over the app. Every key does what it says at the bottom. */
-export function StepBox({ plan, checks, version, shortcut, running, draft, onDraft, fresh, onChanged, onClose }: Props) {
+export function StepBox({ plan, checks, notes = [], version, shortcut, running, draft, onDraft, fresh, onChanged, onClose }: Props) {
   const [problem, setProblem] = useState("");
   const [copied, setCopied] = useState(false);
   /** The app was asked to take you there, and hasn't answered. */
   const [going, setGoing] = useState(false);
   const { runs, start } = useRuns(plan);
   const steps = stepsOf(plan);
-  const step = steps.find((it) => it.key === plan.on);
+  /** The step for the note you're at, if it checks several. */
+  const here = eachOf(plan).find((it) => it.key === plan.on);
+  const step = here && wholeOf(plan, here);
   const at = step ? steps.indexOf(step) : steps.length;
   const back = steps[at - 1];
-  const after = at < steps.length - 1 ? steps[at + 1]?.key : steps.every((it) => stateOf(plan, it) !== "open") ? "" : undefined;
-  const fix = checks && answerable(checks);
+  const later = steps[at + 1];
+  const after = later ? startOf(plan, later).key : left(plan) === 0 ? "" : undefined;
+  const fix = !!here && (here.of > 1 ? hasFix(plan, here, notes) : !!checks && answerable(checks));
   const file = checks && (checks.note.markedPicture || checks.note.picture);
   const picture = checks && file ? address(checks, file) : "";
-  // The way through a menu, and what to do beside its command, take the box's whole width. The picture is small then.
-  const large = picture && !step?.parts.some((part) => ["menu", "do", "run", "there"].includes(part.what));
+  // The way through a menu, what to do beside its command, and several notes take the box's whole width. The picture is small then.
+  const large = picture && step && step.of < 2 && !step.parts.some((part) => ["menu", "do", "run", "there"].includes(part.what));
   const wait = step && onlyWait(step);
   const numbered = step ? numbersOf(plan.project, step, checks, running) : [];
   const numbers = useNumbers(plan.project, numbered, useBeen(plan, step), setProblem);
@@ -69,15 +76,17 @@ export function StepBox({ plan, checks, version, shortcut, running, draft, onDra
     setProblem("");
     return asked.then(onChanged).catch((reason: unknown) => setProblem(String(reason)));
   }
-  const answer = (given: Answer) => step && void attempt(answerStep(plan, step.key, given, true));
+  // A tick is for all the notes that are left.
+  const answer = (given: Answer) => here && void attempt(answerStep(plan, toTick(plan, here), given, true));
   const go = (key: string) => void attempt(goToStep(plan, key));
   const results = () => void attempt(copyResults(plan).then(() => setCopied(true)));
   const run = (text: string) => step && void attempt(start(step.key, text));
   const said = () => answer(reply.trim() ? { verdict: "done", text: reply } : { verdict: "skipped" });
 
   const keys: Record<string, () => void> = {
-    arrowleft: () => back && go(back.key),
+    arrowleft: () => back && go(startOf(plan, back).key),
     arrowright: () => step && after !== undefined && go(after),
+    ...noteKeys(plan, here, go),
   };
   numbered.slice(0, 9).forEach((_, index) => (keys[index + 1] = () => numbers.press(index + 1)));
   if (step?.kind === "step") {
@@ -139,11 +148,11 @@ export function StepBox({ plan, checks, version, shortcut, running, draft, onDra
           <strong>
             <span>
               {place}
-              {step && plan.before[step.key] && <b>, again</b>}
+              {step && isAgain(plan, step) && <b>, again</b>}
             </span>
             {step && step.of > 1 && (
               <b className="turn">
-                Note {step.turn} of {step.of}
+                {step.of} notes <NoteArrows />
               </b>
             )}
             {wait && (
@@ -163,7 +172,10 @@ export function StepBox({ plan, checks, version, shortcut, running, draft, onDra
               </p>
               {step?.again && <small>{step.again}</small>}
               {copied && <small role="status">Copied. Paste it to Claude.</small>}
-              {step && <StepBoxParts step={step} checks={checks} picture={large ? "" : picture} numbers={numbers} runs={runs} onRun={run} />}
+              {step && (
+                <StepBoxParts step={step} checks={step.of > 1 ? null : checks} picture={large ? "" : picture} numbers={numbers} runs={runs} onRun={run} />
+              )}
+              {here && here.of > 1 && <ItsNotes plan={plan} here={here} notes={notes} fixes onStep={go} />}
             </div>
           </div>
           {step?.kind === "ask" && <Reply key={step.key} text={reply} onText={onDraft} onSend={said} />}
@@ -181,9 +193,9 @@ export function StepBox({ plan, checks, version, shortcut, running, draft, onDra
                 <Key name="N" words="No" onClick={keys.n} />
               </>
             ) : (
-              <Key name="Enter" words={fix ? "Fixed" : "Done"} onClick={keys.enter} />
+              <Key name="Enter" words={here ? tickSays(plan, here, fix, true) : "Done"} onClick={keys.enter} />
             )}
-            <Key name="W" words={fix ? "Still wrong" : "Wrong"} onClick={keys.w} />
+            <Key name="W" words={wrongSays(step, fix, true)} onClick={keys.w} />
           </>
         )}
         {step?.kind === "ask" && <Key name={reply.trim() ? "Enter" : ""} words={reply.trim() ? "Next" : "Skip it"} onClick={said} />}

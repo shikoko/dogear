@@ -51,6 +51,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `plan_round.rs`, `mcp/rounds.rs` | Changes every plan of a round at once for an agent, and tells it about the round |
 | `plan_ready.rs`, `src/NotReady.tsx` | A plan that can't be tested yet, and why |
 | `plan_earlier.rs` | What you said about a plan before it changed, for an agent to look up |
+| `plan_shared.rs`, `src/lib/shared.ts`, `src/ItsNotes.tsx` | A step that checks several notes, as one step with all of them |
 | `plan_keys.rs`, `plan_answers.rs` | Which step an answer belongs to, also after the agent wrote the step in another way |
 | `run_line.rs`, `runner.rs`, `run_now.rs`, `run_page.rs`, `src/RunCard.tsx`, `src/BoxRuns.tsx` | Runs a step's command when you press Run: what a `Run:` line may say, starting and stopping it, and its card |
 | `printed.rs`, `says_error.rs`, `runs.rs`, `run_words.rs`, `src/Printed.tsx` | What a command printed, the lines that say error, how each one went, and that in words for an agent |
@@ -395,7 +396,14 @@ steps, the commands, the points to stop at and the questions.
   `Files:` says what goes in and `Message:` what to write. Dogear says which branch the code is on, if it knows the
   project's folder, and never commits anything itself. Bogdan asked for this on 2026-12-25 (`plan_commit.rs`).
 - A step that checks a note shows it, with Before and After, and answers it: Done closes it and Wrong sends it back, with a
-  new picture beside the first. A step that checks several is one step for each, so that each gets its own answer.
+  new picture beside the first.
+- A step that checks several notes is shown and counted once, with all of them in it. Bogdan asked for this on 2026-12-28, as
+  they had to answer the same step once for each note.
+  - You're at one of its notes, and **↑** and **↓** or a click go to another. **Enter** is for every note without an answer,
+    and **W** only for the one you're at. Then you stay at the step until each note has an answer.
+  - One wrong note makes the step wrong. Undo takes back what's wrong with the note you're at, or the tick of all the others.
+  - In the files it's still one step for each note, with an answer of its own, so older answers and an agent's ids go on
+    working. `plan_shared.rs` and `src/lib/shared.ts` put them together, and everything that counts steps goes through them.
 - A plan's title is at the top of its page, with its branch smaller under it, because many plans can have the same branch.
   Bogdan asked for that on 2026-12-27.
 - Under the branch is a light for each step (`Lights.tsx`). The one under the pointer glows, as the marks beside

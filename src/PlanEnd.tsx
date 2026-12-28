@@ -80,7 +80,7 @@ export function PlanEnd({ plan, notes, next, fresh, copied, onCopy, onNext, onEn
           </span>
         </div>
       </BigPicture>
-      <PlanTiles plan={plan} notes={notes} next={next} none="Everything is tested." onNext={onNext} />
+      <PlanTiles plan={plan} next={next} none="Everything is tested." onNext={onNext} />
       {alongWith(plan, notes).length > 0 && (
         <section className="panel">
           <h2>These notes go along</h2>

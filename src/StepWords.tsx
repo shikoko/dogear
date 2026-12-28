@@ -3,6 +3,7 @@ import { Commands } from "./Command";
 import { StepDots } from "./dots";
 import { numbersOf } from "./lib/numbers";
 import { answerable, isAt, placeOf, sectionOf, titleOf } from "./lib/plans";
+import { forEachNote } from "./lib/shared";
 import { toRun } from "./lib/runs";
 import { runningFor } from "./lib/version";
 import { NoteCards } from "./NoteCards";
@@ -18,7 +19,9 @@ import { Words } from "./Words";
 interface Props {
   plan: Plan;
   step: Step;
-  /** The note the step checks. */
+  /** The same step, for the note you're at if it checks several. */
+  here?: Step;
+  /** The note the step checks, or the one of them you're at. */
   checks: Listed | undefined;
   /** The project's. */
   notes: Listed[];
@@ -38,11 +41,12 @@ interface Props {
 
 /** What a step says, and everything there is to know about it. */
 export function StepWords(props: Props) {
-  const { plan, step, checks, made, running, onNote } = props;
+  const { plan, step, here = step, checks, made, running, onNote } = props;
+  const each = forEachNote(plan, step);
   const section = sectionOf(plan, step);
-  const last = plan.before[step.key];
+  const last = plan.before[here.key];
   const words = titleOf(step);
-  const cards = made.filter((it) => isAt(step, it) && it.id !== checks?.id);
+  const cards = made.filter((it) => each.some((one) => isAt(one, it)) && !each.some((one) => one.note === it.id));
   const numbers = useNumbers(plan.project, numbersOf(plan.project, step, checks, running), useBeen(plan, step));
   const next = numbers.next;
   useKeys(props.keys && next ? { t: () => numbers.press(next) } : null);
@@ -77,7 +81,7 @@ export function StepWords(props: Props) {
           <p>{step.again}</p>
         </section>
       )}
-      <StepParts {...props} numbers={numbers} />
+      <StepParts {...props} here={here} numbers={numbers} />
       {last && (
         <section>
           <h2>What you said last time{last.version && last.version !== plan.version && `, in ${last.version}`}</h2>

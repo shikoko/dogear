@@ -5,6 +5,7 @@ import { Canvas, type Shape, SmallPicture, Tools } from "./DrawOn";
 import { Foot } from "./Foot";
 import type { Mark, Size } from "./lib/marks";
 import { draftAt, isWaiting, keyOf as planKey, left, stepsOf } from "./lib/plans";
+import { wholeKey } from "./lib/shared";
 import { resizeHidden } from "./lib/resize";
 import { typeIn } from "./lib/typeIn";
 import { NotReadyBox } from "./NotReady";
@@ -98,9 +99,10 @@ export function NoteBox() {
       {note.plan && isWaiting(note.plan) && <NotReadyBox plan={note.plan} onClose={close} />}
       {note.plan && !isWaiting(note.plan) && (
         <StepBox
-          key={`${planKey(note.plan)}/${note.plan.on}`}
+          key={`${planKey(note.plan)}/${wholeKey(note.plan, note.plan.on)}`}
           plan={note.plan}
           checks={note.checks}
+          notes={note.notes}
           version={note.version}
           shortcut={note.planShortcut}
           running={note.running}

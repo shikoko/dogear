@@ -79,7 +79,7 @@ export function Home({ notes, plans, fixed, settings, copied, onCopy, onStatus, 
           {plan ? (
             <>
               <h3 title={plan.title}>{plan.title || plan.name}</h3>
-              <Lights key={planKey(plan)} plan={plan} notes={notes} on={plan.on} onStep={(step) => onPlan(plan, step)} />
+              <Lights key={planKey(plan)} plan={plan} on={plan.on} onStep={(step) => onPlan(plan, step)} />
               <button type="button" className="pixel" onClick={() => onPlan(plan)}>
                 <span className="caps">Go on</span>
               </button>

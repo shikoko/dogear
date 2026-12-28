@@ -33,7 +33,7 @@ pub fn step_for(store: &Store, project: Option<&str>, wanted: Wanted) -> Option<
 /// From the step to a note. You may have gone to another step since the box opened.
 pub fn write(store: &Store, pending: &mut Pending, wrong: bool) {
     let Some(step) = &pending.step else { return };
-    let now = store.plan(&step.project, &step.plan).map(|plan| (plan.place(&plan.on), plan.on));
+    let now = store.plan(&step.project, &step.plan).map(|plan| (plan.place_of_note(&plan.on), plan.on));
     let (place, key) = now.unwrap_or_else(|_| (step.place.clone(), step.key.clone()));
     pending.write(key, place, wrong);
 }
@@ -55,6 +55,8 @@ pub fn view(store: &Store, pending: &Pending, settings: &Settings) -> View {
         }
         let checks = view.plan.as_ref().and_then(|plan| plan.step(&plan.on)).map(|step| step.note.clone());
         view.checks = checks.filter(|id| !id.is_empty()).and_then(|id| store.one(&step.project, &id).ok());
+        let several = view.plan.as_ref().map(|plan| plan.notes_at(&plan.on)).unwrap_or_default();
+        view.notes = several.iter().filter_map(|id| store.one(&step.project, id).ok()).collect();
         view.running = running::now(settings);
     }
     view

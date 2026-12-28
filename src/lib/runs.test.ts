@@ -15,7 +15,7 @@ describe("a step's commands", () => {
     expect(toRun(build)).toEqual(["git pull", "npm run build"]);
     expect(commandsOf(build)).toEqual(["look"]);
     expect(linesOf(build).map((line) => line.map((it) => it.what))).toEqual([["do", "run", "run"], ["see"]]);
-    expect(wordsOf(step("", { text: "", parts: [part("run", "", ["git pull"])] }), undefined)).toBe("git pull");
+    expect(wordsOf(step("", { text: "", parts: [part("run", "", ["git pull"])] }))).toBe("git pull");
   });
 
   it("matter for where the code is, and so does a commit", () => {

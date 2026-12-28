@@ -5,7 +5,7 @@ import { CopyButton } from "./CopyButton";
 import { PartDots, StepDots } from "./dots";
 import { capital, keyAt, linesOf } from "./lib/plans";
 import { MenuPath } from "./MenuPath";
-import { NoteAtStep, NoteGone } from "./NoteAtStep";
+import { NoteAtStep } from "./NoteAtStep";
 import { Places } from "./Places";
 import type { Part, Plan, Step } from "./planApi";
 import type { Runs } from "./runApi";
@@ -17,9 +17,9 @@ import "./styles/step-parts.css";
 interface Props {
   plan: Plan;
   step: Step;
+  /** The same step, for the note you're at if it checks several. */
+  here: Step;
   notes: Listed[];
-  /** The note the step checks. */
-  checks: Listed | undefined;
   running: Running[];
   runs: Runs | null;
   change: (asked: Promise<void>) => Promise<boolean>;
@@ -34,7 +34,7 @@ interface Props {
 
 /** What a step takes, in the order it happens: what to do, the wait, what you should see, and your note about it. */
 export function StepParts(props: Props) {
-  const { step, checks, numbers } = props;
+  const { step, numbers } = props;
   if (step.parts.length === 0 && !step.note && !step.asks) return null;
   return (
     <ol className="step-parts">
@@ -42,7 +42,7 @@ export function StepParts(props: Props) {
       {linesOf(step).map((line, index) => (
         <Line key={index} line={line} {...props} />
       ))}
-      {checks ? <NoteAtStep {...props} checks={checks} /> : step.note && <NoteGone {...props} />}
+      {step.note && <NoteAtStep {...props} />}
       {step.asks && (
         <li className="do">
           <PartDots kind="asks" />

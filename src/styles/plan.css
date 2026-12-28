@@ -125,6 +125,13 @@
   border-radius: 3px;
 }
 
+/* How many notes it checks. */
+.step .how-many {
+  flex: none;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
 /* Over the light. */
 .step-tick,
 .step-tick:hover:enabled {

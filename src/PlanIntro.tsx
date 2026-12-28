@@ -3,7 +3,8 @@ import { BigPicture, hasPicture, NotePicture } from "./BigPicture";
 import { PlanDots, StatusDots, StepDots } from "./dots";
 import { InLights } from "./InLights";
 import { lentTo } from "./lib/lent";
-import { checkedAt, introOf, stateOf, stepsOf } from "./lib/plans";
+import { checkedAt, introOf, isAgain, stateOf, stepsOf } from "./lib/plans";
+import { forEachNote } from "./lib/shared";
 import { runningFor } from "./lib/version";
 import { neededIn } from "./lib/ways";
 import type { Plan } from "./planApi";
@@ -30,8 +31,11 @@ interface Props {
 export function PlanIntro({ plan, others, notes, running, onStart }: Props) {
   const open = stepsOf(plan).filter((step) => stateOf(plan, step) === "open");
   const count = (kind: "ask" | "stop") => open.filter((step) => step.kind === kind).length;
-  const checks = open.flatMap((step) => checkedAt(plan, step, notes) ?? []);
-  const again = open.filter((step) => plan.before[step.key]).length;
+  const checks = open
+    .flatMap((step) => forEachNote(plan, step))
+    .filter((step) => !plan.answers[step.key])
+    .flatMap((step) => checkedAt(plan, step, notes) ?? []);
+  const again = open.filter((step) => isAgain(plan, step)).length;
   const about = introOf(plan);
   const shown = checks.find(hasPicture);
   const lent = shown ? undefined : lentTo(plan, others, notes);

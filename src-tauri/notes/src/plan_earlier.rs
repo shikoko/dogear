@@ -153,8 +153,12 @@ fn in_words(
         return None;
     }
     let (mut open, mut earlier) = (0, 0);
-    for step in plan.steps().filter(|step| plan.said_now(step).is_none()) {
-        *(if plan.answers.contains_key(&step.key) { &mut earlier } else { &mut open }) += 1;
+    for step in plan.once_each() {
+        if !plan.is_answered(step) && plan.for_each_note(step).any(|it| plan.said_now(it).is_none()) {
+            open += 1;
+        } else if plan.for_each_note(step).all(|it| plan.said_now(it).is_none()) {
+            earlier += 1;
+        }
     }
     for (count, what) in [(open, "Not answered"), (earlier, "Answered before this")] {
         if count > 0 {

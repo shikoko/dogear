@@ -35,19 +35,20 @@ pub fn add_plan(app: AppHandle, dogear: State<'_, Dogear>, project: String, text
     Ok(plan)
 }
 
-/// Answers a step, or takes the answer back if there's none. The step after it is the one you're on then, if `goOn`.
+/// Answers a step, or takes the answer back if there's none. If it checks several notes, `keys` are the ones that this is
+/// about. The step after it is the one you're on then, if `goOn`.
 #[tauri::command(async)]
 pub fn answer_step(
     app: AppHandle,
     dogear: State<'_, Dogear>,
     project: String,
     name: String,
-    key: String,
+    keys: Vec<String>,
     answer: Option<Said>,
     go_on: bool,
 ) -> Result<()> {
     let answer = answer.as_ref().map(|said| (said.verdict, said.text.as_str()));
-    dogear.store.answer_step(&project, &name, &key, answer, go_on)?;
+    dogear.store.answer_steps(&project, &name, &keys, answer, go_on)?;
     changed(&app)
 }
 

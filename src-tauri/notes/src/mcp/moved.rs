@@ -37,7 +37,7 @@ pub fn targets(store: &Store, project: &str, changes: &[Change]) -> Vec<ListedPl
 pub fn how_many(plans: &[ListedPlan]) -> String {
     let mut words = String::new();
     for plan in plans {
-        let (all, left) = (plan.steps().count(), plan.steps().filter(|it| !plan.answers.contains_key(&it.key)).count());
+        let (all, left) = (plan.once_each().count(), plan.left());
         let _ = write!(words, "\n\n`{}` has {all} steps now, and {left} of them are left to do.", plan.name);
     }
     words

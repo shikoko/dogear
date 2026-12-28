@@ -131,7 +131,7 @@ fn a_plan_is_told_which_notes_it_leaves_out() {
          - Look at the dog [note: {dog}]\n"
     );
     let (_, said) = agent.call("send_plan", json!({ "project": "Town", "plan": plan }));
-    assert!(said.contains("3 of 3") && said.ends_with("how it went."), "{said}");
+    assert!(said.contains("2 of 2") && said.ends_with("how it went."), "{said}");
 }
 
 #[test]

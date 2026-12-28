@@ -135,6 +135,21 @@ for (const [kind, { key }] of Object.entries(STEPS)) {
 }
 
 for (const takesYouThere of [true, false]) {
+  test(`the small box has all its keys on one line at a step with several notes, ${takesYouThere ? "to go there" : "to copy the way"}`, async ({ page }) => {
+    await page.setViewportSize({ width: 520, height: 212 });
+    const its = NOTES.slice(0, 3).map((it) => ({ ...it, project: PLAN.project, note: { ...it.note, status: "check" as const, fix: "Added a lamp.", place: { goThere: WELL } } }));
+    const [plain] = PLAN.sections[0]?.steps ?? [];
+    if (!plain) throw new Error("There are no made-up steps");
+    const steps = its.map((it, at) => ({ ...plain, key: it.id, note: it.id, turn: at + 1, of: its.length }));
+    // One is still wrong, so Enter is for the rest, which takes the most words.
+    const plan = { ...PLAN, on: "1", before: {}, answers: { "2": { verdict: "wrong" as const, text: "Still dark" } }, sections: [{ name: "", about: "", steps }] };
+    await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, project: PLAN.project, checks: its[0]!, notes: its, running: [{ ...lantern, takesYouThere }] }, plans: [plan] });
+    await expect(page.getByRole("button", { name: "Rest is fixed" })).toBeVisible();
+    await expect(page.getByRole("button", { name: takesYouThere ? "Go there" : "Copy spot" })).toBeVisible();
+    expect(await lines(page)).toBe(1);
+    expect(await cutOff(page)).toEqual([]);
+  });
+
   test(`the small box has all its keys on one line, ${takesYouThere ? "to go there" : "to copy the way"}`, async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize({ width: 520, height: 212 });

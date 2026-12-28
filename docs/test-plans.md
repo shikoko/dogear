@@ -176,7 +176,8 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   their picture and yours, and their answer closes the note or sends it back. Set the note's `status` to `"check"` first,
   as its `note.md` says.
 - **Every note that this build fixes belongs in a step,** the one where they can see it. If a step checks several, write
-  `[note: …, …]` with a comma between them. They come one after another, and each gets its own answer.
+  `[note: …, …]` with a comma between them. It's shown once, with all of its notes. One press says that they're all fixed,
+  and any one of them can be still wrong.
 - **A section called `Questions` has what you want to know.** Each item gets a box for the answer.
 - Any other sentence under a heading is shown with that section's steps.
 

@@ -19,6 +19,10 @@ export const step = (key: string, rest: Partial<Step> = {}): Step => ({
   ...rest,
 });
 
+/** A step that checks several notes, as the app gives it. */
+export const noteSteps = (text: string, notes: string[], rest: Partial<Step> = {}): Step[] =>
+  notes.map((note, at) => step(`${text} [${note}]`, { text, note, turn: at + 1, of: notes.length, ...rest }));
+
 export const part = (what: Part["what"], text: string, commands: string[] = []): Part => ({ what, text, menu: [], commands, new: false });
 export const menu = (...path: string[]): Part => ({ ...part("menu", ""), menu: path });
 
@@ -30,6 +34,9 @@ export const ways = (rest: Partial<Step> = {}) => [
   step("Light the lamps", { only: { step: "Build it", yes: false } }),
   step("Walk in the rain"),
 ];
+
+/** Every answer the app was sent: the keys of what it's for, the answer, and whether to go on. */
+export const sentAnswers = (calls: unknown[][]) => calls.map(([, steps, ...rest]) => [(steps as Step[]).map((it) => it.key), ...rest]);
 
 /** How a command of a step went. */
 export const run = (step: string, command: string, rest: Partial<Run> = {}): Run => ({

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { Listed } from "./api";
 import { CopyButton } from "./CopyButton";
 import { BinIcon } from "./icons";
 import { EndPlan } from "./EndPlan";
@@ -11,7 +10,6 @@ import type { Plan } from "./planApi";
 
 interface Props {
   plan: Plan;
-  notes: Listed[];
   /** The key of the step that's open. */
   on: string;
   /** Its name is what the page is about, and not a step's words. */
@@ -27,7 +25,7 @@ interface Props {
 }
 
 /** Which plan it is, then its branch and version, and under them a light for each step. */
-export function PlanBar({ plan, notes, on, heads, ends, round, onRound, onStep, onEnd, onDelete }: Props) {
+export function PlanBar({ plan, on, heads, ends, round, onRound, onStep, onEnd, onDelete }: Props) {
   const [asking, setAsking] = useState(false);
   const Name = heads ? "h1" : "b";
   // Its place in a round is on the next line.
@@ -68,7 +66,7 @@ export function PlanBar({ plan, notes, on, heads, ends, round, onRound, onStep, 
         {plan.branch && <CopyButton key={plan.branch} text={plan.branch} what="the branch's name" />}
         <small>{[plan.version, when(plan.at)].filter(Boolean).join(", ")}</small>
       </div>
-      {!isWaiting(plan) && <Lights plan={plan} notes={notes} on={on} onStep={onStep} />}
+      {!isWaiting(plan) && <Lights plan={plan} on={on} onStep={onStep} />}
     </header>
   );
 }
