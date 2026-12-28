@@ -297,7 +297,7 @@ const steps = {
     press("%q");
     await until("Changing to a video", async () => (await ask("note_box"))?.video);
     press("It closed{ENTER}");
-    const made = await until("Saving the video", () => named("It closed", (note) => note.frames.length > 0), 60);
+    const made = await until("Saving the video", () => named("It closed", (note) => note.frames.length > 0 && !note.saving), 60);
     if (!made.picture || !made.clip || made.clipSecondsAfter > 3.1) throw new Error(JSON.stringify(made, null, 2));
     await app.goTo(".notebook");
   },

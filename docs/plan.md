@@ -60,7 +60,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `step_box.rs`, `src/StepBox.tsx` | The step you're on, in the small box over the app |
 | `mcp.rs`, `mcp/` | `dogear.exe mcp`: lets an AI read the notes, say which ones are ready to check, send a test plan, change its steps and read how it went |
 | `mcp/plan_tools.rs`, `mcp/testing.rs` | The tools for test plans, and what an AI is told after each |
-| `plan_needs.rs`, `mcp/waits.rs` | When a plan needs its AI: a stop, a failed command or its end, and the AI waiting for that |
+| `plan_needs.rs`, `mcp/waits.rs`, `mcp/new_notes.rs` | When a plan needs its AI: a stop, a failed command or its end, and the AI waiting for that, or for new notes |
 | `answer.rs`, `after.rs` | An AI's answer to a note, with its After picture or video copied into the note once it's been checked |
 | `copy/`, `cloud.rs`, `cloud_page.rs`, `src/CloudCopy.tsx` | The cloud copy: setting it up, keeping it up to date in the background, and **Cloud copy** in the settings |
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
@@ -474,6 +474,13 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
     doesn't count once you've marked its step Done.
   - What was said once isn't said again, until something new is answered. `read_results` counts as saying it.
   - `.waits.json`, beside the notes, has what each AI waits for and knows (`mcp/waits.rs`). A wait is forgotten after 30 days.
+  - With `notes` it also ends when you make a note in the project, or send one back because the fix didn't do it. Bogdan asked
+    for that on 2026-12-28. It gives each note's name, your words, and its plan and step (`mcp/new_notes.rs`).
+  - It waits until the note has its picture and video. `saving` in `note.json` says that they aren't all there yet. In the
+    cloud copy a note's files come before its words, so they're there too. After 30 minutes the AI is told without them.
+  - Notes made close together come in one go: a minute after the last one, and at most 5 minutes after the first one. What
+    happens in a plan doesn't wait for that. A note made between two waits is given at the start of the next one.
+  - Being told of a note doesn't make it the AI's. Only `read_note` and `read_results` do.
 - Claude Code's own command connects it (`claude mcp add`). Dogear reads Claude Code's settings to see whether it worked, and
   never writes them.
 - Claude Code can also be only in the Claude app, for its Code tab, with no `claude` command on the PC. The app downloads
@@ -518,7 +525,8 @@ it. How it works:
 - Each file that's missing or can't be played only holds up its own note, and the AI is told which file it is and why.
 - What `wait_for_person` waits for is kept there too, and isn't copied to the PC. The AI's program looks every 30 seconds, so
   the server keeps its last answer until something changes (`cloud/src/box.ts`). A wait of a whole day is 2,880 of the 100,000
-  requests that are free each day, and reads one row for each.
+  requests that are free each day, and reads one row for each. While a new note is there and its minute isn't over, the wait
+  can end by itself, so the server doesn't keep the answer then (`soon`).
 - It stays within what's free: 9 of the 10 GB, and 90% of the free reads and changes in a month (`cloud/src/room.ts`).
 - An AI signs in with OAuth, and the page asks for the code from the settings (`cloud/src/consent.ts`).
 - `cloud.json`, beside the notes, has which projects are copied and where. What's secret is in Windows' password store.

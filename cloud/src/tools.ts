@@ -16,6 +16,8 @@ export interface Reply {
   answer: unknown;
   wanted: Wanted[];
   done: unknown[];
+  /** A wait that can end by itself soon, without anything else happening here. */
+  soon: boolean;
 }
 
 export interface Question {
@@ -34,7 +36,13 @@ export interface Ran {
   taken: Map<string, string>;
 }
 
-/** The library's files have no time, and Dogear asks which plan is the newest. One that's made here is never asked about. */
+/** Where the times are in what a program hears about a file, by the rules of WASI. */
+const TIMES = 40;
+
+/**
+ * The library's files have no time, and Dogear asks which plan is the newest and when a note came. One that's made here is
+ * never asked about.
+ */
 class Dated extends File {
   constructor(data: Uint8Array, readonly at: number) {
     super(data);
@@ -43,6 +51,12 @@ class Dated extends File {
   stat() {
     const about = super.stat();
     about.mtim = BigInt(this.at) * 1_000_000n;
+    const write = about.write_bytes.bind(about);
+    about.write_bytes = (view, start) => {
+      write(view, start);
+      // The library puts the times in the wrong places (0.4.2), so that they're another time altogether.
+      [about.atim, about.mtim, about.ctim].forEach((time, at) => view.setBigUint64(start + TIMES + at * 8, time, true));
+    };
     return about;
   }
 }

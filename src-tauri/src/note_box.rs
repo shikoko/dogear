@@ -299,6 +299,8 @@ pub fn save_note(app: AppHandle, dogear: State<'_, Dogear>, text: String, marks:
     if pending.kept.still.is_some() {
         note.marks = marks.into_iter().map(Mark::tidy).collect();
     }
+    // An AI that waits for new notes hears of this one when it's all there.
+    note.saving = true;
     let made = match &pending.step {
         Some(step) if step.wrong => dogear.store.wrong_at(project, &step.plan, &step.key, &note, pending.pressed)?,
         _ => Wrong::New(Box::new(dogear.store.create(project, &note, pending.pressed)?)),
@@ -315,6 +317,10 @@ pub fn save_note(app: AppHandle, dogear: State<'_, Dogear>, text: String, marks:
         // The picture first, as the clip takes longer, and may have to wait for the clip of another note.
         // The words are safe. If the rest can't even be written down, the note was deleted.
         let store = &dogear.store;
+        let (its, id) = match &made {
+            Wrong::New(made) => (made.project.clone(), made.id.clone()),
+            Wrong::SentBack(id) => (project.clone(), id.clone()),
+        };
         let _ = match made {
             Wrong::New(made) => save::at_once(store, &made, saved.so_far()).and_then(|()| {
                 let _ = app.emit(CHANGED, ());
@@ -329,6 +335,7 @@ pub fn save_note(app: AppHandle, dogear: State<'_, Dogear>, text: String, marks:
                 })
             }
         };
+        let _ = store.change(&its, &id, |note| note.saving = false);
         let _ = app.emit(CHANGED, ());
     });
     Ok(())

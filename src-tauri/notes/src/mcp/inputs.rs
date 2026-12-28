@@ -197,6 +197,10 @@ pub struct WaitForPerson {
     /// Leave it out for the newest.
     #[serde(default)]
     pub plans: Vec<String>,
+    /// Also ends when they make a note in this project, about any plan or none, or say that a fix of yours is still wrong.
+    /// You don't need a plan for that.
+    #[serde(default)]
+    pub notes: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

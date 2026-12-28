@@ -377,6 +377,10 @@ impl Store {
         let step = plan.step(key).ok_or_else(|| Error::said("That step isn't in the plan any more."))?;
         if let Some(id) = self.note_to_send_back(project, step) {
             self.answer_step(project, name, key, Some((Verdict::Wrong, &note.text)), true)?;
+            if note.saving {
+                // What you said is there, whether this works or not.
+                let _ = self.change(project, &id, |it| it.saving = true);
+            }
             return Ok(Wrong::SentBack(id));
         }
         let note = Note { plan: name.to_string(), step: step.key.clone(), ..note.clone() };

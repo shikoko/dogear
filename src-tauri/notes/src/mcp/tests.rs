@@ -14,6 +14,7 @@ use crate::settings::Settings;
 mod archive;
 mod marked;
 mod moved;
+mod new_notes;
 mod plans;
 mod rounds;
 mod waits;
@@ -35,7 +36,7 @@ impl Agent {
     fn note(&mut self, project: &str, text: &str, clip_seconds: f64) -> String {
         self.made += 1;
         let at = Local::now() + TimeDelta::minutes(self.made);
-        let note = Note { text: text.into(), clip_seconds, ..Note::default() };
+        let note = Note { text: text.into(), clip_seconds, at: at.to_rfc3339(), ..Note::default() };
         format!("{project}/{}", self.store.create(project, &note, at).unwrap().id)
     }
 
