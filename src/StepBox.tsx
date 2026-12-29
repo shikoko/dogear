@@ -1,7 +1,8 @@
 import { useState } from "react";
 import * as api from "./api";
 import { BoxCommands } from "./BoxCommands";
-import { PartDots, RunningDots } from "./dots";
+import { BoxKey } from "./BoxKey";
+import { PartDots } from "./dots";
 import { ForOther } from "./ForOther";
 import { ItsNotes, NoteArrows, noteKeys } from "./ItsNotes";
 import { address } from "./lib/address";
@@ -10,17 +11,18 @@ import { toChoose } from "./lib/each";
 import { numbersOf } from "./lib/numbers";
 import { isElsewhere, nextToRun, toRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
-import { answerable, copyResults, goOnWithout, hasFix, isAgain, left, onlyWait, placeOf, sectionOf, stepsToSee, titleOf, waitsForOthers } from "./lib/plans";
+import { answerable, copyResults, goOnWithout, hasFix, inList, isAgain, isTold, left, onlyWait, placeOf, sectionOf, stepsToSee, titleOf, waitsForOthers } from "./lib/plans";
 import { eachToSee, startOf, tickSays, toTick, wholeOf, wrongSays } from "./lib/shared";
 import { goThere, says, type Way, wayAt } from "./lib/there";
 import { isOlder } from "./lib/version";
 import { isForOther, sayingYes } from "./lib/ways";
 import { NoKeys } from "./NoKeys";
-import { type Answer, answerStep, backToApp, goToStep, type Plan, writeOnStep } from "./planApi";
+import { type Answer, answerStep, backToApp, goOnInBox, goToStep, type Plan, writeOnStep } from "./planApi";
 import { Reply } from "./Reply";
 import { StepBoxParts } from "./StepBoxParts";
 import { useBeen } from "./useBeen";
 import { useKeys } from "./useKeys";
+import { useNext } from "./useNext";
 import { useNumbers } from "./useNumbers";
 import { useRuns } from "./useRuns";
 import { Wall } from "./Wall";
@@ -75,6 +77,10 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   const wait = step && onlyWait(step);
   const numbered = step && !theirs ? numbersOf(plan.project, step, checks, running) : [];
   const numbers = useNumbers(plan.project, numbered, useBeen(plan, step), setProblem);
+  /** The plan to go on with from the end. Until Claude has the results, copying them is what's left to do. */
+  const nextPlan = useNext(plan, !step);
+  const waits = waitsForOthers(plan);
+  const goesOn = !!nextPlan && (isTold(plan) || waits);
   const reply = draft ?? plan.answers[plan.on]?.text ?? "";
 
   function attempt(asked: Promise<unknown>) {
@@ -86,6 +92,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   const go = (key: string) => void attempt(goToStep(plan, key));
   const results = () => void attempt(copyResults(plan).then(() => setCopied(true)));
   const run = (text: string) => step && void attempt(start(step.key, text));
+  const goOn = () => nextPlan && void goOnInBox(nextPlan).catch((reason: unknown) => setProblem(String(reason)));
   const said = () => answer(reply.trim() ? { verdict: "done", text: reply } : { verdict: "skipped" });
 
   const keys: Record<string, () => void> = {
@@ -102,8 +109,10 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
     } else keys.enter = () => answer({ verdict: "done" });
     keys.w = () => void attempt(writeOnStep());
   } else {
-    keys.enter = results;
+    keys.enter = goesOn ? goOn : results;
     if (step) keys.g = () => answer({ verdict: "done" });
+    else if (goesOn) keys.c = results;
+    if (nextPlan) keys.n = goOn;
   }
   /** T goes to the next place that the step has, or else to where you made the note. */
   const next = numbers.next;
@@ -132,7 +141,6 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   useKeys(keys);
 
   const place = !step ? "Test plan" : step.kind === "stop" ? "Stop" : placeOf(plan, step) || sectionOf(plan, step)?.name || "Test plan";
-  const waits = waitsForOthers(plan);
   const words = step ? titleOf(step) : waits ? "You're done with this one" : "That's the whole plan";
   const branch =
     runs && step && !theirs && toRun(step).length > 0 && isElsewhere(runs, plan) && `The code is on ${runs.branch}, and the plan is for ${plan.branch}.`;
@@ -187,6 +195,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
                 <small>You don&apos;t all agree on it. Choose in the notebook which answers count.</small>
               )}
               {copied && <small role="status">Copied. Paste it to Claude.</small>}
+              {nextPlan !== undefined && <small>{nextPlan ? `Next: ${inList(nextPlan)}` : "There's nothing else to test now."}</small>}
               {theirs && <ForOther plan={plan} />}
               {step && !theirs && (
                 <StepBoxParts step={step} checks={step.of > 1 ? null : checks} picture={large ? "" : picture} numbers={numbers} runs={runs} onRun={run} />
@@ -201,57 +210,32 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
       <footer className={way ? "full" : undefined}>
         {alert && <span role="alert">{alert}</span>}
         <NoKeys shortcut={shortcut} />
-        {theirs && <Key name="Enter" words="Go on without it" onClick={keys.enter} />}
+        {theirs && <BoxKey name="Enter" words="Go on without it" onClick={keys.enter} />}
         {step?.kind === "step" && !theirs && (
           <>
             {step.asks ? (
               <>
-                <Key name="Y" words="Yes" onClick={keys.y} />
-                <Key name="N" words="No" onClick={keys.n} />
+                <BoxKey name="Y" words="Yes" onClick={keys.y} />
+                <BoxKey name="N" words="No" onClick={keys.n} />
               </>
             ) : (
-              <Key name="Enter" words={here ? tickSays(plan, here, fix, true) : "Done"} onClick={keys.enter} />
+              <BoxKey name="Enter" words={here ? tickSays(plan, here, fix, true) : "Done"} onClick={keys.enter} />
             )}
-            <Key name="W" words={wrongSays(step, fix, true)} onClick={keys.w} />
+            <BoxKey name="W" words={wrongSays(step, fix, true)} onClick={keys.w} />
           </>
         )}
-        {step?.kind === "ask" && <Key name={reply.trim() ? "Enter" : ""} words={reply.trim() ? "Next" : "Skip it"} onClick={said} />}
-        {(!step || step.kind === "stop") && <Key name="Enter" words="Copy results" onClick={results} />}
-        {step?.kind === "stop" && <Key name="G" words="Go on" onClick={keys.g} />}
-        {way && <Key name="T" words={says(way)} busy={going || (next !== undefined && numbers.went(next) === "running")} onClick={keys.t} />}
-        <Key name="Esc" words="Close" onClick={onClose} />
+        {step?.kind === "ask" && <BoxKey name={reply.trim() ? "Enter" : ""} words={reply.trim() ? "Next" : "Skip it"} onClick={said} />}
+        {goesOn && <BoxKey name="Enter" words="Next plan" title={nextPlan.title} onClick={goOn} />}
+        {(!step || step.kind === "stop") && <BoxKey name={goesOn ? "C" : "Enter"} words={goesOn && copied ? "Copy again" : "Copy results"} onClick={results} />}
+        {nextPlan && !goesOn && <BoxKey name="N" words="Next plan" title={nextPlan.title} onClick={goOn} />}
+        {step?.kind === "stop" && <BoxKey name="G" words="Go on" onClick={keys.g} />}
+        {way && <BoxKey name="T" words={says(way)} busy={going || (next !== undefined && numbers.went(next) === "running")} onClick={keys.t} />}
+        <BoxKey name="Esc" words="Close" onClick={onClose} />
         <span className="end">
-          <Key name="←" label="Back" onClick={back && keys.arrowleft} />
-          <Key name="→" label="Next step" onClick={step && after !== undefined ? keys.arrowright : undefined} />
+          <BoxKey name="←" label="Back" onClick={back && keys.arrowleft} />
+          <BoxKey name="→" label="Next step" onClick={step && after !== undefined ? keys.arrowright : undefined} />
         </span>
       </footer>
     </>
-  );
-}
-
-interface KeyProps {
-  name: string;
-  words?: string;
-  label?: string;
-  /** It was pressed, and what it does takes a moment. */
-  busy?: boolean;
-  onClick: (() => void) | undefined;
-}
-
-/** A key and what it does, which a click does too. */
-function Key({ name, words, label, busy, onClick }: KeyProps) {
-  return (
-    <button
-      type="button"
-      className="switch"
-      aria-label={label}
-      aria-busy={busy}
-      disabled={!onClick}
-      // The caret stays where you're typing.
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
-    >
-      {name && <kbd>{busy ? <RunningDots small /> : name}</kbd>} {words}
-    </button>
   );
 }

@@ -7,7 +7,7 @@ import type { Plan } from "./planApi";
 import { plan } from "./testPlan";
 
 const api = vi.hoisted(() => ({ overview: vi.fn(), notes: vi.fn(), fixedNotes: vi.fn(), onChanged: vi.fn() }));
-const planApi = vi.hoisted(() => ({ plans: vi.fn(), goToStep: vi.fn(), answerStep: vi.fn(), planResults: vi.fn(), endPlan: vi.fn() }));
+const planApi = vi.hoisted(() => ({ plans: vi.fn(), goToStep: vi.fn(), answerStep: vi.fn(), planResults: vi.fn(), endPlan: vi.fn(), planAfter: vi.fn() }));
 vi.mock("./api", () => api);
 vi.mock("./planApi", () => planApi);
 vi.mock("./filmApi", () => ({ films: async () => [] }));

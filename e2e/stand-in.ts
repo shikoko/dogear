@@ -95,6 +95,8 @@ function standIn(answers: Answers) {
     if (command === "choose_answer" && found?.each) found.each.chosen[key] = { person: Number(args.person), by: 1, at: new Date().toISOString() };
     if (command === "hand_back" && found) found.held = null;
     if (command === "next_in_box" && box) box.plan = plans.find((it) => !it.held || it.held.mine) ?? null;
+    if (command === "plan_after") return structuredClone(plans.find((it) => it !== found && it.on && !it.notReady) ?? null);
+    if (command === "go_on_in_box" && box) box.plan = found ?? null;
     tell(command.endsWith("on_step") || command.endsWith("in_box") || command === "back_to_step" ? "note-box" : "changed");
     return command === "add_plan" ? found : command === "start_plan" ? true : null;
   }
@@ -141,7 +143,7 @@ function standIn(answers: Answers) {
     return null;
   }
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
-  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|try_again)_in_box|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
+  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|go_on|try_again)_in_box|plan_after|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
 
   const FILMS = /^(films|(answer|delete|note_on)_film|keep_film_frame|open_film_folder)$/;
 

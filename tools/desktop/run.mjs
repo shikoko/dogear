@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startAi } from "./ai.mjs";
-import { boxSteps } from "./box.mjs";
+import { boxSteps, nextPlanSteps } from "./box.mjs";
 import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
@@ -318,6 +318,7 @@ const steps = {
       throw new Error(JSON.stringify({ made, plan }, null, 2));
     }
   },
+  ...nextPlanSteps({ app, press, until, project, title: TITLE }),
   ...there.fromStep,
   ...numberSteps({ app, press, front, until, named, project, window: { title: TITLE, pid: recorded.pid } }),
   ...commandSteps({ app, press, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),

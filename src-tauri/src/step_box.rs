@@ -15,7 +15,7 @@ use crate::settings::Settings;
 use crate::state::Dogear;
 use crate::store::Store;
 use crate::turns::lock;
-use crate::{running, target, windows};
+use crate::{plan_lock, plan_page, running, target, windows};
 
 /// The step to show for each project that has a plan to test. It's known before you press the shortcut, as reading all the
 /// plans takes a moment.
@@ -138,6 +138,25 @@ pub fn back_to_step(app: AppHandle, dogear: State<'_, Dogear>) -> Result<()> {
     drop(writing);
     app.emit_to(windows::NOTE, OPENED, ())?;
     if was_large { windows::show_note(&app, target::place(hwnd), needs) } else { Ok(()) }
+}
+
+/// What to go on with after this plan. The box is at its end already when it asks, as every plan has to be read for it.
+#[tauri::command(async)]
+pub fn plan_after(dogear: State<'_, Dogear>, project: String, name: String) -> Option<ListedPlan> {
+    dogear.store.plan_after(&project, &name)
+}
+
+/// Goes on with this plan, in the same box. It's the one you're testing from then on, so the shortcut shows it too.
+#[tauri::command(async)]
+pub fn go_on_in_box(app: AppHandle, dogear: State<'_, Dogear>, project: String, name: String) -> Result<()> {
+    let plan = dogear.store.plan(&project, &name)?;
+    dogear.store.go_to_step(&project, &name, &plan.on)?;
+    if let Some(pending) = lock(&dogear.pending).as_mut().filter(|pending| pending.reading) {
+        (pending.step, pending.offline) = (Some(OnStep::of(plan)), false);
+    }
+    app.emit_to(windows::NOTE, OPENED, ())?;
+    plan_lock::start_in_box(&app);
+    plan_page::changed(&app)
 }
 
 /// You copied a command, so the app has the keyboard now, to paste it there. The step goes on showing.

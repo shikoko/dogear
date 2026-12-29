@@ -332,6 +332,7 @@ steps, the commands, the points to stop at and the questions.
   (`plan_ready.rs`). Bogdan asked for that on 2026-12-27, because an agent had to write a first step that said to wait.
   - The notebook and the small box show the reason instead of the steps, and the sidebar has an hourglass instead of the
     number of steps left. So does a round's page, where **Go on** passes the plan. Your answers stay as they are.
+  - The small box can go on to another plan from there too, with **Enter**.
   - Going on to the next plan, Home and `Alt+A` take a plan that's ready first. A note you make isn't about one that isn't.
   - It's over when the agent says `ready` with `change_plan` or `change_round`, or sends the plan without the line. A
     plan you ended, or with nothing left to do, isn't waiting for anything.
@@ -349,6 +350,11 @@ steps, the commands, the points to stop at and the questions.
   - The last page waits until you've copied the results, so that they can't be missed. Then the button to go on fills up for
     5 seconds and opens what's next: the next part that isn't over, another plan with steps left, or Home. **Stay here**
     stops it. A plan whose results were copied before you opened it stays.
+  - The small box says at the end which plan is next, and goes on to it with **N**, or with **Enter** once the results are
+    copied (`plan_after` in `plan_order.rs`, `useNext.ts`). Bogdan asked for that on 2026-12-29, so as not to open the
+    notebook in between. It never goes on by itself, as you still have to paste the results. It's the plan that the notebook
+    would open, also an older one that you left, and `Alt+A` shows it from then on.
+  - All the plans are read to find it, so the box shows its last page first, and what's next a moment later.
   - The checkmark only draws itself after your last answer, and not at all if Windows is set to show no animations. The
     small box has it too.
   - The dog lies beside it, watches it light up, hops, smiles and wags its tail. Bogdan asked for it on 2026-12-25 and chose

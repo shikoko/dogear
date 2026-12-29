@@ -246,3 +246,31 @@ fn every_project_has_its_own_plan_to_show_and_the_newest_is_for_all_the_others()
         ["Snow", "Red", "Red", "Red"]
     );
 }
+
+#[test]
+fn after_a_plan_comes_the_next_of_its_round_and_then_any_other_with_something_left() {
+    let town = Town::new();
+    for (name, order, ago) in [("sea", 1, 60), ("well", 2, 50), ("baker", 3, 40)] {
+        town.write("Town", name, &format!("{name}\nRound: The big build\nOrder: {order}"), ago);
+    }
+    town.write("Town", "snow", "snow", 90);
+    town.write("Paint", "red", "red", 5);
+    let after = |name: &str| town.store.plan_after("Town", name).map(|plan| plan.name).unwrap_or_default();
+    assert_eq!([after("sea"), after("well"), after("baker")], ["well", "baker", "sea"]);
+    // What you're done with isn't next, also while its results aren't copied, and neither is one that isn't ready.
+    for key in ["pull", "build", "the bench"] {
+        town.store.answer_step("Town", "well", key, Some((Verdict::Done, "")), true).unwrap();
+    }
+    assert_eq!((after("sea"), after("well")), ("baker".into(), "baker".into()));
+    town.write("Town", "baker", "baker\nNot ready: a fix is being merged\nRound: The big build\nOrder: 3", 40);
+    assert_eq!((after("well"), after("sea")), ("sea".into(), "snow".into()));
+    // An older one that you left can be next, as you ask for it yourself. Going to it makes it the one you're at.
+    town.store.end_plan("Town", "sea", true).unwrap();
+    assert_eq!(after("well"), "snow");
+    town.go_to("snow");
+    assert_eq!(town.live(Some("Town")).unwrap(), "snow");
+    town.store.end_plan("Town", "snow", true).unwrap();
+    assert_eq!(after("well"), "red");
+    town.store.end_plan("Paint", "red", true).unwrap();
+    assert_eq!((after("well"), after("one that's deleted")), (String::new(), String::new()));
+}
