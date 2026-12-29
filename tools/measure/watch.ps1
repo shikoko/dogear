@@ -80,7 +80,7 @@ public static class Watch {
       for (int row = height - 60; row < height; row += 3) for (int col = 0; col < width; col += 5) { counted++; if (IsPanel(pixels[row * width + col])) own++; }
       bool there = own * 2 > counted;
       int top = -1;
-      if (there) { top = height; while (top > 0 && IsPanel(pixels[(top - 1) * width])) top--; }
+      if (there) { top = height; for (int row = height - 1; row >= 0 && row > top - 6; row--) if (IsPanel(pixels[row * width + 10])) top = row; }
       long hash = there ? 17 : 0;
       if (there) for (int row = top; row < height; row++) for (int col = 0; col < width; col += 2) hash = hash * 31 + pixels[row * width + col];
       looks++;
