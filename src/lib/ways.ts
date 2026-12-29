@@ -23,8 +23,12 @@ export function isNeeded(plan: Plan, { only }: Step): boolean | undefined {
   return yes === undefined ? undefined : yes === only.yes;
 }
 
+/** It's for whoever does git, and that isn't you. You can still see it. */
+export const isForOther = (plan: Plan, { git }: Step) => git && plan.forGit.length > 0;
+
 /** The steps of a section that are for you to do. */
-export const neededIn = (plan: Plan, section: Section): Step[] => section.steps.filter((step) => isNeeded(plan, step));
+export const neededIn = (plan: Plan, section: Section): Step[] =>
+  section.steps.filter((step) => isNeeded(plan, step) && !isForOther(plan, step));
 
 /** A step, and what comes after it for each answer. */
 export interface Twig {

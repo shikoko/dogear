@@ -74,12 +74,22 @@ fn yes_or_no(text: &str) -> Option<bool> {
 }
 
 impl ListedPlan {
-    /// The step is for you to do: it's for every answer, or for the one you gave.
+    /// The step is for you to do.
     pub fn counts(&self, step: &Step) -> bool {
+        self.is_needed(step) && !self.is_for_another(step)
+    }
+
+    /// It's for whoever does git, and that isn't you. You can still see it, and go on without it.
+    pub(crate) fn is_for_another(&self, step: &Step) -> bool {
+        step.git && !self.for_git.is_empty()
+    }
+
+    /// It's for every answer, or for the one you gave.
+    pub(crate) fn is_needed(&self, step: &Step) -> bool {
         let Some(only) = &step.only else { return true };
         let said = self.answers.get(&only.step).filter(|said| said.verdict == Verdict::Done);
         let asks = self.plan.steps().find(|step| step.key == only.step);
-        said.and_then(|said| yes_or_no(&said.text)) == Some(only.yes) && asks.is_some_and(|asks| self.counts(asks))
+        said.and_then(|said| yes_or_no(&said.text)) == Some(only.yes) && asks.is_some_and(|asks| self.is_needed(asks))
     }
 
     /// The steps that count. The others may still, or never will.

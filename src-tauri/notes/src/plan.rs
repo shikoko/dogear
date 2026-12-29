@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use serde::Serialize;
 
+use crate::plan_commit;
 use crate::plan_head::{About, BETWEEN, Head, order_in, said};
 use crate::plan_keys;
 use crate::plan_parts::{Part, What, part};
@@ -57,6 +58,8 @@ pub struct Step {
     pub again: String,
     /// What you answer with Yes or No once you've done it. Other steps can depend on that (plan_ways.rs).
     pub asks: String,
+    /// It changes the project's git for everyone, so it's only for whoever does git (plan_commit.rs).
+    pub git: bool,
     /// It's only for one answer to another step.
     pub only: Option<Only>,
     /// The answer that its words say it's for, whether or not a step before it asks something.
@@ -345,6 +348,9 @@ impl Reading {
         let ways = plan_ways::find(&mut self.plan);
         plan_keys::give(&mut self.plan);
         plan_ways::tie(&mut self.plan, &ways);
+        for step in self.plan.sections.iter_mut().flat_map(|section| &mut section.steps) {
+            step.git = plan_commit::is_for_git(step);
+        }
         self.plan
     }
 }

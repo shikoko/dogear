@@ -93,7 +93,7 @@ fn only_the_steps_for_your_answer_come_next_and_count() {
     assert_eq!(town.done("town", "No"), "houses Step 2 of 3");
     assert_eq!(town.done("houses", "no"), "which Step 3 of 4");
     assert_eq!(town.done("houses", "Yes"), "look Step 3 of 3");
-    assert_eq!(town.done("look", ""), " Step 0 of 3");
+    assert_eq!(town.done("look", ""), " ");
     let results = town.results();
     for words in [
         "went, from Dogear",
@@ -109,9 +109,9 @@ fn only_the_steps_for_your_answer_come_next_and_count() {
     // Another answer brings the other steps, and what you said at the first ones is still there after.
     assert_eq!(town.done("town", "Yes"), "count Step 2 of 3");
     assert!(town.results().contains("- Not yet: Count the lamps"));
-    assert_eq!(town.done("town", "No"), " Step 0 of 3");
+    assert_eq!(town.done("town", "No"), " ");
     assert_eq!(town.say("town", None), "town Step 1 of 2");
-    assert_eq!(town.say("town", Some((Verdict::Wrong, "It never starts"))), " Step 0 of 2");
+    assert_eq!(town.say("town", Some((Verdict::Wrong, "It never starts"))), " ");
     assert!(town.results().contains("- Wrong: Make the town\n  \"It never starts\""));
 }
 

@@ -676,7 +676,17 @@ How the names work (`by` in a note and in an answer, `notes/src/who.rs`):
 - The People tile on Home has whoever is on a plan first, and then whoever was there last. It only says what's on somebody's PC
   if their branch is behind.
 
-What's next: plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
+How the steps for whoever does git work (`plan_commit.rs`, `ForOther.tsx`):
+
+- A step is for them if it has a `Commit:`, or a command with `git commit`, `push`, `tag`, `merge`, `rebase`, `revert` or
+  `cherry-pick`. Anyone can pull. An AI doesn't have to say it.
+- For the others it isn't one of the steps that count, so the plan is finished without it. They come past it in its place, as what
+  comes after can depend on it.
+- When they've finished, the plan goes back to being free, and whoever does git has only those steps left in it.
+- The results they send say which of these steps are done and which aren't.
+- If nobody was chosen for git, everyone does all the steps.
+
+What's next: plans for one person or for everyone, and choosing between answers.
 
 Choices made on the way:
 

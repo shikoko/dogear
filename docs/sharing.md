@@ -32,13 +32,17 @@ answer it, so nobody tests the same thing twice. The page of a round has a label
 - **Take over** is for a plan that somebody left. Their answers stay, and they see that you took over.
 - A note that's tested in somebody else's plan waits for them, also in **Check this**.
 
+A step with a commit, a push, a tag or a merge is only for whoever does git, so that nobody makes the same tag twice. Whoever
+shares the project chooses on **People** who that is. The others see the step with that name on it, and **Go on without it**.
+It isn't counted for them.
+
 Starting a plan needs the internet, as only the cloud copy knows who was first. Without it you can go on with a plan that
 you've started.
 
 ## Who said what
 
-Every answer, note and "Fixed" says who it's from, when, and which version of the app it was tested in. Your own name is there as
-**You**. If somebody answers a step again after a plan was taken over, the earlier answer stays under theirs.
+Every answer, note and "Fixed" says who it's from, when, and which version of the app it was tested in. Your own name is there
+as **You**. If somebody answers a step again after a plan was taken over, the earlier answer stays under theirs.
 
 - **Same here** on a note says that you saw it too, so you don't have to write it down again. Press it again to take it back.
 - **Home** shows which plan each of the others is on, and says so if their PC doesn't have the newest commits.

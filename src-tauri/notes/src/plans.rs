@@ -18,7 +18,7 @@ use crate::plan_end::is_over;
 use crate::plan_order::{Part, part_in, part_of};
 use crate::recycle::bin;
 use crate::store::{Store, folder_name, folders, is_plain, read as read_note, write_whole};
-use crate::who::Held;
+use crate::who::{Held, Somebody};
 
 /// The folder in a project's folder.
 const PLANS: &str = "plans";
@@ -54,6 +54,9 @@ pub struct ListedPlan {
     pub unreadable: String,
     /// Others test in its project too.
     pub shared: bool,
+    /// Whoever does git in its project. Nobody if you do it yourself.
+    #[serde(rename = "forGit")]
+    pub for_git: Vec<Somebody>,
     /// Who is on it, if somebody started it.
     pub held: Option<Held>,
     #[serde(skip)]
@@ -165,6 +168,7 @@ impl Store {
         let who = self.who(&project);
         let mut listed = ListedPlan {
             shared: who.is_shared(),
+            for_git: who.for_git(),
             held: who.on(&name),
             project,
             name,
@@ -184,7 +188,7 @@ impl Store {
             moved,
         };
         listed.ended = ended.is_some_and(|ended| is_over(&ended, &listed));
-        let on = listed.step(&listed.on).filter(|step| !news && listed.counts(step)).map(|step| step.key.clone());
+        let on = listed.step(&listed.on).filter(|step| !news && listed.is_needed(step)).map(|step| step.key.clone());
         listed.on = on.unwrap_or_else(|| if listed.ended { String::new() } else { listed.next("") });
         Some(listed)
     }

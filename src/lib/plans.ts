@@ -1,12 +1,16 @@
 import type { Listed } from "../api";
 import { type Answer, type Part, type Plan, planResults, type Step, toldResults } from "../planApi";
 import { copyText } from "./clipboard";
-import { eachOf, forEachNote, onceEach, wholeOf } from "./shared";
+import { eachOf, eachToSee, forEachNote, onceEach, startOf, wholeOf } from "./shared";
+import { isForOther } from "./ways";
 
 export const keyOf = (plan: Plan) => `${plan.project}/${plan.name}`;
 
 /** The steps there are to do. One for another answer than yours isn't, and one that checks several notes is there once. */
 export const stepsOf = (plan: Plan): Step[] => onceEach(eachOf(plan));
+
+/** The same, with the ones that somebody else does. You come past those, and they don't count. */
+export const stepsToSee = (plan: Plan): Step[] => onceEach(eachToSee(plan));
 
 /** What to call it. Its branch can have many plans, so its title comes first. */
 export const nameOf = (plan: Plan) => plan.title || plan.branch || plan.name;
@@ -75,8 +79,17 @@ export function tally(plan: Plan): Record<State, number> {
   return found;
 }
 
-/** "Step 6 of 13", or "Question 1 of 2". */
+/** Where to go from a step that somebody else does: the next one that's left, or else the first. Empty for the end. */
+export function goOnWithout(plan: Plan, step: Step): string {
+  const isLeft = (it: Step) => stateOf(plan, it) === "open";
+  const all = stepsToSee(plan);
+  const later = all.slice(all.indexOf(step) + 1).find(isLeft) ?? stepsOf(plan).find(isLeft);
+  return later ? startOf(plan, later).key : "";
+}
+
+/** "Step 6 of 13", or "Question 1 of 2". Empty for one that somebody else does. */
 export function placeOf(plan: Plan, step: Step): string {
+  if (isForOther(plan, step)) return "";
   const ask = step.kind === "ask";
   const all = stepsOf(plan).filter((it) => !ask || it.kind === "ask");
   const { key } = wholeOf(plan, step);

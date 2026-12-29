@@ -2,11 +2,13 @@ import type { Listed, Running } from "./api";
 import { ByYou } from "./By";
 import { Commands } from "./Command";
 import { StepDots } from "./dots";
+import { ForOther } from "./ForOther";
 import { numbersOf } from "./lib/numbers";
 import { answerable, isAt, isTaken, placeOf, sectionOf, titleOf } from "./lib/plans";
 import { forEachNote } from "./lib/shared";
 import { toRun } from "./lib/runs";
 import { runningFor } from "./lib/version";
+import { isForOther } from "./lib/ways";
 import { NoteCards } from "./NoteCards";
 import type { Plan, Step } from "./planApi";
 import type { Runs } from "./runApi";
@@ -52,6 +54,9 @@ export function StepWords(props: Props) {
   const numbers = useNumbers(plan.project, numbersOf(plan.project, step, checks, running), useBeen(plan, step));
   const next = numbers.next;
   useKeys(props.keys && next ? { t: () => numbers.press(next) } : null);
+  const theirs = isForOther(plan, step);
+  const runs = theirs ? null : props.runs;
+  const place = [placeOf(plan, step), step.kind !== "ask" && section?.name].filter(Boolean).join(", ");
   const yours = runningFor(plan.project, plan.version, running);
   return (
     <>
@@ -59,10 +64,7 @@ export function StepWords(props: Props) {
         {step.kind === "stop" && <Label kind="stop" words="Stop" />}
         {step.kind === "ask" && <Label kind="ask" words="Claude asks" />}
         {step.kind === "step" && last && !(checks && answerable(checks)) && <Label kind="again" words="Test again" />}
-        <small>
-          {placeOf(plan, step)}
-          {step.kind !== "ask" && section?.name && `, ${section.name}`}
-        </small>
+        <small>{place}</small>
       </div>
       {words && (
         <h1 className={words.length > 90 ? "long" : undefined}>
@@ -70,9 +72,10 @@ export function StepWords(props: Props) {
         </h1>
       )}
       <SaidBy plan={plan} step={here} short={step.kind === "ask" && !isTaken(plan)} />
-      {props.runs?.folder && toRun(step).length > 0 && <RunsIn plan={plan} runs={props.runs} change={props.change} />}
+      {theirs && !plan.answers[step.key] && <ForOther plan={plan} />}
+      {runs?.folder && toRun(step).length > 0 && <RunsIn plan={plan} runs={runs} change={props.change} />}
       {step.parts.length === 0 && <Commands commands={step.commands} from={1} numbers={numbers} />}
-      {step.kind === "step" && yours.older && (
+      {step.kind === "step" && !theirs && yours.older && (
         <p className="update-first">
           This plan is for {plan.version}, and you&apos;re running {yours.versions}.
         </p>
@@ -84,7 +87,7 @@ export function StepWords(props: Props) {
           <p>{step.again}</p>
         </section>
       )}
-      <StepParts {...props} here={here} numbers={numbers} />
+      <StepParts {...props} runs={runs} here={here} numbers={numbers} />
       {last && (
         <section>
           <h2>

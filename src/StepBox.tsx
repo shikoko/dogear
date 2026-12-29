@@ -2,17 +2,18 @@ import { useState } from "react";
 import * as api from "./api";
 import { BoxCommands } from "./BoxCommands";
 import { PartDots, RunningDots } from "./dots";
+import { ForOther } from "./ForOther";
 import { ItsNotes, NoteArrows, noteKeys } from "./ItsNotes";
 import { address } from "./lib/address";
 import { copyText } from "./lib/clipboard";
 import { numbersOf } from "./lib/numbers";
 import { isElsewhere, nextToRun, toRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
-import { answerable, copyResults, hasFix, isAgain, left, onlyWait, placeOf, stepsOf, titleOf } from "./lib/plans";
-import { eachOf, startOf, tickSays, toTick, wholeOf, wrongSays } from "./lib/shared";
+import { answerable, copyResults, goOnWithout, hasFix, isAgain, left, onlyWait, placeOf, sectionOf, stepsToSee, titleOf } from "./lib/plans";
+import { eachToSee, startOf, tickSays, toTick, wholeOf, wrongSays } from "./lib/shared";
 import { goThere, says, type Way, wayAt } from "./lib/there";
 import { isOlder } from "./lib/version";
-import { sayingYes } from "./lib/ways";
+import { isForOther, sayingYes } from "./lib/ways";
 import { NoKeys } from "./NoKeys";
 import { type Answer, answerStep, backToApp, goToStep, type Plan, writeOnStep } from "./planApi";
 import { Reply } from "./Reply";
@@ -54,10 +55,12 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   /** The app was asked to take you there, and hasn't answered. */
   const [going, setGoing] = useState(false);
   const { runs, start } = useRuns(plan);
-  const steps = stepsOf(plan);
+  const steps = stepsToSee(plan);
   /** The step for the note you're at, if it checks several. */
-  const here = eachOf(plan).find((it) => it.key === plan.on);
+  const here = eachToSee(plan).find((it) => it.key === plan.on);
   const step = here && wholeOf(plan, here);
+  /** Somebody else does it, so there's only its name and a way past it. */
+  const theirs = !!step && isForOther(plan, step);
   const at = step ? steps.indexOf(step) : steps.length;
   const back = steps[at - 1];
   const later = steps[at + 1];
@@ -66,9 +69,9 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   const file = checks && (checks.note.markedPicture || checks.note.picture);
   const picture = checks && file ? address(checks, file) : "";
   // The way through a menu, what to do beside its command, and several notes take the box's whole width. The picture is small then.
-  const large = picture && step && step.of < 2 && !step.parts.some((part) => ["menu", "do", "run", "there"].includes(part.what));
+  const large = picture && step && !theirs && step.of < 2 && !step.parts.some((part) => ["menu", "do", "run", "there"].includes(part.what));
   const wait = step && onlyWait(step);
-  const numbered = step ? numbersOf(plan.project, step, checks, running) : [];
+  const numbered = step && !theirs ? numbersOf(plan.project, step, checks, running) : [];
   const numbers = useNumbers(plan.project, numbered, useBeen(plan, step), setProblem);
   const reply = draft ?? plan.answers[plan.on]?.text ?? "";
 
@@ -89,7 +92,8 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
     ...noteKeys(plan, here, go),
   };
   numbered.slice(0, 9).forEach((_, index) => (keys[index + 1] = () => numbers.press(index + 1)));
-  if (step?.kind === "step") {
+  if (theirs) keys.enter = () => go(goOnWithout(plan, step));
+  else if (step?.kind === "step") {
     if (step.asks) {
       keys.y = () => answer(sayingYes(true));
       keys.n = () => answer(sayingYes(false));
@@ -101,7 +105,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   }
   /** T goes to the next place that the step has, or else to where you made the note. */
   const next = numbers.next;
-  const toNote = step && wayAt(step, checks, running);
+  const toNote = step && !theirs ? wayAt(step, checks, running) : undefined;
   const way = next === undefined ? toNote : numbers.way(next);
   // After the last thing to do here you're in the app, and the box is in the way.
   const isLast = numbered.length + (step ? toRun(step).length : 0) <= (next === undefined ? 0 : 1);
@@ -121,16 +125,16 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   if (next !== undefined) keys.t = () => numbers.press(next, isLast ? onClose : undefined);
   else if (toNote) keys.t = () => void take(toNote);
   // Enter never runs anything.
-  const command = step && nextToRun(runs, step);
+  const command = step && !theirs ? nextToRun(runs, step) : undefined;
   if (command !== undefined) keys.r = () => runIfSeen(() => run(command));
   useKeys(keys);
 
-  const place = !step ? "Test plan" : step.kind === "stop" ? "Stop" : placeOf(plan, step);
+  const place = !step ? "Test plan" : step.kind === "stop" ? "Stop" : placeOf(plan, step) || sectionOf(plan, step)?.name || "Test plan";
   const words = step ? titleOf(step) : "That's the whole plan";
   const branch =
-    runs && step && toRun(step).length > 0 && isElsewhere(runs, plan) && `The code is on ${runs.branch}, and the plan is for ${plan.branch}.`;
+    runs && step && !theirs && toRun(step).length > 0 && isElsewhere(runs, plan) && `The code is on ${runs.branch}, and the plan is for ${plan.branch}.`;
   const older = isOlder(version, plan.version) && `This is ${version}, and the plan is for ${plan.version}.`;
-  const folder = runs?.problem && step && toRun(step).length > 0 && "Commands can't run now. Open the notebook to see why.";
+  const folder = runs?.problem && step && !theirs && toRun(step).length > 0 && "Commands can't run now. Open the notebook to see why.";
   const alert = problem || folder || branch || older;
   return (
     <>
@@ -172,20 +176,22 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
               </p>
               {step?.again && <small>{step.again}</small>}
               {copied && <small role="status">Copied. Paste it to Claude.</small>}
-              {step && (
+              {theirs && <ForOther plan={plan} />}
+              {step && !theirs && (
                 <StepBoxParts step={step} checks={step.of > 1 ? null : checks} picture={large ? "" : picture} numbers={numbers} runs={runs} onRun={run} />
               )}
               {here && here.of > 1 && <ItsNotes plan={plan} here={here} notes={notes} fixes onStep={go} />}
             </div>
           </div>
-          {step?.kind === "ask" && <Reply key={step.key} text={reply} onText={onDraft} onSend={said} />}
-          {step?.parts.length === 0 && <BoxCommands commands={step.commands} from={1} numbers={numbers} />}
+          {step?.kind === "ask" && !theirs && <Reply key={step.key} text={reply} onText={onDraft} onSend={said} />}
+          {step?.parts.length === 0 && !theirs && <BoxCommands commands={step.commands} from={1} numbers={numbers} />}
         </div>
       </div>
       <footer className={way ? "full" : undefined}>
         {alert && <span role="alert">{alert}</span>}
         <NoKeys shortcut={shortcut} />
-        {step?.kind === "step" && (
+        {theirs && <Key name="Enter" words="Go on without it" onClick={keys.enter} />}
+        {step?.kind === "step" && !theirs && (
           <>
             {step.asks ? (
               <>

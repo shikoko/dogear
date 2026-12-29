@@ -37,6 +37,8 @@ export interface Step {
   again: string;
   /** A question about how it went, which Yes or No answers. */
   asks: string;
+  /** It changes git for everyone, so it's only for whoever does git. */
+  git: boolean;
   /** It's only for one answer to another step's question. */
   only: { step: string; yes: boolean } | null;
 }
@@ -109,6 +111,8 @@ export interface Plan {
   unreadable: string;
   /** Others test in its project too. */
   shared: boolean;
+  /** Whoever does git in its project. Nobody if you do it yourself. */
+  forGit: { number: number; name: string }[];
   held: Held | null;
 }
 

@@ -142,6 +142,7 @@ export const step = (text: string, rest: Partial<Step> = {}): Step => ({
   again: "",
   was: [],
   asks: "",
+  git: false,
   only: null,
   ...rest,
 });
@@ -187,6 +188,7 @@ export const PLAN: Plan = {
   archived: false,
   unreadable: "",
   shared: false,
+  forGit: [],
   held: null,
 };
 

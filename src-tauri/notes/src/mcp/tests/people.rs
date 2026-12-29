@@ -12,7 +12,7 @@ impl Agent {
     /// From here on it's this one's PC, with the same files.
     fn on_the_pc_of(&self, me: u32, locks: Vec<Lock>) {
         let names = [(OWNER, "Bogdan".to_string()), (ANA, "Ana".into())].into();
-        self.store.keep_who("Town", Who { me, names, locks, lost: Vec::new() }).unwrap();
+        self.store.keep_who("Town", Who { me, names, locks, ..Who::default() }).unwrap();
     }
 
     fn says(&self, step: &str, verdict: Verdict, text: &str) {

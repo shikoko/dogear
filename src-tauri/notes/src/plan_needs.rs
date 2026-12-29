@@ -104,11 +104,14 @@ impl Store {
         } else if !plan.ended && plan.is_finished() && is_new(FINISHED) {
             let is_wrong = |step: &Step| plan.answers.get(&step.key).is_some_and(|it| it.verdict == Verdict::Wrong);
             let wrong = plan.once_each().filter(|step| plan.for_each_note(step).any(is_wrong)).count();
-            words.push(match wrong {
+            let how = match wrong {
                 0 => "They've finished the plan.".into(),
                 1 => "They've finished the plan. Something was wrong at 1 step.".into(),
                 many => format!("They've finished the plan. Something was wrong at {many} steps."),
-            });
+            };
+            let is_left = |step: &Step| plan.is_for_another(step) && plan.is_needed(step) && !plan.is_answered(step);
+            let is_left = plan.plan.steps().any(is_left);
+            words.push(how + if is_left { " What's left is for whoever does git." } else { "" });
         }
         words
     }

@@ -1,11 +1,14 @@
 import type { Plan, Step } from "../planApi";
-import { everyStep, neededIn } from "./ways";
+import { everyStep, isNeeded, neededIn } from "./ways";
 
 // A step that checks several notes is one step for you, and each of its notes has an answer. The app gives one step for each
 // note, one after another. These put them together, as plan_shared.rs does.
 
 /** The steps there are to do, with one for each note. */
 export const eachOf = (plan: Plan): Step[] => plan.sections.flatMap((section) => neededIn(plan, section));
+
+/** The same, with the ones that somebody else does. */
+export const eachToSee = (plan: Plan): Step[] => everyStep(plan).filter((step) => isNeeded(plan, step));
 
 /** Each step once. The one for its first note stands for all of them. */
 export const onceEach = (steps: Step[]): Step[] => steps.filter((step) => step.turn <= 1);

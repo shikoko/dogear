@@ -28,7 +28,7 @@ impl Town {
     fn on(&self, locks: &[(&str, u32)]) -> bool {
         let lock = |&(plan, person): &(&str, u32)| Lock { plan: plan.into(), person, since: 1, last: 2 };
         let names = [(1, "Bogdan".to_string()), (ME, "Ana".into()), (3, "Tom".into())].into();
-        let who = Who { me: ME, names, locks: locks.iter().map(lock).collect(), lost: Vec::new() };
+        let who = Who { me: ME, names, locks: locks.iter().map(lock).collect(), ..Who::default() };
         self.store.keep_who("Town", who).unwrap()
     }
 
@@ -111,4 +111,44 @@ fn you_hear_that_somebody_took_over_until_you_start_another() {
     // Handed back, it's nobody's.
     town.on(&[]);
     assert!(!is_lost("3") && town.live() == "1");
+}
+
+#[test]
+fn a_step_with_git_is_only_for_whoever_does_git() {
+    let town = Town::new();
+    let text = "# Houses\nBranch: houses\n- Build it\n- Commit it\n  Commit: new feature/houses\n- Walk in\n- Tag it\n  Run: `git tag v1`";
+    town.store.add_plan("Town", text, Local::now()).unwrap();
+    let plan = || town.store.plan("Town", "houses").unwrap();
+    let done = |key: &str| town.store.answer_step("Town", "houses", key, Some((Verdict::Done, "")), true).unwrap();
+    let who = |me: u32, git: &[u32]| {
+        let names = [(1, "Bogdan".to_string()), (ME, "Ana".into())].into();
+        town.store.keep_who("Town", Who { me, names, git: git.into(), ..Who::default() }).unwrap();
+    };
+    // Your own project, or one where nobody was chosen for it.
+    assert_eq!((plan().for_git.len(), plan().left()), (0, 4));
+    who(ME, &[]);
+    assert_eq!((plan().for_git.len(), plan().left()), (0, 4));
+
+    who(ME, &[1]);
+    assert_eq!((plan().for_git.len(), plan().left(), plan().on.as_str()), (1, 2, "build it"));
+    // You come past it, and it's no step of yours.
+    done("build it");
+    assert_eq!((plan().left(), plan().on.as_str(), plan().place("walk in").as_str()), (1, "commit it", "Step 2 of 2"));
+    assert_eq!(plan().place("commit it"), "");
+    town.store.go_to_step("Town", "houses", "walk in").unwrap();
+    done("walk in");
+    assert!(plan().is_done() && plan().on == "tag it");
+    town.store.go_to_step("Town", "houses", "").unwrap();
+    assert_eq!(plan().on, "");
+    let results = town.store.results("Town", Some("houses")).unwrap();
+    let for_git = "\nFor Bogdan, who does git here:\n- Not yet: Commit it\n- Not yet: Tag it\n";
+    assert!(results.text.contains("Steps: all done (2 steps).") && results.text.contains(for_git), "{}", results.text);
+    town.store.told_results("Town", "houses", &results.notes).unwrap();
+    assert!(!plan().is_live());
+
+    // It goes on where that's left, on the PC of whoever does git.
+    who(1, &[1]);
+    assert_eq!((plan().is_live(), plan().left(), plan().on.as_str()), (true, 2, "commit it"));
+    done("commit it");
+    assert_eq!(plan().on, "tag it");
 }

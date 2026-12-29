@@ -107,7 +107,7 @@
 }
 
 /* Two lines at most, ticked or not, so nothing moves when a step is ticked. */
-.step > span:not(.thumbnail) {
+.step > span:not(.thumbnail, .person) {
   display: -webkit-box;
   flex: 1;
   min-width: 0;

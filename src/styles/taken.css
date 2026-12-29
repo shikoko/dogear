@@ -19,3 +19,20 @@
 .now.locked .what {
   max-width: 312px;
 }
+
+/* A step that somebody else does, in the list and under its title. */
+.step > .person {
+  height: 21px;
+  margin: -1px 0;
+  padding: 0 6px;
+  font-size: 12.5px;
+}
+
+.body p.for-other {
+  margin-top: 10px;
+}
+
+.now .what p.for-other {
+  margin-top: 10px;
+  font-size: 15px;
+}

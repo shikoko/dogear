@@ -15,6 +15,7 @@ export const step = (key: string, rest: Partial<Step> = {}): Step => ({
   of: 0,
   again: "",
   asks: "",
+  git: false,
   only: null,
   ...rest,
 });
@@ -89,6 +90,7 @@ export const plan = (rest: Partial<Plan> = {}): Plan => ({
   archived: false,
   unreadable: "",
   shared: false,
+  forGit: [],
   held: null,
   ...rest,
 });

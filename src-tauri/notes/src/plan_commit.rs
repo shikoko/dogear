@@ -1,4 +1,5 @@
-//! What a step says about a commit that you make: the branch it goes on, what goes in and its message.
+//! What a step says about a commit that you make: the branch it goes on, what goes in and its message. In a shared project
+//! that's only for whoever does git, so that two people don't commit the same thing or make the same tag.
 
 use crate::plan::{Plan, Step};
 use crate::plan_check::Mistake;
@@ -16,6 +17,26 @@ pub(crate) fn branch_in(words: &str) -> Option<(String, bool)> {
     let mut names = words.iter().filter(|word| !around(word));
     let name = names.next().filter(|_| names.next().is_none())?;
     Some((name.clone(), words.iter().any(|word| word.eq_ignore_ascii_case("new"))))
+}
+
+/// What git does here that the others get too, or that only one person should do. Anyone can pull.
+const FOR_EVERYONE: [&str; 7] = ["commit", "push", "tag", "merge", "rebase", "revert", "cherry-pick"];
+
+/// It has a commit, or a command like `git push`.
+pub(crate) fn is_for_git(step: &Step) -> bool {
+    let of_parts = step.parts.iter().flat_map(|part| &part.commands);
+    step.parts.iter().any(|part| part.what == What::Commit)
+        || step.commands.iter().chain(of_parts).any(|it| changes(it))
+}
+
+/// Several commands can be on one line, and in one block.
+fn changes(command: &str) -> bool {
+    command.split(['\n', ';', '&', '|']).any(|one| {
+        let mut words = one.split_whitespace();
+        let is_git =
+            words.next().is_some_and(|word| word.eq_ignore_ascii_case("git") || word.eq_ignore_ascii_case("git.exe"));
+        is_git && words.find(|word| !word.starts_with('-')).is_some_and(|word| FOR_EVERYONE.contains(&word))
+    })
 }
 
 /// What goes in and the message, in a step that has no commit.
@@ -44,6 +65,24 @@ mod tests {
         }
         for words in ["", "new", "a branch", "whatever you like", "feature/rain and push"] {
             assert_eq!(branch_in(words), None, "{words}");
+        }
+    }
+
+    #[test]
+    fn what_changes_git_for_everyone_is_only_for_whoever_does_git() {
+        let is = |text: &str| read(&format!("- {text}")).steps().next().unwrap().git;
+        for text in [
+            "Commit the town\n  Commit: new feature/rain",
+            "Send it\n  Run: `git push origin develop`",
+            "Send it: `git add -A; git commit -m \"Rain\" && git push`",
+            "Do: `git --no-pager tag v0.4.12`",
+        ] {
+            assert!(is(text), "{text}");
+        }
+        for text in
+            ["Get it\n  Run: `git pull`", "Look at `git log --merges`", "Push the door", "Run: `build.ps1 push`"]
+        {
+            assert!(!is(text), "{text}");
         }
     }
 

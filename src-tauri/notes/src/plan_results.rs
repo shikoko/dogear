@@ -84,6 +84,7 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
             text += &format!("\n{}\n", in_words(plan, section, notes, &made, who, runs));
         }
     }
+    text += &for_git(plan);
     let new: Vec<_> =
         made.iter().filter(|it| it.note.status == Status::New && it.unreadable.is_empty()).copied().collect();
     // The ones that say what's wrong at a step are there already.
@@ -137,6 +138,18 @@ fn tested_by(plan: &ListedPlan, who: &Who) -> String {
         words += &format!("{} is on this plan now.\n", held.name);
     }
     words
+}
+
+/// The steps that aren't yours, as you don't do git.
+fn for_git(plan: &ListedPlan) -> String {
+    let steps = plan.plan.steps().filter(|step| plan.is_for_another(step) && plan.is_needed(step));
+    let one = |step: &Step| {
+        let how = if plan.answers.contains_key(&step.key) { "Done" } else { "Not yet" };
+        format!("- {how}: {}\n", step.in_words(", "))
+    };
+    let words: String = steps.map(one).collect();
+    let names: Vec<_> = plan.for_git.iter().map(|it| it.name.as_str()).collect();
+    if words.is_empty() { words } else { format!("\nFor {}, who does git here:\n{words}", names.join(" or ")) }
 }
 
 /// What to call it.
