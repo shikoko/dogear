@@ -69,7 +69,7 @@ function standIn(answers: Answers) {
     if (command === "write_on_step" && box) [box.plan, box.back, box.step] = [null, true, "Step 1 of 5"];
     if (command === "back_to_step" && box) box.plan = found ?? null;
     if (command === "go_to_step" && found) {
-      const first = found.sections.flatMap((section) => section.steps).find((it) => !found.answers[it.key])?.key ?? "";
+      const first = found.sections.flatMap((section) => section.steps).find((it) => !found.answers[it.key] && !(it.git && found.forGit.length))?.key ?? "";
       [found.on, found.begun] = [key || first, found.begun || key !== ""];
     }
     if (command === "told_results" && found) for (const answer of Object.values(found.answers)) answer.told = true;

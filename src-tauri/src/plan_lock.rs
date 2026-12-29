@@ -117,7 +117,10 @@ fn change(app: &AppHandle, dogear: &Dogear, project: &str, plan: &str, now: Opti
 /// Writes down who is on which plan, for everything that reads the plans. True if that's news.
 fn keep(store: &Store, it: &Together) -> bool {
     let names = it.people.iter().map(|person| (person.number, person.name.clone())).collect();
-    store.keep_who(&it.here, Who { me: it.me, names, locks: it.now.locks.clone(), lost: Vec::new() }).unwrap_or(false)
+    let git = it.now.members.iter().filter(|member| member.git).map(|member| member.person).collect();
+    store
+        .keep_who(&it.here, Who { me: it.me, names, git, locks: it.now.locks.clone(), lost: Vec::new() })
+        .unwrap_or(false)
 }
 
 /// The windows read the plans again.

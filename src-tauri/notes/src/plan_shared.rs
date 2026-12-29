@@ -57,23 +57,24 @@ impl ListedPlan {
     }
 
     /// The first without an answer: the step's next note, or one before it, then a step after it, or else the first of all.
-    /// Empty if there's none left.
+    /// Empty if there's none left. On the way there you also come to a step that somebody else does.
     pub(crate) fn next(&self, key: &str) -> String {
-        let left = |step: &&Step| !self.answers.contains_key(&step.key) && self.counts(step);
+        let is_open = |step: &&Step| !self.answers.contains_key(&step.key) && self.is_needed(step);
+        let left = |step: &&Step| is_open(step) && self.counts(step);
         let on = self.plan.steps().find(|step| step.key == key);
         let notes: Vec<_> = on.into_iter().flat_map(|step| self.for_each_note(step)).collect();
         let (before, after) = notes.split_at(notes.iter().position(|step| step.key == key).unwrap_or_default());
         let beside = after.iter().skip(1).chain(before).copied().find(left);
-        let later = || self.plan.steps().skip_while(|step| step.key != key).skip(1).find(left);
+        let later = || self.plan.steps().skip_while(|step| step.key != key).skip(1).find(is_open);
         let found = beside.or_else(later).or_else(|| self.plan.steps().find(left));
         found.map(|step| step.key.clone()).unwrap_or_default()
     }
 
-    /// "Step 10 of 13"
+    /// "Step 10 of 13". Empty for one that isn't yours.
     pub fn place(&self, key: &str) -> String {
         let on = self.steps().find(|step| step.key == key);
-        let at = on.and_then(|on| self.once_each().position(|step| step.is_beside(on))).map_or(0, |at| at + 1);
-        format!("Step {at} of {}", self.once_each().count())
+        let at = on.and_then(|on| self.once_each().position(|step| step.is_beside(on)));
+        at.map(|at| format!("Step {} of {}", at + 1, self.once_each().count())).unwrap_or_default()
     }
 
     /// The same, with which of its notes this is if it checks several: "Step 10 of 13, note 2 of 3"

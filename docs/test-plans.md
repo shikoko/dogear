@@ -134,6 +134,8 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - `Files:` says what goes in, in a few words, and `Message:` is the commit's message, which they can copy.
   - Say it whenever something has to be committed, and never only in a step's words. Without a `Commit:` they don't commit
     anything.
+  - If several people test the project, a step with a commit, a push, a tag or a merge is only for whoever does git. Put
+    nothing else in that step, as the others go on without it.
 - **A command goes between backticks at the end of the step, or of the `Do:` line it's for,** after a colon, with a comma
   between two. Each one gets a button that copies it, and a number that does so in the small box. If the app says that it runs
   the command (`telling-dogear.md`), both run it there, and they don't have to paste anything. If the app then says

@@ -34,8 +34,17 @@ pub struct Who {
     /// What everyone is called, by their number.
     pub names: BTreeMap<u32, String>,
     pub locks: Vec<Lock>,
+    /// The numbers of whoever does git.
+    pub git: Vec<u32>,
     /// The plans that somebody took over from you, until you've started another.
     pub lost: Vec<String>,
+}
+
+/// Somebody else in the project, as the windows show them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Somebody {
+    pub number: u32,
+    pub name: String,
 }
 
 /// Who is on a plan, as the windows show it.
@@ -75,6 +84,13 @@ pub(crate) fn known(by: u32) -> u32 {
 impl Who {
     pub fn is_shared(&self) -> bool {
         self.me != 0
+    }
+
+    /// Whoever does git, if that isn't you.
+    pub(crate) fn for_git(&self) -> Vec<Somebody> {
+        let is_yours = !self.is_shared() || self.git.contains(&self.me);
+        let git = self.git.iter().filter(|_| !is_yours);
+        git.filter_map(|&number| Some(Somebody { number, name: self.name(number)?.to_string() })).collect()
     }
 
     fn is_mine(&self, plan: &str) -> bool {

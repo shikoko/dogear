@@ -2,13 +2,14 @@ import { useState } from "react";
 import type { Listed, Running } from "./api";
 import { AnswerBar } from "./AnswerBar";
 import { Archived } from "./Archived";
+import { ForOtherBar } from "./ForOther";
 import { nothingElse } from "./lib/locks";
-import { checkedAt, copyResults, draftAt, hasFix, isTaken, isWaiting, left, madeOn, stepsOf } from "./lib/plans";
+import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isTaken, isWaiting, left, madeOn, stepsToSee } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
-import { eachOf, startOf, tickedIn, toTick, toUndo, wholeOf } from "./lib/shared";
+import { eachOf, eachToSee, startOf, tickedIn, toTick, toUndo, wholeOf } from "./lib/shared";
 import { wayAt } from "./lib/there";
-import { sayingYes } from "./lib/ways";
+import { isForOther, sayingYes } from "./lib/ways";
 import type { Round } from "./lib/rounds";
 import { noteKeys } from "./ItsNotes";
 import { NotReady } from "./NotReady";
@@ -72,14 +73,17 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
 
   const { runs, start } = useRuns(plan);
 
-  const steps = stepsOf(plan);
+  const steps = stepsToSee(plan);
   /** A page about the plan shows, and not a step or its end. */
   const isAbout = atIntro || waiting || atTaken || atArchive;
-  const each = eachOf(plan);
+  const each = eachToSee(plan);
   /** The step you're on, for the note you're at if it checks several. */
   const here = isAbout ? undefined : (each.find((it) => it.key === on) ?? each.find((it) => it.was.includes(on)));
   const step = here && wholeOf(plan, here);
   const same = useSameStep(step);
+  /** It's yours to answer. */
+  const yours = !!step && !taken && !isForOther(plan, step);
+  const theirs = !!step && !taken && !yours;
   const at = step ? steps.indexOf(step) : steps.length;
   const checks = here && checkedAt(plan, here, notes);
   const before = steps[at - 1];
@@ -131,11 +135,12 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
     ...noteKeys(plan, here, go),
   };
   if (atIntro) keys.enter = keys.arrowright = () => void begin();
-  if (step?.kind === "stop" && !taken) {
+  if (theirs) keys.enter = () => go(goOnWithout(plan, step));
+  if (step?.kind === "stop" && yours) {
     keys.enter = () => void copy();
     keys.g = () => done();
   }
-  if (step?.kind === "step" && !taken) {
+  if (step?.kind === "step" && yours) {
     if (step.asks) {
       keys.y = () => say(sayingYes(true), true);
       keys.n = () => say(sayingYes(false), true);
@@ -144,7 +149,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
     if (here && plan.answers[here.key]) keys["ctrl+z"] = () => say(null, false);
   }
   const toRun = step && nextToRun(runs, step);
-  if (step && toRun !== undefined && !taken) keys.r = () => runIfSeen(() => void change(start(step.key, toRun)));
+  if (step && toRun !== undefined && yours) keys.r = () => runIfSeen(() => void change(start(step.key, toRun)));
   useKeys((wrong && !taken) || waiting || atTaken || plan.unreadable ? null : keys);
 
   const ofProject = notes.filter((it) => it.project === plan.project);
@@ -232,7 +237,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
                   onStep={go}
                 />
               )}
-              {step?.kind === "ask" && !taken && (
+              {step?.kind === "ask" && yours && (
                 <Reply
                   text={reply}
                   onText={(text) => setDrafts({ ...drafts, [on]: text })}
@@ -249,7 +254,14 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
                 onNext={after !== undefined ? () => go(after) : undefined}
               />
             )}
-            {!plan.unreadable && !taken && step && here && (
+            {theirs && (
+              <ForOtherBar
+                onGoOn={() => go(goOnWithout(plan, step))}
+                onBack={back}
+                onNext={after !== undefined ? () => go(after) : undefined}
+              />
+            )}
+            {!plan.unreadable && yours && here && (
               <AnswerBar
                 key={`${same} answer`}
                 plan={plan}

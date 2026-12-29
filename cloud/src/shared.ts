@@ -72,7 +72,8 @@ export class Shared {
    */
   who(): Map<string, Kept> {
     const names = Object.fromEntries(this.people.around(OWNER).map(({ number, name }) => [number, name]));
-    const of = (project: string) => JSON.stringify({ me: OWNER, names, locks: this.locks.all(project) });
+    const git = (project: string) => this.people.members(project).filter((it) => it.git).map((it) => it.person);
+    const of = (project: string) => JSON.stringify({ me: OWNER, names, git: git(project), locks: this.locks.all(project) });
     return new Map(this.people.projects().map((project) => [`.shared/${project}/who.json`, { text: of(project), at: 0 }]));
   }
 

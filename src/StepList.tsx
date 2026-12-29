@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { Listed } from "./api";
 import { CopyDots, PartDots, StepDots } from "./dots";
+import { Gits } from "./ForOther";
 import { checkedAt, inList, keyOf, kindOf, left, SAID, stateOf, stepsOf, wordsOf } from "./lib/plans";
 import { when } from "./lib/notes";
 import { onceEach, startOf, wholeKey } from "./lib/shared";
-import { isNeeded, treeOf } from "./lib/ways";
+import { isForOther, isNeeded, treeOf } from "./lib/ways";
 import type { Plan, Step } from "./planApi";
 import { Thumbnail } from "./Thumbnail";
 import { Twigs } from "./Ways";
@@ -99,10 +100,12 @@ function Row({ plan, step, checks, open, waits, onOpen, onTick }: RowProps) {
   }, [open]);
   const kind = kindOf(plan, step);
   const words = wordsOf(step);
+  const theirs = isForOther(plan, step);
   const says = (
     <>
       <StepDots kind={kind} /> <span>{words}</span>
       {step.parts.some((part) => part.what === "commit") && <PartDots kind="commit" small />}
+      {theirs && <Gits plan={plan} />}
       {step.of > 1 && <small className="how-many">{step.of} notes</small>}
       {checks && <Thumbnail listed={checks} />}
     </>
@@ -129,7 +132,7 @@ function Row({ plan, step, checks, open, waits, onOpen, onTick }: RowProps) {
       </button>
       {/* Over the light, so that it can be ticked without opening the step. What's wrong is only taken back in the step, and
           a question is answered there. */}
-      {onTick && step.kind === "step" && !step.asks && (state === "open" || state === "done") && (
+      {onTick && !theirs && step.kind === "step" && !step.asks && (state === "open" || state === "done") && (
         <button
           type="button"
           className="step-tick"
