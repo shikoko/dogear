@@ -56,8 +56,7 @@ export function AnswerBar(props: Props) {
         )}
         {step.kind === "step" && !step.asks && (
           <Verdict
-            keys
-            first="Enter"
+            keys={["Enter", "W"]}
             words={[tickSays(plan, step, fix), wrongSays(step, fix)]}
             answer={answer && (answer.verdict === "wrong" ? "wrong" : "fixed")}
             onFixed={() => onAnswer({ verdict: "done" }, true)}

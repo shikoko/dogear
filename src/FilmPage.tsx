@@ -4,17 +4,18 @@ import { onShortcut } from "./api";
 import type { Listed } from "./api";
 import { PartDots } from "./dots";
 import { FilmAnswer } from "./FilmAnswer";
-import { deleteFilm, type Film, looksRight, noteOnFilm, openFilmFolder } from "./filmApi";
+import { answerFilm, deleteFilm, type Film, type FilmAnswer as Answer, noteOnFilm, openFilmFolder } from "./filmApi";
 import { FilmCards } from "./FilmCards";
 import { FilmControls } from "./FilmControls";
 import { FilmLine } from "./FilmLine";
 import { FilmNote } from "./FilmNote";
 import { FilmStage } from "./FilmStage";
-import { notesOn, pictureAt } from "./lib/films";
+import { answerTo, notesOn, pictureAt } from "./lib/films";
 import { keepPicture } from "./lib/keepPicture";
 import type { Mark } from "./lib/marks";
 import { keyOf } from "./lib/notes";
 import { FilmVersions } from "./FilmVersions";
+import { BinIcon, FolderIcon } from "./icons";
 import { useFilm } from "./useFilm";
 import { useKeys } from "./useKeys";
 import "./styles/page-top.css";
@@ -29,7 +30,7 @@ interface Props {
   film: Film;
   /** Everyone's. */
   notes: Listed[];
-  /** The next film you haven't said anything about. */
+  /** The next film that you aren't through with. */
   next?: Film | undefined;
   onNext: () => void;
   /** The note to start at, if you came from one. */
@@ -46,12 +47,14 @@ interface Writing {
   marks: Mark[];
   /** The film's picture, on its way to the app. False if there is none. */
   kept: Promise<boolean>;
+  /** You said that it needs changes, and this note says which. So you're through with the film once it's saved. */
+  finishes: boolean;
 }
 
 /** In thousandths of a second. */
 const TWICE = 500;
 
-/** A film from Claude: playing it closely, saying what's wrong at a moment of it, or that it looks right. */
+/** A film from Claude: playing it closely, saying what's wrong at moments of it, and then that it looks right or needs changes. */
 export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Props) {
   const [number, setNumber] = useState(film.versions.length);
   /** An older version that's beside it, on the left. */
@@ -65,6 +68,8 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
   const player = useFilm(version?.frame ?? 0);
 
   const mine = notesOn(film, notes);
+  const answered = version ? answerTo(version) : null;
+  const noted = mine.some((it) => it.note.film?.version === number);
   const showing = beside ? [beside, number] : [number];
   const open = mine.find((it) => keyOf(it) === chosen)?.note;
   const isThere = !!open?.film && !player.playing && isSame(player, open.film.seconds);
@@ -74,21 +79,22 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
     return isThere && open.film?.version === version ? (open.marks ?? []) : [];
   }
 
-  function write(marks: Mark[] = [], on = number) {
+  function write({ marks = [], on = number, finishes = false }: { marks?: Mark[]; on?: number; finishes?: boolean } = {}) {
     if (writing) return setWriting({ ...writing, marks: [...writing.marks, ...marks] });
     player.pause();
     setChosen("");
     const its = film.versions[on - 1]?.frame || player.frame;
     const frame = its ? pictureAt(player.at, its) + 1 : 0;
-    setWriting({ version: on, seconds: player.at, frame, marks, kept: keepPicture(videos.current.get(on)) });
+    setWriting({ version: on, seconds: player.at, frame, marks, kept: keepPicture(videos.current.get(on)), finishes });
   }
 
   async function save(text: string) {
     if (!writing) return;
-    const { version, seconds, frame, marks, kept } = writing;
+    const { version, seconds, frame, marks, kept, finishes } = writing;
     if (!(await change(noteOnFilm(film, { version, seconds, frame }, text, marks, await kept)))) return;
     saved.current = performance.now();
     setWriting(null);
+    if (finishes) await change(answerFilm(film, version, "wrong"));
   }
 
   /** Goes to a note's moment. If it's about an older version, that one comes beside the one you're looking at. */
@@ -116,11 +122,16 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
   function onEnter() {
     // Enter pressed twice only saves a note.
     if (!version || performance.now() - saved.current < TWICE) return;
-    if (!version.rightAt) void right(true);
+    if (!answered) answer(noted ? "wrong" : "right");
     else if (next) onNext();
   }
 
-  const right = (is: boolean) => change(looksRight(film, number, is));
+  /** What needs changes is in your notes, so without any it asks for one first. */
+  function answer(it: Answer | null) {
+    if (it === "wrong" && !noted) write({ finishes: true });
+    else void change(answerFilm(film, number, it));
+  }
+
   useKeys(
     writing || !version
       ? null
@@ -132,7 +143,7 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
           m: player.volume.toggle,
           w: () => write(),
           enter: onEnter,
-          ...(version.rightAt ? { "ctrl+z": () => void right(false) } : {}),
+          ...(answered ? { "ctrl+z": () => answer(null) } : {}),
         },
   );
   // The shortcut for a note works here too: Windows keeps its keys from the page.
@@ -160,6 +171,14 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
       <header className="page-top">
         <h1 title={film.title}>{film.title}</h1>
         <FilmVersions count={film.versions.length} number={number} beside={!!beside} onNumber={choose} onBeside={(is) => setBeside(is ? number - 1 : null)} disabled={!!writing} />
+        <span className="its-files">
+          <button type="button" className="quiet" title="Open its folder" aria-label="Open its folder" onClick={() => void change(openFilmFolder(film))}>
+            <FolderIcon />
+          </button>
+          <button type="button" className="quiet" title="Move to the Recycle Bin" aria-label="Move to the Recycle Bin" onClick={() => void change(deleteFilm(film))}>
+            <BinIcon />
+          </button>
+        </span>
       </header>
       {version.look && (
         <p className="look">
@@ -174,7 +193,7 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
         shape={shape}
         writing={writing?.version ?? 0}
         onVideo={(number, video) => void videos.current.set(number, video)}
-        onDrawn={(mark, number) => write([mark], number)}
+        onDrawn={(mark, on) => write({ marks: [mark], on })}
       />
       <div className="film-under">
         {writing ? (
@@ -193,13 +212,12 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
             <FilmLine player={player} notes={mine.filter((it) => showing.includes(it.note.film?.version ?? 0))} chosen={chosen} onNote={show} />
             <FilmControls player={player} />
             <FilmAnswer
-              version={version}
+              answer={answered}
+              noted={noted}
               next={next}
-              onRight={(is) => void right(is)}
-              onWrong={() => write()}
+              onAnswer={answer}
+              onNote={() => write()}
               onNext={onNext}
-              onFolder={() => void change(openFilmFolder(film))}
-              onDelete={() => void change(deleteFilm(film))}
             />
           </>
         )}

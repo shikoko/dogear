@@ -8,28 +8,29 @@ use rmcp::service::RequestContext;
 use rmcp::{RoleServer, tool, tool_router};
 
 use super::inputs::{FilmToSend, ReadFilms, SendFilms};
-use super::pages::{note_in_a_line, start};
+use super::pages::start;
 use super::ready::list;
 use super::testing::known;
 use super::{Server, film_news, in_words};
 use crate::done::Done;
 use crate::error::{Error, Result as Went};
-use crate::films::{ListedFilm, NewFilm};
+use crate::films::{FilmAnswer, ListedFilm, NewFilm};
 use crate::store::Listed;
 use crate::who::Who;
 
 #[tool_router(router = film_tools, vis = "pub(super)")]
 impl Server {
     /// Shows the person films of something before it's in the app, like a new animation, in Dogear. It doesn't need a note or
-    /// a plan. They play it, go through it one frame at a time, slow it down, and make notes on a moment of it, or say that
-    /// it looks right.
+    /// a plan. They play it, go through it one frame at a time, slow it down, and make notes on moments of it. When they're
+    /// through, they say that it looks right or that it needs changes.
     ///
     /// Look at the film yourself first. Give it a title that says what happens in it, and say in a sentence what to look for.
     /// To show it again after a change, send it with the same title, or with its name in `film`. That's a newer version: the
     /// older one and its notes stay, and the person can play both side by side. So keep the same length, side and size.
     ///
-    /// Then call `wait_for_person` with the names in `films`, and with `notes` to hear of their notes too. `read_films` says
-    /// what they think of each version. Each film is saved by itself: a mistake in one doesn't hold up the others.
+    /// Then call `wait_for_person` with the names in `films`. It ends when they're through with one, and gives their notes on
+    /// it. `read_films` says what they think of each version, also before that. Each film is saved by itself: a mistake in one
+    /// doesn't hold up the others.
     #[tool(annotations(
         title = "Send films to look at",
         read_only_hint = false,
@@ -46,9 +47,9 @@ impl Server {
         in_words(self.show(asked))
     }
 
-    /// Reads what the person said in Dogear about the films you sent with `send_films`: which versions look right, and the
-    /// notes they made on each, with the time and the frame. `read_note` gives all of a note, with the picture of that
-    /// frame and what they drew on it.
+    /// Reads what the person said in Dogear about the films you sent with `send_films`: which versions look right or need
+    /// changes, and the notes they made on each, with the time and the frame. As long as they've said neither, they can still
+    /// be at it. `read_note` gives all of a note, with the picture of that frame and what they drew on it.
     #[tool(annotations(title = "Read what they think of films", read_only_hint = true, open_world_hint = false))]
     fn read_films(
         &self,
@@ -90,7 +91,7 @@ impl Server {
         let _ = write!(
             words,
             "In Dogear, under Films:\n{}\n\nTell the person that they're there. Then call `wait_for_person` with their names in \
-             `films`, and with `notes`: it ends when they say that one looks right, or make a note on one.",
+             `films`: it ends when they say that one looks right or needs changes, and gives their notes on it.",
             sent.concat()
         );
         Ok(words)
@@ -145,25 +146,19 @@ fn about(film: &ListedFilm, notes: &[Listed], who: &Who) -> String {
     }
     for (at, version) in film.film.versions.iter().enumerate().rev() {
         let number = at + 1;
-        let on_it = |it: &&Listed| {
-            let its = it.note.film.as_ref();
-            it.project == film.project && its.is_some_and(|its| its.name == film.name && its.version == number)
-        };
-        let mut its: Vec<_> = notes.iter().filter(on_it).collect();
-        let seconds = |it: &Listed| it.note.film.as_ref().map_or(0.0, |its| its.seconds);
-        its.sort_by(|one, other| seconds(one).total_cmp(&seconds(other)));
-        let said = match (version.right_at.as_str(), its.len()) {
-            ("", 0) => "The person hasn't said anything about it.".into(),
-            ("", 1) => "They made a note on it.".into(),
-            ("", count) => format!("They made {count} notes on it."),
-            (at, _) => format!("**The person says that it looks right**, at {at}."),
+        let its = film_news::notes_on(film, number, notes);
+        let said = match (version.answer(), its.len()) {
+            (None, 0) => "The person hasn't said anything about it.".into(),
+            (None, 1) => "They made a note on it, and haven't said yet that they're through with it.".into(),
+            (None, count) => {
+                format!("They made {count} notes on it, and haven't said yet that they're through with it.")
+            }
+            (Some((FilmAnswer::Right, at)), _) => format!("**The person says that it looks right**, at {at}."),
+            (Some((FilmAnswer::Wrong, at)), _) => format!("**The person says that it needs changes**, at {at}."),
         };
         let _ =
             write!(words, "\n\nVersion {number}, sent at {}. {said}\nYou asked: {}", version.at, start(&version.look));
-        for it in its {
-            let when = it.note.film.as_ref().map(|its| its.when()).unwrap_or_default();
-            let _ = write!(words, "\n- At {when}, {}", note_in_a_line(it, who));
-        }
+        words += &film_news::in_lines(&its, who);
     }
     words
 }

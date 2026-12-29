@@ -69,24 +69,6 @@ pub(super) fn bundles(store: &Store, project: &str, seen: &Seen) -> Result<(Vec<
         items.extend(place(Place::Answers(name))?.map(|text| Item::words(Place::Answers(name).path(), text)));
         all.push(Bundle { whose: Whose::Answers(name.clone()), items, missing: Vec::new() });
     }
-    for film in store.films().into_iter().filter(|film| film.project == project) {
-        let whose = Whose::Film(film.name.clone());
-        let path = |file: &str| Place::FilmFile(&film.name, file).path();
-        let Some(text) = words(&film.folder.join("film.json"))?.filter(|_| film.unreadable.is_empty()) else {
-            unreadable.push(whose);
-            continue;
-        };
-        let (mut items, mut missing) = (Vec::new(), Vec::new());
-        for name in film.film.versions.iter().map(|version| &version.file) {
-            let file = film.folder.join(name);
-            match about(&file).filter(|_| Place::of(&path(name)).is_some()) {
-                Some((size, stamp)) => items.push(Item { path: path(name), stamp, size, what: What::File(file) }),
-                None => missing.push(path(name)),
-            }
-        }
-        items.push(Item::words(path("film.json"), text));
-        all.push(Bundle { whose, items, missing });
-    }
     for listed in store.list().into_iter().filter(|listed| listed.project == project) {
         let (id, whose) = (&listed.id, Whose::Note(listed.id.clone()));
         let Some(text) = words(&listed.folder.join("note.json"))?.filter(|_| listed.unreadable.is_empty()) else {
@@ -104,6 +86,25 @@ pub(super) fn bundles(store: &Store, project: &str, seen: &Seen) -> Result<(Vec<
             }
         }
         items.push(Item::words(Place::Note(id).path(), text));
+        all.push(Bundle { whose, items, missing });
+    }
+    // After the notes: an AI hears when you're through with a film, and what your notes say is wrong with it.
+    for film in store.films().into_iter().filter(|film| film.project == project) {
+        let whose = Whose::Film(film.name.clone());
+        let path = |file: &str| Place::FilmFile(&film.name, file).path();
+        let Some(text) = words(&film.folder.join("film.json"))?.filter(|_| film.unreadable.is_empty()) else {
+            unreadable.push(whose);
+            continue;
+        };
+        let (mut items, mut missing) = (Vec::new(), Vec::new());
+        for name in film.film.versions.iter().map(|version| &version.file) {
+            let file = film.folder.join(name);
+            match about(&file).filter(|_| Place::of(&path(name)).is_some()) {
+                Some((size, stamp)) => items.push(Item { path: path(name), stamp, size, what: What::File(file) }),
+                None => missing.push(path(name)),
+            }
+        }
+        items.push(Item::words(path("film.json"), text));
         all.push(Bundle { whose, items, missing });
     }
     // A name that no other PC would take.

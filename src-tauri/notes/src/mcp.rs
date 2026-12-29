@@ -216,7 +216,7 @@ impl Server {
     /// come in one go, about a minute after the last one. Those made since your last wait come right away, and the first time
     /// so do all that nobody has read. Being told doesn't make a note yours: call `read_note` for the ones you work on.
     ///
-    /// With `films` it also ends when they say that one of those looks right.
+    /// With `films` it also ends when they say that one of those looks right or needs changes. It gives their notes on it.
     #[tool(annotations(
         title = "Wait until the person needs you",
         read_only_hint = true,

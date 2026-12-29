@@ -157,7 +157,7 @@ export function Checking({ notes, plans, done, onDone, change, running, onBack, 
               <TestedBy plan={testing} />
             ) : (
               <Verdict
-                keys
+                keys={["F", "W"]}
                 answer={answered(open) ? (sentBack(open) ? "wrong" : "fixed") : undefined}
                 onFixed={fixed}
                 onWrong={() => setWrong(true)}

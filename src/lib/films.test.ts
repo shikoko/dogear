@@ -41,5 +41,9 @@ it("knows which films you still have to look at", () => {
   expect([standing(film("jump", 1), notes), standing(film("jump", 2), notes)]).toEqual(["noted", "look"]);
   const all = [film("jump", 1), film("gate", 1, "2026"), film("snow", 1), { ...film("lost", 0), unreadable: "Gone" }];
   expect(nextToSee(all[0], all, notes)?.name).toBe("snow");
-  expect(nextToSee(all[2], all, notes)).toBeUndefined();
+  // Then the one that you made notes on, until you're through with it.
+  expect(nextToSee(all[2], all, notes)?.name).toBe("jump");
+  const over = all.map((it) => ({ ...it, versions: it.versions.map((one) => ({ ...one, wrongAt: "2026" })) }));
+  expect(over.slice(0, 3).map((it) => standing(it, notes))).toEqual(["wrong", "wrong", "wrong"]);
+  expect(nextToSee(undefined, over, notes)).toBeUndefined();
 });

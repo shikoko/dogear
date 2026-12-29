@@ -3,7 +3,7 @@
 use super::waits::{how, wait_with};
 use super::*;
 use crate::film_frame::tests::film as mp4;
-use crate::films::Moment;
+use crate::films::{FilmAnswer, Moment};
 
 const NAME: &str = "the-dog-jumps";
 
@@ -82,7 +82,14 @@ fn a_note_on_a_film_says_which_moment_of_it() {
     let id = note_on(&agent, 1, 2.0, "The paws slide");
     let moment = "the film `the-dog-jumps` (\"The dog jumps\"), version 1, at 2.00 s, frame 49";
     let (_, said) = agent.call("read_films", json!({ "project": "Town" }));
-    has(&said, &["They made a note on it.", "- At 2.00 s, frame 49, `Town/", "The paws slide"]);
+    has(
+        &said,
+        &[
+            "They made a note on it, and haven't said yet that they're through with it.",
+            "- At 2.00 s, frame 49, `Town/",
+            "The paws slide",
+        ],
+    );
     // That didn't take it.
     assert_eq!(agent.store.one("Town", &id).unwrap().note.status, Status::New);
     let (_, said) = agent.call("read_note", json!({ "note": id }));
@@ -102,7 +109,7 @@ fn a_wait_ends_when_a_film_looks_right() {
     assert_eq!(one["status"], json!("working"), "{one}");
     note_on(&agent, 1, 2.0, "The paws slide");
     assert_eq!(how(&agent, &one)["status"], json!("working"), "it didn't ask for the notes");
-    agent.store.film_looks_right("Town", NAME, 1, Some(Local::now())).unwrap();
+    agent.store.answer_film("Town", NAME, 1, Some(FilmAnswer::Right)).unwrap();
     let said = words(&how(&agent, &one));
     has(&said, &["the film `the-dog-jumps` (\"The dog jumps\"), version 1, looks right"]);
     assert!(!said.contains("rain"), "{said}");
@@ -112,12 +119,41 @@ fn a_wait_ends_when_a_film_looks_right() {
     // A newer version has to be looked at again.
     send(&agent, &[film(&agent, "The dog jumps", "fast")]);
     assert_eq!(how(&agent, &two)["status"], json!("working"));
-    agent.store.film_looks_right("Town", NAME, 2, Some(Local::now())).unwrap();
+    agent.store.answer_film("Town", NAME, 2, Some(FilmAnswer::Right)).unwrap();
     has(&words(&how(&agent, &two)), &["version 2, looks right"]);
     // What was said before the wait is told right away.
-    agent.store.film_looks_right("Town", "rain", 1, Some(Local::now())).unwrap();
+    agent.store.answer_film("Town", "rain", 1, Some(FilmAnswer::Right)).unwrap();
     has(&words(&wait_with(&agent, asked.clone())), &["`rain`"]);
     has(&words(&wait_with(&agent, asked)), &["nothing to wait for"]);
+}
+
+#[test]
+fn a_wait_ends_when_a_film_needs_changes_and_says_what_they_are() {
+    let agent = agent();
+    send(&agent, &[film(&agent, "The dog jumps", "slow")]);
+    note_on(&agent, 1, 3.0, "The tail goes through the wall");
+    send(&agent, &[film(&agent, "The dog jumps", "fast")]);
+    let asked = json!({ "project": "Town", "films": [NAME] });
+    let one = wait_with(&agent, asked.clone());
+    note_on(&agent, 2, 2.0, "The paws slide");
+    note_on(&agent, 2, 1.0, "It's too high");
+    assert_eq!(how(&agent, &one)["status"], json!("working"), "they're still at it");
+    agent.store.answer_film("Town", NAME, 2, Some(FilmAnswer::Wrong)).unwrap();
+    let said = words(&how(&agent, &one));
+    has(&said, &["(\"The dog jumps\"), version 2, needs changes", "`read_note`"]);
+    let [high, slide] =
+        ["- At 1.00 s, frame 49, `Town/", "- At 2.00 s, frame 49, `Town/"].map(|it| said.find(it).unwrap());
+    assert!(high < slide && !said.contains("The tail") && !said.contains("The door"), "{said}");
+    has(&agent.call("read_films", json!({ "project": "Town" })).1, &["**The person says that it needs changes**"]);
+    has(&words(&wait_with(&agent, asked.clone())), &["nothing to wait for"]);
+    // They take it back, and say it again without a note.
+    send(&agent, &[film(&agent, "The dog jumps", "faster")]);
+    agent.store.answer_film("Town", NAME, 3, Some(FilmAnswer::Wrong)).unwrap();
+    agent.store.answer_film("Town", NAME, 3, None).unwrap();
+    let two = wait_with(&agent, asked);
+    assert_eq!(how(&agent, &two)["status"], json!("working"));
+    agent.store.answer_film("Town", NAME, 3, Some(FilmAnswer::Wrong)).unwrap();
+    has(&words(&how(&agent, &two)), &["version 3, needs changes", "ask them what's wrong"]);
 }
 
 #[test]
@@ -129,13 +165,13 @@ fn a_wait_for_films_can_have_the_notes_on_them_too() {
     let one = wait_with(&agent, asked.clone());
     note_on(&agent, 1, 2.0, "The paws slide");
     // It says so at once, and the note comes with it.
-    agent.store.film_looks_right("Town", NAME, 1, Some(Local::now())).unwrap();
+    agent.store.answer_film("Town", NAME, 1, Some(FilmAnswer::Right)).unwrap();
     let said = words(&how(&agent, &one));
     has(&said, &["looks right", ", on the film `the-dog-jumps` (\"The dog jumps\"), version 1, at 2.00 s, frame 49"]);
     // One it read about itself isn't news.
     let two = wait_with(&agent, asked);
     send(&agent, &[film(&agent, "The dog jumps", "fast")]);
-    agent.store.film_looks_right("Town", NAME, 2, Some(Local::now())).unwrap();
+    agent.store.answer_film("Town", NAME, 2, Some(FilmAnswer::Right)).unwrap();
     agent.call("read_films", json!({ "project": "Town" }));
     assert_eq!(how(&agent, &two)["status"], json!("working"));
     agent.store.bin_film("Town", NAME).unwrap();

@@ -111,7 +111,10 @@ function standIn(answers: Answers) {
     if (command === "films") return structuredClone(films);
     const found = films.find((it) => it.name === args.name);
     const version = found?.versions[Number(args.version) - 1];
-    if (command === "film_looks_right" && version) version.rightAt = args.right ? new Date().toISOString() : "";
+    if (command === "answer_film" && version) {
+      const at = (answer: string) => (args.answer === answer ? new Date().toISOString() : "");
+      [version.rightAt, version.wrongAt] = [at("right"), at("wrong")];
+    }
     if (command === "delete_film" && found) films.splice(films.indexOf(found), 1);
     if (command === "note_on_film" && found) {
       const moment = { ...(args.moment as FilmMoment), name: found.name, title: found.title };
@@ -147,7 +150,7 @@ function standIn(answers: Answers) {
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
   const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|try_again)_in_box|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
 
-  const FILMS = /^(films|(delete|note_on)_film|film_looks_right|keep_film_frame|open_film_folder)$/;
+  const FILMS = /^(films|(answer|delete|note_on)_film|keep_film_frame|open_film_folder)$/;
 
   function tell(event: string, payload: unknown = null) {
     for (const id of listeners[event] ?? []) callbacks.get(id)?.({ event, id, payload });

@@ -24,13 +24,13 @@ fn a_newer_version_keeps_the_older_one() {
     assert_eq!((sent.film.name.as_str(), sent.film.version(), sent.same), ("the-dog-jumps-off-a-wall", 1, false));
     assert_eq!(sent.film.film.title, "The dog jumps off a wall");
     assert!((sent.film.film.versions[0].frame - 1.0 / 24.0).abs() < 1e-9);
-    store.film_looks_right("Town", &sent.film.name, 1, Some(Local::now())).unwrap();
-    assert!(store.film("Town", &sent.film.name).unwrap().is_right());
+    store.answer_film("Town", &sent.film.name, 1, Some(FilmAnswer::Right)).unwrap();
+    assert!(store.film("Town", &sent.film.name).unwrap().answer().is_some());
 
     let again = store.add_film("Town", jump(&folder, "second"), Local::now()).unwrap();
     assert_eq!((again.film.name, again.film.film.versions.len(), again.same), (sent.film.name.clone(), 2, false));
     let film = store.film("Town", &sent.film.name).unwrap();
-    assert!(!film.is_right() && !film.film.versions[0].right_at.is_empty(), "you haven't seen the new one");
+    assert!(!film.answer().is_some() && !film.film.versions[0].right_at.is_empty(), "you haven't seen the new one");
     assert_eq!(fs::read(film.folder.join("1.mp4")).unwrap(), mp4("first"));
     assert_eq!(fs::read(film.folder.join("2.mp4")).unwrap(), mp4("second"));
     // Nothing else is left.
@@ -43,11 +43,28 @@ fn a_newer_version_keeps_the_older_one() {
 fn the_same_film_again_is_the_same_version() {
     let (folder, store) = store();
     let name = store.add_film("Town", jump(&folder, "first"), Local::now()).unwrap().film.name;
-    store.film_looks_right("Town", &name, 1, Some(Local::now())).unwrap();
+    store.answer_film("Town", &name, 1, Some(FilmAnswer::Right)).unwrap();
     let look = "Look at the tail".to_string();
     let sent = store.add_film("Town", NewFilm { look, ..jump(&folder, "first") }, Local::now()).unwrap();
-    assert!(sent.same && sent.film.is_right());
+    assert!(sent.same && sent.film.answer().is_some());
     assert_eq!((sent.film.version(), sent.film.film.versions[0].look.as_str()), (1, "Look at the tail"));
+}
+
+#[test]
+fn you_say_one_thing_about_a_version_and_can_take_it_back() {
+    let (folder, store) = store();
+    let name = store.add_film("Town", jump(&folder, "first"), Local::now()).unwrap().film.name;
+    let said = |answer| {
+        store.answer_film("Town", &name, 1, answer).unwrap();
+        store.film("Town", &name).unwrap().answer().map(|(answer, _)| answer)
+    };
+    for answer in [Some(FilmAnswer::Right), Some(FilmAnswer::Wrong), Some(FilmAnswer::Right), None] {
+        assert_eq!(said(answer), answer);
+    }
+    assert!(store.answer_film("Town", &name, 2, Some(FilmAnswer::Right)).is_err());
+    // Two people can each say something else at once. What's wrong isn't lost then.
+    let both = Version { right_at: "2".into(), wrong_at: "1".into(), ..Version::default() };
+    assert_eq!(both.answer(), Some((FilmAnswer::Wrong, "1")));
 }
 
 #[test]

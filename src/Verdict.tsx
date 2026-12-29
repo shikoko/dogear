@@ -5,10 +5,8 @@ import "./styles/pixel-button.css";
 import "./styles/verdict.css";
 
 interface Props {
-  /** F and W do the same, so they're on the buttons. */
-  keys?: boolean;
-  /** Another key than F. */
-  first?: string;
+  /** The keys that do the same, which are on the buttons. Without one it's empty. */
+  keys?: [string, string];
   /** What the buttons say. */
   words?: [string, string];
   /** What you answered before. */
@@ -18,38 +16,39 @@ interface Props {
 }
 
 /** The two answers to a fix, crumbling into pixels on the left. */
-export const Verdict = ({ keys = false, first = "F", words = ["Fixed", "Still wrong"], answer, onFixed, onWrong }: Props) => (
+export const Verdict = ({ keys = ["", ""], words = ["Fixed", "Still wrong"], answer, onFixed, onWrong }: Props) => (
   <>
     {/* After the first click of a double click, the button can be on the next note. */}
     <button
       type="button"
       className="pixel verdict fixed"
-      aria-keyshortcuts={keys ? first : undefined}
+      aria-keyshortcuts={keys[0] || undefined}
       aria-pressed={answer && answer === "fixed"}
       onClick={(event) => event.detail < 2 && onFixed()}
     >
-      <TickDots /> <span className="caps">{words[0]}</span> {keys && <kbd aria-hidden="true">{first}</kbd>}
+      <TickDots /> <span className="caps">{words[0]}</span> {keys[0] && <kbd aria-hidden="true">{keys[0]}</kbd>}
     </button>
-    <Wrong keys={keys} words={words[1]} pressed={answer && answer === "wrong"} onClick={onWrong} />
+    <Wrong shortcut={keys[1]} words={words[1]} pressed={answer && answer === "wrong"} onClick={onWrong} />
   </>
 );
 
 interface WrongProps {
-  keys: boolean;
+  /** Its key. */
+  shortcut: string;
   words: string;
   pressed: boolean | undefined;
   onClick: () => void;
 }
 
-const Wrong = ({ keys, words, pressed, onClick }: WrongProps) => (
+const Wrong = ({ shortcut, words, pressed, onClick }: WrongProps) => (
   <button
     type="button"
     className="pixel verdict wrong"
-    aria-keyshortcuts={keys ? "W" : undefined}
+    aria-keyshortcuts={shortcut || undefined}
     aria-pressed={pressed}
     onClick={onClick}
   >
-    <CrossDots /> <span className="caps">{words}</span> {keys && <kbd aria-hidden="true">W</kbd>}
+    <CrossDots /> <span className="caps">{words}</span> {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
   </button>
 );
 
@@ -74,6 +73,6 @@ export const YesNo = ({ answer, onYes, onWrong }: YesNoProps) => (
         <span className="caps">{yes ? "Yes" : "No"}</span> <kbd aria-hidden="true">{yes ? "Y" : "N"}</kbd>
       </button>
     ))}
-    <Wrong keys words="Wrong" pressed={answer && answer.verdict === "wrong"} onClick={onWrong} />
+    <Wrong shortcut="W" words="Wrong" pressed={answer && answer.verdict === "wrong"} onClick={onWrong} />
   </>
 );

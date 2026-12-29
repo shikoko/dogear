@@ -1,6 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { Listed } from "../api";
-import type { Film, FilmMoment, FilmVersion } from "../filmApi";
+import type { Film, FilmAnswer, FilmMoment, FilmVersion } from "../filmApi";
 
 export const keyOf = (film: Pick<Film, "project" | "name">) => `${film.project}/${film.name}`;
 
@@ -16,17 +16,23 @@ export const notesOn = (film: Film, notes: Listed[]): Listed[] =>
     .filter((it) => it.project === film.project && it.note.film?.name === film.name)
     .sort((a, b) => (a.note.film?.seconds ?? 0) - (b.note.film?.seconds ?? 0));
 
-/** `look`: you haven't said anything about its newest version. `noted`: you made notes on it. `right`: it looks right. */
-export type Standing = "look" | "noted" | "right";
+/** What you said about a version, if you're through with it. Two people can each say something else, and then it needs changes. */
+export const answerTo = ({ rightAt, wrongAt }: FilmVersion): FilmAnswer | null => (wrongAt ? "wrong" : rightAt ? "right" : null);
+
+/** `look`: you haven't said anything about its newest version. `noted`: you made notes on it, and aren't through with it. */
+export type Standing = "look" | "noted" | FilmAnswer;
 
 export function standing(film: Film, notes: Listed[]): Standing {
-  if (newest(film)?.rightAt) return "right";
-  return notesOn(film, notes).some((it) => it.note.film?.version === film.versions.length) ? "noted" : "look";
+  const version = newest(film);
+  const answer = version && answerTo(version);
+  return answer || (notesOn(film, notes).some((it) => it.note.film?.version === film.versions.length) ? "noted" : "look");
 }
 
-/** The next film to look at after this one, if there is one. */
-export const nextToSee = (film: Film | undefined, films: Film[], notes: Listed[]) =>
-  films.find((it) => it !== film && !it.unreadable && standing(it, notes) === "look");
+/** The next film to look at after this one, if there is one. One that you made notes on comes after the new ones. */
+export function nextToSee(film: Film | undefined, films: Film[], notes: Listed[]): Film | undefined {
+  const that = (stands: Standing) => films.find((it) => it !== film && !it.unreadable && standing(it, notes) === stands);
+  return that("look") ?? that("noted");
+}
 
 /** The web page's address for a version's file. */
 export function filmAddress({ folder }: Film, { file }: FilmVersion): string {

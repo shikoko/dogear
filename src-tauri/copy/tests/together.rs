@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use chrono::Local;
 use dogear_copy::server::Server;
 use dogear_copy::shared::{Following, Now, OfProject, Shares};
-use dogear_notes::films::NewFilm;
+use dogear_notes::films::{FilmAnswer, NewFilm};
 use dogear_notes::note::{Note, Status};
 use dogear_notes::plan_answers::Verdict;
 use dogear_notes::runs::{Run, State};
@@ -302,10 +302,10 @@ fn a_film_comes_with_its_video() {
     let here = ana.store.film(ana.here(), &sent.name).unwrap();
     assert_eq!(here.film, sent.film);
     assert_eq!(fs::read(here.folder.join(&here.film.versions[0].file)).unwrap(), fs::read(&video).unwrap());
-    ana.store.film_looks_right(ana.here(), &sent.name, 1, Some(Local::now())).unwrap();
+    ana.store.answer_film(ana.here(), &sent.name, 1, Some(FilmAnswer::Right)).unwrap();
     ana.round();
     owner.round();
-    assert!(owner.store.film("Town", &sent.name).unwrap().is_right());
+    assert!(owner.store.film("Town", &sent.name).unwrap().answer().is_some());
 }
 
 #[test]

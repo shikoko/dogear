@@ -18,12 +18,14 @@ interface Props {
   /** How many circles and arrows there are. */
   drawn: number;
   onUndo: () => void;
+  /** You're through with the film once this is saved. */
+  finishes: boolean;
   onSave: (text: string) => Promise<void>;
   onCancel: () => void;
 }
 
 /** Where you type what's wrong at a moment of a film, in the place of what plays it. The keys are the note box's. */
-export function FilmNote({ version, named, seconds, frame, shape, onShape, drawn, onUndo, onSave, onCancel }: Props) {
+export function FilmNote({ version, named, seconds, frame, shape, onShape, drawn, onUndo, finishes, onSave, onCancel }: Props) {
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   /** How much was typed when something was drawn last. */
@@ -99,7 +101,7 @@ export function FilmNote({ version, named, seconds, frame, shape, onShape, drawn
           </span>
         ) : (
           <button type="button" className="quiet" disabled={saving || talking || !text.trim()} onClick={() => void save(text)}>
-            <kbd>Enter</kbd> Save
+            <kbd>Enter</kbd> {finishes ? "Save and finish" : "Save"}
           </button>
         )}
         {talking ? (

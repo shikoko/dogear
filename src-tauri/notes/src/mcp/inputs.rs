@@ -212,8 +212,8 @@ pub struct WaitForPerson {
     /// You don't need a plan for that.
     #[serde(default)]
     pub notes: bool,
-    /// The names of films you sent, as `send_films` gives them. Also ends when they say that one of them looks right. You don't
-    /// need a plan for that. For their notes on a film, give `notes` too.
+    /// The names of films you sent, as `send_films` gives them. Also ends when they say that one of them looks right or needs
+    /// changes, and gives their notes on it. You don't need a plan for that. To hear of each note before that, give `notes` too.
     #[serde(default)]
     pub films: Vec<String>,
 }

@@ -83,13 +83,16 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
         }
     }
     // Only what they're called and what you said. The films themselves are big, and an AI has made them itself.
-    for film in store.films().into_iter().filter(|film| is_sent(&film.project) && film.unreadable.is_empty()) {
-        let text = serde_json::to_string(&film.film).ok();
-        words.extend(text.map(|text| Item::words(format!("{}/films/{}/film.json", film.project, film.name), text)));
-    }
+    let films = store.films().into_iter().filter(|film| is_sent(&film.project) && film.unreadable.is_empty());
+    let films = films.filter_map(|film| {
+        let text = serde_json::to_string(&film.film).ok()?;
+        Some(Item::words(format!("{}/films/{}/film.json", film.project, film.name), text))
+    });
+    let films = Parcel { is_note: false, items: films.collect() };
     let notes = store.list().into_iter().filter(|it| is_sent(&it.project) && is_open(it));
     let notes = notes.filter_map(|listed| Some(Parcel { is_note: true, items: note(&listed)? }));
-    [Parcel { is_note: false, items: words }].into_iter().chain(notes).collect()
+    // An AI hears when you're through with a film, and what your notes say is wrong with it. So those go first.
+    [Parcel { is_note: false, items: words }].into_iter().chain(notes).chain([films]).collect()
 }
 
 /// How much each project would take, whether it's turned on or not.

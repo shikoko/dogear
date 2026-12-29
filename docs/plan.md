@@ -64,8 +64,8 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `mcp/plan_tools.rs`, `mcp/testing.rs` | The tools for test plans, and what an AI is told after each |
 | `plan_needs.rs`, `mcp/waits.rs`, `mcp/new_notes.rs` | When a plan needs its AI: a stop, a failed command or its end, and the AI waiting for that, or for new notes |
 | `films.rs`, `film_frame.rs`, `draft.rs` | The preview films on disk with their versions, and how long each of their frames shows |
-| `film_page.rs`, `src/FilmPage.tsx`, `src/useFilm.ts`, `src/lib/films.ts` | A film's page: playing it frame by frame, a note on a moment of it, saying that it looks right, two versions beside each other |
-| `mcp/film_tools.rs`, `mcp/film_news.rs` | The tools for preview films, and an AI waiting until one looks right |
+| `film_page.rs`, `src/FilmPage.tsx`, `src/useFilm.ts`, `src/lib/films.ts` | A film's page: playing it frame by frame, a note on a moment of it, saying that it looks right or needs changes, two versions beside each other |
+| `mcp/film_tools.rs`, `mcp/film_news.rs` | The tools for preview films, and an AI waiting until you're through with one |
 | `answer.rs`, `after.rs` | An AI's answer to a note, with its After picture or video copied into the note once it's been checked |
 | `copy/`, `cloud.rs`, `cloud_page.rs`, `src/CloudCopy.tsx` | The cloud copy: setting it up, keeping it up to date in the background, and **Cloud copy** in the settings |
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
@@ -458,7 +458,12 @@ drawings.
   same lists. `film` in `note.json` has the film's name, its version, the time and the frame. `picture.png` is that frame in
   the film's own size, and `marked.png` has what you drew. What you typed is saved first here too (`film_page.rs`). You
   can also hold **Tab** and say it, as in the note box.
-- **Enter** says that it looks right. The AI can read that, and only you can say it. Your notes on the film stay open.
+- When you're through with a film, you say that it **looks right** or that it **needs changes**. Bogdan asked for the second
+  one on 2026-12-29, as a film with something wrong in it could never be finished. Making a note says nothing about the film
+  by itself, so you can make as many as you like first. **Enter** is on Looks right, and on Needs changes once you made a
+  note. Without a note, Needs changes asks for one first. The film then goes under Finished, and **Ctrl+Z** takes it back.
+- It's `rightAt` or `wrongAt` in `film.json`. In a shared project two people can each say something else at the same time, and
+  then it needs changes. Only you can say either. Your notes on the film stay open.
 - Two versions play side by side, in step. A note on an older version puts that one beside the newer one, at its moment.
 - A film stays until you delete it. Its notes stay then, with their pictures.
 
@@ -521,8 +526,9 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
   - Being told of a note doesn't make it the AI's. Only `read_note` and `read_results` do.
 - **`send_films` shows you a film of something before it's in the app,** and `read_films` says what you think of it. Bogdan
   asked for it on 2026-12-28. The page is below, under preview films.
-  - With `films`, `wait_for_person` also ends when you say that one of them looks right (`mcp/film_news.rs`). It doesn't need
-    a plan then. For your notes on them, the AI asks for `notes` too.
+  - With `films`, `wait_for_person` also ends when you say that one of them looks right or needs changes, and gives your
+    notes on that version (`mcp/film_news.rs`). It doesn't need a plan then. To hear of each note before that, the AI asks
+    for `notes` too. What you said about a film goes to the cloud copy after the notes, so that it never comes without them.
 - **`read_pc` says how a project is on this PC,** so that an AI doesn't have to ask whether you pulled or built. Bogdan asked
   for it on 2026-12-28. It gives the branch and the commit in the project's folder, how far that is from its remote as of the
   last fetch, the names of the files that aren't committed, and the version of the app that ran last, with when.

@@ -45,17 +45,29 @@ describe.skipIf(!built)("preview films in the cloud copy", () => {
     expect(await server.dogear("have")).toHaveProperty(`${FILM}/film.json`);
   });
 
-  it("ends a wait when you say that it looks right", async () => {
+  it("ends a wait when you say that it needs changes or looks right", async () => {
     const one = await waiting(ai).wait({ project: "Town", films: ["the-dog-jumps"] });
     expect(await waiting(ai).how(one)).toMatchObject({ status: "working" });
     // As Dogear sends it.
     const version = { file: "1.mp4", at: "2026-12-28T20:00:00+00:00", look: "Do the paws slide?", frame: 0.04 };
-    const film = { title: "The dog jumps", versions: [{ ...version, rightAt: "2026-12-28T20:09:00+00:00" }] };
-    const set = [{ path: `${FILM}/film.json`, stamp: "right", text: JSON.stringify(film) }];
-    await server.dogear("change", { after: 99, set, gone: [`${FILM}/1.mp4`] });
+    const say = (said: object, gone: string[] = []) => {
+      const text = JSON.stringify({ title: "The dog jumps", versions: [{ ...version, ...said }] });
+      return server.dogear("change", { after: 99, set: [{ path: `${FILM}/film.json`, stamp: text, text }], gone });
+    };
+    const film = { name: "the-dog-jumps", title: "The dog jumps", version: 1, seconds: 2, frame: 49 };
+    const note = JSON.stringify({ text: "The paws slide", at: "2026-12-28T20:05:00+00:00", film });
+    await server.dogear("change", { after: 99, set: [{ path: "Town/2026-12-28-the-paws/note.json", stamp: "one", text: note }], gone: [] });
+    expect(await waiting(ai).how(one)).toMatchObject({ status: "working" });
+    await say({ wrongAt: "2026-12-28T20:06:00+00:00" }, [`${FILM}/1.mp4`]);
     const over = await waiting(ai).how(one);
     expect(over.status).toBe("completed");
-    expect(over.result?.content[0].text).toContain('the film `the-dog-jumps` ("The dog jumps"), version 1, looks right');
+    expect(over.result?.content[0].text).toContain('the film `the-dog-jumps` ("The dog jumps"), version 1, needs changes');
+    expect(over.result?.content[0].text).toContain("The paws slide");
+
+    await say({});
+    const two = await waiting(ai).wait({ project: "Town", films: ["the-dog-jumps"] });
+    await say({ rightAt: "2026-12-28T20:09:00+00:00" });
+    expect((await waiting(ai).how(two)).result?.content[0].text).toContain("version 1, looks right");
     expect((await ai.call("read_films", { project: "Town" })).text).toContain("looks right**");
   });
 });

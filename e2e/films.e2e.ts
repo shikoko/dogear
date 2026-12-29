@@ -32,6 +32,7 @@ const page1 = (versions: number) => ({
   films: [film("The dog jumps", versions), film("Rain on the roof", 1), film("The gate opens", 1, "2026-12-28T20:00:00+00:00")],
   files,
 });
+const DOG = { project: "Lantern", name: "the-dog-jumps", version: 1 };
 const last = async (page: Page, name: string) => (await sent(page)).filter(([command]) => command === name).at(-1)?.[1];
 const where = (page: Page) => page.getByRole("status").filter({ hasText: "frame" });
 
@@ -185,7 +186,7 @@ test("a note has the moment, its picture and what you drew", async ({ page }) =>
   await expect(page.getByText("At 0.38 s, frame 10")).toBeVisible();
   await page.keyboard.type("The paws slide");
   await page.keyboard.press("Enter");
-  // Pressed twice, it doesn't also say that the film looks right.
+  // Pressed twice, it doesn't also say that you're through with the film.
   await page.keyboard.press("Enter");
   await expect(page.locator(".film-notes")).toContainText("The paws slide");
   expect(await kept(page)).toEqual({ size: [160, 90], bar: 10, left: true });
@@ -196,7 +197,7 @@ test("a note has the moment, its picture and what you drew", async ({ page }) =>
     marks: [{ shape: "circle" }],
     picture: true,
   });
-  expect(await last(page, "film_looks_right")).toBeUndefined();
+  expect(await last(page, "answer_film")).toBeUndefined();
 
   // Its card goes to the moment, with what you drew, and to the note itself. That goes back to the film.
   await press(page, "ArrowRight", 5);
@@ -220,7 +221,7 @@ test("Escape leaves the note, and the words of one that fails stay", async ({ pa
   await expect(page.getByRole("alert")).toHaveText("The disk is full.");
   await expect(page.getByLabel("What's wrong?")).toHaveValue("Too fast");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: /Wrong here/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a note" })).toBeVisible();
 });
 
 test("a film looks right, and the next one comes", async ({ page }) => {
@@ -228,7 +229,7 @@ test("a film looks right, and the next one comes", async ({ page }) => {
   const right = page.getByRole("button", { name: "Looks right" });
   await page.keyboard.press("Enter");
   await expect(right).toHaveAttribute("aria-pressed", "true");
-  expect(await last(page, "film_looks_right")).toEqual({ project: "Lantern", name: "the-dog-jumps", version: 1, right: true });
+  expect(await last(page, "answer_film")).toEqual({ ...DOG, answer: "right" });
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(right).not.toHaveAttribute("aria-pressed");
   await right.click();
@@ -238,6 +239,53 @@ test("a film looks right, and the next one comes", async ({ page }) => {
   await page.getByRole("button", { name: "Move to the Recycle Bin" }).click();
   await expect(page.locator(".home")).toBeVisible();
   await expect(page.getByRole("navigation")).not.toContainText("Rain on the roof");
+});
+
+test("you make notes on a film, and then you're through with it", async ({ page }) => {
+  await openFilm(page);
+  const wrong = page.getByRole("button", { name: "Needs changes" });
+  const row = page.getByRole("navigation").getByRole("button", { name: /^The dog jumps/ });
+  for (const words of ["The paws slide", "The tail is stiff"]) {
+    await page.getByRole("button", { name: "Add a note" }).click();
+    await page.keyboard.type(words);
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".film-notes")).toContainText(words);
+  }
+  await expect(row).toContainText("2");
+  expect(await last(page, "answer_film")).toBeUndefined();
+  // With notes on it, Enter says that it needs changes.
+  await expect(wrong).toContainText("Enter");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Enter");
+  await expect(wrong).toHaveAttribute("aria-pressed", "true");
+  expect(await last(page, "answer_film")).toEqual({ ...DOG, answer: "wrong" });
+  await page.keyboard.press("Control+z");
+  await expect(wrong).not.toHaveAttribute("aria-pressed");
+  expect(await last(page, "answer_film")).toEqual({ ...DOG, answer: null });
+  await wrong.click();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rain on the roof");
+  await expect(row).toBeHidden();
+  await page.getByRole("button", { name: /^Finished 2/ }).click();
+  await expect(row.getByTitle("Needs changes")).toBeVisible();
+});
+
+test("what needs changes is asked first, if you haven't said it", async ({ page }) => {
+  await openFilm(page);
+  const wrong = page.getByRole("button", { name: "Needs changes" });
+  await wrong.click();
+  await page.keyboard.press("Escape");
+  await expect(wrong).not.toHaveAttribute("aria-pressed");
+  await wrong.click();
+  await page.keyboard.type("Too fast");
+  await page.getByRole("button", { name: "Save and finish" }).click();
+  await expect(wrong).toHaveAttribute("aria-pressed", "true");
+  expect(await last(page, "note_on_film")).toMatchObject({ text: "Too fast" });
+  expect(await last(page, "answer_film")).toEqual({ ...DOG, answer: "wrong" });
+  // You can still change your mind.
+  await page.getByRole("button", { name: "Looks right" }).click();
+  await expect(wrong).toHaveAttribute("aria-pressed", "false");
+  expect(await last(page, "answer_film")).toEqual({ ...DOG, answer: "right" });
 });
 
 test("two versions play side by side, and a note is about the one you draw on", async ({ page }) => {
@@ -279,6 +327,8 @@ test("Home shows the film you haven't seen yet", async ({ page }) => {
 for (const size of [
   { width: 1440, height: 860 },
   { width: 1100, height: 740 },
+  { width: 1240, height: 740 },
+  { width: 1080, height: 700 },
   { width: 1000, height: 700 },
   { width: 760, height: 480 },
 ]) {
@@ -287,7 +337,7 @@ for (const size of [
     await openPage(page, page1(2));
     expect(await cutOff(page)).toEqual([]);
     await openFilm(page, 2);
-    expect(await cutOff(page)).toEqual([]);
+    expect([await cutOff(page), await outside(page)]).toEqual([[], []]);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Next film" })).toBeVisible();
     expect([await cutOff(page), await outside(page)]).toEqual([[], []]);
@@ -295,6 +345,12 @@ for (const size of [
     expect(await cutOff(page)).toEqual([]);
     await page.keyboard.type("Too fast");
     await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Needs changes" }).click();
+    await expect(page.getByRole("button", { name: "Needs changes", pressed: true })).toBeVisible();
+    expect([await cutOff(page), await outside(page)]).toEqual([[], []]);
+    await page.keyboard.press("Control+z");
+    await expect(page.getByRole("button", { name: "Undo" })).toBeHidden();
+    expect([await cutOff(page), await outside(page)]).toEqual([[], []]);
     await page.getByRole("button", { name: "Side by side" }).click();
     expect([await cutOff(page), await outside(page)]).toEqual([[], []]);
   });

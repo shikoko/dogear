@@ -23,7 +23,6 @@ use super::inputs::WaitForPerson;
 use super::new_notes::{self, KnownNotes, NewNotes};
 use super::testing::{known, named};
 use crate::error::Result;
-use crate::films::ListedFilm;
 use crate::plan_needs::Known;
 use crate::plans::ListedPlan;
 use crate::store::{Listed, Store, write_whole};
@@ -207,7 +206,7 @@ fn begin(store: &Store, asked: &WaitForPerson, can_wait: bool, name: &str) -> Re
     let mut notes = asked.notes.then(|| all.notes_known(store, &project));
     let new = notes.as_ref().map(|known| NewNotes::of(store, &project, known, now));
     let seen = all.films.entry(project.clone()).or_default();
-    let of_films = film_news::in_words(&films, seen);
+    let of_films = film_news::in_words(store, &films, seen);
     film_news::tell(&films, seen);
     let mut known_films = KnownFilms::new();
     film_news::tell(&films, &mut known_films);
@@ -226,7 +225,7 @@ fn begin(store: &Store, asked: &WaitForPerson, can_wait: bool, name: &str) -> Re
     if only_plans && plans.iter().all(|plan| plan.archived) {
         return Ok(Answer::Now(REPLACED.into()));
     }
-    if !asked.notes && plans.iter().all(ListedPlan::is_over) && films.iter().all(ListedFilm::is_right) {
+    if !asked.notes && plans.iter().all(ListedPlan::is_over) && films.iter().all(|film| film.answer().is_some()) {
         return Ok(Answer::Now(
             "There's nothing to wait for: the person is through with that, and you know how it went.".into(),
         ));
@@ -269,7 +268,7 @@ fn look(store: &Store, name: &str) -> Result<Option<Looked>> {
     let nothing = KnownFilms::new();
     let known_films = wait.films.as_ref().unwrap_or(&nothing);
     let films: Vec<_> = known_films.keys().filter_map(|name| store.film(&wait.project, name).ok()).collect();
-    let of_films = film_news::in_words(&films, known_films);
+    let of_films = film_news::in_words(store, &films, known_films);
     let of_plans = || news(store, plans.iter().map(|(plan, known)| (plan, *known)), new.as_ref(), &of_films);
     let words = if let Some(new) = &new {
         // What happened in a plan or with a film doesn't wait for the notes.

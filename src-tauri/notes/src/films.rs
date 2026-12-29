@@ -49,8 +49,20 @@ pub struct Version {
     /// When you said that it looks right.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub right_at: String,
+    /// When you said that it needs changes. For a shared project one person can say this and another one that it looks
+    /// right. Then it needs changes.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub wrong_at: String,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// What you say about a version once you're through with it. Your notes on it say what's wrong.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FilmAnswer {
+    Right,
+    Wrong,
 }
 
 /// A film and where it is. One whose file can't be read is still listed, saying why.
@@ -97,14 +109,23 @@ pub struct Sent {
     pub same: bool,
 }
 
+impl Version {
+    /// What you said about it, and when.
+    pub fn answer(&self) -> Option<(FilmAnswer, &str)> {
+        let all = [(FilmAnswer::Wrong, &self.wrong_at), (FilmAnswer::Right, &self.right_at)];
+        all.into_iter().find(|(_, at)| !at.is_empty()).map(|(answer, at)| (answer, at.as_str()))
+    }
+}
+
 impl ListedFilm {
     /// The number of its newest version. 0 if it has none.
     pub fn version(&self) -> usize {
         self.film.versions.len()
     }
 
-    pub fn is_right(&self) -> bool {
-        self.film.versions.last().is_some_and(|newest| !newest.right_at.is_empty())
+    /// What you said about its newest version, and when.
+    pub fn answer(&self) -> Option<(FilmAnswer, &str)> {
+        self.film.versions.last()?.answer()
     }
 
     fn at(&self) -> Option<DateTime<chrono::FixedOffset>> {
@@ -238,20 +259,15 @@ impl Store {
         Ok([name.clone()].into_iter().chain(others).find(|name| !taken(name)).unwrap_or(name))
     }
 
-    /// You said that a version looks right, or took that back.
-    pub fn film_looks_right(
-        &self,
-        project: &str,
-        name: &str,
-        version: usize,
-        right: Option<DateTime<Local>>,
-    ) -> Result<()> {
+    /// You said that a version looks right or needs changes, or took that back.
+    pub fn answer_film(&self, project: &str, name: &str, version: usize, answer: Option<FilmAnswer>) -> Result<()> {
         let _turn = self.turn();
         let folder = self.film_folder(project, name)?;
         let mut film = read(&folder)?;
         let version =
             version.checked_sub(1).and_then(|at| film.versions.get_mut(at)).ok_or_else(|| Error::said(GONE))?;
-        version.right_at = right.map(|at| at.to_rfc3339()).unwrap_or_default();
+        let at = |this| if answer == Some(this) { Local::now().to_rfc3339() } else { String::new() };
+        (version.right_at, version.wrong_at) = (at(FilmAnswer::Right), at(FilmAnswer::Wrong));
         write(&folder, &film)
     }
 

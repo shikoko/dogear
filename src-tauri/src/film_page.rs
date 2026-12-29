@@ -1,5 +1,5 @@
-//! What the notebook does with the preview films an AI sent: saying that one looks right, or making a note on a moment of it.
-//! The films themselves are in films.rs.
+//! What the notebook does with the preview films an AI sent: making a note on a moment of it, and saying that it
+//! looks right or needs changes. The films themselves are in films.rs.
 
 use chrono::Local;
 use tauri::ipc::{InvokeBody, Request};
@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{Error, Result};
-use crate::films::{ListedFilm, Moment};
+use crate::films::{FilmAnswer, ListedFilm, Moment};
 use crate::marks::{Mark, Still};
 use crate::note::Note;
 use crate::save::{self, Kept};
@@ -23,15 +23,15 @@ pub fn films(dogear: State<'_, Dogear>) -> Vec<ListedFilm> {
 }
 
 #[tauri::command(async)]
-pub fn film_looks_right(
+pub fn answer_film(
     app: AppHandle,
     dogear: State<'_, Dogear>,
     project: String,
     name: String,
     version: usize,
-    right: bool,
+    answer: Option<FilmAnswer>,
 ) -> Result<()> {
-    dogear.store.film_looks_right(&project, &name, version, right.then(Local::now))?;
+    dogear.store.answer_film(&project, &name, version, answer)?;
     changed(&app)
 }
 
