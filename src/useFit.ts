@@ -1,8 +1,6 @@
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { type RefObject, useLayoutEffect } from "react";
 import * as api from "./api";
 import { heightFor } from "./lib/fit";
-import { resizeHidden } from "./lib/resize";
 
 /** How tall the line is that says how to get the keys back (NoKeys.tsx), with the gap under it. In pixels. */
 const NO_KEYS = 26;
@@ -22,55 +20,39 @@ function needsOf(box: HTMLElement): number | null {
 }
 
 /**
- * Makes the small box as tall as the step in it, and gives a note the usual size back. Says if the box has to be hidden,
- * while its window changes. `showing` is what's in the box, and null while it isn't the small box.
+ * Makes the small box as tall as the step in it, and gives a note the usual size back. Its window is as tall as the box can
+ * get, and see-through above it, so nothing has to wait for a window that changes. The app is told how tall the box is, as a
+ * click above it is for what's behind. `showing` is what's in the box, and null while it isn't the small box.
  */
-export function useFit(box: RefObject<HTMLElement | null>, showing: unknown): boolean {
-  const [fitting, setFitting] = useState(false);
-  const busy = useRef(false);
-  const again = useRef(() => {});
+export function useFit(box: RefObject<HTMLElement | null>, showing: { number: number } | null) {
+  const number = showing?.number;
 
   useLayoutEffect(() => {
     const note = box.current;
-    if (!note || !showing) return;
+    if (!note || number === undefined) return;
+    let told = 0;
 
-    async function fit() {
-      if (busy.current || !note) return;
-      // Letters that show for the first time have another size until their font is there.
-      if (document.fonts.status === "loading") {
-        void document.fonts.ready.then(() => again.current());
-        return;
-      }
-      const needs = needsOf(note);
-      const height = heightFor(needs, window.innerHeight, window.screen.availHeight);
-      if (height === window.innerHeight) return;
-      busy.current = true;
-      // Before the browser draws the step in a window that isn't right for it.
-      flushSync(() => setFitting(true));
-      try {
-        await resizeHidden(
-          () => api.fitNote(height),
-          () => {},
-        );
-      } catch {
-        // It stays as it was, and what doesn't fit can be scrolled to.
-      }
-      busy.current = false;
-      setFitting(false);
-      // There can be another step in it by now.
-      if (box.current && needsOf(box.current) !== needs) again.current();
+    function fit() {
+      if (!note) return;
+      const height = heightFor(needsOf(note), window.innerHeight);
+      note.style.height = `${height}px`;
+      if (height === told) return;
+      told = height;
+      // If the window can't, the box can still be read, and all of its keys work.
+      void api.fitNote(height).catch(() => {});
     }
 
-    again.current = () => void fit();
     // It also tells once at the start, before the first time that this is drawn.
-    const watching = new ResizeObserver(() => void fit());
+    const watching = new ResizeObserver(fit);
     watching.observe(note);
     for (const part of note.querySelectorAll(".what, .what > :first-child")) watching.observe(part);
+    // The words can need more room in the same place, once their font is there.
+    window.addEventListener("resize", fit);
+    fit();
     return () => {
-      again.current = () => {};
       watching.disconnect();
+      window.removeEventListener("resize", fit);
+      note.style.height = "";
     };
-  }, [box, showing]);
-
-  return fitting;
+  }, [box, number, showing]);
 }

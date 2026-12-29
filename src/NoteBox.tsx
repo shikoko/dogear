@@ -24,7 +24,7 @@ const small = (strip: boolean): Size => [204, strip ? 138 : 171];
 /** Escape pressed again this soon after the box is small was meant for the large one. In milliseconds. */
 const TWICE = 500;
 
-/** The small window you type a note in. It's one window, hidden between notes. */
+/** The small box you type a note in. It's one window, hidden between notes, and the box is at its bottom (useFit.ts). */
 export function NoteBox() {
   const [note, setNote] = useState<api.NoteView | null>(null);
   /** The number of the note whose picture is large, to draw on. */
@@ -38,7 +38,7 @@ export function NoteBox() {
   const [unfinished, setUnfinished] = useState<number | null>(null);
   const drawing = note !== null && note.number === large;
   const box = useRef<HTMLElement>(null);
-  const fitting = useFit(box, drawing || resizing ? null : note);
+  useFit(box, drawing || resizing ? null : note);
 
   const load = useCallback(async () => {
     const now = await api.noteBox();
@@ -95,7 +95,7 @@ export function NoteBox() {
   const held = note.plan && isTaken(note.plan) ? note.plan.held : null;
   const offline = !!note.plan && note.offline && !note.plan.held;
   return (
-    <main ref={box} className={`note${drawing ? " large" : ""}${resizing || fitting ? " resizing" : ""}`} key={note.number}>
+    <main ref={box} className={`note${drawing ? " large" : ""}${resizing ? " resizing" : ""}`} key={note.number}>
       <div className="fold" aria-hidden="true" />
       {held && note.plan && <TakenBox plan={note.plan} held={held} free={note.free} onClose={close} />}
       {offline && <OfflineBox onClose={close} />}

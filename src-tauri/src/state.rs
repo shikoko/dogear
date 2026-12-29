@@ -43,6 +43,8 @@ pub struct Dogear {
     pub recorder: Recorder,
     /// The note being written, while the note box is open.
     pub pending: Mutex<Option<Pending>>,
+    /// How tall the small box is at the bottom of its window, before the screen's scaling. None while it's large.
+    pub tall: Mutex<Option<f64>>,
     /// The shortcut was pressed, and the note box isn't open yet.
     pub pressing: AtomicBool,
     /// What was asked for by pressing one again before the note box opened.
@@ -88,6 +90,7 @@ impl Dogear {
             store: Store::new(root),
             recorder: Recorder::default(),
             pending: Mutex::new(None),
+            tall: Mutex::new(Some(0.0)),
             pressing: AtomicBool::new(false),
             pressed_again: Mutex::new(None),
             film_frame: Mutex::new(None),

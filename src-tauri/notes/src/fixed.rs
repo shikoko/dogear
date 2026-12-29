@@ -59,26 +59,57 @@ fn read(path: &Path) -> Result<BTreeMap<String, Fixed>> {
     Ok(kept.into_iter().map(|it| (it.at.clone(), it)).collect())
 }
 
+/// Adds the note if it's fixed, and takes it out if you're checking it again.
+fn count(all: &mut BTreeMap<String, Fixed>, listed: &Listed) {
+    if !listed.unreadable.is_empty() || listed.note.at.is_empty() {
+        return;
+    }
+    if listed.note.status == Status::Fixed {
+        all.insert(listed.note.at.clone(), Fixed::of(listed));
+    } else {
+        all.remove(&listed.note.at);
+    }
+}
+
 impl Store {
     /// Every note you marked fixed, with the ones you've deleted since. A file that can't be read is left as it is, as
     /// nothing else knows about the deleted ones.
     pub fn fixed(&self) -> Result<Vec<Fixed>> {
+        // Reading all the notes takes a moment, and an answer at a step would wait for it. Nearly always nothing changed.
+        let kept = read(&self.root().join(FILE))?;
+        let all = self.counted(&kept);
+        let all = if all == kept { all } else { self.count_again(|kept| self.counted(kept))? };
+        Ok(all.into_values().collect())
+    }
+
+    /// Counts only this note, as you're waiting for it.
+    pub(crate) fn count_one(&self, project: &str, id: &str) -> Result<()> {
+        self.count_again(|kept| {
+            let mut all = kept.clone();
+            if let Ok(listed) = self.one(project, id) {
+                count(&mut all, &listed);
+            }
+            all
+        })?;
+        Ok(())
+    }
+
+    fn counted(&self, kept: &BTreeMap<String, Fixed>) -> BTreeMap<String, Fixed> {
+        let mut all = kept.clone();
+        self.list().iter().for_each(|listed| count(&mut all, listed));
+        all
+    }
+
+    fn count_again(
+        &self,
+        counted: impl FnOnce(&BTreeMap<String, Fixed>) -> BTreeMap<String, Fixed>,
+    ) -> Result<BTreeMap<String, Fixed>> {
         let _turn = self.turn();
         let path = self.root().join(FILE);
         let kept = read(&path)?;
-        let mut all = kept.clone();
-        for listed in self.list().iter().filter(|it| it.unreadable.is_empty() && !it.note.at.is_empty()) {
-            if listed.note.status == Status::Fixed {
-                all.insert(listed.note.at.clone(), Fixed::of(listed));
-            } else {
-                // You're checking it again.
-                all.remove(&listed.note.at);
-            }
-        }
-        let changed = all != kept;
-        let all: Vec<Fixed> = all.into_values().collect();
-        if changed {
-            write_whole(&path, &serde_json::to_vec_pretty(&all)?)?;
+        let all = counted(&kept);
+        if all != kept {
+            write_whole(&path, &serde_json::to_vec_pretty(&all.values().collect::<Vec<_>>())?)?;
         }
         Ok(all)
     }
@@ -87,7 +118,7 @@ impl Store {
     pub fn bin(&self, project: &str, id: &str) -> Result<()> {
         let folder = self.folder(project, id)?;
         // You asked for it to go, so it goes either way.
-        let _ = self.fixed();
+        let _ = self.count_one(project, id);
         let _ = self.keep_answers(project, id);
         bin(&folder)
     }
@@ -131,6 +162,19 @@ mod tests {
         assert!(DateTime::parse_from_rfc3339(&fixed[0].fixed_at).is_ok());
         let kept = fs::read_to_string(folder.path().join(FILE)).unwrap();
         assert!(!kept.to_lowercase().contains("bench") && !kept.contains("in the way"), "{kept}");
+    }
+
+    #[test]
+    fn fixing_one_note_counts_only_that_one() {
+        let (folder, store) = store();
+        let (made, other) = (make(&store, "Too dark"), make(&store, "Too bright"));
+        // As an older version of Dogear did it.
+        store.change("Town", &other.id, |note| note.status = Status::Fixed).unwrap();
+        store.close("Town", &made.id).unwrap();
+        let kept = read(&folder.path().join(FILE)).unwrap();
+        assert_eq!(kept.keys().collect::<Vec<_>>(), [&made.note.at]);
+        assert_eq!(store.fixed().unwrap().len(), 2);
+        assert_eq!(read(&folder.path().join(FILE)).unwrap().len(), 2);
     }
 
     #[test]

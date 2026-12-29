@@ -60,6 +60,10 @@
 }
 
 /* The large note box: the picture, and under it your words and the tools. */
+.note.large {
+  height: 100vh;
+}
+
 .note.large .fold {
   z-index: 1;
   pointer-events: none;

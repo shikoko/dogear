@@ -9,6 +9,8 @@ use serde::Serialize;
 
 use crate::capture;
 use crate::clip;
+use crate::error::Result;
+use crate::marks::Still;
 use crate::note::Note;
 use crate::note_box::Wanted;
 use crate::plans::ListedPlan;
@@ -62,14 +64,14 @@ pub struct Pending {
     pub problem: String,
     /// The note box is large, to draw on the picture.
     pub drawing: bool,
-    /// How tall the step needs the small box to be, once the page has said so.
-    pub height: f64,
     /// The step you're on, if you're testing a plan.
     pub step: Option<OnStep>,
     /// The step is what's showing. You aren't typing a note, or not yet.
     pub reading: bool,
     /// You did something in the app from the step, so what's kept is from before that.
     pub went_on: bool,
+    /// The step showed before the app's picture was there. It comes by itself, or once you write a note.
+    pub still_to_come: bool,
     /// There's no connection, so nobody can say whether someone else is on the plan of the step.
     pub offline: bool,
 }
@@ -197,8 +199,7 @@ impl Pending {
 
     /// What the note box has to have room for: the picture you're drawing on, the step, or your words.
     pub fn needs(&self) -> Room {
-        let small = if self.reading { self.height } else { 0.0 };
-        self.picture_size().filter(|_| self.drawing).map_or(Room::Small(small), Room::Large)
+        self.picture_size().filter(|_| self.drawing).map_or(Room::Small, Room::Large)
     }
 
     pub fn note(&self, text: &str) -> Note {
@@ -248,7 +249,11 @@ impl Pending {
 
     /// Takes the full-size picture, or says why there isn't one.
     pub fn take_still(&mut self) {
-        match capture::still(self.target.hwnd) {
+        self.has_still(capture::still(self.target.hwnd));
+    }
+
+    pub fn has_still(&mut self, still: Result<Still>) {
+        match still {
             Ok(still) => self.kept.still = Some(still),
             Err(problem) => self.problem = problem.to_string(),
         }
@@ -287,10 +292,10 @@ mod tests {
             no_clip: no_clip.into(),
             problem: "The picture failed.".into(),
             drawing: false,
-            height: 0.0,
             step: None,
             reading: false,
             went_on: false,
+            still_to_come: false,
             offline: false,
         }
     }

@@ -5,16 +5,17 @@
 use serde::Serialize;
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_MOUSE, SendInput};
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateIconFromResourceEx, DestroyIcon, GetForegroundWindow, GetWindowPlacement, GetWindowThreadProcessId, HICON,
-    ICON_BIG, IsIconic, IsWindow, IsZoomed, LR_DEFAULTCOLOR, SC_KEYMENU, SW_RESTORE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
-    SWP_NOZORDER, SendMessageW, SetForegroundWindow, SetWindowPos, ShowWindow, ShowWindowAsync, WINDOWPLACEMENT,
-    WM_SETICON, WM_SYSCOMMAND, WPF_RESTORETOMAXIMIZED,
+    CreateIconFromResourceEx, DestroyIcon, GetForegroundWindow, GetWindowPlacement, GetWindowRect,
+    GetWindowThreadProcessId, HICON, ICON_BIG, IsIconic, IsWindow, IsZoomed, LR_DEFAULTCOLOR, SC_KEYMENU, SW_RESTORE,
+    SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOZORDER, SendMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
+    ShowWindowAsync, WINDOWPLACEMENT, WM_SETICON, WM_SYSCOMMAND, WPF_RESTORETOMAXIMIZED,
 };
 use windows::core::PWSTR;
 use windows_capture::window::Window;
@@ -183,6 +184,24 @@ pub fn bring_up(hwnd: isize) {
 /// Shows one of Dogear's own windows, and leaves the keyboard to the app in front.
 pub fn show_quietly(hwnd: isize) {
     let _ = unsafe { ShowWindow(handle(hwnd), SW_SHOWNOACTIVATE) };
+}
+
+/// Only this much of one of Dogear's own windows is there, from its bottom up: a click above that is for what's behind it. None
+/// for all of the window.
+pub fn only_bottom(hwnd: isize, height: Option<i32>) {
+    let mut rect = RECT::default();
+    unsafe {
+        let _ = GetWindowRect(handle(hwnd), &mut rect);
+        let (width, whole) = (rect.right - rect.left, rect.bottom - rect.top);
+        let part = height.filter(|height| *height < whole);
+        let part = part.map(|height| CreateRectRgn(0, whole - height, width, whole));
+        // Windows keeps it, unless that didn't work.
+        if SetWindowRgn(handle(hwnd), part, true) == 0
+            && let Some(part) = part
+        {
+            let _ = DeleteObject(part.into());
+        }
+    }
 }
 
 /// Lets nothing happen when you let go of Alt in one of Dogear's own windows. Windows would wait for a letter of the window's

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use chrono::{DateTime, Local, TimeDelta};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::capture::{AFTER, Recorded};
+use crate::capture::{self, AFTER, Recorded};
 use crate::error::{Error, Result};
 use crate::marks::Mark;
 use crate::pending::{JUST_ADDED, NOT_LISTED, OnStep, PAUSED, Pending, View, cut_short};
@@ -121,9 +121,12 @@ fn switch(app: &AppHandle, dogear: &Dogear, wanted: Wanted) {
 /// what was kept then is too old.
 pub fn write_on(app: &AppHandle, dogear: &Dogear, pending: &mut Pending, wrong: bool) {
     step_box::write(&dogear.store, pending, wrong);
+    let is_late = std::mem::take(&mut pending.still_to_come);
     if std::mem::take(&mut pending.went_on) && pending.project.is_some() {
         pending.pressed = Local::now();
         keep(app, dogear, pending, &dogear.settings(), Instant::now());
+    } else if is_late {
+        pending.take_still();
     }
 }
 
@@ -150,18 +153,17 @@ pub fn draw_on_note(app: AppHandle, dogear: State<'_, Dogear>, drawing: bool) ->
     windows::show_note(&app, target::place(hwnd), needs)
 }
 
-/// Makes the small box as tall as the step in it needs, or as tall as it is for a note. You may be in the app meanwhile,
-/// so it doesn't take the keyboard.
+/// The page made the small box this tall, for the step in it or for a note.
 #[tauri::command(async)]
-pub fn fit_note(app: AppHandle, dogear: State<'_, Dogear>, height: f64) -> Result<()> {
-    let mut writing = lock(&dogear.pending);
-    let Some(pending) = writing.as_mut().filter(|pending| !pending.drawing) else { return Ok(()) };
-    pending.height = height;
-    drop(writing);
-    windows::fit_note(&app, height)
+pub fn fit_note(app: AppHandle, dogear: State<'_, Dogear>, height: f64) {
+    if let Some(tall) = lock(&dogear.tall).as_mut() {
+        *tall = height;
+    }
+    windows::shape_note(&app);
 }
 
-/// Keeps what's needed for either an image or a video, and opens the note box.
+/// Keeps what's needed for either an image or a video, and opens the note box. A step that's showing already stays as it is
+/// and gets the keyboard at once. What's kept is from now.
 fn open(
     app: &AppHandle,
     dogear: &Dogear,
@@ -170,6 +172,15 @@ fn open(
     (now, pressed): (Instant, DateTime<Local>),
 ) -> Result<()> {
     let hwnd = target.hwnd;
+    let showing = lock(&dogear.pending).as_mut().filter(|pending| pending.reading).map(|pending| {
+        // If you're quicker than this, a note takes what it needs by itself.
+        pending.went_on = true;
+        pending.number
+    });
+    let showing = showing.filter(|_| wanted == Wanted::Plan);
+    if showing.is_some() {
+        windows::show_note(app, target::place(hwnd), Room::Small)?;
+    }
     let settings = dogear.settings();
     let project = settings.project(&target.exe).map(str::to_string);
     if wanted == Wanted::Plan {
@@ -180,7 +191,7 @@ fn open(
         return Ok(());
     }
     let mut pending = Pending {
-        number: pressed.timestamp_millis(),
+        number: showing.unwrap_or_else(|| pressed.timestamp_millis()),
         target,
         pressed,
         project,
@@ -191,33 +202,69 @@ fn open(
         no_clip: String::new(),
         problem: String::new(),
         drawing: false,
-        height: 0.0,
         step,
         reading: wanted == Wanted::Plan,
         went_on: false,
+        still_to_come: false,
         offline: false,
     };
     if pending.project.is_none() && pending.reading {
         pending.problem = NOT_LISTED.into();
     }
     if pending.project.is_some() {
-        keep(app, dogear, &mut pending, &settings, now);
+        if pending.reading {
+            // The picture takes a moment, and a step doesn't show it, so that doesn't wait for it.
+            pending.still_to_come = keep_all_but_still(app, dogear, &mut pending, &settings, now);
+        } else {
+            keep(app, dogear, &mut pending, &settings, now);
+        }
     }
-    *lock(&dogear.pending) = Some(pending);
+    let (number, is_late) = (pending.number, pending.still_to_come);
+    {
+        let mut now = lock(&dogear.pending);
+        // You've closed it since, or gone on to a note.
+        if showing.is_some() && !now.as_ref().is_some_and(|now| now.reading && now.number == number) {
+            return Ok(());
+        }
+        *now = Some(pending);
+    }
     if wanted == Wanted::Plan {
         plan_lock::start_in_box(app);
     }
     app.emit_to(windows::NOTE, OPENED, ())?;
-    windows::show_note(app, target::place(hwnd), Room::Small(0.0))
+    if showing.is_none() {
+        windows::show_note(app, target::place(hwnd), Room::Small)?;
+    }
+    if is_late {
+        let still = capture::still(hwnd);
+        if let Some(pending) = lock(&dogear.pending).as_mut().filter(|it| it.number == number && it.still_to_come) {
+            pending.still_to_come = false;
+            pending.has_still(still);
+        }
+    }
+    Ok(())
 }
 
 /// Keeps how the app is now: its picture, its last seconds, and what it says about itself.
 fn keep(app: &AppHandle, dogear: &Dogear, pending: &mut Pending, settings: &Settings, now: Instant) {
+    if keep_all_but_still(app, dogear, pending, settings, now) {
+        pending.take_still();
+    }
+}
+
+/// The same without its picture. False if there can't be one, as recording is paused.
+fn keep_all_but_still(
+    app: &AppHandle,
+    dogear: &Dogear,
+    pending: &mut Pending,
+    settings: &Settings,
+    now: Instant,
+) -> bool {
     (pending.kept, pending.whole, pending.told) = (Kept::default(), None, Told::default());
     (pending.no_clip, pending.problem) = (String::new(), String::new());
     if settings.paused {
         pending.problem = PAUSED.into();
-        return;
+        return false;
     }
     let (hwnd, pid) = (pending.target.hwnd, pending.target.pid);
     let told = thread::spawn(move || told::live_folder().map(|live| told::by(&live, pid)));
@@ -229,8 +276,8 @@ fn keep(app: &AppHandle, dogear: &Dogear, pending: &mut Pending, settings: &Sett
     pending.whole = Some(whole(app.clone(), hwnd, recorded, now, wanted));
     let recorded = if pending.kept.frames.is_empty() { Duration::ZERO } else { pending.kept.length };
     pending.no_clip = cut_short(recorded, wanted);
-    pending.take_still();
     pending.told = told.join().ok().flatten().unwrap_or_default();
+    true
 }
 
 /// The clip with the seconds after the shortcut too. What happens next is often the point, and

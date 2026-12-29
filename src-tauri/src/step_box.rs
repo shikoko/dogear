@@ -120,10 +120,10 @@ mod tests {
             no_clip: String::new(),
             problem: String::new(),
             drawing: false,
-            height: 0.0,
             step: step_for(store, project, Wanted::Plan),
             reading: true,
             went_on: false,
+            still_to_come: false,
             offline: false,
         }
     }

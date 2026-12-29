@@ -161,7 +161,7 @@ impl Store {
             note.fixed_at = Local::now().to_rfc3339();
         })?;
         // If it can't be counted, it's still fixed. The statistics say what's wrong.
-        let _ = self.fixed();
+        let _ = self.count_one(project, id);
         Ok(())
     }
 
