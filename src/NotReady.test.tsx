@@ -13,6 +13,7 @@ vi.mock("./planApi", () => planApi);
 vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
+vi.mock("./usePeople");
 
 const waiting = plan({ name: "sea", title: "The sea at night", notReady: "a fix is being merged", answers: { "Build it": { verdict: "done" } } });
 let shown: Plan[];

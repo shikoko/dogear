@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter};
 use crate::capture::Recorder;
 use crate::cloud::Cloud;
 use crate::error::Result;
+use crate::invitation::Invitation;
 use crate::marks::Still;
 use crate::note_box::Wanted;
 use crate::pending::Pending;
@@ -68,6 +69,8 @@ pub struct Dogear {
     pub running: Mutex<Vec<Running>>,
     /// The copy of the notes in your Cloudflare account, if you have one.
     pub cloud: Cloud,
+    /// The invitation that you've opened, if there is one.
+    pub invitation: Invitation,
     /// The program that writes down what you say.
     pub speech: Speech,
     /// The download that it needs.
@@ -81,6 +84,7 @@ impl Dogear {
         let (settings, problem) = settings::load(&root);
         Self {
             cloud: Cloud::open(&root),
+            invitation: Mutex::new(None),
             store: Store::new(root),
             recorder: Recorder::default(),
             pending: Mutex::new(None),

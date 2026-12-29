@@ -1,0 +1,172 @@
+/* The people in a project, and everyone you test with (Members.tsx, Roster.tsx). Its panels are the cloud copy's. */
+.cloud li input:not([type="checkbox"]) {
+  width: 260px;
+  height: 40px;
+}
+
+.cloud.people ul {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A name, how it's going, git, a button, and a line under them. */
+.cloud.people li {
+  display: grid;
+  grid-template-columns: 124px 1fr auto auto;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 56px;
+  padding: 9px 0 12px;
+}
+
+.cloud.people.not-mine li {
+  grid-template-columns: 124px 1fr auto;
+}
+
+.cloud.people li + li {
+  border-top: 1px solid var(--bg-raised);
+}
+
+.cloud.people li > .person {
+  justify-self: start;
+  font-size: 14.5px;
+}
+
+.cloud.people li > b {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.cloud.people li > span:not(.person, .chips) {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.cloud.people li > em {
+  font-size: 14px;
+  font-style: normal;
+  color: var(--text-secondary);
+}
+
+/* Its words end where the line does. */
+.cloud.people li > button {
+  margin-right: -13px;
+  white-space: nowrap;
+}
+
+.cloud.people li > small,
+.cloud.people .sure {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 20px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.cloud.people li > .behind {
+  color: var(--accent);
+}
+
+.cloud.people .waits .dots {
+  color: var(--claude);
+}
+
+.cloud.people .sure {
+  gap: 4px;
+}
+
+.cloud.people .sure > span {
+  margin-right: auto;
+}
+
+.cloud.people .sure > :last-child {
+  margin-right: -13px;
+}
+
+.cloud.people label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+}
+
+.cloud.people label input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* The roster has the projects beside each name, and nothing under it. */
+.cloud.roster li {
+  grid-template-columns: 124px 1fr auto auto;
+  min-height: 52px;
+  padding: 8px 0;
+}
+
+.cloud.roster .sure {
+  grid-column: auto;
+}
+
+.cloud.roster .invited {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.choice > input {
+  width: 100%;
+  height: 40px;
+}
+
+.choice.cloud > .person {
+  font-size: 14.5px;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The page of an invitation. */
+.invitation form input {
+  width: 200px;
+  height: 40px;
+}
+
+.invitation .big-picture .wrong {
+  margin-top: 14px;
+  color: var(--danger-text);
+}
+
+/* Its four are as wide, and are read from the top. */
+@container (min-width: 760.1px) {
+  .plan-end.invitation .tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+:is(.invitation, .joined) .tiles .panel > p:last-child {
+  margin-top: 0;
+}
+
+.tiles .panel > select {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+/* A project this PC isn't in any more, with a button to put that away. */
+.problem.is-news {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 6px 3px 14px;
+  color: var(--text);
+  background: var(--bg-raised);
+}

@@ -49,6 +49,7 @@ export function standIn({ notes, plans = [], fixed = [], overview, connection, c
     if (command === "notes") return structuredClone(notes);
     if (command === "fixed_notes") return structuredClone(fixed);
     if (command === "plans") return structuredClone(plans);
+    if (command === "films") return [];
     if (command === "note_box") return structuredClone(noteBox);
     if (command === "app_picture") return pictures[args.exe];
     if (command === "switch_note") {

@@ -10,10 +10,11 @@ use serde::{Deserialize, Serialize};
 use crate::Result;
 use crate::cloudflare::Made;
 use crate::round::Standing;
+use crate::shared::Together;
 
 const FILE: &str = "cloud.json";
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Kept {
     /// None until it's set up.
@@ -23,6 +24,10 @@ pub struct Kept {
     /// How it was when it was last reached.
     pub standing: Standing,
     pub copied: Option<DateTime<Local>>,
+    /// What you're called in the projects that you share with others. Empty until you've said it.
+    pub called: String,
+    /// The projects that others are in too (shared/together.rs).
+    pub shared: Vec<Together>,
 }
 
 impl Kept {

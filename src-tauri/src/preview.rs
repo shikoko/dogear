@@ -11,6 +11,8 @@ use crate::state::Dogear;
 
 /// How wide and tall a picture in the strip can be, for a screen at twice the usual scaling.
 const TINY: (u32, u32) = (160, 90);
+/// The same for one that a whole page has behind it.
+const LARGE: (u32, u32) = (1600, 1000);
 
 pub fn address(jpeg: &[u8]) -> String {
     format!("data:image/jpeg;base64,{}", BASE64_STANDARD.encode(jpeg))
@@ -23,11 +25,22 @@ pub fn small(still: &Still) -> Option<String> {
 
 /// A picture from the clip, made small enough to show eight at once.
 pub fn tiny(jpeg: &[u8]) -> Option<String> {
-    let picture = image::load_from_memory(jpeg).ok()?.thumbnail(TINY.0, TINY.1).into_rgb8();
-    let mut small = Vec::new();
+    within(jpeg, TINY, 80)
+}
+
+/// A picture for a page to have behind it.
+pub fn large(picture: &[u8]) -> Option<String> {
+    within(picture, LARGE, 85)
+}
+
+fn within(picture: &[u8], (width, height): (u32, u32), quality: u8) -> Option<String> {
+    let picture = image::load_from_memory(picture).ok()?;
+    let is_larger = picture.width() > width || picture.height() > height;
+    let picture = if is_larger { picture.thumbnail(width, height) } else { picture }.into_rgb8();
+    let mut jpeg = Vec::new();
     let (width, height) = (picture.width() as u16, picture.height() as u16);
-    Encoder::new(&mut small, 80).encode(&picture, width, height, ColorType::Rgb).ok()?;
-    Some(address(&small))
+    Encoder::new(&mut jpeg, quality).encode(&picture, width, height, ColorType::Rgb).ok()?;
+    Some(address(&jpeg))
 }
 
 /// What an app looks like: now, if it's being recorded, or else in its newest note.

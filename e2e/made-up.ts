@@ -47,8 +47,8 @@ export const CLOUD: CloudCopy = {
   supported: true,
   step: "",
   projects: [
-    { project: "Lantern", on: true, notes: 4, size: 86_000_000 },
-    { project: "The Garden of Forgotten Things", on: false, notes: 1, size: 900_000 },
+    { project: "Lantern", on: true, shared: false, notes: 4, size: 86_000_000 },
+    { project: "The Garden of Forgotten Things", on: false, shared: false, notes: 1, size: 900_000 },
   ],
   used: 86_000_000,
   most: 9_000_000_000,

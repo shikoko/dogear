@@ -11,7 +11,7 @@ interface Props {
   what?: string;
   /** The number's colour. */
   colour?: string;
-  title?: string;
+  title?: ReactNode;
   words?: ReactNode;
   /** What to do. */
   children: ReactNode;

@@ -18,6 +18,7 @@ vi.mock("./planApi", () => ({ plans: async () => [] }));
 vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => path }));
+vi.mock("./usePeople");
 
 function note(id: string, text: string, rest: Partial<Listed["note"]> = {}, project = "Town"): Listed {
   const empty = { fix: "", app: "a.exe", window: "", at: `2026-12-24T10:0${id}:00Z`, picture: "", clip: "", frames: [], clipSeconds: 0, problem: "" };

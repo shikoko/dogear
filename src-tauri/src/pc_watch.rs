@@ -1,6 +1,6 @@
 //! Keeps what's on this PC for each project (notes/src/on_pc.rs) while Dogear is open: which version of the app ran last, and
-//! for the cloud copy, how git is in the project's folder. An AI on this PC asks git itself (notes/src/mcp/pc.rs). Nothing
-//! here changes anything in a project's folder.
+//! for the cloud copy and the shared projects, how git is in the project's folder. An AI on this PC asks git itself
+//! (notes/src/mcp/pc.rs). Nothing here changes anything in a project's folder.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
@@ -32,7 +32,12 @@ pub fn start(app: AppHandle) {
             let settings = dogear.settings();
             let live = told::live_folder().map(|live| running::listed(&live, &settings, target::program));
             watch.apps(live.unwrap_or_default(), Local::now().fixed_offset());
-            let copied = dogear.cloud.known().kept.projects.clone();
+            let copied = {
+                let known = dogear.cloud.known();
+                let shared =
+                    known.kept.shared.iter().map(|it| &it.here).filter(|here| !known.kept.projects.contains(here));
+                known.kept.projects.iter().chain(shared).cloned().collect::<Vec<_>>()
+            };
             watch.folders(&copied, &settings.folders);
             watch.keep(dogear.store.root());
             thread::sleep(LOOK_EVERY);

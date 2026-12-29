@@ -27,8 +27,8 @@ const OFF: api.CloudCopy = {
   supported: true,
   step: "",
   projects: [
-    { project: "LanternTown", on: false, notes: 4, size: 86_000_000 },
-    { project: "Paintbox", on: false, notes: 1, size: 900 },
+    { project: "LanternTown", on: false, shared: false, notes: 4, size: 86_000_000 },
+    { project: "Paintbox", on: false, shared: false, notes: 1, size: 900 },
   ],
   used: 0,
   most: 0,

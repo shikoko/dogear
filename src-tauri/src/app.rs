@@ -4,14 +4,18 @@ use tauri::Manager;
 
 use crate::state::Dogear;
 use crate::{
-    cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, note_box, notes, pc_watch, place, plan_page,
-    run_page, settings, shortcut, speech_page, step_box, there, told, tray, updates, windows,
+    cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, note_box, notes, pc_watch,
+    people_page, place, plan_page, run_page, settings, shortcut, speech_page, step_box, there, told, tray, updates,
+    windows,
 };
 
 pub fn run() {
     let app = tauri::Builder::default()
-        // First, so a second copy does nothing but bring up the one that's running.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| windows::show_notebook(app)))
+        // First, so a second copy does nothing but bring up the one that's running, and give it a link that was opened.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            windows::show_notebook(app);
+            invitation::from(app, &args);
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -41,6 +45,18 @@ pub fn run() {
             cloud_page::cloud_copy_address,
             cloud_page::cloud_copy_code,
             cloud_page::open_connectors,
+            people_page::people,
+            people_page::seen_out,
+            people_page::call_me,
+            people_page::invite,
+            people_page::take_back,
+            people_page::remove_person,
+            people_page::does_git,
+            people_page::stop_sharing,
+            people_page::leave_project,
+            invitation::invitation,
+            invitation::join_project,
+            invitation::not_now,
             notes::notes,
             notes::fixed_notes,
             notes::given_to_claude,
@@ -121,6 +137,7 @@ pub fn run() {
             pc_watch::start(app.handle().clone());
             cloud::start(app.handle().clone());
             place::open(app.handle());
+            invitation::from(app.handle(), &std::env::args().collect::<Vec<_>>());
             Ok(())
         })
         .build(tauri::generate_context!());

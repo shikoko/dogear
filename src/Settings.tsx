@@ -2,22 +2,26 @@ import { useState } from "react";
 import * as api from "./api";
 import { CloudCopy } from "./CloudCopy";
 import { Connect } from "./Connect";
+import { everyone } from "./lib/people";
 import { MakingNotes } from "./MakingNotes";
 import { RecordedApps } from "./RecordedApps";
+import { Roster } from "./Roster";
 import { SettingsSidebar } from "./SettingsSidebar";
 import { Updates } from "./Updates";
 import { useCloudCopy } from "./useCloudCopy";
 import { useConnection } from "./useConnection";
+import type { PeopleNow } from "./usePeople";
 import "./styles/page-top.css";
 import "./styles/settings.css";
 
-export type SettingsPage = "apps" | "noting" | "ai" | "cloud" | "updates";
+export type SettingsPage = "apps" | "noting" | "ai" | "cloud" | "people" | "updates";
 
 const TITLES: Record<SettingsPage, string> = {
   apps: "Apps Dogear may record",
   noting: "Making a note",
   ai: "Your AI",
   cloud: "Cloud copy",
+  people: "People",
   updates: "Updates",
 };
 
@@ -27,17 +31,28 @@ interface Props {
   change: (asked: Promise<void>) => Promise<boolean>;
   /** To where you were before. */
   onBack: () => void;
+  people: PeopleNow;
+  /** The page to open first. */
+  first?: SettingsPage | undefined;
 }
 
 /** The settings, a page for each kind, with a sidebar of their own. */
-export function Settings({ now, change, onBack }: Props) {
+export function Settings({ now, change, onBack, people, first = "apps" }: Props) {
   const { settings, update } = now;
-  const [page, setPage] = useState<SettingsPage>("apps");
+  const [page, setPage] = useState(first);
   const connection = useConnection();
   const copy = useCloudCopy();
   return (
     <>
-      <SettingsSidebar page={page} onPage={setPage} onBack={onBack} now={now} connection={connection.now} copy={copy.now} />
+      <SettingsSidebar
+        page={page}
+        onPage={setPage}
+        onBack={onBack}
+        now={now}
+        connection={connection.now}
+        copy={copy.now}
+        people={everyone(people.now).length}
+      />
       <main className="settings" key={page}>
         <header className="page-top">
           <h1 id="page">{TITLES[page]}</h1>
@@ -46,6 +61,7 @@ export function Settings({ now, change, onBack }: Props) {
         {page === "noting" && <MakingNotes now={now} change={change} />}
         {page === "ai" && <Connect {...connection} />}
         {page === "cloud" && <CloudCopy {...copy} names={settings.names} />}
+        {page === "people" && <Roster {...people} />}
         {page === "updates" && <Updates update={update} auto={settings.autoUpdate} change={change} />}
       </main>
     </>

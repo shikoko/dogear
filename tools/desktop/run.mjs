@@ -2,15 +2,15 @@
 // note with the shortcut, takes the note from New to Fixed, goes through a test plan and runs its commands. An AI
 // answers the note over MCP on the way, and Dogear takes you back to where it was made. The AI also sends a preview film
 // to make a note on. A note is spoken, which downloads what that needs (473 MB). Claude Code is connected and
-// disconnected, if it's installed, and the notes are copied to a stand-in for Cloudflare on this computer. Then Dogear is
-// started again, and opens where it was.
+// disconnected, if it's installed, and the notes are copied to a stand-in for Cloudflare on this computer. Somebody else
+// joins the project from there, with a folder of notes of their own. Then Dogear is started again, and opens where it was.
 //
 //   npm run test:desktop               build the app, then test it
 //   npm run test:desktop -- --no-build test the app that's built already
 //
 // It opens a window of its own to record, and presses keys, so leave the computer alone for the
 // minute it takes. Your own notes and settings aren't touched, and neither are Claude Code's: it keeps
-// its own in temporary folders. One made-up note ends up in your Recycle Bin. Quit your Dogear first, as both
+// its own in temporary folders. A made-up note and a made-up project end up in your Recycle Bin. Quit your Dogear first, as both
 // would want the same shortcut.
 //
 // Needs tauri-driver (cargo install tauri-driver --locked) and msedgedriver.exe on the PATH
@@ -26,6 +26,7 @@ import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
 import { numberSteps } from "./numbers.mjs";
 import { onPcSteps } from "./on-pc.mjs";
+import { peopleSteps } from "./people.mjs";
 import { end, opensWhereItWas } from "./reopen.mjs";
 import { SAID, talkingSteps } from "./talking.mjs";
 import { thereSteps } from "./there.mjs";
@@ -67,6 +68,8 @@ if (!process.argv.includes("--no-build")) {
 
 const notes = mkdtempSync(join(tmpdir(), "dogear-test-"));
 const claude = mkdtempSync(join(tmpdir(), "dogear-test-claude-"));
+/** The notes of somebody else, who has a project together with you. */
+const theirs = mkdtempSync(join(tmpdir(), "dogear-test-theirs-"));
 const started = [];
 function start(program, args, options = {}) {
   const child = spawn(program, args, { stdio: ["ignore", "inherit", "inherit"], ...options });
@@ -75,7 +78,7 @@ function start(program, args, options = {}) {
 }
 process.on("exit", () => {
   for (const child of started) child.kill();
-  for (const made of [notes, claude]) rmSync(made, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  for (const made of [notes, claude, theirs]) rmSync(made, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 });
 const powershell = (file, ...args) => ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(here, file), ...args];
 const press = (...args) => execFileSync("powershell", powershell("keys.ps1", ...args), { stdio: "inherit" });
@@ -105,12 +108,23 @@ process.on("exit", () => cloudflare?.stop());
 const said = join(claude, "said.wav");
 execFileSync("powershell", powershell("say.ps1", SAID, said), { stdio: "inherit" });
 const env = { ...process.env, DOGEAR_HOME: notes, CLAUDE_CONFIG_DIR: claude, DOGEAR_CLOUDFLARE: cloudflare?.api ?? "", DOGEAR_HEAR_FILE: said };
-start("tauri-driver", ["--port", String(PORT)], { env });
+/** Each starts Dogear with another folder of notes. */
+const drivers = [notes, theirs].map((home, at) => {
+  const [port, native] = [PORT + 2 * at, PORT + 2 * at + 1].map(String);
+  start("tauri-driver", ["--port", port, "--native-port", native], { env: { ...env, DOGEAR_HOME: home } });
+  return { home, server: `http://127.0.0.1:${port}` };
+});
 const recorded = start("powershell", powershell("window.ps1"));
-const server = `http://127.0.0.1:${PORT}`;
-await until("tauri-driver starting", () => fetch(`${server}/status`).then((answer) => answer.ok, () => false));
+for (const { server } of drivers) await until("tauri-driver starting", () => fetch(`${server}/status`).then((answer) => answer.ok, () => false));
 
-let app = await startSession(server, binary);
+let app = await startSession(drivers[0].server, binary);
+/** Closes Dogear and opens it again, as yourself or as somebody else. */
+async function openAs(home) {
+  await app.quit();
+  end(binary);
+  app = await startSession(drivers.find((it) => it.home === home).server, binary);
+  await app.goTo(".notebook");
+}
 const ask = (command, args = {}) =>
   app.executeAsync("const [command, args, done] = arguments; window.__TAURI_INTERNALS__.invoke(command, args).then(done, (error) => done({ error }));", [command, args]);
 const project = join(notes, "Lantern");
@@ -128,6 +142,8 @@ const named = (text, ready) =>
 
 const there = thereSteps({ app, press, place, front, until, note, project, window: { title: TITLE, pid: recorded.pid } });
 const onPc = onPcSteps({ until, binary, notes, pid: recorded.pid, code: join(claude, "Lantern Town") });
+
+const people = peopleSteps({ app: () => app, as: openAs, ask, until, binary, mine: notes, theirs, server: async () => (await cloudflare.state()).address });
 
 /** Runs the steps in order. Each needs the one before, so the first that fails is the last. */
 const steps = {
@@ -340,7 +356,7 @@ const steps = {
     await app.click(".connect button", "Disconnect");
     await until("Disconnecting", async () => (await now()) === "off", 60);
   },
-  "copies the notes to the cloud, and deletes the copy": async () => {
+  "copies the notes to the cloud": async () => {
     if (!cloudflare) {
       if (process.env.CI) throw new Error("The server isn't built: npm run cloud:build");
       return "The server isn't built (npm run cloud:build), so this wasn't tried";
@@ -359,6 +375,10 @@ const steps = {
     const { used, waiting, problem } = await ask("cloud_copy");
     if (used < 1000 || waiting || problem) throw new Error(JSON.stringify({ used, waiting, problem }));
     await onPc.isReadByItself();
+  },
+  ...(cloudflare ? people : {}),
+  "deletes the copy in the cloud": async () => {
+    if (!cloudflare) return "There's none";
     await app.click(".about-cloud button", "Turn off and delete the copy");
     await app.click(".about-cloud button", "Delete the copy");
     await app.waitFor(".cloud .state", { text: "Not set up", timeout: 60_000 });
@@ -376,12 +396,7 @@ const steps = {
       notes,
       place,
       elsewhere: () => press("{F15}", other),
-      restart: async () => {
-        await app.quit();
-        end(binary);
-        app = await startSession(server, binary);
-        await app.goTo(".notebook");
-      },
+      restart: () => openAs(notes),
       until,
     });
   },

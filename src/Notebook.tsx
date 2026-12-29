@@ -6,6 +6,7 @@ import { Checking } from "./Checking";
 import { type Copied, CopyNew } from "./CopyNew";
 import { FilmPage } from "./FilmPage";
 import { Home } from "./Home";
+import { Invitation } from "./Invitation";
 import { copyText } from "./lib/clipboard";
 import { fitting, type Group, grouped, groupsBy, stillThere } from "./lib/arrange";
 import { fieldsOf } from "./lib/facts";
@@ -18,28 +19,35 @@ import { replacing, type Round, roundOf } from "./lib/rounds";
 import { NoneFit, NoNotes } from "./NoNotes";
 import { NoteList } from "./NoteList";
 import { OpenNote } from "./OpenNote";
+import { notNow, seenOut } from "./peopleApi";
+import { PeoplePage } from "./PeoplePage";
 import { goToStep, type Plan } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { ProjectSwitch } from "./ProjectSwitch";
 import { RoundPage } from "./RoundPage";
-import { Settings } from "./Settings";
+import { Settings, type SettingsPage } from "./Settings";
 import { type Overall, Sidebar } from "./Sidebar";
 import { Statistics } from "./Statistics";
 import { TopBar } from "./TopBar";
 import { useArranged } from "./useArranged";
 import { Names } from "./useNameOf";
 import { useNotebook } from "./useNotebook";
+import { usePeople } from "./usePeople";
 import { useProject } from "./useProject";
+import { YouAreIn } from "./YouAreIn";
 import "./styles/notebook.css";
 
-type Page = Overall | "notes" | "settings" | "plan" | "round" | "film";
+type Page = Overall | "notes" | "settings" | "plan" | "round" | "film" | "joined";
 
 /** The notebook window: Home, the notes, a plan or a round of them, the statistics or the settings, beside the sidebar. */
 export function Notebook() {
   const { now, notes, plans, films, fixed, problem, uncounted, change } = useNotebook();
-  const [page, setPage] = useState<Page | null>(null);
+  const people = usePeople();
+  const { invitation } = people;
+  const [page, setShowing] = useState<Page | null>(null);
   /** Where the settings were opened from. */
   const [before, setBefore] = useState<Page>("home");
+  const [firstSettings, setFirstSettings] = useState<SettingsPage | undefined>();
   const [status, setStatus] = useState<api.Status | null>(null);
   const [picked, setPicked] = useState("");
   /** The notes answered in this round of checking. */
@@ -49,17 +57,25 @@ export function Notebook() {
   const [planned, setPlanned] = useState({ project: "", name: "" });
   /** The key of the film that's showing, and of the note you came from. */
   const [seen, setSeen] = useState({ film: "", from: "" });
-  const projects = now && notes && plans ? projectsOf(now.settings, notes, plans) : [];
+  const projects = now && notes && plans ? projectsOf(now.settings, notes, plans, people.now.projects) : [];
   const [project, chooseProject] = useProject(projects);
   const arranged = useArranged();
 
   if (!now || !notes || !plans) return null;
   // The first thing to do is to add an app.
-  const first = now.settings.apps.length === 0 && notes.length === 0 ? "settings" : "home";
+  const first = now.settings.apps.length === 0 && notes.length === 0 && !project ? "settings" : "home";
   const film = films.find((it) => filmKey(it) === seen.film);
   // A film can be deleted while it's showing.
-  const showing = page === "film" && !film ? first : (page ?? first);
-  const overall = showing === "home" || showing === "statistics" ? showing : null;
+  const asked = page === "film" && !film ? first : (page ?? first);
+  // The people are always one project's.
+  const chosen = asked === "people" && !project ? "home" : asked;
+  const showing = invitation ? "invitation" : chosen;
+  // "You're in" is in the place of a new project's Home.
+  const there = showing === "joined" ? "home" : showing;
+  const overall = there === "home" || there === "statistics" || there === "people" ? there : null;
+  const shared = people.now.projects.find((it) => it.project === project?.folder);
+  /** How many you are. Alone you aren't any. */
+  const together = shared && shared.members.length > 1 ? shared.members.length : 0;
   const filter: Filter = { status, project: project?.folder ?? null };
   const ofChosen = <Of extends { project: string }>(all: Of[]) => all.filter((it) => !project || it.project === project.folder);
   const here = shown(notes, filter);
@@ -84,6 +100,12 @@ export function Notebook() {
   const planOn = showsPlan || showsRound ? (plan ? planKey(plan) : "") : null;
   const nextFilm = nextToSee(film, ofChosen(films), notes);
   const problems = [problem, uncounted, now.settingsProblem, now.shortcutProblem, now.recordingProblem].filter(Boolean);
+
+  /** An invitation that you go away from is put away. Its link still works. */
+  function setPage(page: Page) {
+    if (invitation) void people.ask(notNow());
+    setShowing(page);
+  }
 
   /** Copies first: a note that says it's with Claude must have been given to it. */
   async function copyAll(together: api.Listed[]) {
@@ -124,9 +146,10 @@ export function Notebook() {
   }
 
   /** Opens the settings, or goes back to where you were. */
-  function toggleSettings() {
+  function toggleSettings(first?: SettingsPage) {
     if (showing === "settings") return setPage(before);
-    setBefore(showing);
+    if (chosen !== "settings") setBefore(chosen);
+    setFirstSettings(first);
     setPage("settings");
   }
 
@@ -157,7 +180,7 @@ export function Notebook() {
         now={now}
         onPause={(paused) => void change(api.setPaused(paused))}
         settings={showing === "settings"}
-        onSettings={toggleSettings}
+        onSettings={() => toggleSettings()}
         onUpdate={() => void change(api.restartToUpdate())}
       />
       {problems.map((words) => (
@@ -165,12 +188,21 @@ export function Notebook() {
           {words}
         </p>
       ))}
+      {people.now.out.length > 0 && (
+        <div className="problem is-news" role="status">
+          You aren&apos;t in {people.now.out.join(" or ")} any more. What was here is in the Recycle Bin.
+          <button type="button" className="quiet" onClick={() => void people.ask(seenOut())}>
+            OK
+          </button>
+        </div>
+      )}
       <div className="notebook">
         {showing === "settings" ? (
-          <Settings now={now} change={change} onBack={toggleSettings} />
+          <Settings now={now} change={change} onBack={() => toggleSettings()} people={people} first={firstSettings} />
         ) : (
           <Sidebar
             overall={overall}
+            people={project ? together : null}
             onOverall={openOverall}
             notes={ofChosen(notes)}
             status={showing === "notes" ? status : undefined}
@@ -215,6 +247,31 @@ export function Notebook() {
             film={nextToSee(undefined, ofChosen(films), notes)}
             onFilm={(it) => showFilm(filmKey(it))}
             onStatistics={() => openOverall("statistics")}
+          />
+        )}
+        {showing === "people" && project && (
+          <PeoplePage key={project.folder} {...people} project={project.folder} name={project.name} onSetUp={() => toggleSettings("cloud")} />
+        )}
+        {showing === "invitation" && invitation && (
+          <Invitation
+            {...people}
+            invitation={invitation}
+            called={people.now.called}
+            apps={now.settings.apps}
+            onIn={(folder, fresh) => {
+              chooseProject(folder);
+              setShowing(fresh ? "joined" : "home");
+            }}
+          />
+        )}
+        {showing === "joined" && project && (
+          <YouAreIn
+            name={project.name}
+            shared={shared}
+            plans={ofChosen(plans)}
+            app={now.settings.apps.find((it) => it.project === project.folder)}
+            onHome={() => openOverall("home")}
+            onPlan={(it) => void goOn(it)}
           />
         )}
         {showing === "statistics" && <Statistics fixed={ofChosen(fixed)} notes={notes} onNote={openNote} />}

@@ -34,7 +34,9 @@ Dogear only reads that, every few minutes while it's open. It never pulls, fetch
 A note is deleted from the copy once you mark it as fixed. A project you turn off is deleted from it too. A picture or video
 that your AI sent, and that's in no note, is deleted after a day.
 
-The notes on your PC are always the real ones. What your AI does in the cloud comes to Dogear the next time your PC is on. If
+If you [share a project](sharing.md), its films are copied too, and fixed notes keep their words there for 30 days.
+
+The notes on your PC are always the real ones, except in a project you share: then everyone's PC follows the copy. What your AI does in the cloud comes to Dogear the next time your PC is on. If
 you've changed a note since, the answer isn't taken, and your AI has to read the note again. Only you can mark a note as
 fixed.
 

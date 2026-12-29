@@ -6,6 +6,8 @@ export interface CopiedProject {
   /** Its folder's name. */
   project: string;
   on: boolean;
+  /** Others are in it too, so it's always copied. */
+  shared: boolean;
   /** Its open notes, and how many bytes they are. */
   notes: number;
   size: number;
