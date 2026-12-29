@@ -21,7 +21,7 @@ export async function watch(processes) {
 }
 
 async function openPages(processes) {
-  const folders = processes.map((it) => it.folder).filter(Boolean);
+  const folders = processes.map((it) => it.folder).filter((it) => typeof it === "string");
   const file = folders.flatMap((folder) => [join(folder, "DevToolsActivePort"), join(folder, "EBWebView", "DevToolsActivePort")]).find(existsSync);
   if (!file) throw new Error(`there's no address in ${folders.join(" or ") || "any folder"}`);
   const address = `http://127.0.0.1:${readFileSync(file, "utf8").split("\n")[0].trim()}/json/list`;

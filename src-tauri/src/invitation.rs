@@ -10,7 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::{Error, Result};
-use crate::people_page::{call, said};
+use crate::people_page::{call, said, waiting};
 use crate::state::Dogear;
 use crate::together::TOGETHER;
 use crate::turns::lock;
@@ -110,32 +110,34 @@ pub fn not_now(app: AppHandle, dogear: State<'_, Dogear>) -> Result<()> {
 /// Joins the project, and gives the name of its folder here. `exe` is the app that it's about on this PC.
 #[tauri::command(async)]
 pub fn join_project(app: AppHandle, dogear: State<'_, Dogear>, name: String, exe: Option<String>) -> Result<String> {
-    let opened = lock(&dogear.invitation).clone();
-    let Some(Opened { link, about: Some(Ok(about)), .. }) = opened else {
-        return Err(Error::said("Open the link of the invitation again."));
-    };
-    let _still = dogear.cloud.still();
-    call(&app, &dogear, &name)?;
-    let called = dogear.cloud.known().kept.called.clone();
-    let secret = person_key::or_new(&link.at)?;
-    let server = Server::new(&link.at, &secret).map_err(said)?;
-    server.join(&link.code, &called).map_err(said)?;
-    let mut joined = None;
-    dogear.change_settings(&app, |settings| {
-        joined = Some(settle_in(settings, dogear.store.root(), &link.at, &about, exe.as_deref()));
-        Ok(())
-    })?;
-    let Some(joined) = joined else { return Err(Error::said("The project couldn't be added.")) };
-    let here = joined.here.clone();
-    // It's among the projects from now on, also while nothing of it is here yet.
-    std::fs::create_dir_all(dogear.store.root().join(&here))?;
-    let mut saved = Ok(());
-    dogear.cloud.ask(&app, |known| {
-        known.kept.shared.push(joined);
-        saved = known.kept.save(dogear.store.root());
-    });
-    saved.map_err(said)?;
-    *lock(&dogear.invitation) = None;
-    app.emit(TOGETHER, ())?;
-    Ok(here)
+    waiting(|| {
+        let opened = lock(&dogear.invitation).clone();
+        let Some(Opened { link, about: Some(Ok(about)), .. }) = opened else {
+            return Err(Error::said("Open the link of the invitation again."));
+        };
+        let _still = dogear.cloud.still();
+        call(&app, &dogear, &name)?;
+        let called = dogear.cloud.known().kept.called.clone();
+        let secret = person_key::or_new(&link.at)?;
+        let server = Server::new(&link.at, &secret).map_err(said)?;
+        server.join(&link.code, &called).map_err(said)?;
+        let mut joined = None;
+        dogear.change_settings(&app, |settings| {
+            joined = Some(settle_in(settings, dogear.store.root(), &link.at, &about, exe.as_deref()));
+            Ok(())
+        })?;
+        let Some(joined) = joined else { return Err(Error::said("The project couldn't be added.")) };
+        let here = joined.here.clone();
+        // It's among the projects from now on, also while nothing of it is here yet.
+        std::fs::create_dir_all(dogear.store.root().join(&here))?;
+        let mut saved = Ok(());
+        dogear.cloud.ask(&app, |known| {
+            known.kept.shared.push(joined);
+            saved = known.kept.save(dogear.store.root());
+        });
+        saved.map_err(said)?;
+        *lock(&dogear.invitation) = None;
+        app.emit(TOGETHER, ())?;
+        Ok(here)
+    })
 }

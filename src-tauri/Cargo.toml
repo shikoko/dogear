@@ -37,6 +37,8 @@ tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+# What Tauri runs the commands on. One that waits for a server has to say so (people_page.rs).
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 jpeg-encoder = { version = "0.7", features = ["simd"] }

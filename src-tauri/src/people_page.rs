@@ -111,6 +111,12 @@ fn change_one(app: &AppHandle, dogear: &Dogear, project: &str, with: impl FnOnce
     })
 }
 
+/// For a command that waits for a server's answer. Commands share a few threads, which mustn't wait, so the others move to
+/// another one meanwhile.
+pub fn waiting<T>(work: impl FnOnce() -> T) -> T {
+    tokio::task::block_in_place(work)
+}
+
 /// A shared project, and the server that it's on.
 fn find(dogear: &Dogear, project: &str) -> Result<(Together, Server)> {
     let kept = dogear.cloud.known().kept.clone();
@@ -146,28 +152,30 @@ pub fn call(app: &AppHandle, dogear: &Dogear, name: &str) -> Result<()> {
 
 #[tauri::command(async)]
 pub fn call_me(app: AppHandle, dogear: State<'_, Dogear>, name: String) -> Result<()> {
-    call(&app, &dogear, &name)
+    waiting(|| call(&app, &dogear, &name))
 }
 
 /// Makes an invitation, and gives the link to send. The first one shares the project.
 #[tauri::command(async)]
 pub fn invite(app: AppHandle, dogear: State<'_, Dogear>, project: String, called: String) -> Result<String> {
-    call(&app, &dogear, &called)?;
-    let kept = dogear.cloud.known().kept.clone();
-    let Some(address) = kept.made.as_ref().map(|made| made.address.clone()) else {
-        return Err(Error::said("Set up the cloud copy first. That's how the others get the project."));
-    };
-    match kept.together(&project) {
-        Some(it) if !it.is_mine() => {
-            return Err(Error::said("Only the one who shares the project can invite someone."));
+    waiting(|| {
+        call(&app, &dogear, &called)?;
+        let kept = dogear.cloud.known().kept.clone();
+        let Some(address) = kept.made.as_ref().map(|made| made.address.clone()) else {
+            return Err(Error::said("Set up the cloud copy first. That's how the others get the project."));
+        };
+        match kept.together(&project) {
+            Some(it) if !it.is_mine() => {
+                return Err(Error::said("Only the one who shares the project can invite someone."));
+            }
+            Some(_) => {}
+            None => share(&app, &dogear, &kept, &project)?,
         }
-        Some(_) => {}
-        None => share(&app, &dogear, &kept, &project)?,
-    }
-    let (_, server) = find(&dogear, &project)?;
-    let invitation = server.invite(&project).map_err(said)?;
-    change_one(&app, &dogear, &project, |it| it.now.invited.push(invitation.invited))?;
-    Ok(to_send(&address, &invitation.code))
+        let (_, server) = find(&dogear, &project)?;
+        let invitation = server.invite(&project).map_err(said)?;
+        change_one(&app, &dogear, &project, |it| it.now.invited.push(invitation.invited))?;
+        Ok(to_send(&address, &invitation.code))
+    })
 }
 
 fn share(app: &AppHandle, dogear: &Dogear, kept: &Kept, project: &str) -> Result<()> {
@@ -189,53 +197,63 @@ fn share(app: &AppHandle, dogear: &Dogear, kept: &Kept, project: &str) -> Result
 
 #[tauri::command(async)]
 pub fn take_back(app: AppHandle, dogear: State<'_, Dogear>, project: String, invited: u32) -> Result<()> {
-    let (it, server) = find(&dogear, &project)?;
-    server.take_back(&it.there, invited).map_err(said)?;
-    change_one(&app, &dogear, &project, |it| it.now.invited.retain(|one| one.id != invited))
+    waiting(|| {
+        let (it, server) = find(&dogear, &project)?;
+        server.take_back(&it.there, invited).map_err(said)?;
+        change_one(&app, &dogear, &project, |it| it.now.invited.retain(|one| one.id != invited))
+    })
 }
 
 #[tauri::command(async)]
 pub fn remove_person(app: AppHandle, dogear: State<'_, Dogear>, project: String, person: u32) -> Result<()> {
-    let (it, server) = find(&dogear, &project)?;
-    server.remove(&it.there, person).map_err(said)?;
-    change_one(&app, &dogear, &project, |it| it.now.members.retain(|member| member.person != person))
+    waiting(|| {
+        let (it, server) = find(&dogear, &project)?;
+        server.remove(&it.there, person).map_err(said)?;
+        change_one(&app, &dogear, &project, |it| it.now.members.retain(|member| member.person != person))
+    })
 }
 
 #[tauri::command(async)]
 pub fn does_git(app: AppHandle, dogear: State<'_, Dogear>, project: String, person: u32, does: bool) -> Result<()> {
-    let (it, server) = find(&dogear, &project)?;
-    server.does_git(&it.there, person, does).map_err(said)?;
-    change_one(&app, &dogear, &project, |it| {
-        it.now.members.iter_mut().filter(|member| member.person == person).for_each(|member| member.git = does);
+    waiting(|| {
+        let (it, server) = find(&dogear, &project)?;
+        server.does_git(&it.there, person, does).map_err(said)?;
+        change_one(&app, &dogear, &project, |it| {
+            it.now.members.iter_mut().filter(|member| member.person == person).for_each(|member| member.git = does);
+        })
     })
 }
 
 /// The project is only yours again. It stays here, and in your cloud copy.
 #[tauri::command(async)]
 pub fn stop_sharing(app: AppHandle, dogear: State<'_, Dogear>, project: String) -> Result<()> {
-    let _still = dogear.cloud.still();
-    let (it, server) = find(&dogear, &project)?;
-    server.unshare(&it.there).map_err(said)?;
-    leave_here(&app, &dogear, &it);
-    change(&app, &dogear, |kept| drop(kept.apart(&project)))
+    waiting(|| {
+        let _still = dogear.cloud.still();
+        let (it, server) = find(&dogear, &project)?;
+        server.unshare(&it.there).map_err(said)?;
+        leave_here(&app, &dogear, &it);
+        change(&app, &dogear, |kept| drop(kept.apart(&project)))
+    })
 }
 
 /// Takes somebody else's project off this PC. The server may be gone for good, so it isn't waited for.
 #[tauri::command(async)]
 pub fn leave_project(app: AppHandle, dogear: State<'_, Dogear>, project: String) -> Result<()> {
-    let _still = dogear.cloud.still();
-    let kept = dogear.cloud.known().kept.clone();
-    let Some(it) = kept.together(&project).filter(|it| !it.is_mine()) else {
-        return Err(Error::said("This project isn't shared any more."));
-    };
-    match person_key::server(&kept, &it.at).and_then(|server| server.leave(&it.there)) {
-        // It says so if you aren't in it any more, too.
-        Ok(()) | Err(Problem::Offline | Problem::Said(_) | Problem::Here(_)) => {}
-        Err(problem) => return Err(said(problem)),
-    }
-    change(&app, &dogear, |kept| drop(kept.apart(&project)))?;
-    let problem = leave_here(&app, &dogear, it);
-    // You know that you left it.
-    dogear.cloud.known().out.pop();
-    if problem.is_empty() { Ok(()) } else { Err(Error::said(problem)) }
+    waiting(|| {
+        let _still = dogear.cloud.still();
+        let kept = dogear.cloud.known().kept.clone();
+        let Some(it) = kept.together(&project).filter(|it| !it.is_mine()) else {
+            return Err(Error::said("This project isn't shared any more."));
+        };
+        match person_key::server(&kept, &it.at).and_then(|server| server.leave(&it.there)) {
+            // It says so if you aren't in it any more, too.
+            Ok(()) | Err(Problem::Offline | Problem::Said(_) | Problem::Here(_)) => {}
+            Err(problem) => return Err(said(problem)),
+        }
+        change(&app, &dogear, |kept| drop(kept.apart(&project)))?;
+        let problem = leave_here(&app, &dogear, it);
+        // You know that you left it.
+        dogear.cloud.known().out.pop();
+        if problem.is_empty() { Ok(()) } else { Err(Error::said(problem)) }
+    })
 }
