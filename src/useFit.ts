@@ -3,7 +3,7 @@ import * as api from "./api";
 import { heightFor } from "./lib/fit";
 
 /** How tall the line is that says how to get the keys back (NoKeys.tsx), with the gap under it. In pixels. */
-const NO_KEYS = 26;
+const NO_KEYS = 24;
 
 /** How tall the box has to be to show all of its step. Null without a step. There's always room for the line about the
  *  keys, so that the box doesn't change when you click in the app. */

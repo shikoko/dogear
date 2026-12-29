@@ -7,7 +7,7 @@ const WELL = "go -134234.5 -185501.25 11661 94 -12";
 const plan = { ...PLAN, sections: [{ name: "", about: "", steps: ["Look down", "Draw water", "Look up"].map((text) => step(text, { parts: [part("do", "", ["moon full"]), part("there", "", [WELL])] })) }], on: "draw water", before: {} };
 const running = [{ project: "Lantern", version: "0.4.11", takesYouThere: true }];
 
-test.use({ viewport: { width: 520, height: 212 } });
+test.use({ viewport: { width: 520, height: 520 } });
 
 /** You clicked in the app, or came back. */
 const keyboard = (page: Page, ours: boolean) =>

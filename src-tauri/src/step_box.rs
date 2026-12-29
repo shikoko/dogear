@@ -1,18 +1,72 @@
 //! The small box that shows the step of a test plan you're on, over the app you're testing. It's the note box's window, so
-//! saying what's wrong needs no other one, and the picture for it is taken before the box is there.
+//! saying what's wrong needs no other one, and the picture for it is taken as soon as the box is there.
 
-use tauri::{AppHandle, Emitter, State};
+use std::sync::Mutex;
+
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::Result;
 use crate::note;
 use crate::note_box::{self, OPENED, Wanted};
 use crate::pending::{OnStep, Pending, View};
+use crate::plan_order::first_for;
 use crate::plans::ListedPlan;
 use crate::settings::Settings;
 use crate::state::Dogear;
 use crate::store::Store;
 use crate::turns::lock;
 use crate::{running, target, windows};
+
+/// The step to show for each project that has a plan to test. It's known before you press the shortcut, as reading all the
+/// plans takes a moment.
+#[derive(Default)]
+pub struct Ready {
+    /// How the plans were then.
+    stamp: Option<u64>,
+    steps: Vec<OnStep>,
+}
+
+/// Reads the plans for the shortcut. False if there's none to test.
+pub fn get_ready(dogear: &Dogear) -> bool {
+    let stamp = Some(dogear.store.plans_stamp());
+    let steps: Vec<_> = dogear.store.live_plans().into_iter().map(OnStep::of).collect();
+    let is_any = !steps.is_empty();
+    *lock(&dogear.ready) = Ready { stamp, steps };
+    is_any
+}
+
+/// No plan changed since they were read.
+pub fn is_ready(dogear: &Dogear) -> bool {
+    lock(&dogear.ready).stamp == Some(dogear.store.plans_stamp())
+}
+
+/// The step of the plan that was the one to show when they were read. None if nothing is left to do in it since.
+pub fn ready_step(store: &Store, ready: &Mutex<Ready>, project: Option<&str>) -> Option<OnStep> {
+    let steps = lock(ready).steps.clone();
+    let it = first_for(project, steps, |step| &step.project)?;
+    store.plan(&it.project, &it.plan).ok().filter(ListedPlan::is_live).map(OnStep::of)
+}
+
+/// The box shows a step that was ready. If another plan comes first since, it shows that one now.
+pub fn check(app: &AppHandle, number: i64) {
+    let dogear = app.state::<Dogear>();
+    let showing = || {
+        let pending = lock(&dogear.pending);
+        let pending = pending.as_ref().filter(|pending| pending.reading && pending.number == number)?;
+        Some((pending.project.clone(), pending.step.clone()?))
+    };
+    let Some((project, before)) = showing() else { return };
+    let Some(step) = step_for(&dogear.store, project.as_deref(), Wanted::Plan) else { return };
+    let is_same = |other: &OnStep| (&other.project, &other.plan) == (&before.project, &before.plan);
+    // You can have gone on to another one yourself.
+    if is_same(&step) || !showing().is_some_and(|(_, now)| is_same(&now)) {
+        return;
+    }
+    if let Some(pending) = lock(&dogear.pending).as_mut().filter(|pending| pending.number == number) {
+        pending.step = Some(step);
+    }
+    let _ = app.emit_to(windows::NOTE, OPENED, ());
+}
 
 /// The step to show, or the one an ordinary note is probably about. `project` is the one of the app in front.
 pub fn step_for(store: &Store, project: Option<&str>, wanted: Wanted) -> Option<OnStep> {
@@ -165,5 +219,28 @@ mod tests {
         assert_eq!(step_for(&store, Some("Town"), Wanted::Either).unwrap().key, "two");
         assert_eq!(step_for(&store, Some("Paint"), Wanted::Either), None);
         assert_eq!(step_for(&store, None, Wanted::Video), None);
+    }
+
+    #[test]
+    fn a_step_thats_ready_is_read_again_and_goes_once_its_plan_is_over() {
+        let folder = tempfile::tempdir().unwrap();
+        let dogear = Dogear::open(folder.path().to_path_buf());
+        let store = &dogear.store;
+        let ready = |project| ready_step(store, &dogear.ready, project).map(|step| (step.project, step.key));
+        assert!(!get_ready(&dogear) && is_ready(&dogear));
+        assert_eq!(ready(Some("Town")), None);
+        let town = store.add_plan("Town", "- One\n- Two", Local::now()).unwrap();
+        store.add_plan("Paint", "- Red", Local::now()).unwrap();
+        assert!(!is_ready(&dogear));
+        assert!(get_ready(&dogear) && is_ready(&dogear));
+        assert_eq!(ready(Some("Town")), Some(("Town".into(), "one".into())));
+        assert_eq!(ready(Some("Paint")), Some(("Paint".into(), "red".into())));
+        for project in [Some("Lantern"), None] {
+            assert_eq!(ready(project), step_for(store, project, Wanted::Plan).map(|step| (step.project, step.key)));
+        }
+        store.answer_step("Town", &town.name, "one", Some((Verdict::Done, "")), true).unwrap();
+        assert_eq!(ready(Some("Town")), Some(("Town".into(), "two".into())));
+        store.end_plan("Town", &town.name, true).unwrap();
+        assert_eq!(ready(Some("Town")), None);
     }
 }

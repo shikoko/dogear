@@ -9,7 +9,7 @@ const waiting = { ...PLAN, title: "The sea at night", notReady: why, before: {} 
 const next = { ...PLAN, name: "rain", title: "Rainy evenings" };
 
 const box = async (page: Page, plan: typeof waiting) => {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, project: "Lantern" }, plans: [plan] });
 };
 

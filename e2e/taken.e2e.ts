@@ -98,7 +98,7 @@ test("you can take over a plan that somebody left", async ({ page }) => {
 });
 
 const inBox = async (page: Page, plan: Plan, rest: Partial<typeof NOTE_BOX> = {}) => {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, project: "Lantern", ...rest }, plans: [plan, yours] });
 };
 

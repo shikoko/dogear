@@ -68,6 +68,9 @@ fn start(app: &AppHandle, dogear: &Dogear, project: &str, plan: &str, mut from: 
 
 /// Before you answer anything in a plan. The first answer starts it, too.
 pub fn hold(app: &AppHandle, dogear: &Dogear, project: &str, plan: &str) -> Result<()> {
+    if dogear.cloud.known().kept.together(project).is_none() {
+        return Ok(());
+    }
     // One that somebody else has finished can still be changed.
     let done = dogear.store.plan(project, plan)?;
     let from = done.held.as_ref().filter(|held| !held.mine && !done.is_taken()).map(|held| held.number);

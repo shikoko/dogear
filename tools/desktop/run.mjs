@@ -21,6 +21,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startAi } from "./ai.mjs";
+import { boxSteps } from "./box.mjs";
 import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
@@ -286,7 +287,7 @@ const steps = {
     // The app doesn't say that it can go there, so its number copies the way.
     await app.waitFor(".now .part.run .command", { text: "Copy spot" });
     await app.waitFor(".now .menu-path li:last-child", { text: "Open" });
-    const fits = "const what = document.querySelector('.note:not(.resizing) .what'); return Boolean(what) && innerHeight > 252 && what.scrollHeight <= what.clientHeight;";
+    const fits = "const what = document.querySelector('.note .what'); return Boolean(what) && document.querySelector('.note').offsetHeight > 252 && what.scrollHeight <= what.clientHeight;";
     await until("The small box being as tall as the step", () => app.execute(fits));
     await until("The small box having the keys", () => app.execute("return document.hasFocus();"));
     // Letting go of Alt waited for a menu that isn't there, and the page stood still until the next key.
@@ -301,10 +302,11 @@ const steps = {
     }
     press("{ENTER}");
     await app.waitFor(".now", { text: "Walk through it" });
-    await until("The small box being small again", () => app.execute("return Math.abs(innerHeight - 212) < 2 && document.hasFocus();"));
+    await until("The small box being small again", () => app.execute("return Math.abs(document.querySelector('.note').offsetHeight - 212) < 2 && document.hasFocus();"));
     const [plan] = await ask("plans");
     if (plan.answers[plan.sections[0].steps[0].key]?.verdict !== "done") throw new Error(JSON.stringify(plan, null, 2));
   },
+  ...boxSteps({ app, press, place, until, title: TITLE }),
   "ties what's wrong at a step to it": async () => {
     press("w");
     await app.waitFor(".window-note textarea");

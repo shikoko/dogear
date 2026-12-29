@@ -20,6 +20,7 @@ use crate::saving::Saving;
 use crate::settings::{self, Settings};
 use crate::speech::Speech;
 use crate::speech_page::Getting;
+use crate::step_box::Ready;
 use crate::store::Store;
 use crate::strip::Strip;
 use crate::target::Target;
@@ -67,6 +68,10 @@ pub struct Dogear {
     pub command: Now,
     /// How the last one ended, while the line that says it is over your app.
     pub strip: Strip,
+    /// What the test plan's shortcut shows.
+    pub ready: Mutex<Ready>,
+    /// How the notes were when the notebook was last told that they changed.
+    pub seen: Mutex<Option<u64>>,
     /// The apps that are running and tell Dogear about themselves.
     pub running: Mutex<Vec<Running>>,
     /// The copy of the notes in your Cloudflare account, if you have one.
@@ -102,12 +107,23 @@ impl Dogear {
             updates: Updates::default(),
             command: Now::default(),
             strip: Strip::default(),
+            ready: Mutex::new(Ready::default()),
+            seen: Mutex::new(None),
             running: Mutex::new(Vec::new()),
             speech: Speech::default(),
             getting: Getting::default(),
             recording: Mutex::new(Recording::default()),
             settings: Mutex::new(settings),
         }
+    }
+
+    /// Something about the notes or the plans is different, by what you did. The notebook reads them all again for it, so
+    /// this comes once whatever you're waiting for is done.
+    pub fn changed(&self, app: &AppHandle) {
+        // Before the windows read them: whatever changes from here on is news again (notes.rs).
+        let stamp = self.store.stamp();
+        *lock(&self.seen) = Some(stamp);
+        let _ = app.emit(CHANGED, ());
     }
 
     pub fn recording(&self) -> Recording {

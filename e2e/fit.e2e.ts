@@ -21,13 +21,13 @@ const steps = [
 ];
 const plan = { ...PLAN, before: {}, sections: [{ name: "The bakery", about: "", steps }], on: steps[0]!.key };
 
-const tall = (page: Page) => page.evaluate(() => window.innerHeight);
+const tall = (page: Page) => page.locator(".note").evaluate((it: HTMLElement) => it.offsetHeight);
 /** How much of the step is out of sight. */
 const hidden = (page: Page) => page.locator(".what").evaluate((it) => it.scrollHeight - it.clientHeight);
-const shows = (page: Page, words: string) => expect(page.locator(".note:not(.resizing) .what")).toContainText(words);
+const shows = (page: Page, words: string) => expect(page.locator(".note .what")).toContainText(words);
 
 async function open(page: Page, on = plan.on) {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   const shown = { ...structuredClone(plan), on };
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan: shown, project: "Lantern" }, plans: [shown] });
 }
@@ -41,6 +41,9 @@ test("the small box is as tall as its step", async ({ page }) => {
   await shows(page, "Walk past a full queue");
   expect(await hidden(page)).toBe(0);
   expect(await cutOff(page)).toEqual([]);
+  // Its window is taller, and the app is told where the box begins. What's above it is the app behind.
+  expect((await sent(page)).at(-1)).toEqual(["fit_note", { height: await tall(page) }]);
+  expect(await page.locator(".note").evaluate((it) => innerHeight - it.getBoundingClientRect().bottom)).toBe(0);
   // Clicking in the app adds a line to the box. There's just room for it, so the box keeps its size.
   const [asked, height] = [(await sent(page)).length, await tall(page)];
   await page.evaluate(() => {
@@ -90,13 +93,38 @@ test("the box has a note's size again for what's wrong at a step, and is ready t
   await shows(page, "Walk past a full queue");
 });
 
-test("the box stays as it is, and shows, if its window can't change", async ({ page }) => {
-  await page.setViewportSize({ width: 520, height: 212 });
+test("the box always shows, and has its new size as soon as its new step", async ({ page }) => {
+  await open(page);
+  await shows(page, "The bench is gone");
+  // As often as the screen is drawn: how tall the box is, how much of it is seen, and the step in it.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const box = document.querySelector<HTMLElement>(".note");
+      const words = box?.querySelector(".what p, .what .text")?.textContent ?? box?.querySelector(".what")?.textContent?.slice(0, 30);
+      const now = box ? `${box.offsetHeight} ${getComputedStyle(box).opacity} ${words}` : "gone";
+      if (seen.at(-1) !== now) seen.push(now);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.keyboard.press("ArrowRight");
+  await shows(page, "Walk past a full queue");
+  // The shortcut again, from the app: it's asked for again, with the same step.
+  await page.evaluate(() => (window as unknown as { tell: (event: string) => void }).tell("note-box"));
+  await page.keyboard.press("ArrowLeft");
+  await shows(page, "The bench is gone");
+  await page.waitForTimeout(100);
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+  expect(seen.filter((it) => it === "gone" || !/^\d+ 1 /.test(it))).toEqual([]);
+  expect(seen).toHaveLength(3);
+});
+
+test("the box is as tall as its step, also if the app can't be told", async ({ page }) => {
+  await page.setViewportSize({ width: 520, height: 520 });
   const shown = { ...plan, on: steps[1]!.key };
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan: shown }, plans: [shown], fails: { fit_note: "No window" } });
-  await expect.poll(async () => (await sent(page)).filter(([command]) => command === "fit_note").length).toBe(1);
   await shows(page, "Walk past a full queue");
-  expect(await hidden(page)).toBeGreaterThan(0);
-  await page.waitForTimeout(500);
-  expect((await sent(page)).filter(([command]) => command === "fit_note")).toHaveLength(1);
+  expect(await hidden(page)).toBe(0);
 });

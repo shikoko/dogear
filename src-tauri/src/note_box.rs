@@ -183,10 +183,13 @@ fn open(
     }
     let settings = dogear.settings();
     let project = settings.project(&target.exe).map(str::to_string);
-    if wanted == Wanted::Plan {
-        strip::go_there(app);
-    }
-    let step = step_box::step_for(&dogear.store, project.as_deref(), wanted);
+    // It's another plan's step if the line about its command was there.
+    let is_told = wanted == Wanted::Plan && strip::go_there(app);
+    let ready = (wanted == Wanted::Plan && !is_told)
+        .then(|| step_box::ready_step(&dogear.store, &dogear.ready, project.as_deref()))
+        .flatten();
+    let is_ready = ready.is_some();
+    let step = ready.or_else(|| step_box::step_for(&dogear.store, project.as_deref(), wanted));
     if wanted == Wanted::Plan && step.is_none() {
         return Ok(());
     }
@@ -228,21 +231,35 @@ fn open(
         }
         *now = Some(pending);
     }
-    if wanted == Wanted::Plan {
-        plan_lock::start_in_box(app);
-    }
     app.emit_to(windows::NOTE, OPENED, ())?;
     if showing.is_none() {
         windows::show_note(app, target::place(hwnd), Room::Small)?;
     }
+    // The rest takes a moment. The shortcut closes the box meanwhile, and all of its keys work.
+    if wanted == Wanted::Plan {
+        let app = app.clone();
+        thread::spawn(move || {
+            if is_ready {
+                step_box::check(&app, number);
+            }
+            plan_lock::start_in_box(&app);
+        });
+    }
     if is_late {
-        let still = capture::still(hwnd);
-        if let Some(pending) = lock(&dogear.pending).as_mut().filter(|it| it.number == number && it.still_to_come) {
-            pending.still_to_come = false;
-            pending.has_still(still);
-        }
+        let app = app.clone();
+        thread::spawn(move || late_still(&app, hwnd, number));
     }
     Ok(())
+}
+
+/// The picture for a note about the step, unless you've gone on to a note already, which took its own.
+fn late_still(app: &AppHandle, hwnd: isize, number: i64) {
+    let still = capture::still(hwnd);
+    let dogear = app.state::<Dogear>();
+    if let Some(pending) = lock(&dogear.pending).as_mut().filter(|it| it.number == number && it.still_to_come) {
+        pending.still_to_come = false;
+        pending.has_still(still);
+    }
 }
 
 /// Keeps how the app is now: its picture, its last seconds, and what it says about itself.
