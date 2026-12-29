@@ -4,48 +4,11 @@ on:
     branches: [fix/measure-small-box]
 permissions:
   contents: read
-concurrency:
-  group: measure-${{ github.sha }}
-  cancel-in-progress: true
 jobs:
-  measure:
-    name: ${{ matrix.ref }}
+  bin:
     runs-on: windows-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: [9508b52e083413e9642f6e529cd9155247227e3d, 4abd3731d6179ec6e0c9ab345d756a7c3afac637]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: tool
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ matrix.ref }}
-          fetch-depth: 0
-          path: app
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
       - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: app/src-tauri
-          shared-key: measure
-      - name: Video encoder
-        run: Install-WindowsFeature Server-Media-Foundation
-      - run: npm ci
-        working-directory: app
-      - run: npm run build
-        working-directory: app
-      - run: cargo build --release --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
-        working-directory: app
-      - name: Measure
-        run: node tool/tools/measure/run.mjs app/src-tauri/target/release/dogear.exe
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: measured-${{ matrix.ref }}
-          path: measured
-          retention-days: 3
+      - run: cargo run --manifest-path tools/bin/Cargo.toml
