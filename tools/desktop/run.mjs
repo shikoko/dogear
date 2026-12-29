@@ -24,6 +24,7 @@ import { startAi } from "./ai.mjs";
 import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
+import { watch } from "./frozen.mjs";
 import { numberSteps } from "./numbers.mjs";
 import { onPcSteps } from "./on-pc.mjs";
 import { peopleSteps } from "./people.mjs";
@@ -117,12 +118,15 @@ const drivers = [notes, theirs].map((home, at) => {
 const recorded = start("powershell", powershell("window.ps1"));
 for (const { server } of drivers) await until("tauri-driver starting", () => fetch(`${server}/status`).then((answer) => answer.ok, () => false));
 
+const processes = () => execFileSync("powershell", powershell("frozen.ps1", binary), { encoding: "utf8" });
 let app = await startSession(drivers[0].server, binary);
+let howItIs = await watch(processes);
 /** Closes Dogear and opens it again, as yourself or as somebody else. */
 async function openAs(home) {
   await app.quit();
   end(binary);
   app = await startSession(drivers.find((it) => it.home === home).server, binary);
+  howItIs = await watch(processes);
   await app.goTo(".notebook");
 }
 const ask = (command, args = {}) =>
@@ -410,6 +414,9 @@ for (const [name, run] of Object.entries(steps)) {
   } catch (error) {
     failed = true;
     console.log(`  ✗ ${name}\n      ${error.message ?? error}`);
+    // First, as asking anything else waits for a page that doesn't answer.
+    const how = await howItIs().catch((reason) => [`Dogear can't be asked: ${reason}`]);
+    console.log(how.map((line) => `      ${line}`).join("\n"));
     console.log(JSON.stringify(await ask("overview").catch(() => null), null, 2));
     mkdirSync(output, { recursive: true });
     await app.screenshot().then((png) => writeFileSync(join(output, "page.png"), png), () => {});
