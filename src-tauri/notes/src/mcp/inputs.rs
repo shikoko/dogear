@@ -168,6 +168,9 @@ pub struct SendPlan {
     /// knows names. Take coordinates as the app gives them in `goThere`, which is in a note's `place`. Each gets the button Go
     /// there, and a step can have several. A step with a `[note: …]` goes to where they made that note, and needs none.
     ///
+    /// Every command and place has its button and its key right beside the words. So say only what to do, like `Do: Go to the
+    /// baker`, and never how to do it in Dogear: no "press T", "(Go there)", "press Run" or "copy this".
+    ///
     /// If they can't test it yet, never write a first step that says to wait. Say why on a line under the title, like
     /// `Not ready: a fix is being merged`. They see that instead of the steps, until `change_plan` says `ready` or you send
     /// the plan without that line.
