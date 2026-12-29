@@ -12,7 +12,8 @@ use dogear_copy::round::{Copying, Standing};
 use dogear_copy::turn_off;
 use dogear_copy::update::{Place, Updated};
 use dogear_copy::version::version;
-use dogear_copy::what::{Amount, amounts};
+use dogear_copy::what::{Amount, amounts, parcels};
+use dogear_notes::films::{FilmAnswer, NewFilm};
 use dogear_notes::note::{Note, Status};
 use dogear_notes::on_pc::{self, Git, OnPc};
 use dogear_notes::plan_answers::Verdict;
@@ -236,7 +237,7 @@ fn a_film_that_an_ai_sends_there_comes_here_and_what_you_say_goes_back() {
     assert!(send(&mut there, "one").contains("- `the-dog-jumps`"));
     let one = here.store.film("Town", "the-dog-jumps").unwrap();
     assert_eq!(fs::read(one.folder.join("1.mp4")).unwrap(), film("one"));
-    here.store.film_looks_right("Town", "the-dog-jumps", 1, Some(Local::now())).unwrap();
+    here.store.answer_film("Town", "the-dog-jumps", 1, Some(FilmAnswer::Right)).unwrap();
     assert!(send(&mut there, "two").contains("version 2"));
     assert_eq!(fs::read(one.folder.join("1.mp4")).unwrap(), film("one"));
     assert_eq!(fs::read(one.folder.join("2.mp4")).unwrap(), film("two"));
@@ -246,6 +247,20 @@ fn a_film_that_an_ai_sends_there_comes_here_and_what_you_say_goes_back() {
     let have = there.server().have().unwrap();
     let films: Vec<_> = have.keys().filter(|path| path.contains("/films/")).collect();
     assert_eq!(films, ["Town/films/the-dog-jumps/film.json"]);
+}
+
+#[test]
+fn what_you_say_about_a_film_goes_there_after_your_notes_on_it() {
+    let here = Here::new();
+    let video = here.folder.path().join("jump.mp4");
+    fs::write(&video, film("one")).unwrap();
+    let video = video.display().to_string();
+    let new = NewFilm { title: "The dog jumps".into(), look: "The paws".into(), video, film: String::new() };
+    here.store.add_film("Town", new, Local::now()).unwrap();
+    here.note("Town", "The paws slide");
+    let parcels = parcels(&here.store, &Settings::default(), &["Town".into()], &[]);
+    let has = |name: &str| parcels.iter().position(|it| it.items.iter().any(|item| item.path.ends_with(name))).unwrap();
+    assert!(has("note.json") < has("film.json"));
 }
 
 #[test]

@@ -72,7 +72,7 @@ pub fn run() {
             notes::delete_note,
             notes::open_note_folder,
             film_page::films,
-            film_page::film_looks_right,
+            film_page::answer_film,
             film_page::keep_film_frame,
             film_page::note_on_film,
             film_page::delete_film,

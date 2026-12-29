@@ -21,9 +21,14 @@ export interface FilmVersion {
   look: string;
   /** How long one of its pictures shows, in seconds. 0 if the file doesn't say. */
   frame: number;
-  /** When you said that it looks right, or empty. */
-  rightAt: string;
+  /** When you said that it looks right. */
+  rightAt?: string;
+  /** When you said that it needs changes. */
+  wrongAt?: string;
 }
+
+/** What you say about a version once you're through with it. `wrong`: it needs changes. */
+export type FilmAnswer = "right" | "wrong";
 
 /** The moment in a film that a note is about. */
 export interface FilmMoment {
@@ -40,8 +45,8 @@ const which = ({ project, name }: Which) => ({ project, name });
 
 /** Every film, the one that came last first. */
 export const films = () => invoke<Film[]>("films");
-/** Says that a version looks right, or takes that back. */
-export const looksRight = (film: Which, version: number, right: boolean) => invoke<void>("film_looks_right", { ...which(film), version, right });
+/** Says that a version looks right or needs changes. `null` takes that back. */
+export const answerFilm = (film: Which, version: number, answer: FilmAnswer | null) => invoke<void>("answer_film", { ...which(film), version, answer });
 /** The picture that a note is going to be about, as a PNG. The app holds on to it until the note is saved. */
 export const keepFrame = (png: Uint8Array) => invoke<void>("keep_film_frame", png);
 /** `picture` if the app has the one for this note. */

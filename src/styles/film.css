@@ -18,9 +18,16 @@
 }
 
 .film-page h1 {
+  margin-right: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.its-files {
+  display: flex;
+  flex: none;
+  gap: 2px;
 }
 
 .film-page .look {
@@ -318,13 +325,8 @@
   color: inherit;
 }
 
-.film-under .actions:has(.done) .verdict.fixed kbd {
-  /* Enter goes to the next film now. */
-  display: none;
-}
-
-/* The tick and the button's corners say it too. */
-@container under (max-width: 1000px) {
+/* The tick or the cross and the button's corners say it too. */
+@container under (max-width: 1080px) {
   .film-under .done {
     padding: 0;
   }
@@ -334,22 +336,27 @@
   }
 }
 
-@container under (max-width: 760px) {
-  .film-under .actions:has(.done) .verdict kbd {
+/* Less room for the next film. Drawing on this one, or its key, still makes a note. */
+@container under (max-width: 800px) {
+  .film-under .actions:has(.done):has(.accent) .add {
     display: none;
   }
 }
 
-/* The keys work without being on the buttons. The folder and the bin are back when you take your answer back. */
-@container under (max-width: 640px) {
-  .film-under .actions:has(.done) :is(.accent kbd, .tail button:not(.accent)) {
+/* The keys work without being on the buttons. */
+@container under (max-width: 680px) {
+  .film-under .actions kbd {
     display: none;
   }
 }
 
-@container under (max-width: 560px) {
+@container under (max-width: 580px) {
   .film-under .film-word {
     display: none;
+  }
+
+  .film-under .actions .pixel {
+    padding-right: 14px;
   }
 }
 
@@ -376,12 +383,8 @@
   }
 }
 
-/* Not much room: the time and the frame go over each other, and the keys are only in the hints. */
+/* Not much room: the time and the frame go over each other. */
 @container under (max-width: 660px) {
-  .film-under .verdict kbd {
-    display: none;
-  }
-
   .film-controls output {
     flex-direction: column;
     gap: 5px;

@@ -1,22 +1,26 @@
-//! The films that an AI waits for (waits.rs): it hears when the person says that one looks right.
+//! The films that an AI waits for (waits.rs): it hears when the person says that one looks right or needs changes.
 
 use std::collections::BTreeMap;
 
 use chrono::Local;
 
+use super::pages::note_in_a_line;
 use super::waits;
 use crate::error::{Error, Result};
-use crate::films::ListedFilm;
-use crate::store::Store;
+use crate::films::{FilmAnswer, ListedFilm};
+use crate::store::{Listed, Store};
+use crate::who::Who;
 
-/// What an AI knows about some films, by their names: which version looks right, and since when. Empty if it knows of none.
+/// What an AI knows about some films, by their names: what the person said about which version, and
+/// when. Empty if it knows of nothing.
 pub(super) type KnownFilms = BTreeMap<String, String>;
 
-/// What the person says about the newest version now. Empty as long as they haven't said that it looks right.
-pub(super) fn said(film: &ListedFilm) -> String {
-    match film.film.versions.last() {
-        Some(newest) if film.is_right() => format!("{}/{}", film.version(), newest.right_at),
-        _ => String::new(),
+/// What the person says about the newest version now. Empty as long as they aren't through with it.
+fn said(film: &ListedFilm) -> String {
+    match film.answer() {
+        Some((FilmAnswer::Right, at)) => format!("{}/{at}", film.version()),
+        Some((FilmAnswer::Wrong, at)) => format!("{}/wrong/{at}", film.version()),
+        None => String::new(),
     }
 }
 
@@ -36,20 +40,54 @@ pub(super) fn named(store: &Store, project: &str, names: &[String]) -> Result<Ve
 }
 
 /// What it has to hear about these films. Nothing if there's no news.
-pub(super) fn in_words(films: &[ListedFilm], known: &KnownFilms) -> String {
+pub(super) fn in_words(store: &Store, films: &[ListedFilm], known: &KnownFilms) -> String {
     let is_news = |film: &&ListedFilm| {
         let said = said(film);
         !said.is_empty() && known.get(&film.name) != Some(&said)
     };
-    let news = films.iter().filter(is_news).map(|film| {
+    let news: Vec<_> = films.iter().filter(is_news).collect();
+    if news.is_empty() {
+        return String::new();
+    }
+    let notes = store.list();
+    let in_words = |film: &&ListedFilm| {
+        let version = film.version();
+        let which =
+            format!("The person says that the film `{}` (\"{}\"), version {version},", film.name, film.film.title);
+        if film.answer().is_some_and(|(answer, _)| answer == FilmAnswer::Right) {
+            return format!("{which} looks right.\n\n");
+        }
+        let its = notes_on(film, version, &notes);
+        if its.is_empty() {
+            return format!("{which} needs changes. They have no note on it, so ask them what's wrong.\n\n");
+        }
+        let its = in_lines(&its, &store.who(&film.project));
         format!(
-            "The person says that the film `{}` (\"{}\"), version {}, looks right.\n\n",
-            film.name,
-            film.film.title,
-            film.version()
+            "{which} needs changes. What's wrong, in their notes on it:{its}\n\n`read_note` gives all of one, with the picture.\n\n"
         )
-    });
-    news.collect()
+    };
+    news.iter().map(in_words).collect()
+}
+
+/// The person's notes on this version of a film, in the order of the film.
+pub(super) fn notes_on<'a>(film: &ListedFilm, version: usize, notes: &'a [Listed]) -> Vec<&'a Listed> {
+    let on_it = |it: &&Listed| {
+        let its = it.note.film.as_ref();
+        it.project == film.project && its.is_some_and(|its| its.name == film.name && its.version == version)
+    };
+    let mut its: Vec<_> = notes.iter().filter(on_it).collect();
+    let seconds = |it: &Listed| it.note.film.as_ref().map_or(0.0, |its| its.seconds);
+    its.sort_by(|one, other| seconds(one).total_cmp(&seconds(other)));
+    its
+}
+
+/// Each with its moment, on a line of its own.
+pub(super) fn in_lines(notes: &[&Listed], who: &Who) -> String {
+    let line = |it: &&Listed| {
+        let when = it.note.film.as_ref().map(|its| its.when()).unwrap_or_default();
+        format!("\n- At {when}, {}", note_in_a_line(it, who))
+    };
+    notes.iter().map(line).collect()
 }
 
 pub(super) fn tell(films: &[ListedFilm], known: &mut KnownFilms) {

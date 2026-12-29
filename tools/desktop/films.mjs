@@ -1,4 +1,4 @@
-// A preview film in the real app: an AI sends one, you make a note on one of its frames, and say that it looks right.
+// A preview film in the real app: an AI sends one, you make a note on one of its frames, and say that it needs changes.
 // run.mjs runs these steps between its own. The film is the one of e2e/films.e2e.ts: in picture n of 24, a white bar is
 // 6 n of its 160 dots wide.
 import { join } from "node:path";
@@ -40,7 +40,7 @@ export function filmSteps({ app, ask, until, named, binary, notes, project, root
       await until("Loading the film", () => app.execute("return document.querySelector('.film-page video')?.readyState >= 2;"));
       await keys("ArrowRight", 9);
       await app.waitFor(".film-controls output", { text: "frame 10 of 24" });
-      await app.click(".film-under button", "Wrong here");
+      await app.click(".film-under button", "Add a note");
       await app.type(".film-note textarea", WORDS);
       await app.click(".film-note button", "Save");
       const made = await until("Saving the note", () => named(WORDS, (note) => note.film && !note.saving));
@@ -53,12 +53,12 @@ export function filmSteps({ app, ask, until, named, binary, notes, project, root
       if (!read.includes("version 1, at 0.37 s, frame 10")) throw new Error(read);
       await ai.stop();
     },
-    "tells an AI that a film looks right": async () => {
-      await app.click(".film-under button", "Looks right");
-      await until("Saying it", async () => (await ask("films"))[0].versions[0].rightAt);
+    "tells an AI that a film needs changes": async () => {
+      await app.click(".film-under button", "Needs changes");
+      await until("Saying it", async () => (await ask("films"))[0].versions[0].wrongAt);
       const ai = await startAi(binary, notes);
       const read = await ai.use("read_films", { project: "Lantern" });
-      if (!read.includes("looks right**") || !read.includes(WORDS)) throw new Error(read);
+      if (!read.includes("needs changes**") || !read.includes(WORDS)) throw new Error(read);
       await ai.stop();
     },
   };
