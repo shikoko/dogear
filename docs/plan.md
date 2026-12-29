@@ -356,6 +356,12 @@ steps, the commands, the points to stop at and the questions.
   nothing happened. Now it dims them and says "Alt+A to use the keys", and pressing that once gives the keyboard back. It
   only closes the box if the box has the keyboard. While you type a note there, it's the note's shortcut (`NoKeys.tsx`).
   The box gets the keyboard at once and stays as it is, and only what's kept for a note is new.
+- The box is there before anything slow is done. Bogdan felt a lag at `Alt+A` and Enter on 2026-12-29, with 46 plans.
+  - The step to show is known before you press the shortcut (`Ready` in `step_box.rs`), and only its own plan is read then.
+    Whether another plan comes first by now is looked up once the box is there (`check`).
+  - The app's picture is taken once the box is there too, unless you're quicker and write a note first. The box is never in
+    it, as only the app's own window is taken.
+  - An answer about a note counts only that note for the statistics, and the notebook reads everything after the answer.
 - The shortcut is only on while there's a plan with something left to do, so its keys are yours the rest of the time. It
   shows a step over any app, but it only takes a picture of an app on the list.
 - In the small box, **Enter** is Done, **W** is Wrong, and **1** to **9** are for the commands. What's wrong is an ordinary
