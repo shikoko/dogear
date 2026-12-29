@@ -71,6 +71,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
 | `../cloud/`, `cloud/` | The cloud copy's server: what runs at Cloudflare, and the notes code in it as WebAssembly |
 | `../cloud/src/shared.ts`, `people.ts`, `locks.ts`, `versions.ts`, `asks.ts` | In that server, a project that several people work on: who's in it, who's on which plan, and what changed when |
+| `notes/src/shared.rs`, `copy/src/shared.rs` | The same project on a PC: putting what comes in its place together with what was changed here, and keeping up with the cloud copy |
 | `mcp/cloud.rs`, `mcp/cloud_words.rs`, `done.rs` | The same tools in the cloud, what's worded differently there, and doing on the PC what an AI did there |
 | `hear/` | `dogear-hear.exe`, a program of its own that listens to the microphone and writes down what you say |
 | `speech.rs`, `src/useTalk.ts`, `src/Talk.tsx` | Talking to the note box, and in a note on a film: starting that program, holding **Tab**, and the lights that show your voice |
@@ -586,8 +587,8 @@ it. How it works:
 - `cloud.json`, beside the notes, has which projects are copied and where. What's secret is in Windows' password store.
 
 **Sharing a project** lets several people test it together. Bogdan asked for it on 2026-12-29: one place that's right, and a
-test plan that locks when someone starts it, so that nobody tests the same thing twice. The part at Cloudflare is written. The
-part on the PC isn't, so there's nothing of it in the app yet.
+test plan that locks when someone starts it, so that nobody tests the same thing twice. The part at Cloudflare is written, and so is
+what keeps a PC up to date with it. There's nothing of it in the app yet, and Bogdan said yes to the drawings.
 
 What Bogdan decided, on the drawings:
 
@@ -611,17 +612,34 @@ How the server does it (`cloud/src`):
 - Starting a plan asks the server for its lock (`locks.ts`). Whoever has it can answer the plan. Others are refused, also from a
   PC that hasn't heard of it yet. To take a plan over, a PC says from whom, so that two can't take it at once.
 - An AI can still change a plan that's locked, as its words and its answers are different files.
-- The server only takes the kinds of files that a note, a plan or a film has, in the project they're for. **Every PC has to
-  check that again** before it writes one, as the server is someone else's.
+- The server only takes the kinds of files that a note, a plan or a film has, in the project they're for.
 - To stay within what's free, a PC gets everything it needs from one question every 30 seconds.
+
+How a PC follows it (`copy/src/shared.rs`, `notes/src/shared.rs`):
+
+- It takes what's new, and then sends what's different here. `.shared/<project>` in Dogear's folder has the last number, and the
+  words as both sides had them last. So it knows who changed something: one side, the other, or both.
+- **If both did, both changes stay.** Notes and answers are put together field by field, and a plan line by line. If one says a
+  note is fixed and another says it's still wrong, it's still wrong. Two answers to a step are both kept, the later one under
+  "before".
+- A path that comes from the server is only used if it's one that Dogear itself would make (`place.rs`), as the server is someone
+  else's. The words have to be a note, answers or a film, or they aren't taken.
+- Files come right before the words that name them. One that's missing here is fetched again, and never deleted for everyone.
+- If the project's whole folder is gone, everything comes back instead of being deleted for everyone. Something that somebody
+  else deleted goes to the Recycle Bin here, unless it was changed here since.
+- The words of a fixed note stay in the cloud copy until the note is deleted, after 30 days, so that everyone hears that it's
+  fixed. Its files go. Whoever has them keeps them for a week, as before.
+- Answers to a plan that somebody else is on wait here until it's handed back. Looking at a plan sends nothing.
+- How a plan's commands went comes to everyone, and what they printed stays on the PC where they ran (`runs_elsewhere.rs`).
+- What this Dogear doesn't understand stays there as it is, and a newer Dogear looks at it again.
 
 What's next, in this order:
 
-1. The PC follows a shared project: it takes what's new, sends what's different, and puts changes from both sides together.
-2. The pages: **People**, the invitation in the browser and in Dogear, the roster, and names as labels.
-3. The lock in the app: starting, Alt+A, a note that a locked plan checks, handing it back, taking over, and the small box.
-4. Who answered and noted what, **Same here**, and what each PC has pulled and built.
-5. Plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
+1. The pages: **People**, the invitation in the browser and in Dogear, the roster, and names as labels. With them, the app
+   starts to follow the projects it shares.
+2. The lock in the app: starting, Alt+A, a note that a locked plan checks, handing it back, taking over, and the small box.
+3. Who answered and noted what, **Same here**, and what each PC has pulled and built.
+4. Plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
 
 Choices made on the way:
 
@@ -716,6 +734,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 
 ## Not checked yet
 
+- Sharing a project with the real Cloudflare account, on two real PCs, and how much of what's free it takes there. The tests have
+  the real server on one computer, with three made-up people and an AI.
 - The numbers in the small box with Feast of the Forgotten, whose side isn't built yet. On GitHub's Windows machine the test
   itself plays the app.
 - One video for several notes through the real cloud copy. Bogdan set the copy up on 2026-12-25 with their own Cloudflare

@@ -13,9 +13,10 @@ use crate::plan_parts::What;
 use crate::plans::ListedPlan;
 use crate::printed::Line;
 use crate::run_words::away;
+use crate::runs_elsewhere::{newest, read as from_others};
 use crate::store::{Store, folders, write_whole};
 
-const RUNS: &str = "runs.json";
+pub(crate) const RUNS: &str = "runs.json";
 /// What the folder's name ends in, after the plan's.
 const PRINTED: &str = "printed";
 
@@ -60,10 +61,10 @@ pub struct Run {
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-struct Kept {
+pub(crate) struct Kept {
     /// How many there have been. A number is never used twice, as your agent may have been told it.
-    count: u32,
-    runs: Vec<Run>,
+    pub(crate) count: u32,
+    pub(crate) runs: Vec<Run>,
 }
 
 fn read(folder: &Path) -> Kept {
@@ -102,18 +103,30 @@ impl Store {
         Ok(self.printed_folder(project, name)?.join(format!("{number}.txt")))
     }
 
-    /// Every command you ran from this plan, as it went the last time.
+    /// Every command that ran from this plan, as it went the last time, here or on the PC of someone who shares the
+    /// project.
     pub fn runs(&self, project: &str, name: &str) -> Vec<Run> {
-        self.printed_folder(project, name).map(|folder| read(&folder).runs).unwrap_or_default()
+        let Ok(folder) = self.printed_folder(project, name) else { return Vec::new() };
+        let here = read(&folder).runs;
+        match from_others(&folder) {
+            others if others.is_empty() => here,
+            others => newest(here.into_iter().chain(others)),
+        }
     }
 
-    /// The same file for the cloud copy, with the words. None if you ran nothing.
-    pub fn runs_for_the_cloud(&self, project: &str, name: &str) -> Option<String> {
+    /// The same, with how each went in words, for where what it printed isn't.
+    pub(crate) fn runs_away(&self, project: &str, name: &str) -> Result<Vec<Run>> {
         let mut runs = self.runs(project, name);
         for run in &mut runs {
-            run.words = away(run, &self.printed_file(project, name, run.number).ok()?);
+            run.words = away(run, &self.printed_file(project, name, run.number)?);
             (run.errors, run.excerpt) = (Vec::new(), Vec::new());
         }
+        Ok(runs)
+    }
+
+    /// The same file for the cloud copy. None if you ran nothing.
+    pub fn runs_for_the_cloud(&self, project: &str, name: &str) -> Option<String> {
+        let runs = self.runs_away(project, name).ok()?;
         if runs.is_empty() { None } else { serde_json::to_string(&Kept { count: 0, runs }).ok() }
     }
 
@@ -139,7 +152,7 @@ impl Store {
     pub(crate) fn copy_runs(&self, from: &ListedPlan, to: &ListedPlan, steps: &[(Step, String)]) -> Result<()> {
         let [old, new] = [from, to].map(|plan| plan.file.with_extension(PRINTED));
         let mut kept = read(&new);
-        for run in read(&old).runs {
+        for run in self.runs(&from.project, &from.name) {
             let Some((_, key)) = steps.iter().find(|(step, _)| ran_at(&run, step)) else { continue };
             fs::create_dir_all(&new)?;
             kept.count += 1;

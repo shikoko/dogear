@@ -22,7 +22,7 @@ use crate::store::{Listed, Store, folder_name, folders, is_plain, read as read_n
 /// The folder in a project's folder.
 const PLANS: &str = "plans";
 /// Tells an agent how to write one. It's beside the plans, and isn't one.
-const GUIDE: &str = "how-to-write-one";
+pub(crate) const GUIDE: &str = "how-to-write-one";
 const GUIDE_WORDS: &str = include_str!("../../../docs/test-plans.md");
 
 /// A plan, your answers, and where it is.

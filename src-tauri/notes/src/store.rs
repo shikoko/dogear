@@ -4,7 +4,7 @@
 use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::ErrorKind;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use chrono::{DateTime, Local};
@@ -13,6 +13,8 @@ use serde::Serialize;
 use crate::error::{Error, Result};
 use crate::fix_files::{set_aside, stamp_of};
 use crate::moves;
+use crate::names::slug;
+pub use crate::names::{folder_name, is_plain};
 use crate::note::{Again, Note, Status};
 use crate::page::for_claude;
 use crate::plans::write_guide_beside;
@@ -39,27 +41,6 @@ pub struct Store {
     changing: Mutex<()>,
     /// The same, for the answers to a test plan (plans.rs).
     answering: Mutex<()>,
-}
-
-/// A name Windows takes for a folder.
-pub fn folder_name(name: &str) -> String {
-    let clean: String =
-        name.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { ' ' } else { c }).collect();
-    let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
-    let clean: String = clean.chars().take(60).collect();
-    let clean = clean.trim_matches([' ', '.']).to_string();
-    let stem = clean.split('.').next().unwrap_or_default().to_uppercase();
-    let numbered =
-        |word: &str| stem.strip_prefix(word).is_some_and(|n| n.len() == 1 && n != "0" && n.parse::<u8>().is_ok());
-    let reserved = ["CON", "PRN", "AUX", "NUL"].contains(&stem.as_str()) || numbered("COM") || numbered("LPT");
-    if clean.is_empty() || reserved { format!("Project {clean}").trim().to_string() } else { clean }
-}
-
-/// The start of what you said, for the folder's name: "bench-blocks-the-door".
-pub(crate) fn slug(text: &str) -> String {
-    let words: String = text.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
-    let words = words.split_whitespace().take(6).collect::<Vec<_>>().join("-");
-    words.chars().take(48).collect::<String>().trim_matches('-').to_string()
 }
 
 pub(crate) fn read(folder: &Path) -> Result<Note> {
@@ -248,7 +229,8 @@ impl Store {
     /// Changes when any note is made, changed or deleted, by Dogear or by anything else.
     pub fn stamp(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
-        for (_, parent) in folders(&self.root) {
+        // The ones with a dot are Dogear's own, and it writes in them itself.
+        for (_, parent) in folders(&self.root).into_iter().filter(|(name, _)| !name.starts_with('.')) {
             for (_, folder) in folders(&parent) {
                 // The folder's own time changes when a file is added to it, as a video of the fix is.
                 let changed = [&folder, &folder.join("note.json")]
@@ -288,12 +270,6 @@ fn listed(project: &str, id: String, folder: PathBuf) -> Option<Listed> {
     };
     let fix_stamp = stamp_of(&folder);
     Some(Listed { project: project.to_string(), id, folder, note, unreadable, fix_stamp })
-}
-
-/// A name of a file or a folder, and not a way out of the one it's in.
-pub fn is_plain(name: &str) -> bool {
-    let mut parts = Path::new(name).components();
-    matches!((parts.next(), parts.next()), (Some(Component::Normal(_)), None))
 }
 
 pub fn folders(parent: &Path) -> Vec<(String, PathBuf)> {
@@ -479,14 +455,5 @@ mod tests {
         for (project, id) in [("..", "A"), ("A", ".."), ("A", "../A"), ("", ""), ("A", "missing")] {
             assert!(store.folder(project, id).is_err(), "{project} / {id}");
         }
-    }
-
-    #[test]
-    fn project_names_make_safe_folders() {
-        assert_eq!(folder_name("Feast: of/the  Forgotten?"), "Feast of the Forgotten");
-        assert_eq!(folder_name("con"), "Project con");
-        assert_eq!(folder_name("COM1.x"), "Project COM1.x");
-        assert_eq!(folder_name("Comfy"), "Comfy");
-        assert_eq!(folder_name(" .. "), "Project");
     }
 }

@@ -5,6 +5,7 @@ export interface Changed {
   path: string;
   number: number;
   text?: string;
+  at?: number;
   size?: number;
 }
 export interface News {

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use dogear_notes::done::Done;
 use dogear_notes::error::Error;
 use dogear_notes::mcp::pictures::small;
+use dogear_notes::on_pc;
 use dogear_notes::settings::Settings;
 use dogear_notes::store::{Store, is_plain};
 use reqwest::blocking::Body;
@@ -67,12 +68,15 @@ impl Copying {
         Self { server, there: HashMap::new(), revision: None, came: HashSet::new(), sent: HashMap::new() }
     }
 
-    /// `left` hears how many notes are still to be sent, whenever that changes. It gives false to stop there.
+    /// `shared` are the ones of the projects that others work on too. Only what's about this PC is sent of those here, as
+    /// shared.rs does the rest. `left` hears how many notes are still to be sent, whenever that changes. It gives false to
+    /// stop there.
     pub fn round(
         &mut self,
         store: &Store,
         settings: &Settings,
         projects: &[String],
+        shared: &[String],
         left: &mut dyn FnMut(usize) -> bool,
     ) -> Result<Standing> {
         let mut standing = Standing::default();
@@ -84,9 +88,10 @@ impl Copying {
                 self.there = self.server.have()?;
                 self.revision = Some(news.revision);
             }
+            self.there.retain(|path, _| !is_shared(path, shared));
             let News { used, most, asked, .. } = news;
             standing = Standing { used, most, waiting: 0, asked };
-            if self.send(&mut standing, after, parcels(store, settings, projects), left)? {
+            if self.send(&mut standing, after, parcels(store, settings, projects, shared), left)? {
                 break;
             }
         }
@@ -252,6 +257,11 @@ impl Copying {
         self.revision = Some(revision);
         Ok(true)
     }
+}
+
+/// It's in one of these projects, and isn't only about this PC.
+fn is_shared(path: &str, shared: &[String]) -> bool {
+    path.split_once('/').is_some_and(|(project, name)| name != on_pc::THERE && shared.iter().any(|it| it == project))
 }
 
 /// A note that can't be read, or a plan that isn't one, mustn't keep the rest from being done.

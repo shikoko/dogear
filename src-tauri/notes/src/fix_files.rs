@@ -3,6 +3,7 @@
 
 use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
 /// How the names of your pictures and videos of a fix that didn't do it start.
@@ -54,6 +55,25 @@ pub fn inside(folder: &Path, name: &str) -> Option<PathBuf> {
     let plain = Path::new(name).components().all(|part| matches!(part, Component::Normal(_)));
     let path = fs::canonicalize(folder.join(name)).ok().filter(|path| plain && path.is_file())?;
     path.starts_with(fs::canonicalize(folder).ok()?).then_some(path)
+}
+
+/// Two files with the same in them. In the cloud copy the older ones aren't there, so there it's never the same.
+pub(crate) fn is_same_file(one: &Path, other: &Path) -> bool {
+    let size = |path: &Path| fs::metadata(path).map(|about| about.len()).ok();
+    if size(one).is_none() || size(one) != size(other) {
+        return false;
+    }
+    let (Ok(mut one), Ok(mut other)) = (fs::File::open(one), fs::File::open(other)) else { return false };
+    let (mut here, mut there) = (vec![0; 1 << 16], vec![0; 1 << 16]);
+    loop {
+        let Ok(count) = one.read(&mut here) else { return false };
+        if count == 0 {
+            return true;
+        }
+        if other.read_exact(&mut there[..count]).is_err() || here[..count] != there[..count] {
+            return false;
+        }
+    }
 }
 
 #[cfg(test)]

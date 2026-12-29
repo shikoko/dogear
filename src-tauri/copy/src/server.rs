@@ -114,7 +114,11 @@ impl Server {
     }
 
     fn ask<T: DeserializeOwned>(&self, what: &str, with: &impl Serialize) -> Result<T> {
-        let address = format!("{}/dogear/{what}", self.address);
+        self.ask_at(&format!("dogear/{what}"), with)
+    }
+
+    pub(crate) fn ask_at<T: DeserializeOwned>(&self, place: &str, with: &impl Serialize) -> Result<T> {
+        let address = format!("{}/{place}", self.address);
         let answer = self.client.post(address).bearer_auth(&self.secret).json(with).send()?;
         match answer.status() {
             StatusCode::OK => Ok(answer.json()?),
@@ -178,6 +182,11 @@ impl Server {
             link: String,
         }
         let Some(There { link }) = self.ask("sent", &json!({ "name": name }))? else { return Ok(false) };
+        self.download(&link, to)
+    }
+
+    /// The same, with a link that it got before.
+    pub(crate) fn download(&self, link: &str, to: &Path) -> Result<bool> {
         let mut answer = self.client.get(link).timeout(Duration::from_secs(600)).send()?;
         if !answer.status().is_success() {
             return Ok(false);
