@@ -52,7 +52,7 @@ export function Calendar({ fixed }: { fixed: Fixed[] }) {
   return (
     <div className="calendar" ref={box} style={{ "--day": `${size}px`, "--gap": `${gap}px` } as CSSProperties}>
       <div className="weeks" aria-hidden="true" onPointerLeave={() => setOver(null)}>
-        <div className="names">
+        <div className="weekdays">
           <b />
           {weeks[0]?.map(({ date }, at) => <span key={at}>{at % 2 === 0 && date.toLocaleDateString([], { weekday: "short" })}</span>)}
         </div>

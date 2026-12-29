@@ -174,6 +174,15 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
     const [day, panel] = [(await today.boundingBox())!, (await page.locator(".calendar").boundingBox())!];
     expect(Math.abs(day.x + day.width - panel.x - panel.width)).toBeLessThan(1);
     expect(Math.abs(day.width - day.height)).toBeLessThan(0.1);
+    // Each day's name is beside its row, and the rows are over the line under them.
+    const [names, first] = [page.locator(".calendar .weekdays span"), page.locator(".calendar .weeks > div:nth-child(2) u")];
+    for (let at = 0; at < 7; at++) {
+      const [name, row] = [(await names.nth(at).boundingBox())!, (await first.nth(at).boundingBox())!];
+      expect(Math.abs(name.y - row.y)).toBeLessThan(1);
+      expect(name.x).toBeLessThan(row.x);
+    }
+    const [last, line] = [(await first.last().boundingBox())!, (await page.locator(".calendar footer").boundingBox())!];
+    expect(last.y + last.height).toBeLessThan(line.y);
     await today.hover();
     await expect(page.locator(".light-card")).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".light-card")).toContainText("2 fixed");

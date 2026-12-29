@@ -109,14 +109,14 @@
   position: relative;
 }
 
-.calendar .weeks > div:not(.names) {
+.calendar .weeks > div:not(.weekdays) {
   position: absolute;
   top: 0;
   width: var(--day);
 }
 
 .calendar b,
-.calendar .names span {
+.calendar .weekdays span {
   display: block;
   font: 400 12px/18px var(--mono);
   white-space: nowrap;
@@ -129,7 +129,7 @@
   margin-bottom: 4px;
 }
 
-.calendar .names span {
+.calendar .weekdays span {
   height: var(--day);
   margin-bottom: var(--gap);
   line-height: var(--day);
