@@ -1,5 +1,5 @@
 //! The lines about a test plan itself, over its steps: its title, its git branch, the version of the app to test, which round
-//! of testing it belongs to, and why it can't be tested yet.
+//! of testing it belongs to, who tests it, and why it can't be tested yet.
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -19,6 +19,8 @@ pub(crate) enum About {
     Order,
     /// The plans that replace it, so it's in the archive (plan_archive.rs).
     Newer,
+    /// Who tests it in a shared project: someone's name, or everyone (plan_testers.rs).
+    For,
 }
 
 /// Between the names of plans, as no file can have this in its name. A comma can be in one.
@@ -59,6 +61,7 @@ impl About {
             Self::Round => format!("Round: {value}"),
             Self::Order => format!("Order: {value}"),
             Self::Newer => format!("Replaced by: {value}"),
+            Self::For => format!("For: {value}"),
         }
     }
 
@@ -71,15 +74,16 @@ impl About {
             Self::Round => plan.round.clone(),
             Self::Order => plan.order.map(|order| order.to_string()).unwrap_or_default(),
             Self::Newer => plan.newer.join(BETWEEN),
+            Self::For => plan.meant_for.clone(),
         }
     }
 
-    pub(crate) const ALL: [Self; 7] =
-        [Self::Title, Self::Branch, Self::Version, Self::NotReady, Self::Round, Self::Order, Self::Newer];
+    pub(crate) const ALL: [Self; 8] =
+        [Self::Title, Self::Branch, Self::Version, Self::NotReady, Self::Round, Self::Order, Self::Newer, Self::For];
 
     /// Only right under the title, as a plan can have a step or a section that says such a thing.
     pub(crate) fn is_under_the_title(self) -> bool {
-        matches!(self, Self::Round | Self::Order | Self::Newer)
+        matches!(self, Self::Round | Self::Order | Self::Newer | Self::For)
     }
 }
 
@@ -94,11 +98,12 @@ pub(crate) fn said(words: &str) -> Option<(About, String)> {
         "round" => About::Round,
         "order" => About::Order,
         "replaced by" => About::Newer,
+        "for" => About::For,
         _ => return None,
     };
     let value = value.trim();
     let fits = match about {
-        About::Round | About::NotReady | About::Newer => true,
+        About::Round | About::NotReady | About::Newer | About::For => true,
         About::Order => order_in(value).is_some(),
         _ => !value.contains(char::is_whitespace),
     };

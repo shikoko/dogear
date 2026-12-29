@@ -113,6 +113,9 @@ pub struct Plan {
     pub order: Option<u32>,
     /// The names of the plans that replace it.
     pub newer: Vec<String>,
+    /// Who tests it, in the agent's words (plan_testers.rs).
+    #[serde(skip)]
+    pub meant_for: String,
     pub sections: Vec<Section>,
     /// Where the lines about the plan itself are.
     #[serde(skip)]
@@ -258,6 +261,7 @@ impl Reading {
             About::NotReady => self.plan.not_ready = value,
             About::Round => self.plan.round = value,
             About::Order => self.plan.order = order_in(&value),
+            About::For => self.plan.meant_for = value,
             About::Newer => {
                 let names = value.split(BETWEEN.trim()).map(|name| name.trim().to_string());
                 self.plan.newer = names.filter(|name| !name.is_empty()).collect();

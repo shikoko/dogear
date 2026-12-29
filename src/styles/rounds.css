@@ -120,6 +120,7 @@
 .round-page em {
   flex: none;
   display: flex;
+  align-items: center;
   width: 116px;
   font-style: normal;
 }

@@ -11,7 +11,7 @@ use chrono::{DateTime, Local};
 
 use crate::error::Result;
 use crate::plan::{Plan, Step};
-use crate::plan_answers::{Answer, Answers, Verdict, is_same};
+use crate::plan_answers::{Answer, Verdict, is_same};
 use crate::plan_results::{indented, page_of, said_by, step_in_words, title_of, whose_answer};
 use crate::plans::ListedPlan;
 use crate::store::{Listed, Store, write_whole};
@@ -75,15 +75,23 @@ impl Store {
     /// Whoever calls this has the turn to change the answers.
     pub(crate) fn keep_earlier(&self, project: &str, name: &str, new: &Plan, now: DateTime<Local>) -> Result<()> {
         let old = self.plan(project, name)?;
-        if !old.is_over_with(new) {
+        let who = self.who(project);
+        if !old.is_over_with(new) && !old.others().iter().any(|other| old.seen_by(other, &who).is_over_with(new)) {
             return Ok(());
         }
         let kept = self.earlier(project, name);
         let notes: Vec<_> = self.list().into_iter().filter(|note| note.project == project).collect();
-        let said = Answers::read(&old.file.with_extension("json")).unwrap_or_default().steps;
-        let Some(words) = in_words(&old, &said, &kept, &notes, &self.who(project), &self.runs_in_words(&old)) else {
+        let said = self.given(&old).unwrap_or_default().steps;
+        let runs = self.runs_in_words(&old);
+        let mut words: Vec<_> = in_words(&old, &said, &kept, &notes, &who, &runs).into_iter().collect();
+        for other in old.others() {
+            // The commands are there once, and what the others said has their names.
+            words.extend(in_words(&old.seen_by(other, &who), &other.answers, &kept, &notes, &who, &BTreeMap::new()));
+        }
+        if words.is_empty() {
             return Ok(());
-        };
+        }
+        let words = words.join("\n");
         let version = Some(&old.plan.version).filter(|it| !it.is_empty()).map(|it| format!(" for {it}"));
         let (title, until) = (title_of(&old), now.format("%Y-%m-%d %H:%M"));
         let text = format!("\"{title}\"{}, until {until}\n\n{words}", version.unwrap_or_default());

@@ -686,7 +686,21 @@ How the steps for whoever does git work (`plan_commit.rs`, `ForOther.tsx`):
 - The results they send say which of these steps are done and which aren't.
 - If nobody was chosen for git, everyone does all the steps.
 
-What's next: plans for one person or for everyone, and choosing between answers.
+How who tests a plan works (`plan_testers.rs`, `plan_each.rs`, `plan_apart.rs`, `WhoTests.tsx`, `Settle.tsx`):
+
+- `For:` under the title is the agent's choice, and `testers` in the answers is a person's, which counts more. A name is only a
+  mark in the list. Nobody can choose any more once there's an answer.
+- In a plan for everyone, each person's answers are in `each` in its file, by their number. When a PC reads the file, that
+  person's own are put where the answers of any other plan are (`turn_to`), and are put back before it's written. So the steps,
+  the small box and everything else work the same.
+- `asked` has who was in the project at the first answer. The plan is finished once each of them has answered every step that's
+  theirs, and an answer was chosen wherever two don't agree. Whoever left isn't waited for.
+- Two answers don't agree if one is done and the other wrong, or if one is Yes and the other No. What people wrote at a question
+  isn't compared. A new answer after somebody chose opens the choice again.
+- A note that a step checks is wrong if it's wrong for anybody. Each answer keeps which fix it was about (`tries`), so after
+  another fix everyone looks again. When somebody chooses, the note goes where that answer says.
+- The server has no lock for such a plan. If somebody still has one from before, whoever answers next takes it and gives it
+  back.
 
 Choices made on the way:
 

@@ -14,6 +14,7 @@ use crate::plan::{self, Plan, Step};
 use crate::plan_change::{Action, Change};
 use crate::plan_earlier::Earlier;
 use crate::plan_named::ids;
+use crate::plan_testers;
 use crate::plan_ways::has_an_if;
 use crate::plans::ListedPlan;
 use crate::settings;
@@ -47,6 +48,7 @@ pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> R
         words += " It has no `Branch:`, so Dogear can only tell by its title that a later one is about the same work.";
     }
     words += still_over(&plan);
+    words += &plan_testers::about(&plan, &store.who(project));
     if plan.is_waiting() {
         words += &format!("\n\n{}", waiting(&plan));
     } else if old.as_ref().is_some_and(ListedPlan::is_waiting) {

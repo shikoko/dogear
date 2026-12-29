@@ -1,0 +1,108 @@
+/* A plan that everyone tests: who that is on its first page, and what each of you says where you don't agree. */
+.testers {
+  margin-bottom: 12px;
+}
+
+.testers .chip {
+  color: var(--who, var(--text));
+}
+
+.how-far {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.how-far .person {
+  height: 21px;
+  margin-right: 5px;
+  padding: 0 6px;
+  font-size: 12.5px;
+}
+
+.round-page li > em .person {
+  margin-left: 5px;
+}
+
+.settle .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.settle h1 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.settle h3 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.settle .far {
+  flex: none;
+  font-size: 15px;
+}
+
+.settle .sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.settle .sides > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  background: var(--bg-sunk);
+  border-radius: 6px;
+}
+
+.settle .sides > .counts {
+  background: var(--bg-raised);
+}
+
+.settle .sides p {
+  min-height: 20px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.settle .sides .pixel {
+  margin-top: auto;
+}
+
+.settle .says {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.settle .says b {
+  font-weight: 600;
+}
+
+.settle .says .person {
+  height: 23px;
+  font-size: 13px;
+}
+
+.settle .is-done > :is(.dots, b) {
+  color: var(--fixed);
+}
+
+.settle .is-wrong > :is(.dots, b) {
+  color: var(--danger);
+}

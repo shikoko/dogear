@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use chrono::DateTime;
+use chrono::{DateTime, FixedOffset};
 use serde_json::{Map, Value, json};
 
 use crate::error::Result;
@@ -69,18 +69,38 @@ pub(super) fn answers(before: &str, here: &str, there: &str) -> Result<String> {
     let mut answers = fields(&before, &here, &there);
     let went = |of: &Fields| of.get("went").and_then(|it| DateTime::parse_from_rfc3339(it.as_str()?).ok());
     take(&mut answers, if went(&here) > went(&there) { &here } else { &there }, &THE_PLACE);
-    let steps = |of: &Fields| of.get("steps").and_then(Value::as_object).cloned().unwrap_or_default();
-    let (before, here, there) = (steps(&before), steps(&here), steps(&there));
-    if let Some(all) = answers.get_mut("steps").and_then(Value::as_object_mut) {
-        for (key, there) in there.iter().filter(|(key, _)| both_changed(&before, &here, &there, key)) {
-            let Some(here) = here.get(key) else { continue };
-            let said = |it: &Value| (it["verdict"].clone(), it["text"].as_str().unwrap_or_default().to_string());
-            if said(here) != said(there) {
-                all.insert(key.clone(), with_before(there, here));
+    let sides = [&before, &here, &there];
+    if let Some(all) = answers.get_mut("steps") {
+        for (key, here, there) in said_twice(sides.map(|it| it.get("steps"))) {
+            all[key] = with_before(there, here);
+        }
+    }
+    // In a plan for everyone, only one of the two is about what this person says now.
+    if let Some(each) = answers.get_mut("each").and_then(Value::as_object_mut) {
+        for (person, own) in each {
+            for (key, here, there) in said_twice(sides.map(|it| it.get("each")?.get(person)?.get("steps"))) {
+                own["steps"][key] = if at(here, "at") > at(there, "at") { here } else { there }.clone();
             }
         }
     }
     written(&answers)
+}
+
+/// The steps that both sides answered since, and not in the same way.
+fn said_twice(steps: [Option<&Value>; 3]) -> impl Iterator<Item = (&str, &Value, &Value)> {
+    let [before, here, there] = steps.map(|it| it.and_then(Value::as_object));
+    let said = |it: &Value| (it["verdict"].clone(), it["text"].as_str().unwrap_or_default().to_string());
+    here.zip(there).into_iter().flat_map(move |(here, there)| {
+        there.iter().filter_map(move |(key, there)| {
+            let (here, before) = (here.get(key)?, before.and_then(|it| it.get(key)));
+            let both = Some(here) != before && Some(there) != before && said(here) != said(there);
+            both.then_some((key.as_str(), here, there))
+        })
+    })
+}
+
+fn at(of: &Value, name: &str) -> Option<DateTime<FixedOffset>> {
+    DateTime::parse_from_rfc3339(of.get(name)?.as_str()?).ok()
 }
 
 /// The answer that was there first, with the other one as something that was said before.
@@ -114,6 +134,13 @@ pub fn is_only_the_place(before: &str, here: &str) -> bool {
     let [before, here] = [before, here].map(|text| {
         let mut answers = read(text).unwrap_or_default();
         THE_PLACE.iter().for_each(|name| drop(answers.remove(*name)));
+        // In a plan for everyone, each has a place.
+        if let Some(each) = answers.get_mut("each").and_then(Value::as_object_mut) {
+            each.retain(|_, own| own.get("steps").and_then(Value::as_object).is_some_and(|steps| !steps.is_empty()));
+            for own in each.values_mut().filter_map(Value::as_object_mut) {
+                THE_PLACE.iter().for_each(|name| drop(own.remove(*name)));
+            }
+        }
         // Someone who only looks at a plan has a file without answers.
         answers.retain(|_, it| !it.as_object().is_some_and(Map::is_empty));
         answers

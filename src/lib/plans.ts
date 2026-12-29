@@ -1,6 +1,7 @@
 import type { Listed } from "../api";
 import { type Answer, type Part, type Plan, planResults, type Step, toldResults } from "../planApi";
 import { copyText } from "./clipboard";
+import { othersAnswers, othersLeft, toChoose } from "./each";
 import { eachOf, eachToSee, forEachNote, onceEach, startOf, wholeOf } from "./shared";
 import { isForOther } from "./ways";
 
@@ -35,8 +36,23 @@ export function stateOf(plan: Plan, step: Step): State {
 /** How many steps have no answer yet. */
 export const left = (plan: Plan) => stepsOf(plan).filter((step) => stateOf(plan, step) === "open").length;
 
+/** You're done with it, and somebody else who tests it isn't. */
+export const waitsForOthers = (plan: Plan) => left(plan) === 0 && othersLeft(plan).length > 0;
+
+/** Everyone who tests it is done, and doesn't say the same everywhere. */
+export const isApart = (plan: Plan) =>
+  !plan.ended && !plan.archived && !!plan.each?.apart.length && left(plan) === 0 && othersLeft(plan).length === 0;
+
+/** Nobody has anything left to do in it, and an answer was chosen wherever you didn't agree. */
+export const isFinished = (plan: Plan) =>
+  (left(plan) === 0 || plan.each?.asked === false) && othersLeft(plan).length === 0 && toChoose(plan).length === 0;
+
+/** Claude knows all that was said in it. */
+const knowsAll = (plan: Plan) =>
+  [...eachOf(plan).flatMap(({ key }) => plan.answers[key] ?? []), ...othersAnswers(plan)].every((it) => it.told);
+
 /** There's something left to do, or to tell Claude. */
-export const canEnd = (plan: Plan) => eachOf(plan).some((step) => !plan.answers[step.key]?.told);
+export const canEnd = (plan: Plan) => !isFinished(plan) || !knowsAll(plan);
 
 /** The same, and you didn't end it, nor do newer ones replace it. One that can't be read needs you too. */
 export const isGoing = (plan: Plan) => !plan.archived && (!!plan.unreadable || (!plan.ended && canEnd(plan)));
@@ -48,11 +64,11 @@ export const isWaiting = (plan: Plan) => plan.notReady !== "" && !plan.unreadabl
 export const isTaken = (plan: Plan) => !!plan.held && !plan.held.mine && !plan.unreadable && !plan.ended && !plan.archived && left(plan) > 0;
 
 /** There's a step to do now. */
-export const canTest = (plan: Plan) => isGoing(plan) && left(plan) > 0 && !isWaiting(plan) && !isTaken(plan);
+export const canTest = (plan: Plan) =>
+  isGoing(plan) && (left(plan) > 0 || (isApart(plan) && toChoose(plan).length > 0)) && !isWaiting(plan) && !isTaken(plan);
 
 /** It's over, and Claude knows every answer. */
-export const isTold = (plan: Plan) =>
-  eachOf(plan).every((step) => (plan.answers[step.key] ? plan.answers[step.key]?.told : plan.ended));
+export const isTold = (plan: Plan) => (plan.ended || isFinished(plan)) && knowsAll(plan);
 
 /** What the plan says about itself, under its title. */
 export const introOf = ({ sections: [first] }: Plan): string => (first && !first.name ? first.about : "");

@@ -1,7 +1,7 @@
 // Two people and a project that one of them shares, in the test of the real app: the first makes an invitation, the second
-// opens it and joins, both add something and saw the same, the first takes over the plan that the second started, and the second is taken out
-// again. They take turns with the same Dogear, as only
-// one can be open, and each has a folder of notes and a name of their own. run.mjs runs these steps between its own.
+// opens it and joins, both add something and saw the same, the first takes over the plan that the second started, they don't
+// agree in a plan that both test, and the second is taken out again. They take turns with the same Dogear, as only one can be
+// open, and each has a folder of notes and a name of their own. run.mjs runs these steps between its own.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +10,8 @@ import { join } from "node:path";
 const NOTE = "It closed";
 const ADDED = "It closes here too";
 const PLAN = "wicks.md";
+/** Both test this one. */
+const EACH = "glow.md";
 
 /**
  * `app` gives the Dogear that's open, `as` closes it and opens it with another folder of notes, and `ask` asks it something.
@@ -18,7 +20,7 @@ const PLAN = "wicks.md";
 export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server }) {
   /** What opens Dogear, as on the button of the invitation's page. */
   let opens = "";
-  const plan = (home) => join(home, "Lantern", "plans", PLAN);
+  const plan = (home, name = PLAN) => join(home, "Lantern", "plans", name);
   /** As the PC and the cloud copy both had it last (copy/src/shared/seen.rs). */
   const both = (home, path = join("plans", PLAN)) => {
     const file = join(home, ".shared", "Lantern", "words", path);
@@ -36,7 +38,8 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
     if (it?.problem) throw new Error(it.problem);
     return it && it.left === 0 && !it.offline;
   };
-  const wicks = async () => (await ask("plans")).find((it) => it.title === "Wicks");
+  const titled = async (title) => (await ask("plans")).find((it) => it.title === title);
+  const wicks = () => titled("Wicks");
   const people = async () => {
     // It's chosen already if there's no other.
     if ((await app().execute("return document.querySelector('.project-switch b').textContent;")) !== "Lantern") {
@@ -49,6 +52,7 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
   return {
     "shares a project, and copies an invitation": async () => {
       writeFileSync(plan(mine), "# Wicks\n\n- Look at the wick\n");
+      writeFileSync(plan(mine, EACH), "# The glow\nFor: everyone\n\n- The glow looks warm\n");
       await app().click(".sidebar button", "Back");
       await people();
       await app().type(".cloud li input", "Ana");
@@ -99,6 +103,14 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
       await app().click(".answer button", "Done");
       await until("Sending the answer", async () => (await settled()) && both(theirs, join("plans", "wicks.json")).includes("done"), 60);
     },
+    "answers a plan that both test": async () => {
+      await app().click(".sidebar button", "The glow");
+      await app().waitFor("main", { text: "It doesn't lock." });
+      await app().click(".plan-end .actions button", "Start");
+      await app().click(".answer button", "Done");
+      await app().waitFor("main", { text: "You're done with this one" });
+      await until("Sending the answer", async () => (await settled()) && both(theirs, join("plans", "glow.json")).includes("done"), 60);
+    },
     "gets it on the first one's PC, where that plan is taken": async () => {
       await as(mine);
       await until("Getting it", () => isAdded(mine) && readFileSync(plan(mine), "utf8").includes("Light it"), 60);
@@ -120,6 +132,19 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
       if (also?.[0]?.by !== 2 || added.at(-1).by !== 2) throw new Error(JSON.stringify({ also, added }));
       await app().click(".plan-bar button", "Hand it back");
       await until("Handing it back", async () => !(await wicks()).held && (await settled()));
+    },
+    "chooses whose answer counts where they don't agree": async () => {
+      const { name, sections } = await titled("The glow");
+      const [{ key }] = sections[0].steps;
+      await ask("answer_step", { project: "Lantern", name, keys: [key], answer: { verdict: "wrong", text: "It looks cold" }, goOn: true });
+      await app().click(".sidebar button", "The glow");
+      await app().waitFor("h1", { text: "You don't all agree on 1 step" });
+      await app().click(".sides div:nth-child(2) button", "Choose this one");
+      await app().waitFor(".sides .counts .person", { text: "Tom" });
+      const { answers, each } = await titled("The glow");
+      if (answers[key].verdict !== "wrong" || each.others[0].answers[key].verdict !== "done" || each.chosen[key].person !== 2) {
+        throw new Error(JSON.stringify({ answers, each }));
+      }
     },
     "takes the other one out": async () => {
       await people();

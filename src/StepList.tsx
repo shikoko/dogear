@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Listed } from "./api";
 import { CopyDots, PartDots, StepDots } from "./dots";
 import { Gits } from "./ForOther";
-import { checkedAt, inList, keyOf, kindOf, left, SAID, stateOf, stepsOf, wordsOf } from "./lib/plans";
+import { checkedAt, inList, keyOf, kindOf, left, SAID, stateOf, stepsOf, waitsForOthers, wordsOf } from "./lib/plans";
 import { when } from "./lib/notes";
 import { onceEach, startOf, wholeKey } from "./lib/shared";
 import { isForOther, isNeeded, treeOf } from "./lib/ways";
@@ -53,7 +53,7 @@ export function StepList({ plan, others, notes, on, copied, onCopy, onStep, onTi
           <button type="button" className="pixel" onClick={onCopy}>
             <CopyDots />
             <span className="caps" role="status">
-              {copied ? "Copied. Paste it to Claude" : left(plan) > 0 && !plan.ended ? "Copy results so far" : "Copy the results"}
+              {copied ? "Copied. Paste it to Claude" : (left(plan) > 0 || waitsForOthers(plan)) && !plan.ended ? "Copy results so far" : "Copy the results"}
             </span>
           </button>
         </div>

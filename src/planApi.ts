@@ -78,6 +78,32 @@ export interface Held {
   lost: boolean;
 }
 
+/** Who tests a plan. One for somebody is only marked as theirs, and one for everyone doesn't lock. */
+export type Testers = { who: "anyone" } | { who: "everyone" } | { who: "one"; number: number; name: string };
+
+/** Somebody else who answers a plan for everyone. */
+export interface Other {
+  number: number;
+  name: string;
+  answers: Record<string, Answer>;
+  /** How many steps they still have to do, and of how many. */
+  left: number;
+  of: number;
+  /** The plan isn't finished without them. */
+  asked: boolean;
+}
+
+/** What only a plan for everyone has. lib/each.ts has what follows from it. */
+export interface Each {
+  others: Other[];
+  /** The plan isn't finished without you, as you were there when it began. */
+  asked: boolean;
+  /** The keys of the steps that you don't agree on. */
+  apart: string[];
+  /** Whose answer counts there, where somebody chose. */
+  chosen: Record<string, { person: number; by: number; at: string }>;
+}
+
 export interface Plan {
   project: string;
   name: string;
@@ -114,6 +140,9 @@ export interface Plan {
   /** Whoever does git in its project. Nobody if you do it yourself. */
   forGit: { number: number; name: string }[];
   held: Held | null;
+  testers: Testers;
+  /** Null unless everyone tests it. */
+  each: Each | null;
 }
 
 export interface Results {
@@ -136,6 +165,10 @@ export const wrongAtStep = (plan: Which, key: string, text: string) => invoke<vo
 export const goToStep = (plan: Which, key: string) => invoke<void>("go_to_step", { ...which(plan), key });
 export const planResults = (plan: Which) => invoke<Results>("plan_results", which(plan));
 export const toldResults = (plan: Which, notes: string[]) => invoke<void>("told_results", { ...which(plan), notes });
+/** `testers` is `anyone`, `everyone` or somebody's number. */
+export const setTesters = (plan: Which, testers: string) => invoke<void>("set_testers", { ...which(plan), testers });
+/** Whose answer counts at a step that you don't agree on. */
+export const chooseAnswer = (plan: Which, key: string, person: number) => invoke<void>("choose_answer", { ...which(plan), key, person });
 /** Ends the plan, or goes on with it. */
 export const endPlan = (plan: Which, end: boolean) => invoke<void>("end_plan", { ...which(plan), end });
 /** Takes the plan out of the archive. */

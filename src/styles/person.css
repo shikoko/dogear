@@ -1,7 +1,10 @@
 /* Somebody's name, the same everywhere: a label in their own colour, as tall as the words it's among need. */
-.person {
+.person,
+.person-1 {
   --who: #c9e265;
+}
 
+.person {
   display: inline-flex;
   flex: none;
   align-items: center;

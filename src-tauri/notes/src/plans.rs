@@ -14,11 +14,13 @@ use crate::error::{Error, Result};
 use crate::note::Note;
 use crate::plan::{self, Plan, Step};
 use crate::plan_answers::{Answer, Answers, stands};
+use crate::plan_each::{Each, stands as stands_for};
 use crate::plan_end::is_over;
 use crate::plan_order::{Part, part_in, part_of};
+use crate::plan_testers::Testers;
 use crate::recycle::bin;
 use crate::store::{Store, folder_name, folders, is_plain, read as read_note, write_whole};
-use crate::who::{Held, Somebody};
+use crate::who::{Held, Somebody, known};
 
 /// The folder in a project's folder.
 const PLANS: &str = "plans";
@@ -59,6 +61,10 @@ pub struct ListedPlan {
     pub for_git: Vec<Somebody>,
     /// Who is on it, if somebody started it.
     pub held: Option<Held>,
+    /// Who tests it.
+    pub testers: Testers,
+    /// What the others said, if everyone tests it.
+    pub each: Option<Each>,
     #[serde(skip)]
     written: Option<SystemTime>,
     /// When you last went to it, or answered a step.
@@ -80,14 +86,12 @@ impl ListedPlan {
 
     /// There's something left to do, or to tell the agent.
     pub fn is_live(&self) -> bool {
-        !self.archived
-            && !self.ended
-            && self.steps().any(|step| self.answers.get(&step.key).is_none_or(|answer| !answer.told))
+        !self.archived && !self.ended && (!self.is_finished() || self.all_answers().any(|answer| !answer.told))
     }
 
     /// Nothing is left to do in it, whether or not the agent knows how it went.
     pub fn is_done(&self) -> bool {
-        self.ended || self.steps().all(|step| self.answers.contains_key(&step.key))
+        self.ended || self.is_finished()
     }
 
     /// When you, or your agent, last did something with it.
@@ -140,18 +144,32 @@ impl Store {
         }
         let kept = file.with_extension("json");
         let mut said = Answers::read(&kept).unwrap_or_default();
+        let who = self.who(&project);
+        let mut testers = Testers::of(&plan, &said, &who);
+        if said.has_each() || testers == Testers::Everyone {
+            testers = Testers::Everyone;
+            said.turn_to(known(who.me));
+        }
         let moved = said.follow(&plan, |id| self.note_of(&project, id));
+        let each = (testers == Testers::Everyone).then(|| Each::others(self, &project, &plan, &said, &who));
         let keys: HashSet<_> = plan.steps().map(|step| step.key.clone()).collect();
         let (mut answers, mut before) = (BTreeMap::new(), BTreeMap::new());
         for step in plan.sections.iter_mut().flat_map(|section| &mut section.steps) {
             step.was.extend(said.had(&step.key).filter(|key| !keys.contains(*key)).cloned());
             let said = said.steps.get(&step.key);
+            // One that the agent wrote there is everyone's.
+            let is_shared = each.is_some() && !step.note.is_empty();
             // The note you made there is the one it checks from then on.
             if step.note.is_empty() {
                 step.note = said.map(|said| said.note.clone()).unwrap_or_default();
             }
             let note = self.note_of(&project, &step.note);
-            if let Some(answer) = stands(step, said, note.as_ref()) {
+            let answer = if is_shared {
+                stands_for(known(who.me), step, said, note.as_ref())
+            } else {
+                stands(step, said, note.as_ref())
+            };
+            if let Some(answer) = answer {
                 answers.insert(step.key.clone(), answer);
             } else if let Some(said) = said {
                 before.insert(step.key.clone(), said.clone());
@@ -161,15 +179,16 @@ impl Store {
         let news = !before.is_empty() && at >= modified(&kept);
         let went = DateTime::parse_from_rfc3339(&said.went).ok().map(SystemTime::from);
         let begun = said.has_begun(&plan.version);
-        let (written, on, ended) = (at, said.on, said.ended);
         let archived = !plan.newer.is_empty() && said.back != plan.newer;
+        let (written, on, ended) = (at, std::mem::take(&mut said.on), said.ended.take());
         let part = part_of(&plan).or_else(|| part_in(&name));
         let at = at.map(|at| DateTime::<Local>::from(at).to_rfc3339()).unwrap_or_default();
-        let who = self.who(&project);
         let mut listed = ListedPlan {
             shared: who.is_shared(),
             for_git: who.for_git(),
-            held: who.on(&name),
+            held: who.on(&name).filter(|_| each.is_none()),
+            testers,
+            each,
             project,
             name,
             file,
@@ -190,6 +209,7 @@ impl Store {
         listed.ended = ended.is_some_and(|ended| is_over(&ended, &listed));
         let on = listed.step(&listed.on).filter(|step| !news && listed.is_needed(step)).map(|step| step.key.clone());
         listed.on = on.unwrap_or_else(|| if listed.ended { String::new() } else { listed.next("") });
+        listed.compare(&said, &who);
         Some(listed)
     }
 

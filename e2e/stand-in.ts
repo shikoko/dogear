@@ -91,6 +91,15 @@ function standIn(answers: Answers) {
       if (args.goOn !== false) found.on = after?.key ?? "";
     }
     if (command === "start_plan" && found) found.held = { number: 1, name: "Bogdan", mine: true, since: Date.now(), last: Date.now(), lost: false };
+    if (command === "set_testers" && found) {
+      const [who, all] = [String(args.testers), found.sections.flatMap((section) => section.steps).length];
+      const names = [2, 3].map((number) => ({ number, name: number === 2 ? "Ana" : "Tom" }));
+      const one = names.find((it) => String(it.number) === who) ?? { number: 1, name: "Bogdan" };
+      found.testers = who === "anyone" || who === "everyone" ? { who } : { who: "one", ...one };
+      const others = names.map((it) => ({ ...it, answers: {}, left: all, of: all, asked: true }));
+      found.each = who === "everyone" ? { others, asked: true, apart: [], chosen: {} } : null;
+    }
+    if (command === "choose_answer" && found?.each) found.each.chosen[key] = { person: Number(args.person), by: 1, at: new Date().toISOString() };
     if (command === "hand_back" && found) found.held = null;
     if (command === "next_in_box" && box) box.plan = plans.find((it) => !it.held || it.held.mine) ?? null;
     tell(command.endsWith("on_step") || command.endsWith("in_box") || command === "back_to_step" ? "note-box" : "changed");
@@ -136,7 +145,7 @@ function standIn(answers: Answers) {
     return null;
   }
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
-  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|try_again)_in_box|plan_(guide|results)|told_results|end_plan|put_plan_back|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
+  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|try_again)_in_box|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
 
   const FILMS = /^(films|(delete|note_on)_film|film_looks_right|keep_film_frame|open_film_folder)$/;
 

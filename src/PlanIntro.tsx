@@ -11,6 +11,7 @@ import type { Plan } from "./planApi";
 import { Thumbnail } from "./Thumbnail";
 import { Tile } from "./Tile";
 import { Wall } from "./Wall";
+import { WhoTests } from "./WhoTests";
 import { Words } from "./Words";
 import "./styles/pixel-button.css";
 import "./styles/panels.css";
@@ -25,10 +26,12 @@ interface Props {
   /** The versions of the apps that are running. */
   running: Running[];
   onStart: () => void;
+  /** Says who tests it. */
+  onTesters: (testers: string) => void;
 }
 
 /** What a plan is about and what's in it, before its first step. Its title is over it, in the bar. */
-export function PlanIntro({ plan, others, notes, running, onStart }: Props) {
+export function PlanIntro({ plan, others, notes, running, onStart, onTesters }: Props) {
   const open = stepsOf(plan).filter((step) => stateOf(plan, step) === "open");
   const count = (kind: "ask" | "stop") => open.filter((step) => step.kind === kind).length;
   const checks = open
@@ -61,7 +64,7 @@ export function PlanIntro({ plan, others, notes, running, onStart }: Props) {
           <button type="button" className="pixel accent" aria-keyshortcuts="Enter" onClick={onStart}>
             <span className="caps">Start</span> <kbd aria-hidden="true">Enter</kbd>
           </button>
-          {plan.shared && <span>Starting it locks it for the others.</span>}
+          {plan.shared && !plan.each && <span>Starting it locks it for the others.</span>}
         </div>
       </BigPicture>
       <div className="tiles">
@@ -74,6 +77,7 @@ export function PlanIntro({ plan, others, notes, running, onStart }: Props) {
             ))}
           </ul>
         </Tile>
+        <WhoTests plan={plan} onChoose={onTesters} />
         {again > 0 && <Tile picture={<StepDots kind="again" />} name="Test again" colour="is-again" count={again} />}
         {checks.length > 0 && (
           <Tile picture={<StatusDots status="check" />} name="Your notes" colour="status-check" count={checks.length}>

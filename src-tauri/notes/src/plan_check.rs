@@ -10,6 +10,7 @@ use crate::plan_keys::{by_words, normal};
 use crate::plan_parts::{What, part};
 use crate::plan_ready;
 use crate::plan_step;
+use crate::plan_testers;
 use crate::plan_there;
 use crate::plan_ways;
 use crate::run_line;
@@ -51,6 +52,7 @@ impl Store {
                 found.push(Mistake { line: at + 1, words });
             }
         }
+        found.extend(plan_testers::mistake(&new, &self.who(&project)));
         found.sort_by_key(|mistake| mistake.line);
         found
     }

@@ -12,7 +12,9 @@ use serde_json::{Map, Value};
 use crate::error::Result;
 use crate::note::{Note, Status, nobody, person};
 use crate::plan::{Plan, Step};
+use crate::plan_each::{Chosen, Own};
 use crate::plan_end::Ended;
+use crate::who::known;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -47,12 +49,20 @@ pub struct Answer {
     /// The version of the app that the plan was for then.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub version: String,
+    /// How many fixes of the note hadn't done it before this one, in a plan for everyone (plan_each.rs).
+    #[serde(default, skip_serializing_if = "is_none")]
+    pub tries: usize,
     /// It's in what's kept of an earlier time you tested the plan (plan_earlier.rs).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub kept: bool,
     /// What you said the times before, the oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub before: Vec<Answer>,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde asks for a reference")]
+fn is_none(count: &usize) -> bool {
+    *count == 0
 }
 
 /// Your answers to one plan, as they're kept.
@@ -73,7 +83,21 @@ pub(crate) struct Answers {
     pub(crate) back: Vec<String>,
     /// The version that the plan was for when you last went past the page about it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    begun: Option<String>,
+    pub(crate) begun: Option<String>,
+    /// Who tests it, if somebody chose that (plan_testers.rs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) testers: Option<String>,
+    /// If that's everyone, who was there then.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) asked: Vec<u32>,
+    /// What each of them said (plan_each.rs), but for the person whose answers are in `steps` now.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) each: BTreeMap<u32, Own>,
+    /// Whose answer counts, by the step's key.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) chosen: BTreeMap<String, Chosen>,
+    #[serde(skip)]
+    pub(crate) whose: u32,
     /// The keys that answers had before the agent wrote their steps in another way, each with the one it has now.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     was: BTreeMap<String, String>,
@@ -87,7 +111,8 @@ pub(crate) struct Given {
     /// What the step goes by there, and what it went by before.
     key: String,
     was: Vec<String>,
-    said: Answer,
+    /// More than one answer only if the plan is for everyone.
+    said: Vec<Answer>,
 }
 
 impl Answers {
@@ -113,6 +138,12 @@ impl Answers {
     /// Puts every answer under the key its step has now. True if one was somewhere else. `note` reads one of the notes that
     /// a step checks.
     pub(crate) fn follow(&mut self, plan: &Plan, note: impl Fn(&str) -> Option<Note>) -> bool {
+        let mut moved = false;
+        self.for_each(|answers| moved |= answers.follow_one(plan, &note));
+        moved
+    }
+
+    fn follow_one(&mut self, plan: &Plan, note: impl Fn(&str) -> Option<Note>) -> bool {
         let steps: Vec<&Step> = plan.steps().collect();
         let now: HashSet<&str> = steps.iter().map(|step| step.key.as_str()).collect();
         let mut moved = false;
@@ -144,6 +175,9 @@ impl Answers {
         if self.on == from {
             self.on = to.to_string();
         }
+        if let Some(chosen) = self.chosen.remove(from) {
+            self.chosen.insert(to.to_string(), chosen);
+        }
         self.was.values_mut().filter(|now| *now == from).for_each(|now| *now = to.to_string());
         self.was.insert(from.to_string(), to.to_string());
         self.was.remove(to);
@@ -153,28 +187,47 @@ impl Answers {
     pub(crate) fn keep(&mut self, given: &BTreeMap<String, Answer>) {
         // The ones you gave by answering a note are written down now, too.
         self.steps.extend(given.clone());
-        for answer in self.steps.values_mut() {
-            answer.kept = true;
-            answer.before.iter_mut().for_each(|before| before.kept = true);
-        }
+        self.for_each(|answers| {
+            for answer in answers.steps.values_mut() {
+                answer.kept = true;
+                answer.before.iter_mut().for_each(|before| before.kept = true);
+            }
+        });
     }
 
     /// Takes what you said at a step out, to give it to another plan, where the step goes by `to`. Every time before
     /// counts as new there, because it's only kept with this plan (plan_earlier.rs).
     pub(crate) fn take(&mut self, key: &str, to: &str) -> Option<Given> {
         let was = self.was.extract_if(.., |_, now| *now == key).map(|(old, _)| old).collect();
-        if self.on == key {
-            self.on.clear();
+        let mut said = Vec::new();
+        self.for_each(|answers| {
+            if answers.on == key {
+                answers.on.clear();
+            }
+            said.extend(answers.steps.remove(key));
+        });
+        for said in &mut said {
+            said.kept = false;
+            said.before.iter_mut().for_each(|before| before.kept = false);
         }
-        let mut said = self.steps.remove(key)?;
-        said.kept = false;
-        said.before.iter_mut().for_each(|before| before.kept = false);
-        Some(Given { key: to.into(), was, said })
+        (!said.is_empty()).then(|| Given { key: to.into(), was, said })
     }
 
     pub(crate) fn give(&mut self, Given { key, was, said }: Given) {
         self.was.extend(was.into_iter().filter(|old| *old != key).map(|old| (old, key.clone())));
-        self.steps.insert(key, said);
+        for said in said {
+            let person = known(said.by);
+            let steps = if self.whose == 0 || self.whose == person {
+                &mut self.steps
+            } else {
+                &mut self.each.entry(person).or_default().steps
+            };
+            match steps.get_mut(&key) {
+                // This plan isn't for everyone, so what the others said is under the first of them.
+                Some(first) => first.before.push(said),
+                None => drop(steps.insert(key.clone(), said)),
+            }
+        }
     }
 
     /// The other keys this step had.

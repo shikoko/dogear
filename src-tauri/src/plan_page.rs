@@ -82,6 +82,34 @@ pub fn go_to_step(app: AppHandle, dogear: State<'_, Dogear>, project: String, na
     changed(&app)
 }
 
+/// Who tests the plan: `anyone`, `everyone` or a person's number.
+#[tauri::command(async)]
+pub fn set_testers(
+    app: AppHandle,
+    dogear: State<'_, Dogear>,
+    project: String,
+    name: String,
+    testers: String,
+) -> Result<()> {
+    plan_lock::not_taken(&dogear.store.plan(&project, &name)?)?;
+    dogear.store.set_testers(&project, &name, &testers)?;
+    changed(&app)
+}
+
+/// Whose answer counts at a step that not everyone agrees on.
+#[tauri::command(async)]
+pub fn choose_answer(
+    app: AppHandle,
+    dogear: State<'_, Dogear>,
+    project: String,
+    name: String,
+    key: String,
+    person: u32,
+) -> Result<()> {
+    dogear.store.choose_answer(&project, &name, &key, person)?;
+    changed(&app)
+}
+
 /// Ends the plan, or goes on with it.
 #[tauri::command(async)]
 pub fn end_plan(app: AppHandle, dogear: State<'_, Dogear>, project: String, name: String, end: bool) -> Result<()> {
