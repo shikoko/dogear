@@ -1,4 +1,5 @@
-/* Somebody's name, the same everywhere: a label in their own colour, as tall as the words it's among need. */
+/* Somebody's name, the same everywhere: a label in their own colour and in JetBrains Mono. Its capitals and the label are
+   both an even number of pixels tall, or both an odd one, so that the name is in the middle. */
 .person,
 .person-1 {
   --who: #c9e265;
@@ -10,11 +11,11 @@
   align-items: center;
   gap: 0.45em;
   max-width: 100%;
-  height: 1.72em;
-  padding: 0 0.55em;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1;
+  height: 24px;
+  padding: 0 7px;
+  font: 600 13.7px/1 var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
   vertical-align: middle;
   color: var(--who);
   background: color-mix(in srgb, var(--who) 16%, transparent);
@@ -50,10 +51,13 @@
   --who: #e5d98f;
 }
 
-/* It says its own words, whatever the words around it do with theirs. */
+/* It says its own words, whatever the words around it do with theirs. It's as tall as its capitals, with room for the tails of
+   letters like g, which would be cut off without it. */
 .person > span {
   overflow: hidden;
+  padding: 5px 0;
   font: inherit;
+  text-box: trim-both cap alphabetic;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: inherit;
@@ -62,8 +66,8 @@
 /* In a sentence it's a part of the line, so that the line stays as tall as the others. */
 :is(h1, p) > .person {
   display: inline;
-  padding: 0.04em 0.28em 0.08em;
-  font-size: inherit;
+  padding: 0.04em 0.32em 0.06em;
+  font-size: 0.92em;
   line-height: inherit;
   vertical-align: baseline;
   border-radius: 0.2em;

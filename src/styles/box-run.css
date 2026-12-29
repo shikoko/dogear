@@ -19,7 +19,8 @@
 }
 
 .note :is(.part, .commands) :is(.command.runs code, .box-command) {
-  padding: 2px 0;
+  /* Room for the tails of letters like g. */
+  padding: 5px 0;
   font-size: 13px;
   line-height: 20px;
   /* All of it is there before you run it. */

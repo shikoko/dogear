@@ -32,7 +32,6 @@
 
 .cloud.people li > .person {
   justify-self: start;
-  font-size: 14.5px;
 }
 
 .cloud.people li > b {
@@ -122,10 +121,6 @@
 .choice > input {
   width: 100%;
   height: 40px;
-}
-
-.choice.cloud > .person {
-  font-size: 14.5px;
 }
 
 .names {

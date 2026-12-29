@@ -7,6 +7,11 @@
   color: var(--who, var(--text));
 }
 
+/* A name is in the same letters as on its label. */
+.testers .chip[class*="person-"] {
+  font: 600 12.33px/1 var(--mono);
+}
+
 .how-far {
   display: grid;
   gap: 8px;
@@ -21,7 +26,7 @@
   height: 21px;
   margin-right: 5px;
   padding: 0 6px;
-  font-size: 12.5px;
+  font-size: 12.33px;
 }
 
 .round-page li > em .person {
@@ -96,7 +101,7 @@
 
 .settle .says .person {
   height: 23px;
-  font-size: 13px;
+  font-size: 12.33px;
 }
 
 .settle .is-done > :is(.dots, b) {
