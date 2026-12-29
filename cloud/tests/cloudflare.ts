@@ -122,8 +122,11 @@ export async function cloudflare() {
     if (name) {
       if (!running || !account.servers.includes(name)) return void response.writeHead(404).end("error code: 1042");
       const headers = { Authorization: request.headers.authorization ?? "", "Content-Type": "application/json" };
-      const said = await fetch(running.address + path, { method: request.method, headers, body: Buffer.concat(parts) });
-      return void response.writeHead(said.status, { "Content-Type": "application/json" }).end(await said.text());
+      const { method } = request;
+      const body = method === "GET" || method === "HEAD" ? undefined : Buffer.concat(parts);
+      const said = await fetch(running.address + path, { method, headers, body });
+      const type = said.headers.get("Content-Type") ?? "application/json";
+      return void response.writeHead(said.status, { "Content-Type": type }).end(await said.text());
     }
     let status = 200;
     let said: object;
