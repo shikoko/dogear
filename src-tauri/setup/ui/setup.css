@@ -24,7 +24,7 @@
 .setup header span,
 .setup footer span:first-child {
   flex: none;
-  font: 500 12px/18px var(--mono);
+  font: 500 12px/18px var(--font);
   letter-spacing: var(--caps);
   text-transform: uppercase;
   color: var(--text-muted);

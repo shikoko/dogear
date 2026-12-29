@@ -114,7 +114,7 @@
   align-items: center;
   height: 23px;
   padding: 0 8px;
-  font: 500 12.33px/1 var(--mono);
+  font: 500 12.6px/1 var(--font);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -264,7 +264,8 @@
   display: flex;
   gap: 12px;
   margin-left: auto;
-  font: 500 14px/1 var(--mono);
+  font: 500 14px/1 var(--font);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--text-muted);
 }

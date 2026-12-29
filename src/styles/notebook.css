@@ -84,7 +84,8 @@ body.window-notebook,
 
 .sidebar span {
   margin-left: auto;
-  font: 500 13.7px var(--mono);
+  font: 500 14px var(--font);
+  font-variant-numeric: tabular-nums;
   text-box: trim-both cap alphabetic;
   color: var(--text-faint);
 }

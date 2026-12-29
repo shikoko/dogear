@@ -28,7 +28,7 @@
 .tools .caps {
   overflow: hidden;
   padding: 4px 0;
-  font: 500 12.33px/1 var(--mono);
+  font: 500 12.6px/1 var(--font);
   letter-spacing: 0.04em;
   text-overflow: ellipsis;
   text-transform: uppercase;
@@ -81,7 +81,7 @@
   align-items: center;
   gap: 9px;
   min-height: 18px;
-  font-size: 13.7px;
+  font-size: 14px;
   line-height: 18px;
   color: var(--text-secondary);
 }

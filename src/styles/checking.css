@@ -81,7 +81,7 @@
 }
 
 .branch small {
-  font: 400 13px var(--mono);
+  font: 400 13px var(--font);
   color: var(--text-faint);
 }
 
@@ -121,7 +121,7 @@
 .branch .to-do::before {
   counter-increment: step;
   content: counter(step);
-  font: 500 12.33px/27px var(--mono);
+  font: 500 12.6px/27px var(--font);
   color: var(--accent);
 }
 
@@ -141,7 +141,7 @@
 
 .steer span {
   grid-column: 1 / -1;
-  font: 500 13px/18px var(--mono);
+  font: 500 13px/18px var(--font);
   text-align: center;
   color: var(--text-secondary);
 }
@@ -165,11 +165,13 @@
   flex: none;
 }
 
+/* A branch. */
 .queue h2 {
   margin: 0 2px 7px;
   font-size: 12px;
   letter-spacing: 0;
   text-transform: none;
+  font-family: var(--mono);
 }
 
 .queue section > div {

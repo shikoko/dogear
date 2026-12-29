@@ -77,7 +77,7 @@ body.window-note {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 500 12px/18px var(--mono);
+  font: 500 12px/18px var(--font);
   letter-spacing: var(--caps);
   text-transform: uppercase;
   color: var(--text-muted);
