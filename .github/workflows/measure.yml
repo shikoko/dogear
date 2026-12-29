@@ -1,0 +1,51 @@
+name: Measure
+on:
+  push:
+    branches: [fix/measure-small-box]
+permissions:
+  contents: read
+concurrency:
+  group: measure
+  cancel-in-progress: true
+jobs:
+  measure:
+    name: ${{ matrix.ref }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [11ea1388f42afad9308ea35fa3741cd10eefa4f7, 7e359baee386ed70ad39c56cfe1e5619af1bc8c2, 4abd3731d6179ec6e0c9ab345d756a7c3afac637]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tool
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+          path: app
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+          shared-key: measure
+      - name: Video encoder
+        run: Install-WindowsFeature Server-Media-Foundation
+      - run: npm ci
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: cargo build --release --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
+        working-directory: app
+      - name: Measure
+        run: node tool/tools/measure/run.mjs app/src-tauri/target/release/dogear.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: measured-${{ matrix.ref }}
+          path: measured
+          retention-days: 3
