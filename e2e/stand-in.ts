@@ -258,6 +258,7 @@ function standIn(answers: Answers) {
 export function cutOff(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found: string[] = [];
+    const canvas = document.createElement("canvas").getContext("2d")!;
     if (document.documentElement.scrollWidth > window.innerWidth) found.push("The page is wider than its window");
     for (const element of document.querySelectorAll<HTMLElement>("body *")) {
       const text = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
@@ -266,8 +267,27 @@ export function cutOff(page: Page): Promise<string[]> {
       const box = element.getBoundingClientRect();
       const said = style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none";
       const over = element.scrollWidth > element.clientWidth + 1 && style.display !== "inline" && !said;
-      if (over || box.right > window.innerWidth + 1) found.push(`"${element.textContent?.trim().slice(0, 60)}"`);
+      if (over || box.right > window.innerWidth + 1 || losesItsTails(element, style)) found.push(`"${element.textContent?.trim().slice(0, 60)}"`);
     }
     return found;
+
+    /** The tails of letters like g, or their tops, are outside of what hides the rest. */
+    function losesItsTails(element: HTMLElement, style: CSSStyleDeclaration) {
+      let hides: HTMLElement | null = element;
+      while (hides && getComputedStyle(hides).overflowY === "visible") hides = hides.parentElement;
+      // What scrolls hides whatever is past its edge.
+      if (!hides || !["hidden", "clip"].includes(getComputedStyle(hides).overflowY)) return false;
+      const edge = hides.getBoundingClientRect();
+      canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const small = style.textTransform !== "uppercase" && /[a-z]/.test(element.textContent ?? "");
+      const { fontBoundingBoxAscent, actualBoundingBoxAscent, actualBoundingBoxDescent } = canvas.measureText(small ? "Hg" : "H");
+      return [...range.getClientRects()].some((line) => {
+        const baseline = line.top + fontBoundingBoxAscent;
+        const inside = baseline > edge.top && baseline < edge.bottom;
+        return inside && (baseline + actualBoundingBoxDescent > edge.bottom + 0.5 || baseline - actualBoundingBoxAscent < edge.top - 0.5);
+      });
+    }
   });
 }
