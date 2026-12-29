@@ -88,13 +88,14 @@ for (const width of [760, 1100]) {
     const end = await page.locator(".round-page .far").last().boundingBox();
     expect(Math.round(wait!.x + wait!.width)).toBe(Math.round(end!.x + end!.width));
     expect(name!.x + name!.width).toBeLessThan(wait!.x);
-    // The corners under the pointer are the row's.
-    await page.mouse.move(around!.x + around!.width - 4, around!.y + 4);
-    const corners = await row.getByRole("button").evaluate((it) => {
-      const { width, height, backgroundImage } = getComputedStyle(it, "::after");
-      return { width: Math.round(parseFloat(width)), height: Math.round(parseFloat(height)), lit: backgroundImage !== "none" };
-    });
-    expect(corners).toEqual({ width: Math.round(around!.width), height: Math.round(around!.height), lit: true });
+    // The corners under the pointer are the row's. They come once the page has noticed the pointer.
+    await row.hover({ position: { x: around!.width - 4, y: 4 } });
+    const corners = () =>
+      row.getByRole("button").evaluate((it) => {
+        const { width, height, backgroundImage } = getComputedStyle(it, "::after");
+        return { width: Math.round(parseFloat(width)), height: Math.round(parseFloat(height)), lit: backgroundImage !== "none" };
+      });
+    await expect.poll(corners).toEqual({ width: Math.round(around!.width), height: Math.round(around!.height), lit: true });
     await sign.click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plan isn't ready yet");
   });
