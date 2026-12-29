@@ -25,6 +25,7 @@ import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
 import { watch } from "./frozen.mjs";
+import { hunt } from "./hunt.mjs";
 import { numberSteps } from "./numbers.mjs";
 import { onPcSteps } from "./on-pc.mjs";
 import { peopleSteps } from "./people.mjs";
@@ -436,6 +437,7 @@ for (const [name, run] of [...first, ...again]) {
     // First, as asking anything else waits for a page that doesn't answer.
     const how = await howItIs().catch((reason) => [`Dogear can't be asked: ${reason}`]);
     console.log(how.map((line) => `      ${line}`).join("\n"));
+    if (name.startsWith("again")) await hunt({ processes, powershell, press, howItIs }).catch((reason) => console.log(reason));
     console.log(JSON.stringify(await ask("overview").catch(() => null), null, 2));
     mkdirSync(output, { recursive: true });
     await app.screenshot().then((png) => writeFileSync(join(output, "page.png"), png), () => {});
