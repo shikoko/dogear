@@ -1,0 +1,127 @@
+/* Who did what in a project that others are in too: on a note, on a step's answer, and on Home. */
+.card .signed {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+}
+
+.card .signed .person,
+.where .person {
+  height: 21px;
+  padding: 0 6px;
+  font: 600 12.5px/1 var(--font);
+}
+
+.card .signed .dots {
+  margin-top: 0;
+}
+
+/* As tall as the other labels there. */
+.where .person {
+  height: 23px;
+  font-size: 13px;
+}
+
+.body h2 .person {
+  height: 20px;
+  margin: -3px 0;
+  padding: 0 6px;
+  font: 600 12.5px/1 var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.said-by,
+.noted {
+  margin-top: 12px;
+}
+
+.noted,
+.said-by > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.said-by > div + div,
+.said-by > p + div {
+  margin-top: 12px;
+}
+
+.said-by b {
+  font-weight: 600;
+}
+
+.said-by .person,
+.noted .person {
+  height: 23px;
+  font-size: 13px;
+}
+
+.said-by > div > span:last-child,
+.noted > span:last-child {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.said-by .is-done :is(.dots, b) {
+  color: var(--fixed);
+}
+
+.said-by .is-wrong :is(.dots, b) {
+  color: var(--danger);
+}
+
+.body .said-by p {
+  margin-top: 6px;
+}
+
+.people-tile ul {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people-tile li {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 7px 9px;
+  font-size: 14px;
+}
+
+.people-tile li > span:last-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.people-tile small {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.people-tile small .dots {
+  flex: none;
+}
+
+.people-tile small span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.round-page .did {
+  align-items: center;
+  gap: 7px;
+  opacity: 0.6;
+}

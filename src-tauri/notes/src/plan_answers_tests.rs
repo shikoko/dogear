@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::plan;
-use crate::plans::Wrong;
+use crate::plan_said::Wrong;
 use crate::store::Store;
 use chrono::Local;
 

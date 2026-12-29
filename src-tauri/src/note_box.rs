@@ -13,7 +13,7 @@ use crate::error::{Error, Result};
 use crate::marks::Mark;
 use crate::pending::{JUST_ADDED, NOT_LISTED, OnStep, PAUSED, Pending, View, cut_short};
 use crate::plan_lock;
-use crate::plans::Wrong;
+use crate::plan_said::Wrong;
 use crate::ring::ClipFrame;
 use crate::save::{self, Kept};
 use crate::settings::Settings;

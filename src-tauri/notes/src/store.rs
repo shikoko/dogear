@@ -19,6 +19,7 @@ use crate::note::{Again, Note, Status};
 use crate::page::for_claude;
 use crate::plans::write_guide_beside;
 use crate::turns::{self, Turn};
+use crate::who::who_around;
 
 /// A note and where it is. A note whose file can't be read is still listed, saying why.
 #[derive(Clone, Debug, Serialize)]
@@ -64,7 +65,7 @@ pub(crate) fn write(folder: &Path, note: &Note) -> Result<()> {
 pub(crate) fn write_page(folder: &Path, note: &Note) -> Result<()> {
     // note.md says that this is there. The note matters more, so it's written either way.
     let _ = write_guide_beside(folder);
-    write_whole(&folder.join("note.md"), for_claude(note).as_bytes())
+    write_whole(&folder.join("note.md"), for_claude(note, &who_around(folder)).as_bytes())
 }
 
 /// While it's your turn.
@@ -72,7 +73,7 @@ pub(crate) fn change_in(folder: &Path, change: impl FnOnce(&mut Note)) -> Result
     let mut note = read(folder)?;
     let before = moves::before(folder, &mut note);
     change(&mut note);
-    moves::after(before, &mut note);
+    moves::after(before, folder, &mut note);
     write(folder, &note)?;
     Ok(note)
 }
@@ -119,7 +120,7 @@ impl Store {
             }
         }
         let folder = parent.join(&id);
-        let note = Note { asked_for_video: note.wants_video(), ..note.clone() };
+        let note = Note { asked_for_video: note.wants_video(), by: self.who(&project).me, ..note.clone() };
         write(&folder, &note)?;
         write_page(&folder, &note)?;
         Ok(Listed { project, id, folder, note, unreadable: String::new(), fix_stamp: 0 })
@@ -166,6 +167,7 @@ impl Store {
 
     /// The fix didn't do it: adds what you said about it, and gives the note back to Claude.
     pub fn send_back(&self, project: &str, id: &str, text: &str) -> Result<()> {
+        let by = self.who(project).me;
         let _turn = self.turn();
         let folder = self.folder(project, id)?;
         let note = change_in(&folder, |note| {
@@ -185,6 +187,7 @@ impl Store {
                 fix_is_preview: std::mem::take(&mut note.fix_is_preview),
                 why_no_after: std::mem::take(&mut note.why_no_after),
                 text: text.to_string(),
+                by,
                 ..Again::default()
             });
             note.fixed_at.clear();

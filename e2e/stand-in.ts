@@ -213,6 +213,11 @@ function standIn(answers: Answers) {
     if (command === "given_to_claude" || command === "send_back") move(args, "claude");
     if (/^(edit_note|add_to_note|edit_added)$/.test(command)) rewrite(command, args);
     if (command === "label_note" || command === "rename_part") relabel(command, args);
+    if (command === "same_here") {
+      const note = notes.find((it) => it.id === args.id)?.note;
+      if (note) note.also = args.saw ? [{ by: 1, at: "2026-12-24T10:05:00+00:00" }] : [];
+      changed();
+    }
     if (command === "close_note") move(args, "fixed");
     if (command === "check_again") move(args, "check");
     return null;

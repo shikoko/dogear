@@ -1,4 +1,5 @@
 import type { Listed } from "./api";
+import { By } from "./By";
 import { ChangeButton } from "./ChangeButton";
 import { addedAfter } from "./lib/added";
 import { when } from "./lib/notes";
@@ -25,7 +26,9 @@ interface Props {
 export const Additions = ({ listed, tries, edit }: Props) =>
   addedAfter(listed.note, tries).map(([at, it]) => (
     <section key={`added ${at}`}>
-      <h2>Added {when(it.at)}</h2>
+      <h2>
+        Added {when(it.at)} <By project={listed.project} by={it.by} />
+      </h2>
       {edit?.writing === at ? (
         <WordsBox said={it.text} asks="What you added" empty="Remove" onSend={edit.onSave} onCancel={() => edit.onWrite(null)}>
           <span className="caps">Save</span>

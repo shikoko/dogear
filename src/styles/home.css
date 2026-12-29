@@ -107,6 +107,15 @@
   grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr;
 }
 
+.tiles:has(.people-tile) {
+  grid-template-columns: 1.25fr 1.6fr 0.9fr 1.1fr 1fr;
+}
+
+/* Two rows, as six don't fit beside one another. */
+.tiles:has(.film-tile):has(.people-tile) {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .tiles .panel {
   display: flex;
   flex-direction: column;
@@ -164,23 +173,37 @@
   margin-bottom: 14px;
 }
 
-/* The plan and the film need more room than a number. */
+/* The plan, the film and the people need more room than a number. */
 @container (max-width: 1040px) {
-  .tiles:has(.film-tile) {
+  .tiles:has(.film-tile):not(:has(.people-tile)) {
     grid-template-columns: repeat(6, 1fr);
-  }
 
-  .tiles:has(.film-tile) .panel {
-    grid-column: span 2;
-  }
+    & .panel {
+      grid-column: span 2;
+    }
 
-  .tiles:has(.film-tile) :is(.plan-tile, .film-tile) {
-    grid-column: span 3;
+    & :is(.plan-tile, .film-tile) {
+      grid-column: span 3;
+    }
+  }
+}
+
+@container (max-width: 860px) {
+  .tiles:has(.people-tile):not(:has(.film-tile)) {
+    grid-template-columns: repeat(6, 1fr);
+
+    & .panel {
+      grid-column: span 2;
+    }
+
+    & :is(.plan-tile, .people-tile) {
+      grid-column: span 3;
+    }
   }
 }
 
 @container (max-width: 760px) {
-  .tiles:not(:has(.film-tile)) {
+  .tiles:not(:has(.film-tile, .people-tile)) {
     grid-template-columns: 1fr 1fr;
   }
 }

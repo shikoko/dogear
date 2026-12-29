@@ -56,6 +56,11 @@ export interface Answer {
   told?: boolean;
   /** The version the plan was for then. */
   version?: string;
+  /** Who said it, by their number in a shared project, and when. */
+  by?: number;
+  at?: string;
+  /** What was said the times before, the oldest first. */
+  before?: Answer[];
 }
 
 /** Who is on a plan of a shared project. The times are in milliseconds. */

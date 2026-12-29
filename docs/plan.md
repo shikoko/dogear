@@ -590,7 +590,7 @@ it. How it works:
 
 **Sharing a project** lets several people test it together. Bogdan asked for it on 2026-12-29: one place that's right, and a
 test plan that locks when someone starts it, so that nobody tests the same thing twice. Inviting people, working on the same
-project and the lock are written. `docs/sharing.md` says how to use it.
+project, the lock and the names are written. `docs/sharing.md` says how to use it.
 
 What Bogdan decided, on the drawings:
 
@@ -664,10 +664,19 @@ How the app locks a plan (`plan_lock.rs`, `notes/src/who.rs`):
 - A step's note can't be marked Fixed or Still wrong while somebody else is on its plan, as that would answer their step.
 - What you typed in the small box when somebody took over your plan becomes an ordinary note, so it isn't lost.
 
-What's next, in this order:
+How the names work (`by` in a note and in an answer, `notes/src/who.rs`):
 
-1. Who answered and noted what, and **Same here**.
-2. Plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
+- An answer, a note, what was added to it, **Fixed** and **Still wrong** each have the number of the person in the project, and
+  never a name. Names are looked up in `.shared/<project>/who.json`, so a new name shows everywhere. Whatever has no number is
+  from the owner: it's from before the others came, or from a Dogear that doesn't know about sharing.
+- **Same here** puts a person's number and the time in the note's `also`. Whoever made the note can't say it too.
+- When somebody answers a step that somebody else has answered, the earlier answer goes into `before`, as when both did it at once.
+- Names only show once there's more than one person in the project. On a note, an answer and the page of a round it's **You** for
+  yourself. An AI reads everyone by name, as it can be anyone's.
+- The People tile on Home has whoever is on a plan first, and then whoever was there last. It only says what's on somebody's PC
+  if their branch is behind.
+
+What's next: plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
 
 Choices made on the way:
 
@@ -764,8 +773,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 
 - Sharing a project with the real Cloudflare account, on two real PCs, and how much of what's free it takes there. The tests have
   the real server on one computer, with three made-up people and an AI. On GitHub's Windows machine the real app invites
-  someone, joins as them with another folder of notes, starts a plan, takes it over from them, and takes them out again. There one
-  Dogear is open at a time.
+  someone, joins as them with another folder of notes, says **Same here**, starts a plan, takes it over from them, and takes them
+  out again. There one Dogear is open at a time.
 - An invitation opened from a chat, in a real browser that asks whether it may open Dogear.
 - The numbers in the small box with Feast of the Forgotten, whose side isn't built yet. On GitHub's Windows machine the test
   itself plays the app.

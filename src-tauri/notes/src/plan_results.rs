@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use chrono::DateTime;
 use serde::Serialize;
 
 use crate::error::{Error, Result};
@@ -13,6 +14,7 @@ use crate::plans::ListedPlan;
 use crate::run_words;
 use crate::runs::{commands, run_of};
 use crate::store::{Listed, Store};
+use crate::who::Who;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Results {
@@ -41,7 +43,7 @@ impl Store {
             return Err(Error::said(plan.unreadable));
         }
         let notes: Vec<_> = self.list().into_iter().filter(|note| note.project == project).collect();
-        Ok(results(&plan, &notes, &self.runs_in_words(&plan)))
+        Ok(results(&plan, &notes, &self.who(project), &self.runs_in_words(&plan)))
     }
 
     /// How a step's commands went, by the step's key. Only for steps with one you ran.
@@ -60,7 +62,7 @@ impl Store {
 }
 
 /// `notes` are the project's. `runs` say how the commands of a step went, by its key.
-fn results(plan: &ListedPlan, notes: &[Listed], runs: &BTreeMap<String, String>) -> Results {
+fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<String, String>) -> Results {
     let made: Vec<&Listed> = notes.iter().filter(|it| it.note.plan == plan.name).collect();
     let finished = plan.steps().all(|step| plan.answers.contains_key(&step.key));
     let mut text = format!(
@@ -73,12 +75,13 @@ fn results(plan: &ListedPlan, notes: &[Listed], runs: &BTreeMap<String, String>)
     if let Some(part) = plan.part.filter(|_| !plan.plan.round.is_empty()) {
         text += &format!("It's number {} in the round \"{}\".\n", part.number, plan.plan.round);
     }
+    text += &tested_by(plan, who);
     if plan.ended && !finished {
         text += "I ended this plan before its last step. Go on without what says \"not yet\".\n";
     }
     for section in &plan.plan.sections {
         if !plan.steps_in(section).is_empty() {
-            text += &format!("\n{}\n", in_words(plan, section, notes, &made, runs));
+            text += &format!("\n{}\n", in_words(plan, section, notes, &made, who, runs));
         }
     }
     let new: Vec<_> =
@@ -94,7 +97,8 @@ fn results(plan: &ListedPlan, notes: &[Listed], runs: &BTreeMap<String, String>)
     if !aside.is_empty() {
         text += "\nAlso noted on the way:\n";
         for it in aside {
-            text += &format!("- \"{}\"\n  {}\n", it.note.text, page_of(&it.folder));
+            let by = who.other(it.note.by).map(|name| format!(", from {name}")).unwrap_or_default();
+            text += &format!("- \"{}\"{by}\n  {}\n", it.note.text, page_of(&it.folder));
         }
     }
     let waiting = plan.steps().find(|step| !plan.ended && !plan.answers.contains_key(&step.key));
@@ -105,6 +109,34 @@ fn results(plan: &ListedPlan, notes: &[Listed], runs: &BTreeMap<String, String>)
         text += &format!("\n{START_WITH}\n");
     }
     Results { name: plan.name.clone(), text, notes: new.iter().map(|it| it.id.clone()).collect() }
+}
+
+/// Who said how it went in a shared project, whoever began first, each with when they said the last of it. Nothing if it was
+/// only you, as that's what the rest says.
+fn tested_by(plan: &ListedPlan, who: &Who) -> String {
+    let mut last: Vec<(Option<&str>, &str)> = Vec::new();
+    for answer in plan.answers.values() {
+        let name = who.other(answer.by);
+        match last.iter_mut().find(|(its, _)| *its == name) {
+            Some((_, at)) => *at = (*at).max(&answer.at),
+            None => last.push((name, &answer.at)),
+        }
+    }
+    let mut words = String::new();
+    if last.iter().any(|(name, _)| name.is_some()) {
+        last.sort_by_key(|(_, at)| *at);
+        let one = |(name, at): &(Option<&str>, &str)| {
+            let name = name.unwrap_or("me");
+            let at =
+                DateTime::parse_from_rfc3339(at).map(|at| format!(" (last answer {})", at.format("%Y-%m-%d %H:%M")));
+            format!("{name}{}", at.unwrap_or_default())
+        };
+        words = format!("Tested by {}.\n", last.iter().map(one).collect::<Vec<_>>().join(" and "));
+    }
+    if let Some(held) = plan.held.as_ref().filter(|held| !held.mine && plan.is_taken()) {
+        words += &format!("{} is on this plan now.\n", held.name);
+    }
+    words
 }
 
 /// What to call it.
@@ -133,6 +165,7 @@ fn in_words(
     section: &Section,
     notes: &[Listed],
     made: &[&Listed],
+    who: &Who,
     runs: &BTreeMap<String, String>,
 ) -> String {
     let name = if section.name.is_empty() { "Steps" } else { &section.name };
@@ -154,7 +187,7 @@ fn in_words(
         if step.of > 1 {
             what += &format!(" [note: {}]", step.note);
         }
-        words += &format!("\n- {}", step_in_words(step, &what, answer, notes, made));
+        words += &format!("\n- {}", step_in_words(step, &what, answer, notes, made, who));
         if let Some(how) = runs.get(&step.key) {
             words += &format!("\n  {}", indented(how));
         }
@@ -169,24 +202,35 @@ pub(crate) fn step_in_words(
     answer: Option<&Answer>,
     notes: &[Listed],
     made: &[&Listed],
+    who: &Who,
 ) -> String {
     let Some(answer) = answer else {
         let again = if step.again.is_empty() { "" } else { " (to test again)" };
         return format!("Not yet{again}: {what}");
     };
+    let by = said_by(answer, who);
     match (step.kind, answer.verdict) {
-        (_, Verdict::Skipped) => format!("Skipped: {what}"),
-        (_, Verdict::Done) if answer.text.is_empty() => format!("Done: {what}"),
+        (_, Verdict::Skipped) => format!("Skipped{by}: {what}"),
+        (_, Verdict::Done) if answer.text.is_empty() => format!("Done{by}: {what}"),
         (Kind::Step, Verdict::Done) if !step.asks.is_empty() => {
-            format!("Done: {what}\n  {} {}.", step.asks, answer.text)
+            format!("Done{by}: {what}\n  {} {}.", step.asks, answer.text)
         }
-        (_, Verdict::Done) => format!("{what}\n  My answer: {}", indented(&answer.text)),
+        (_, Verdict::Done) => format!("{what}\n  {}: {}", whose_answer(answer, who), indented(&answer.text)),
         (_, Verdict::Wrong) => {
             let known = if answer.told { " (I told you before)" } else { "" };
             let page = note_of(step, notes, made).map(|it| format!("\n  {}", page_of(&it.folder))).unwrap_or_default();
-            format!("Wrong{known}: {what}\n  \"{}\"{page}", indented(&answer.text))
+            format!("Wrong{by}{known}: {what}\n  \"{}\"{page}", indented(&answer.text))
         }
     }
+}
+
+/// Only if it's somebody else's, in a shared project.
+pub(crate) fn said_by(answer: &Answer, who: &Who) -> String {
+    who.other(answer.by).map(|name| format!(", says {name}")).unwrap_or_default()
+}
+
+pub(crate) fn whose_answer(answer: &Answer, who: &Who) -> String {
+    who.other(answer.by).map_or("My answer".into(), |name| format!("{name}'s answer"))
 }
 
 pub(crate) fn indented(text: &str) -> String {

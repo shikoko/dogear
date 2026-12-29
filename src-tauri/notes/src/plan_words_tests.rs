@@ -5,7 +5,7 @@ use chrono::Local;
 use super::tests::{Town, add_after, add_to, change, remove, replace, version};
 use super::*;
 use crate::note::Note;
-use crate::plans::Wrong;
+use crate::plan_said::Wrong;
 
 const PLAN: &str = "# The harbour, part 2 of 5\nBranch: feature/harbour\n\nThe boats have lights.\nLook at the water, too.\n\n\
                     ## Build\n- Pull and build [id: build]\n  Ask: Did it work?\n- If no: Build it by hand [id: by-hand]\n- Start it\n\n\

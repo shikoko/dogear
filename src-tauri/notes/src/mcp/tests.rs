@@ -16,6 +16,7 @@ mod films;
 mod marked;
 mod moved;
 mod new_notes;
+mod people;
 mod plans;
 mod rounds;
 mod waits;

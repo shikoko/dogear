@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { Additions, type Edit } from "./Additions";
 import type { Listed } from "./api";
+import { ByYou } from "./By";
 import { address } from "./lib/address";
 import { PreviewLabel } from "./PreviewLabel";
 
@@ -31,7 +32,9 @@ export function Tries({ listed, edit }: Props) {
             )}
           </>
         )}
-        <h2>What you said was still wrong</h2>
+        <h2>
+          <ByYou project={listed.project} by={again.by} you="What you said was still wrong" other={(name) => <>What {name} said was still wrong</>} />
+        </h2>
         <p>{again.text}</p>
         {again.clip ? (
           <video src={address(listed, again.clip)} aria-label="The app then" controls preload="metadata" />

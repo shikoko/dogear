@@ -68,8 +68,8 @@ impl Store {
         let new = match place {
             Place::Note(_) => {
                 serde_json::from_str::<Note>(there)?;
-                let time = Local::now().to_rfc3339();
-                now(here, before, there, |before, here| merge::notes(before, here, there, &time))?
+                let (time, me) = (Local::now().to_rfc3339(), self.who(project).me);
+                now(here, before, there, |before, here| merge::notes(before, here, there, &time, me))?
             }
             Place::Answers(_) => {
                 serde_json::from_str::<Answers>(there)?;

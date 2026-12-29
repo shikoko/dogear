@@ -105,6 +105,24 @@ describe.skipIf(!built)("a shared project", () => {
     expect((await owner.town(changed[0].number)).changed.map(({ path }) => path)).toEqual([expect.stringMatching(/^Town\/plans\/.*\.md$/)]);
   });
 
+  it("tells an AI who did what, and who is on a plan", async () => {
+    const ai = await letIn(server);
+    const settings = JSON.stringify({ apps: [{ exe: "", project: "Town" }], names: {} });
+    await server.dogear("change", { after: 0, set: [{ path: "settings.json", text: settings, stamp: "one" }], gone: [] });
+    await ana.ask("start", { project: "Town", plan: "lamps" });
+    const said = { verdict: "wrong", text: "Too dark", by: 2, at: "2026-12-29T03:00:00+00:00" };
+    const seen = JSON.stringify({ text: "The door is stuck", status: "new", by: 2, also: [{ by: 1, at: "" }] });
+    await ana.change([
+      { path: NOTE, was: 0, text: seen },
+      { path: PLAN, was: 0, text: "# Lamps\n- Look\n- Walk" },
+      { path: ANSWERS, was: 0, text: JSON.stringify({ steps: { look: said } }) },
+    ]);
+    expect((await ai.call("list_notes", { project: "Town" })).text).toContain("made by Ana, Bogdan saw the same");
+    const { text } = await ai.call("read_results", { project: "Town" });
+    expect(text).toContain("Tested by Ana (last answer 2026-12-29 03:00).\nAna is on this plan now.");
+    expect(text).toContain("Wrong, says Ana: Look");
+  });
+
   it("only takes files that Dogear could have", async () => {
     const wrong = [
       "Town/../Diary/plans/a.md",

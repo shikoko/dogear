@@ -4,14 +4,12 @@ use std::path::Path;
 
 use dogear_notes::settings::Settings;
 use dogear_notes::store::folder_name;
+use dogear_notes::who::OWNER;
 use serde::{Deserialize, Serialize};
 
 use super::asks::{About, Person};
 use super::follow::{Now, OfProject, Shares};
 use crate::kept::Kept;
-
-/// The number of whoever shares a project.
-const OWNER: u32 = 1;
 
 /// One shared project.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -6,7 +6,7 @@ use super::*;
 use crate::note::{Note, Status};
 use crate::plan_answers::Verdict;
 use crate::plan_results::Results;
-use crate::plans::Wrong;
+use crate::plan_said::Wrong;
 use crate::store::Store;
 
 struct Town {

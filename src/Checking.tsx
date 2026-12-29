@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import * as api from "./api";
 import { BeforeAfter } from "./BeforeAfter";
 import { BranchBar } from "./BranchBar";
+import { ByYou, Noted } from "./By";
 import { CheckQueue } from "./CheckQueue";
 import { UpdateFirst, WhereFixed } from "./FixVersion";
 import { BinIcon, FolderIcon } from "./icons";
@@ -125,6 +126,7 @@ export function Checking({ notes, plans, done, onDone, change, running, onBack, 
       {/* Only this scrolls, so that everything else stays where it is from note to note. */}
       <div className="body" key={`${keyOf(open)} words`}>
         <h1 className={note.text.length > 90 ? "long" : undefined}>{note.text}</h1>
+        <Noted listed={seen} />
         <UpdateFirst listed={seen} apps={running} />
         {note.problem && <p className="missing">{note.problem}</p>}
         <Tries listed={seen} />
@@ -135,7 +137,9 @@ export function Checking({ notes, plans, done, onDone, change, running, onBack, 
         </section>
         {said && (
           <section>
-            <h2>What you said is still wrong</h2>
+            <h2>
+              <ByYou project={open.project} by={open.note.stillWrong?.at(-1)?.by} you="What you said is still wrong" other={(name) => <>What {name} said is still wrong</>} />
+            </h2>
             <p>{said}</p>
           </section>
         )}

@@ -115,6 +115,13 @@ pub fn add_to_note(app: AppHandle, dogear: State<'_, Dogear>, project: String, i
     changed(&app)
 }
 
+/// You saw what somebody else noted, or you take that back.
+#[tauri::command(async)]
+pub fn same_here(app: AppHandle, dogear: State<'_, Dogear>, project: String, id: String, saw: bool) -> Result<()> {
+    dogear.store.same_here(&project, &id, saw, Local::now())?;
+    changed(&app)
+}
+
 /// Changes what you added, or removes it if there's no text.
 #[tauri::command(async)]
 pub fn edit_added(

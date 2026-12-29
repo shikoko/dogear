@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Member, People, SharedProject } from "../peopleApi";
+import type { Answer, Plan } from "../planApi";
 import { appOf, labelled, windowsOf } from "./joining";
-import { colourOf, everyone, lastHere, onTheirPc, personOf } from "./people";
+import { colourOf, doing, everyone, lastHere, onTheirPc, personOf, testersOf } from "./people";
 
 const NOW = new Date("2026-12-29T12:00:00Z").getTime();
 const minutesAgo = (minutes: number) => NOW - minutes * 60_000;
@@ -37,6 +38,28 @@ describe("the people in a project", () => {
     expect(of("", "rain", null)).toBe("On rain");
     expect(of("0.4", "", null)).toBe("Last ran 0.4");
     expect(onTheirPc(null).words).toBe("");
+  });
+
+  it("only says what's on someone's PC on Home if it's older", () => {
+    const of = (version: string, behind: number | null) => onTheirPc({ version, branch: "rain", commit: "", behind }).short;
+    expect([of("0.4", 3), of("0.4", 1), of("", 3)]).toEqual(["On 0.4, 3 commits behind", "On 0.4, 1 commit behind", "3 commits behind"]);
+    expect([of("0.4", 0), of("0.4", null), onTheirPc(null).short]).toEqual(["", "", ""]);
+  });
+
+  it("knows who tested a plan, whoever did the most of it first", () => {
+    const by = (...people: (number | undefined)[]) =>
+      ({ answers: Object.fromEntries(people.map((by, at) => [`step ${at}`, { verdict: "done", by } as Answer])) }) as unknown as Plan;
+    expect(testersOf(by(1, 2, 2))).toEqual([2, 1]);
+    // Answers from before anyone else came are from the one who shares the project.
+    expect(testersOf(by(undefined, undefined, 3))).toEqual([1, 3]);
+    expect(testersOf(by())).toEqual([]);
+  });
+
+  it("says what the others are doing, whoever is on a plan first", () => {
+    const people = shared("Lantern", "", 1, [["Bogdan", NOW], ["Ana", minutesAgo(9)], ["Tom", minutesAgo(5)], ["Eve", minutesAgo(1)]]);
+    const steps = [{ key: "one", turn: 1, of: 1 }];
+    const on = { title: "Rain", answers: {}, sections: [{ steps }], held: { number: 2, name: "Ana", mine: false, since: NOW, last: NOW, lost: false } } as unknown as Plan;
+    expect(doing(people, [on]).map((it) => [it.person.name, it.on?.title])).toEqual([["Ana", "Rain"], ["Eve", undefined], ["Tom", undefined]]);
   });
 
   it("puts together who you test with, and keeps two people with the same name apart", () => {

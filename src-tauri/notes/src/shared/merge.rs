@@ -35,8 +35,8 @@ fn written(fields: &Fields) -> Result<String> {
     Ok(serde_json::to_string_pretty(fields)?)
 }
 
-/// `now` is for what's written down about it.
-pub(super) fn notes(before: &str, here: &str, there: &str, now: &str) -> Result<String> {
+/// `now` and `me` are for what's written down about it.
+pub(super) fn notes(before: &str, here: &str, there: &str, now: &str, me: u32) -> Result<String> {
     let (before, here, there) = (read(before)?, read(here)?, read(there)?);
     let mut note = fields(&before, &here, &there);
     if both_changed(&before, &here, &there, "status") {
@@ -49,7 +49,7 @@ pub(super) fn notes(before: &str, here: &str, there: &str, now: &str) -> Result<
     }
     if both_changed(&before, &here, &there, "text") {
         // Nothing that was typed goes.
-        let added = json!({ "text": here.get("text"), "at": now, "tries": count(&note, "stillWrong") });
+        let added = json!({ "text": here.get("text"), "at": now, "tries": count(&note, "stillWrong"), "by": me });
         if let Some(all) = note.entry("added").or_insert_with(|| json!([])).as_array_mut() {
             all.push(added);
         }

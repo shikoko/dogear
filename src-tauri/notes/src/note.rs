@@ -29,6 +29,12 @@ pub enum Status {
 pub struct Note {
     /// What you said, in your words.
     pub text: String,
+    /// Who made it, by their number in a shared project (who.rs).
+    #[serde(skip_serializing_if = "nobody", deserialize_with = "person")]
+    pub by: u32,
+    /// The others who saw the same, so that they don't have to write it down again.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<Also>,
     /// What you added later, the oldest first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub added: Vec<Added>,
@@ -133,6 +139,19 @@ pub struct Moved {
     pub to: Status,
     /// When, with the time zone.
     pub at: String,
+    /// Who closed it or sent it back, in a shared project.
+    #[serde(skip_serializing_if = "nobody", deserialize_with = "person")]
+    pub by: u32,
+}
+
+/// Somebody who saw the same as the one who made the note.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Also {
+    #[serde(deserialize_with = "person")]
+    pub by: u32,
+    /// When, with the time zone.
+    pub at: String,
 }
 
 /// Something you added to a note after you made it.
@@ -144,6 +163,9 @@ pub struct Added {
     pub at: String,
     /// How many fixes hadn't done it by then.
     pub tries: usize,
+    /// Who, in a shared project.
+    #[serde(skip_serializing_if = "nobody", deserialize_with = "person")]
+    pub by: u32,
 }
 
 /// A fix that didn't do it, and what you said about it.
@@ -166,6 +188,9 @@ pub struct Again {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub why_no_after: String,
     pub text: String,
+    /// Who said it, in a shared project.
+    #[serde(skip_serializing_if = "nobody", deserialize_with = "person")]
+    pub by: u32,
     /// How it looked then, if you said it while testing a plan: files in the note's folder.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub picture: String,
@@ -176,6 +201,16 @@ pub struct Again {
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "serde gives a reference")]
 fn is_false(it: &bool) -> bool {
     !it
+}
+
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde gives a reference")]
+pub(crate) fn nobody(by: &u32) -> bool {
+    *by == 0
+}
+
+/// Anything else than a number mustn't make the file unreadable.
+pub(crate) fn person<'de, D: Deserializer<'de>>(from: D) -> Result<u32, D::Error> {
+    Ok(Value::deserialize(from)?.as_u64().and_then(|by| by.try_into().ok()).unwrap_or_default())
 }
 
 /// Claude writes this by hand: anything else than `true` mustn't make the note unreadable.

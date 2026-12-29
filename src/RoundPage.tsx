@@ -1,6 +1,8 @@
+import { By } from "./By";
 import { Lights } from "./Lights";
 import { Name } from "./Name";
 import { isWaiting, keyOf, left, nameOf } from "./lib/plans";
+import { testersOf } from "./lib/people";
 import { doneIn, isDone, nextIn, type Round, stepsIn } from "./lib/rounds";
 import type { Plan } from "./planApi";
 import { Over, Waits } from "./PlanSigns";
@@ -9,15 +11,27 @@ import "./styles/page-top.css";
 import "./styles/pixel-button.css";
 import "./styles/rounds.css";
 
+/** As many names as there's room for. */
+const SHOWN = 1;
+
 interface Props {
   round: Round;
   /** Opens the plan, at a step if you chose one. */
   onPlan: (plan: Plan, step?: string) => void;
 }
 
-/** Who has started it. */
+/** Who has started it, or did all of it. */
 function WhoIsOn({ plan: { held }, plan }: { plan: Plan }) {
-  return <em>{held && !isDone(plan) && <Name person={held} you={held.mine} locks={!held.mine} />}</em>;
+  const by = testersOf(plan);
+  if (isDone(plan)) {
+    return (
+      <em className="did">
+        {by.slice(0, SHOWN).map((it) => <By key={it} project={plan.project} by={it} />)}
+        {by.length > SHOWN && <span>+{by.length - SHOWN}</span>}
+      </em>
+    );
+  }
+  return <em>{held && <Name person={held} you={held.mine} locks={!held.mine} />}</em>;
 }
 
 /** A round of testing: its plans in their order, and how far you are in each and in all of them. */

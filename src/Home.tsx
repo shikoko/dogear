@@ -11,6 +11,8 @@ import { newByProject, when } from "./lib/notes";
 import { canTest, isWaiting, keyOf as planKey } from "./lib/plans";
 import { lately } from "./lib/statistics";
 import { Lights } from "./Lights";
+import { PeopleTile } from "./PeopleTile";
+import type { SharedProject } from "./peopleApi";
 import { FirstNote } from "./NoNotes";
 import type { Plan } from "./planApi";
 import { Tile } from "./Tile";
@@ -34,11 +36,13 @@ interface Props {
   onAddPlan: () => void;
   onFilm: (film: Film) => void;
   onStatistics: () => void;
+  /** If others are in the project too. */
+  shared?: SharedProject | undefined;
 }
 
 /** What needs you now: the next note to check over the whole page, or a film to look at, and under it the test plan, the
     new notes, the ones Claude has, and what got fixed. */
-export function Home({ notes, plans, film, fixed, settings, copied, onCopy, onStatus, onPlan, onAddPlan, onFilm, onStatistics }: Props) {
+export function Home({ notes, plans, film, fixed, settings, copied, onCopy, onStatus, onPlan, onAddPlan, onFilm, onStatistics, shared }: Props) {
   const of = (status: Status) => notes.filter((it) => it.note.status === status);
   const [check, fresh, claude] = [of("check"), of("new"), of("claude")];
   // A message goes to one Claude, so new notes from more than one project aren't copied together.
@@ -114,6 +118,7 @@ export function Home({ notes, plans, film, fixed, settings, copied, onCopy, onSt
             </>
           )}
         </Tile>
+        {shared && <PeopleTile shared={shared} plans={plans} />}
         {next && film && (
           <Tile className="film-tile" picture={<FilmDots />} name="Film">
             <h3 title={film.title}>{film.title}</h3>

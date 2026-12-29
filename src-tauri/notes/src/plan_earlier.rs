@@ -12,9 +12,10 @@ use chrono::{DateTime, Local};
 use crate::error::Result;
 use crate::plan::{Plan, Step};
 use crate::plan_answers::{Answer, Answers, Verdict, is_same};
-use crate::plan_results::{indented, page_of, step_in_words, title_of};
+use crate::plan_results::{indented, page_of, said_by, step_in_words, title_of, whose_answer};
 use crate::plans::ListedPlan;
 use crate::store::{Listed, Store, write_whole};
+use crate::who::Who;
 
 /// What the folder's name ends in, after the plan's.
 const EARLIER: &str = "earlier";
@@ -80,7 +81,9 @@ impl Store {
         let kept = self.earlier(project, name);
         let notes: Vec<_> = self.list().into_iter().filter(|note| note.project == project).collect();
         let said = Answers::read(&old.file.with_extension("json")).unwrap_or_default().steps;
-        let Some(words) = in_words(&old, &said, &kept, &notes, &self.runs_in_words(&old)) else { return Ok(()) };
+        let Some(words) = in_words(&old, &said, &kept, &notes, &self.who(project), &self.runs_in_words(&old)) else {
+            return Ok(());
+        };
         let version = Some(&old.plan.version).filter(|it| !it.is_empty()).map(|it| format!(" for {it}"));
         let (title, until) = (title_of(&old), now.format("%Y-%m-%d %H:%M"));
         let text = format!("\"{title}\"{}, until {until}\n\n{words}", version.unwrap_or_default());
@@ -100,6 +103,7 @@ fn in_words(
     said: &BTreeMap<String, Answer>,
     kept: &[Earlier],
     notes: &[Listed],
+    who: &Who,
     runs: &BTreeMap<String, String>,
 ) -> Option<String> {
     let made: Vec<&Listed> = notes.iter().filter(|it| it.note.plan == plan.name && it.unreadable.is_empty()).collect();
@@ -115,14 +119,14 @@ fn in_words(
             is_new |= answer.is_some();
             // That you told the agent before is only news while the plan goes on.
             let answer = answer.map(|answer| Answer { told: false, ..answer.clone() });
-            let _ = write!(lines, "\n- {}", step_in_words(step, &named(step), answer.as_ref(), notes, &made));
+            let _ = write!(lines, "\n- {}", step_in_words(step, &named(step), answer.as_ref(), notes, &made, who));
             let before = answer.iter().flat_map(|answer| {
                 // You can have closed the note since, somewhere else.
                 let other = |it: &&Answer| !is_same((it.verdict, &it.text), (answer.verdict, &answer.text));
                 answer.before.iter().chain(said.get(&step.key).filter(other))
             });
             for before in before.filter(|before| !before.kept) {
-                let _ = write!(lines, "\n  Before that: {}", in_short(before));
+                let _ = write!(lines, "\n  Before that: {}", in_short(before, who));
             }
             if let Some(how) = ran {
                 let _ = write!(lines, "\n  {}", indented(how));
@@ -136,7 +140,7 @@ fn in_words(
     if !gone.is_empty() {
         text += "At steps that weren't in the plan any more:";
         for (key, answer) in &gone {
-            let _ = write!(text, "\n- {key}: {}", in_short(answer));
+            let _ = write!(text, "\n- {key}: {}", in_short(answer, who));
         }
         text += "\n\n";
     }
@@ -180,12 +184,13 @@ fn named(step: &Step) -> String {
     words
 }
 
-fn in_short(said: &Answer) -> String {
+fn in_short(said: &Answer, who: &Who) -> String {
+    let by = said_by(said, who);
     match said.verdict {
-        Verdict::Done if said.text.is_empty() => "Done".into(),
-        Verdict::Done => format!("My answer: {}", indented(&said.text)),
-        Verdict::Wrong => format!("Wrong: \"{}\"", indented(&said.text)),
-        Verdict::Skipped => "Skipped".into(),
+        Verdict::Done if said.text.is_empty() => format!("Done{by}"),
+        Verdict::Done => format!("{}: {}", whose_answer(said, who), indented(&said.text)),
+        Verdict::Wrong => format!("Wrong{by}: \"{}\"", indented(&said.text)),
+        Verdict::Skipped => format!("Skipped{by}"),
     }
 }
 

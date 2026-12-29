@@ -6,6 +6,7 @@ use std::path::Path;
 use chrono::{DateTime, Local};
 
 use crate::note::{Moved, Note, Status};
+use crate::who::who_around;
 
 /// Where a note was before a change, and how many fixes hadn't done it.
 pub type Before = (Status, usize);
@@ -15,19 +16,22 @@ pub fn before(folder: &Path, note: &mut Note) -> Before {
     // Claude can answer by writing the file itself, and then only the file says when. A note from before Dogear wrote
     // this down has no moves, and its file may have been written much later.
     if note.moved.last().is_some_and(|last| last.to != note.status) {
-        note.moved.push(Moved { to: note.status, at: written(folder) });
+        note.moved.push(Moved { to: note.status, at: written(folder), by: 0 });
     }
     (note.status, note.still_wrong.len())
 }
 
 /// Call it after the change.
-pub fn after((status, tries): Before, note: &mut Note) {
+pub fn after((status, tries): Before, folder: &Path, note: &mut Note) {
     if note.status == status {
         return;
     }
     let taken_back = note.still_wrong.len() < tries || (status, note.status) == (Status::Fixed, Status::Check);
     if !taken_back {
-        note.moved.push(Moved { to: note.status, at: Local::now().to_rfc3339() });
+        // Only a person does these. The others are what an AI does, or what's done for one.
+        let is_yours = note.status == Status::Fixed || note.still_wrong.len() > tries;
+        let by = if is_yours { who_around(folder).me } else { 0 };
+        note.moved.push(Moved { to: note.status, at: Local::now().to_rfc3339(), by });
     } else if note.moved.last().is_some_and(|last| last.to == status) {
         note.moved.pop();
     }

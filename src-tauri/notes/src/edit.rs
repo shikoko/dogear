@@ -3,7 +3,7 @@
 use chrono::{DateTime, Local};
 
 use crate::error::{Error, Result};
-use crate::note::{Added, Note, Status};
+use crate::note::{Added, Also, Note, Status};
 use crate::plan_answers::Answer;
 use crate::store::{Store, read, write, write_page};
 
@@ -21,12 +21,26 @@ impl Store {
 
     /// Adds something to it.
     pub fn add(&self, project: &str, id: &str, text: &str, now: DateTime<Local>) -> Result<()> {
-        let text = typed(text)?;
+        let (text, by) = (typed(text)?, self.who(project).me);
         self.rewrite(project, id, |note| {
-            note.added.push(Added { text, at: now.to_rfc3339(), tries: note.still_wrong.len() });
+            note.added.push(Added { text, at: now.to_rfc3339(), tries: note.still_wrong.len(), by });
             Ok(())
         })?;
         Ok(())
+    }
+
+    /// You saw what somebody else noted, or you take that back. Claude hears of it with the note, and has nothing to do again.
+    pub fn same_here(&self, project: &str, id: &str, saw: bool, now: DateTime<Local>) -> Result<()> {
+        let by = self.who(project).me;
+        if by == 0 {
+            return Err(Error::said("This project isn't shared."));
+        }
+        self.change_page(project, id, |note| {
+            note.also.retain(|it| it.by != by);
+            if saw {
+                note.also.push(Also { by, at: now.to_rfc3339() });
+            }
+        })
     }
 
     /// Changes what you added, by its number, or removes it if there's no text.
