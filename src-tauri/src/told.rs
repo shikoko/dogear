@@ -80,17 +80,19 @@ pub fn all(live: &Path) -> Vec<(u32, Map<String, Value>)> {
         .collect()
 }
 
-/// It may be in the middle of being written, or of being put in place, so it's tried a few times.
+/// It may be in the middle of being written, or of being put in place, so it's tried a few times. One that was left behind
+/// won't be different in a moment. An app leaves one each time it's stopped from outside, and the small box waits for all of
+/// them.
 fn said_again(path: &Path) -> Result<Option<Map<String, Value>>, String> {
     let mut read = said(path);
     for _ in 0..2 {
-        if read.is_ok() {
+        if !matches!(read, Err(Unread::Now(_))) {
             break;
         }
         thread::sleep(Duration::from_millis(30));
         read = said(path);
     }
-    read
+    read.map_err(|(Unread::LeftBehind(why) | Unread::Now(why))| why)
 }
 
 fn understood(mut place: Map<String, Value>) -> Told {
@@ -113,25 +115,33 @@ fn understood(mut place: Map<String, Value>) -> Told {
     Told { branch, log, place, problem: problems.join(" ") }
 }
 
+/// Why a file says nothing.
+enum Unread {
+    /// The app stopped, or has stopped answering.
+    LeftBehind(String),
+    /// It may be right in a moment.
+    Now(String),
+}
+
 /// What the file says, None if there isn't one, or what's wrong with it.
-fn said(path: &Path) -> Result<Option<Map<String, Value>>, String> {
+fn said(path: &Path) -> Result<Option<Map<String, Value>>, Unread> {
+    let unread = |problem: std::io::Error| Unread::Now(format!("couldn't be read: {problem}"));
     let about = match fs::metadata(path) {
         Ok(about) => about,
         Err(problem) if problem.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(problem) => return Err(format!("couldn't be read: {problem}")),
+        Err(problem) => return Err(unread(problem)),
     };
-    let written = about.modified().map_err(|problem| format!("couldn't be read: {problem}"))?;
-    let age = SystemTime::now().duration_since(written).unwrap_or_default();
+    let age = SystemTime::now().duration_since(about.modified().map_err(unread)?).unwrap_or_default();
     if age > FRESH {
-        return Err(format!("was last written {} seconds before", age.as_secs()));
+        return Err(Unread::LeftBehind(format!("was last written {} seconds before", age.as_secs())));
     }
     if about.len() > MOST {
-        return Err(format!("is bigger than {} KB", MOST / 1024));
+        return Err(Unread::Now(format!("is bigger than {} KB", MOST / 1024)));
     }
-    let bytes = fs::read(path).map_err(|problem| format!("couldn't be read: {problem}"))?;
-    let text = String::from_utf8(bytes).map_err(|_| "isn't written as UTF-8".to_string())?;
+    let text = String::from_utf8(fs::read(path).map_err(unread)?);
+    let text = text.map_err(|_| Unread::Now("isn't written as UTF-8".into()))?;
     let said = serde_json::from_str(text.trim_start_matches('\u{feff}'));
-    said.map(Some).map_err(|problem| format!("isn't right: {problem}"))
+    said.map(Some).map_err(|problem| Unread::Now(format!("isn't right: {problem}")))
 }
 
 /// The last lines of a file that another program may still be writing.
@@ -257,6 +267,19 @@ mod tests {
         file.set_modified(SystemTime::now() - Duration::from_secs(60)).unwrap();
         assert!(all(live.path()).is_empty() && all(Path::new("nowhere at all")).is_empty());
         assert_eq!(now(live.path(), PID), None);
+    }
+
+    #[test]
+    fn nothing_waits_for_the_files_that_were_left_behind() {
+        let live = telling(br#"{ "version": "1.4" }"#);
+        for pid in 100..150 {
+            let file = File::create(live.path().join(format!("{pid}.json"))).unwrap();
+            file.set_modified(SystemTime::now() - Duration::from_secs(60)).unwrap();
+        }
+        let begun = std::time::Instant::now();
+        assert_eq!(all(live.path()).len(), 1);
+        // Trying each of them again would take 3 seconds.
+        assert!(begun.elapsed() < Duration::from_secs(1), "{:?}", begun.elapsed());
     }
 
     #[test]

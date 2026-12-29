@@ -362,6 +362,8 @@ steps, the commands, the points to stop at and the questions.
   - The app's picture is taken once the box is there too, unless you're quicker and write a note first. The box is never in
     it, as only the app's own window is taken.
   - An answer about a note counts only that note for the statistics, and the notebook reads everything after the answer.
+  - Live files that were left behind are passed over at once (`said_again` in `told.rs`). An app leaves one each time it's
+    stopped from outside. Each was tried three times, 0.06 seconds in all, so 27 of them made every key take 1.6 seconds.
 - The shortcut is only on while there's a plan with something left to do, so its keys are yours the rest of the time. It
   shows a step over any app, but it only takes a picture of an app on the list.
 - In the small box, **Enter** is Done, **W** is Wrong, and **1** to **9** are for the commands. What's wrong is an ordinary
