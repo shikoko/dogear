@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: measure
+  group: measure-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   measure:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [11ea1388f42afad9308ea35fa3741cd10eefa4f7, 7e359baee386ed70ad39c56cfe1e5619af1bc8c2, 4abd3731d6179ec6e0c9ab345d756a7c3afac637]
+        ref: [2f9d44334e1d461e2adbb0608ebb63a9a2e6dc4e]
     steps:
       - uses: actions/checkout@v7
         with:
