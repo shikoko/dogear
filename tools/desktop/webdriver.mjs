@@ -32,6 +32,8 @@ class Session {
       headers: body ? { "content-type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(3 * PATIENCE),
+    }).catch((error) => {
+      throw new Error(`The driver didn't answer ${method} ${path} (${JSON.stringify(body)?.slice(0, 200)}): ${error.message}`, { cause: error });
     });
     const answer = await response.json().catch(() => ({}));
     if (!response.ok || answer.value?.error) {
