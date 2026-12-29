@@ -134,6 +134,23 @@ impl Store {
         first_for(project, self.first_plans(&[&is_ready, &ListedPlan::is_free]), |plan| &plan.project)
     }
 
+    /// What you can go on with after this plan: the next one in its round, or else one before it there. Then it's any other of
+    /// its project, and then one of another. You ask for it yourself, so it can be an older one that you left. The notebook
+    /// chooses in the same way (Notebook.tsx).
+    pub fn plan_after(&self, project: &str, name: &str) -> Option<ListedPlan> {
+        let all = together(self.plans());
+        let is_it = |plan: &ListedPlan| plan.project == project && plan.name == name;
+        let fits = |plan: &&ListedPlan| {
+            !is_it(plan) && plan.is_live() && plan.left() > 0 && !plan.is_waiting() && !plan.is_taken()
+        };
+        let its = all.iter().find(|group| group.iter().any(is_it)).map_or(&[][..], Vec::as_slice);
+        let number = its.iter().find(|plan| is_it(plan)).map(ListedPlan::number);
+        let after = its.iter().filter(|plan| Some(plan.number()) > number);
+        let others = || all.iter().flatten();
+        let beside = others().filter(|plan| plan.project == project);
+        after.chain(its).chain(beside).chain(others()).find(fits).cloned()
+    }
+
     /// In each project the first that any of these fits, or else the ones after it.
     fn first_plans(&self, fits: &[&dyn Fn(&ListedPlan) -> bool]) -> Vec<ListedPlan> {
         // One that was just replaced is the newest file.

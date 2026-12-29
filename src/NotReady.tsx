@@ -1,9 +1,11 @@
 import { BigPicture } from "./BigPicture";
+import { BoxKey } from "./BoxKey";
 import { nothingElse } from "./lib/locks";
-import { capital } from "./lib/plans";
-import type { Plan } from "./planApi";
+import { capital, inList } from "./lib/plans";
+import { goOnInBox, type Plan } from "./planApi";
 import { PlanTiles } from "./PlanTiles";
 import { useKeys } from "./useKeys";
+import { useNext } from "./useNext";
 import { Wall } from "./Wall";
 import { Words } from "./Words";
 import "./styles/pixel-button.css";
@@ -41,6 +43,9 @@ export function NotReady({ plan, others, next, onNext }: Props) {
 
 /** The same, in the small box over the app. */
 export function NotReadyBox({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+  const next = useNext(plan, true);
+  const goOn = () => next && void goOnInBox(next);
+  useKeys(next ? { enter: goOn, n: goOn } : null);
   return (
     <>
       <div className="middle">
@@ -53,14 +58,14 @@ export function NotReadyBox({ plan, onClose }: { plan: Plan; onClose: () => void
               <small>
                 <Words text={capital(plan.notReady)} />
               </small>
+              {next && <small>Next: {inList(next)}</small>}
             </div>
           </div>
         </div>
       </div>
       <footer>
-        <button type="button" className="switch" onMouseDown={(event) => event.preventDefault()} onClick={onClose}>
-          <kbd>Esc</kbd> Close
-        </button>
+        {next && <BoxKey name="Enter" words="Next plan" title={next.title} onClick={goOn} />}
+        <BoxKey name="Esc" words="Close" onClick={onClose} />
       </footer>
     </>
   );

@@ -308,8 +308,9 @@
   z-index: 1;
 }
 
-/* Why a plan isn't ready can take a few lines. They stay beside the picture. */
-.note .shows-wait ~ .now .all {
+/* Why a plan isn't ready can take a few lines, and so can what comes after one. They stay beside the picture. */
+.note .shows-wait ~ .now .all,
+.note .shows-tick ~ .now .all {
   max-width: 310px;
 }
 

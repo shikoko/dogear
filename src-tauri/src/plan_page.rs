@@ -160,7 +160,7 @@ pub fn plan_guide(dogear: State<'_, Dogear>, project: String) -> Result<PathBuf>
     dogear.store.plan_guide(&project)
 }
 
-fn changed(app: &AppHandle) -> Result<()> {
+pub fn changed(app: &AppHandle) -> Result<()> {
     let app = app.clone();
     thread::spawn(move || {
         app.state::<Dogear>().changed(&app);

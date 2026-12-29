@@ -90,6 +90,8 @@ pub fn run() {
             step_box::write_on_step,
             step_box::back_to_step,
             step_box::back_to_app,
+            step_box::plan_after,
+            step_box::go_on_in_box,
             plan_lock::start_plan,
             plan_lock::hand_back,
             plan_lock::next_in_box,

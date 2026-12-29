@@ -187,6 +187,10 @@ export const writeOnStep = () => invoke<void>("write_on_step");
 export const backToStep = () => invoke<void>("back_to_step");
 /** From a plan that somebody else is on to the next free one, in the small box. */
 export const nextInBox = () => invoke<void>("next_in_box");
+/** What to go on with after this plan in the small box. Null if there's nothing else to test now. */
+export const planAfter = (plan: Which) => invoke<Plan | null>("plan_after", which(plan));
+/** Shows this plan's step in the small box from now on. */
+export const goOnInBox = (plan: Which) => invoke<void>("go_on_in_box", which(plan));
 /** There may be a connection now. */
 export const tryAgainInBox = () => invoke<void>("try_again_in_box");
 /** Gives the app the keyboard. The step goes on showing. */

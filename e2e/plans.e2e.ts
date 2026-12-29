@@ -305,6 +305,33 @@ test("the small box ends with a tick, beside its words", async ({ page }) => {
   expect(tick!.y + tick!.height).toBeLessThanOrEqual(middle!.y + middle!.height);
 });
 
+test("the small box goes on to the next plan from the end of one", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 520, height: 520 });
+  const answers = Object.fromEntries(PLAN.sections.flatMap((it) => it.steps).map((step) => [step.key, { verdict: "done" as const }]));
+  const over = { ...structuredClone(PLAN), answers, before: {}, on: "" };
+  const title = "The well and its echo, from the bakery down to the harbour and back again at night, with the lantern";
+  const after = { ...structuredClone(PLAN), name: "well", title, round: "The big build", part: { number: 4, of: null } };
+  await openPage(page, { ...box, noteBox: { ...NOTE_BOX, plan: over, project: "Lantern" }, plans: [over, after] });
+  const words = page.locator(".what small");
+  await expect(words).toHaveText([`Next: 4. ${title}`]);
+  /** The words stay beside the tick, and the keys on one line. */
+  const fits = async () => {
+    expect(await cutOff(page)).toEqual([]);
+    const [all, tick, keys] = await Promise.all([".what .all", ".sign", "footer"].map((it) => page.locator(it).boundingBox()));
+    expect(all!.x + all!.width).toBeLessThanOrEqual(tick!.x);
+    expect(keys!.height).toBeLessThan(45);
+  };
+  await fits();
+  await page.keyboard.press("Enter");
+  await expect(words).toHaveText(["Copied. Paste it to Claude.", `Next: 4. ${title}`]);
+  expect(await copied(page)).toBe("How it went");
+  await fits();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".now")).toContainText("Step 1 of 5");
+  expect(await last(page, "go_on_in_box")).toEqual({ project: "Lantern", name: "well" });
+});
+
 for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1060, 740, false], [1076, 700, true], [1100, 740, true], [1573, 1072, true], [1920, 1080, true]] as const) {
   test(`a plan without a picture has one in lights, or else the dog, at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
