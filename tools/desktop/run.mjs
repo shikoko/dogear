@@ -411,8 +411,22 @@ const steps = {
   },
 };
 
+const STEP = "notices a test plan by itself, and shows its step over the app";
+const all = Object.entries(steps);
+const first = all.slice(0, all.findIndex(([name]) => name === STEP) + 1);
+const again = Array.from({ length: Number(process.env.REPEAT) }, (_, at) => [
+  `again ${at + 1}`,
+  async () => {
+    press("{ESC}");
+    await app.goTo(".notebook");
+    rmSync(join(project, "plans"), { recursive: true, force: true });
+    await app.waitFor(".notebook");
+    await until("The plan being gone", async () => (await ask("plans")).length === 0);
+    await steps[STEP]();
+  },
+]);
 let failed = false;
-for (const [name, run] of Object.entries(steps)) {
+for (const [name, run] of [...first, ...again]) {
   try {
     const skipped = await run();
     console.log(skipped ? `  - ${name}: ${skipped}` : `  ✓ ${name}`);

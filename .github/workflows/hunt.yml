@@ -1,0 +1,52 @@
+# Only on this branch, which is deleted afterwards: repeats the step at which the small box froze.
+name: Hunt
+on:
+  push:
+    branches: [fix/small-box-freeze]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  desktop:
+    name: Repeat ${{ matrix.run }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dogear-hear
+          path: hear
+          run-id: 52433219667
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          save-if: false
+          workspaces: |
+            src-tauri
+            src-tauri -> target/desktop-test
+      - run: cargo install tauri-driver --locked
+      - shell: bash
+        run: .github/scripts/edge-driver.sh
+      - run: Install-WindowsFeature Server-Media-Foundation
+      - run: npm ci
+      - run: npm run test:desktop
+        env:
+          HEAR: hear
+          REPEAT: 110
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 2
+          name: hunt-${{ matrix.run }}
+          path: tools/desktop/output
+          if-no-files-found: ignore
