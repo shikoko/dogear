@@ -98,7 +98,7 @@ export function FilmNote({ version, named, seconds, frame, shape, onShape, drawn
             <LetGo of={talk.now.by} />
           </span>
         ) : (
-          <button type="button" className="words-only" disabled={saving || talking || !text.trim()} onClick={() => void save(text)}>
+          <button type="button" className="quiet" disabled={saving || talking || !text.trim()} onClick={() => void save(text)}>
             <kbd>Enter</kbd> Save
           </button>
         )}
@@ -107,14 +107,14 @@ export function FilmNote({ version, named, seconds, frame, shape, onShape, drawn
             <kbd>Esc</kbd> Never mind
           </span>
         ) : (
-          <button type="button" className="words-only" onClick={onCancel}>
+          <button type="button" className="quiet" onClick={onCancel}>
             <kbd>Esc</kbd> Cancel
           </button>
         )}
         {talk.problem && <span role="alert">{talk.problem}</span>}
         {!talking && (
           <span className="end">
-            <button type="button" className="words-only" disabled={drawn === 0} onMouseDown={(event) => event.preventDefault()} onClick={onUndo}>
+            <button type="button" className="quiet" disabled={drawn === 0} onMouseDown={(event) => event.preventDefault()} onClick={onUndo}>
               <kbd>Ctrl+Z</kbd> Undo
             </button>
           </span>

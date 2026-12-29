@@ -1,5 +1,5 @@
-import type { KeyboardEvent, PointerEvent } from "react";
 import type { Listed } from "./api";
+import { LightsLine } from "./LightsLine";
 import { clock } from "./lib/films";
 import { keyOf } from "./lib/notes";
 import type { Player } from "./useFilm";
@@ -13,22 +13,10 @@ interface Props {
   onNote: (note: Listed) => void;
 }
 
-/** Where the film is, as a row of lights, with a yellow one over it at each note. A click or a drag goes to another place. */
+/** Where the film is, as a row of lights, with a yellow one over it at each note. */
 export function FilmLine({ player, notes, chosen, onNote }: Props) {
   const { at, length, seek, step } = player;
   const part = (seconds: number) => (length ? `${Math.min(100, (seconds / length) * 100)}%` : "0%");
-
-  function go(event: PointerEvent<HTMLDivElement>) {
-    const { left, width } = event.currentTarget.getBoundingClientRect();
-    seek(Math.min(1, Math.max(0, (event.clientX - left) / width)) * length);
-  }
-
-  function onKey(event: KeyboardEvent) {
-    if (event.key === "Home") seek(0);
-    if (event.key === "End") seek(length);
-    if (event.key === "ArrowUp") step(1);
-    if (event.key === "ArrowDown") step(-1);
-  }
 
   return (
     <div className="film-line">
@@ -45,26 +33,7 @@ export function FilmLine({ player, notes, chosen, onNote }: Props) {
           />
         ))}
       </div>
-      <div
-        className="lights-line"
-        role="slider"
-        tabIndex={0}
-        aria-label="Where the film is"
-        aria-valuemin={0}
-        aria-valuemax={Number(length.toFixed(2))}
-        aria-valuenow={Number(at.toFixed(2))}
-        aria-valuetext={clock(at)}
-        onKeyDown={onKey}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          go(event);
-        }}
-        onPointerMove={(event) => event.currentTarget.hasPointerCapture(event.pointerId) && go(event)}
-      >
-        <span className="gone" style={{ width: part(at) }} />
-        <span className="here" style={{ left: part(at) }} />
-      </div>
+      <LightsLine label="Where the film is" at={at} most={length} words={clock(at)} onGo={seek} onStep={step} />
     </div>
   );
 }

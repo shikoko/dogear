@@ -129,6 +129,7 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
           arrowleft: () => player.step(-1),
           arrowright: () => player.step(1),
           l: () => player.setLoops(!player.loops),
+          m: player.volume.toggle,
           w: () => write(),
           enter: onEnter,
           ...(version.rightAt ? { "ctrl+z": () => void right(false) } : {}),

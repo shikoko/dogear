@@ -81,6 +81,7 @@
 
 .details .words-only:hover:enabled {
   color: var(--accent);
+  background: transparent;
 }
 
 .details .words-only::after {

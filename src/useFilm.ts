@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { frameFrom, middleOf, pictureAt } from "./lib/films";
+import { useVolume } from "./useVolume";
 
 export const SPEEDS = [1, 0.5, 0.25, 0.1] as const;
 
@@ -17,11 +18,13 @@ export function useFilm(known: number) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [loops, setLoops] = useState(true);
+  const volume = useVolume();
+  const { heard } = volume;
   /** For a file that doesn't say how long a picture shows: what was seen while it played. */
   const [seen, setSeen] = useState(0);
   const frame = known || (seen && frameFrom(seen));
   /** The same for what happens later, outside of a drawing of the page. */
-  const now = useRef({ at, speed, playing, frame, wanted: null as number | null, sought: false });
+  const now = useRef({ at, speed, heard, playing, frame, wanted: null as number | null, sought: false });
   useEffect(() => {
     now.current.frame = frame;
   }, [frame]);
@@ -29,6 +32,10 @@ export function useFilm(known: number) {
     now.current.speed = speed;
     for (const video of videos.current) video.playbackRate = speed;
   }, [speed]);
+  useEffect(() => {
+    now.current.heard = heard;
+    for (const video of videos.current) video.volume = heard;
+  }, [heard]);
 
   const isAt = useCallback((seconds: number) => {
     now.current.at = seconds;
@@ -56,6 +63,7 @@ export function useFilm(known: number) {
       const onReady = () => {
         setLength(Math.max(...[...all].map((it) => (Number.isFinite(it.duration) ? it.duration : 0))));
         video.playbackRate = now.current.speed;
+        video.volume = now.current.heard;
         // Another version starts where the one before it was.
         const { at, frame } = now.current;
         if (at > 0) video.currentTime = Math.min(middleOf(pictureAt(at, frame), frame), Math.max(0, video.duration - 0.001));
@@ -123,6 +131,7 @@ export function useFilm(known: number) {
     playing,
     speed,
     loops,
+    volume,
     setSpeed,
     setLoops,
     play,

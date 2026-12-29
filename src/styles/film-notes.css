@@ -75,43 +75,49 @@
   color: var(--text-secondary);
 }
 
-.film-note .words :is(.talk, .voice) {
-  margin-bottom: 6px;
-}
-
+/* Under your words, and as far to the left as they are: only pointing at one shows that it's a button. */
 .film-note footer {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 2px;
+  margin: 2px -10px -8px;
 }
 
-.film-note .words-only {
-  height: auto;
-  padding: 0;
+.film-note :is(footer .quiet, footer > span:not(.end), button.talk) {
+  height: 28px;
+  padding: 0 10px;
   font-size: 13.5px;
   font-weight: 400;
-  color: var(--text-secondary);
-  background: transparent;
-}
-
-.film-note .words-only:hover:enabled {
-  color: var(--text);
-}
-
-/* Only words, so there are no corners to mark. */
-.film-note .words-only::after {
-  display: none;
+  line-height: 28px;
 }
 
 .film-note footer > span {
-  font-size: 13.5px;
   color: var(--text-secondary);
+}
+
+.film-note button.talk {
+  margin-left: -10px;
+  background: transparent;
+}
+
+.film-note button.talk:hover:enabled {
+  color: var(--text);
+  background: var(--bg-raised);
+}
+
+.film-note .voice {
+  margin-bottom: 4px;
 }
 
 .film-note kbd {
   margin-right: 2px;
   font-size: 12px;
   color: var(--text);
+}
+
+/* As light as the button under the pointer, it would be gone. */
+.film-note button:hover:enabled kbd {
+  background: var(--bg-raised-hover);
 }
 
 .film-note .end {
