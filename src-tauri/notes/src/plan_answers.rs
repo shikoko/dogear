@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::error::Result;
-use crate::note::{Note, Status};
+use crate::note::{Note, Status, nobody, person};
 use crate::plan::{Plan, Step};
 use crate::plan_end::Ended;
 
@@ -30,6 +30,11 @@ pub struct Answer {
     /// What you typed: the answer to a question, or what's wrong.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub text: String,
+    /// Who said it, by their number in a shared project (who.rs), and when.
+    #[serde(default, skip_serializing_if = "nobody", deserialize_with = "person")]
+    pub by: u32,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub at: String,
     /// It was in results you copied for the agent.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub told: bool,
@@ -214,7 +219,9 @@ pub(crate) fn stands(step: &Step, said: Option<&Answer>, note: Option<&Note>) ->
     let answer = match from_note.and_then(answer_of) {
         Some(answer) if said.is_none_or(|said| !is_same(answer, (said.verdict, &said.text))) => {
             let (verdict, text) = (answer.0, answer.1.to_string());
-            Some(Answer { verdict, text, told: false, kept: false, ..said.cloned().unwrap_or_default() })
+            let moved = note.and_then(|note| note.moved.last()).filter(|moved| moved.by != 0);
+            let (by, at) = moved.map(|moved| (moved.by, moved.at.clone())).unwrap_or_default();
+            Some(Answer { verdict, text, by, at, told: false, kept: false, ..said.cloned().unwrap_or_default() })
         }
         _ => said.cloned(),
     };

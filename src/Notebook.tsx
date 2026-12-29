@@ -7,6 +7,7 @@ import { type Copied, CopyNew } from "./CopyNew";
 import { FilmPage } from "./FilmPage";
 import { Home } from "./Home";
 import { Invitation } from "./Invitation";
+import { Known } from "./Known";
 import { copyText } from "./lib/clipboard";
 import { fitting, type Group, grouped, groupsBy, stillThere } from "./lib/arrange";
 import { fieldsOf } from "./lib/facts";
@@ -31,7 +32,6 @@ import { type Overall, Sidebar } from "./Sidebar";
 import { Statistics } from "./Statistics";
 import { TopBar } from "./TopBar";
 import { useArranged } from "./useArranged";
-import { Names } from "./useNameOf";
 import { useNotebook } from "./useNotebook";
 import { usePeople } from "./usePeople";
 import { useProject } from "./useProject";
@@ -176,7 +176,7 @@ export function Notebook() {
   }
 
   return (
-    <Names value={now.settings.names}>
+    <Known names={now.settings.names} shared={people.now.projects}>
       <TopBar
         now={now}
         onPause={(paused) => void change(api.setPaused(paused))}
@@ -248,6 +248,7 @@ export function Notebook() {
             film={nextToSee(undefined, ofChosen(films), notes)}
             onFilm={(it) => showFilm(filmKey(it))}
             onStatistics={() => openOverall("statistics")}
+            shared={shared}
           />
         )}
         {showing === "people" && project && (
@@ -371,6 +372,6 @@ export function Notebook() {
           />
         )}
       </div>
-    </Names>
+    </Known>
   );
 }

@@ -1,4 +1,5 @@
 import type { Listed } from "./api";
+import { Seers } from "./By";
 import { when } from "./lib/notes";
 import { Thumbnail } from "./Thumbnail";
 
@@ -17,7 +18,10 @@ export const NoteCards = ({ notes, about, onNote }: Props) => (
         <Thumbnail listed={it} />
         <span className="words">
           <strong>{it.unreadable ? "This note can't be read" : it.note.text}</strong>
-          <small>{[about?.(it), when(it.note.at)].filter(Boolean).join(", ")}</small>
+          <small className="signed">
+            <Seers listed={it} />
+            <span>{[about?.(it), when(it.note.at)].filter(Boolean).join(", ")}</span>
+          </small>
         </span>
       </button>
     ))}

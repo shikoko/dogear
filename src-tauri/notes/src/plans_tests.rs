@@ -1,5 +1,7 @@
 use super::*;
-use crate::note::Note;
+use crate::note::{Note, Status};
+use crate::plan_answers::Verdict;
+use crate::plan_said::Wrong;
 use chrono::TimeZone;
 use std::time::Duration;
 

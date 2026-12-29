@@ -1,5 +1,5 @@
 // Two people and a project that one of them shares, in the test of the real app: the first makes an invitation, the second
-// opens it and joins, both add something, the first takes over the plan that the second started, and the second is taken out
+// opens it and joins, both add something and saw the same, the first takes over the plan that the second started, and the second is taken out
 // again. They take turns with the same Dogear, as only
 // one can be open, and each has a folder of notes and a name of their own. run.mjs runs these steps between its own.
 import { execFileSync, spawn } from "node:child_process";
@@ -82,6 +82,11 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
     },
     "sends what the other one adds": async () => {
       const { id } = noteIn(theirs);
+      await app().click(".sidebar button", "All");
+      await app().click(".list .card", NOTE);
+      await app().waitFor(".where .person", { text: "Ana" });
+      await app().click("main button", "Same here");
+      await app().waitFor(".where .person", { text: "You" });
       await ask("add_to_note", { project: "Lantern", id, text: ADDED });
       writeFileSync(plan(theirs), `${readFileSync(plan(theirs), "utf8")}- Light it\n`);
       await until("Sending it", async () => (await settled()) && both(theirs).includes("Light it") && both(theirs, join(id, "note.json")).includes(ADDED), 60);
@@ -110,7 +115,9 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
       await app().click(".plan-end .actions button", "Take over");
       await app().waitFor(".plan-bar button", { text: "Hand it back" });
       const { held, answers } = await wicks();
-      if (!held.mine || answers[first]?.verdict !== "done") throw new Error(JSON.stringify({ held, answers }));
+      if (!held.mine || answers[first]?.verdict !== "done" || answers[first].by !== 2) throw new Error(JSON.stringify({ held, answers }));
+      const { also, added } = noteIn(mine);
+      if (also?.[0]?.by !== 2 || added.at(-1).by !== 2) throw new Error(JSON.stringify({ also, added }));
       await app().click(".plan-bar button", "Hand it back");
       await until("Handing it back", async () => !(await wicks()).held && (await settled()));
     },

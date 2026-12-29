@@ -118,7 +118,7 @@ impl Server {
     fn list_notes(&self, Parameters(asked): Parameters<ListNotes>, from: RequestContext<RoleServer>) -> String {
         self.was_asked(&from);
         let settings = settings::look(self.store.root());
-        pages::list(&self.store.list(), &settings, &asked)
+        pages::list(&self.store, &self.store.list(), &settings, &asked)
     }
 
     /// Labels Dogear notes with what they're about, so that the person can filter and sort them. The start of a note in
@@ -314,7 +314,8 @@ impl Server {
         // It gets the note whether this works or not.
         let _ = waits::has_read_note(&self.store, &listed);
         let parts = self.store.parts(&project);
-        Ok(pages::note(&listed, &parts, self.cloud.as_ref().map(|cloud| cloud.files_in_words(&listed))))
+        let files = self.cloud.as_ref().map(|cloud| cloud.files_in_words(&listed));
+        Ok(pages::note(&listed, &self.store.who(&listed.project), &parts, files))
     }
 
     fn pictures(&self, asked: &SeePictures) -> error::Result<Vec<ContentBlock>> {

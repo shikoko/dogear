@@ -121,6 +121,8 @@ export type Status = "new" | "claude" | "check" | "fixed";
 export interface Moved {
   to: Status;
   at: string;
+  /** Who marked it fixed or sent it back, in a shared project. */
+  by?: number;
 }
 
 /** What's kept of a note you marked fixed, also after you delete it (fixed.rs). */
@@ -148,6 +150,8 @@ export interface Again {
   fixIsPreview?: boolean;
   whyNoAfter?: string;
   text: string;
+  /** Who said it, by their number in a shared project. */
+  by?: number;
   /** How it looked when you said that, and the seconds around it. */
   picture?: string;
   clip?: string;
@@ -159,6 +163,8 @@ export interface Added {
   at: string;
   /** How many fixes hadn't done it by then. */
   tries?: number;
+  /** Who, by their number in a shared project. */
+  by?: number;
 }
 
 /** A note, and where it is. `unreadable` says why, if its file can't be read. */
@@ -171,6 +177,9 @@ export interface Listed {
   fixStamp?: number;
   note: {
     text: string;
+    /** Who made it, by their number in a shared project, and who saw the same. */
+    by?: number;
+    also?: { by: number; at: string }[];
     /** What you added later, the oldest first. */
     added?: Added[];
     /** You changed the note after Claude got it. */
@@ -243,6 +252,8 @@ export const editNote = (note: Which, text: string) => invoke<void>("edit_note",
 export const addToNote = (note: Which, text: string) => invoke<void>("add_to_note", { ...which(note), text });
 /** Changes the addition with this number, from 0. No text removes it. */
 export const editAdded = (note: Which, at: number, text: string) => invoke<void>("edit_added", { ...which(note), at, text });
+/** You saw what somebody else noted, or you take that back. */
+export const sameHere = (note: Which, saw: boolean) => invoke<void>("same_here", { ...which(note), saw });
 /** With neither, it's up to Claude again. */
 export const labelNote = (note: Which, kind: string, part: string) => invoke<void>("label_note", { ...which(note), kind, part });
 /** Calls a part of the app something else in all of the project's notes. With the name of another part, they become one. */

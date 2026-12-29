@@ -1,8 +1,9 @@
 import type { Listed, Running } from "./api";
+import { ByYou } from "./By";
 import { Commands } from "./Command";
 import { StepDots } from "./dots";
 import { numbersOf } from "./lib/numbers";
-import { answerable, isAt, placeOf, sectionOf, titleOf } from "./lib/plans";
+import { answerable, isAt, isTaken, placeOf, sectionOf, titleOf } from "./lib/plans";
 import { forEachNote } from "./lib/shared";
 import { toRun } from "./lib/runs";
 import { runningFor } from "./lib/version";
@@ -10,6 +11,7 @@ import { NoteCards } from "./NoteCards";
 import type { Plan, Step } from "./planApi";
 import type { Runs } from "./runApi";
 import { RunsIn } from "./RunsIn";
+import { SaidBy } from "./SaidBy";
 import { StepParts } from "./StepParts";
 import { useBeen } from "./useBeen";
 import { useKeys } from "./useKeys";
@@ -67,6 +69,7 @@ export function StepWords(props: Props) {
           <Words text={words} />
         </h1>
       )}
+      <SaidBy plan={plan} step={here} short={step.kind === "ask" && !isTaken(plan)} />
       {props.runs?.folder && toRun(step).length > 0 && <RunsIn plan={plan} runs={props.runs} change={props.change} />}
       {step.parts.length === 0 && <Commands commands={step.commands} from={1} numbers={numbers} />}
       {step.kind === "step" && yours.older && (
@@ -84,13 +87,16 @@ export function StepWords(props: Props) {
       <StepParts {...props} here={here} numbers={numbers} />
       {last && (
         <section>
-          <h2>What you said last time{last.version && last.version !== plan.version && `, in ${last.version}`}</h2>
-          <p>{last.text || { done: "It was fine.", wrong: "It was wrong.", skipped: "You skipped it." }[last.verdict]}</p>
+          <h2>
+            <ByYou project={plan.project} by={last.by} you="What you said last time" other={(name) => <>What {name} said last time</>} />
+            {last.version && last.version !== plan.version && `, in ${last.version}`}
+          </h2>
+          <p>{last.text || { done: "It was fine.", wrong: "It was wrong.", skipped: "Skipped." }[last.verdict]}</p>
         </section>
       )}
       {cards.length > 0 && (
         <section>
-          <h2>{cards.length === 1 ? "A note you made here" : "Notes you made here"}</h2>
+          <h2>{plan.shared ? (cards.length === 1 ? "A note from here" : "Notes from here") : cards.length === 1 ? "A note you made here" : "Notes you made here"}</h2>
           <NoteCards notes={cards} onNote={onNote} />
         </section>
       )}

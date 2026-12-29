@@ -11,7 +11,8 @@ use crate::labels::{parts_in, same as same_part};
 use crate::note::{Note, Status, version_of};
 use crate::page::{what_happened, where_the_fix_is};
 use crate::settings::Settings;
-use crate::store::Listed;
+use crate::store::{Listed, Store};
+use crate::who::Who;
 
 /// How many notes a list has, and how much of each.
 pub const AT_ONCE: usize = 30;
@@ -47,7 +48,7 @@ pub fn project_name(folder: &str, settings: &Settings) -> String {
     if name == folder { folder.into() } else { format!("{folder} (the person calls it {name})") }
 }
 
-pub fn list(notes: &[Listed], settings: &Settings, asked: &ListNotes) -> String {
+pub fn list(store: &Store, notes: &[Listed], settings: &Settings, asked: &ListNotes) -> String {
     let (show, skip) = (asked.show, asked.skip);
     let project = asked.project.as_deref().map(str::trim).filter(|name| !name.is_empty());
     let folder = project.map(|name| settings.folder_of(name).unwrap_or_else(|| name.into()));
@@ -84,7 +85,7 @@ pub fn list(notes: &[Listed], settings: &Settings, asked: &ListNotes) -> String 
         let _ = write!(page, "\nThe person calls the project `{folder}` \"{}\".", settings.name_of(folder));
     }
     for listed in &shown {
-        let _ = write!(page, "\n\n- {}", note_in_a_line(listed));
+        let _ = write!(page, "\n\n- {}", note_in_a_line(listed, &store.who(&listed.project)));
         for added in &listed.note.added {
             let _ = write!(page, "\n  Added later: > {}", start(&added.text));
         }
@@ -142,7 +143,7 @@ fn parts_in_words(project: &str, parts: &[String]) -> String {
     format!("The parts of `{project}`: {}.", parts.join(", "))
 }
 
-fn state(listed: &Listed) -> String {
+fn state(listed: &Listed, who: &Who) -> String {
     if !listed.unreadable.is_empty() {
         return format!("its file can't be read ({})", listed.unreadable);
     }
@@ -158,6 +159,10 @@ fn state(listed: &Listed) -> String {
     words.extend(note.wants_video().then_some("has a video"));
     words.extend(note.film.is_some().then_some("on a film"));
     words.extend((!note.marks.is_empty()).then_some("the person drew on its picture"));
+    let made = who.name(note.by).map(|name| format!("made by {name}"));
+    let also: Vec<_> = note.also.iter().filter_map(|it| who.name(it.by)).collect();
+    let also = (!also.is_empty()).then(|| format!("{} saw the same", also.join(" and ")));
+    words.extend([&made, &also].into_iter().flatten().map(String::as_str));
     let labels: Vec<_> = [&note.kind, &note.part].into_iter().filter(|label| !label.is_empty()).cloned().collect();
     let labels = if labels.is_empty() { "no labels yet".into() } else { format!("labels: {}", labels.join(" and ")) };
     words.push(&labels);
@@ -165,8 +170,8 @@ fn state(listed: &Listed) -> String {
 }
 
 /// Its name, how it is, and the start of what was typed.
-pub fn note_in_a_line(listed: &Listed) -> String {
-    format!("`{}`: {}\n  > {}", name(listed), state(listed), start(&listed.note.text))
+pub fn note_in_a_line(listed: &Listed, who: &Who) -> String {
+    format!("`{}`: {}\n  > {}", name(listed), state(listed, who), start(&listed.note.text))
 }
 
 /// In one line.
@@ -180,7 +185,7 @@ pub fn start(text: &str) -> String {
 
 /// `files` is what to say instead of the folder, if the AI can't open it.
 /// `parts` are the ones its project has.
-pub fn note(listed: &Listed, parts: &[String], files: Option<String>) -> String {
+pub fn note(listed: &Listed, who: &Who, parts: &[String], files: Option<String>) -> String {
     let note = &listed.note;
     if !listed.unreadable.is_empty() {
         let (name, folder) = (name(listed), listed.folder.display());
@@ -200,7 +205,7 @@ pub fn note(listed: &Listed, parts: &[String], files: Option<String>) -> String 
         let _ = writeln!(page, "Its {what} is still being saved. Read the note again in a few seconds.");
     }
     page += "\n";
-    let about = what_happened(note);
+    let about = what_happened(note, who);
     if about.chars().count() > LONGEST {
         page.extend(about.chars().take(LONGEST));
         page += "…\n\nThe rest is in `note.md`, in the note's folder.\n\n";

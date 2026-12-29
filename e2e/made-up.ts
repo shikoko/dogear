@@ -1,6 +1,7 @@
 // A made-up notebook, with the kind of words that take the most room.
 import type { Connection, Fixed, Listed, NoteView, Overview, Status } from "../src/api";
 import type { CloudCopy } from "../src/cloudApi";
+import type { People, SharedProject } from "../src/peopleApi";
 import type { Plan, Step } from "../src/planApi";
 
 export const OVERVIEW: Overview = {
@@ -200,3 +201,27 @@ export const FIXED: Fixed[] = [[0, 12, 1], [0, 0.1, 2], [20, 0.5, 1], [200, 3, 4
     moved: [{ to: "claude", at: at(took * 0.9) }, { to: "check", at: at(took * 0.4) }, { to: "fixed", at: at(0) }],
   };
 });
+
+export const DAY = 24 * 60 * 60_000;
+export const minutesAgo = (minutes: number) => Date.now() - minutes * 60_000;
+const pc = (behind: number, version: string) => ({ version, branch: "feature/big-build", commit: "abc", behind });
+
+/** Lantern, which Bogdan shares with two others. */
+export const TOWN: SharedProject = {
+  project: "Lantern",
+  mine: true,
+  at: "",
+  me: 1,
+  people: ["Bogdan", "Ana", "Tom"].map((name, at) => ({ number: at + 1, name, was: [] })),
+  members: [
+    { person: 1, git: true, last: minutesAgo(0), pc: pc(0, "0.4.12") },
+    { person: 2, git: false, last: minutesAgo(3), pc: pc(3, "0.4.11") },
+    { person: 3, git: false, last: minutesAgo(400_000), pc: null },
+  ],
+  invited: [{ id: 7, until: Date.now() + 6 * DAY }],
+  waiting: 0,
+  left: 0,
+  offline: false,
+  problem: "",
+};
+export const TOGETHER: People = { called: "Bogdan", canShare: true, projects: [TOWN], out: [] };

@@ -118,7 +118,8 @@ export class Box extends DurableObject<Env> {
       const { sent, coming } = await this.lookAtSent(message);
       // Nothing waits from here until what changed is saved, so nothing comes in between.
       const question = { message, code: random(), fresh: random().slice(0, 12), files: this.shelf.sizes(), coming };
-      const { reply, texts, taken } = run(this.shelf.texts().set(WAITS, { text: this.about("waits") ?? "{}", at: 0 }), sent, question);
+      const there = new Map([...this.shelf.texts(), ...this.shared.who()]).set(WAITS, { text: this.about("waits") ?? "{}", at: 0 });
+      const { reply, texts, taken } = run(there, sent, question);
       this.ctx.storage.transactionSync(() => {
         const waits = texts.get(WAITS);
         if (waits !== undefined) {

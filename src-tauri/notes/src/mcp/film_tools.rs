@@ -16,6 +16,7 @@ use crate::done::Done;
 use crate::error::{Error, Result as Went};
 use crate::films::{ListedFilm, NewFilm};
 use crate::store::Listed;
+use crate::who::Who;
 
 #[tool_router(router = film_tools, vis = "pub(super)")]
 impl Server {
@@ -128,7 +129,8 @@ impl Server {
             }
         }
         let notes = self.store.list();
-        let words: Vec<_> = films.iter().map(|film| about(film, &notes)).collect();
+        let who = self.store.who(&project);
+        let words: Vec<_> = films.iter().map(|film| about(film, &notes, &who)).collect();
         // It gets the films whether this works or not.
         let _ = film_news::have_been_read(&self.store, &project, &films);
         Ok(words.join("\n\n"))
@@ -136,7 +138,7 @@ impl Server {
 }
 
 /// All there is about one film, its newest version first.
-fn about(film: &ListedFilm, notes: &[Listed]) -> String {
+fn about(film: &ListedFilm, notes: &[Listed], who: &Who) -> String {
     let mut words = format!("`{}`: \"{}\"", film.name, film.film.title);
     if !film.unreadable.is_empty() {
         return format!("`{}` can't be read ({}).", film.name, film.unreadable);
@@ -160,7 +162,7 @@ fn about(film: &ListedFilm, notes: &[Listed]) -> String {
             write!(words, "\n\nVersion {number}, sent at {}. {said}\nYou asked: {}", version.at, start(&version.look));
         for it in its {
             let when = it.note.film.as_ref().map(|its| its.when()).unwrap_or_default();
-            let _ = write!(words, "\n- At {when}, {}", note_in_a_line(it));
+            let _ = write!(words, "\n- At {when}, {}", note_in_a_line(it, who));
         }
     }
     words

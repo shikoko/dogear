@@ -35,6 +35,17 @@ answer it, so nobody tests the same thing twice. The page of a round has a label
 Starting a plan needs the internet, as only the cloud copy knows who was first. Without it you can go on with a plan that
 you've started.
 
+## Who said what
+
+Every answer, note and "Fixed" says who it's from, when, and which version of the app it was tested in. Your own name is there as
+**You**. If somebody answers a step again after a plan was taken over, the earlier answer stays under theirs.
+
+- **Same here** on a note says that you saw it too, so you don't have to write it down again. Press it again to take it back.
+- **Home** shows which plan each of the others is on, and says so if their PC doesn't have the newest commits.
+- Your AI reads all of that too: who made a note, who saw the same, and who answered which step.
+
+What's from before you shared the project counts as from the one who shares it.
+
 ## What everyone sees
 
 - The test plans, the answers to them and how their commands went. What a command printed stays on the PC where it ran.

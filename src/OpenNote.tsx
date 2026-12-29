@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Writing } from "./Additions";
 import * as api from "./api";
+import { SameHere, Seers } from "./By";
 import { ChangeButton } from "./ChangeButton";
 import { Details } from "./Details";
 import { CopyDots, StatusDots } from "./dots";
@@ -75,6 +76,7 @@ export function OpenNote({ listed, parts, testing, change, running, onFilm }: Pr
         <div className="where">
           <StatusLabel status={note.status} />
           <Tags image={!!note.picture} video={!!note.clip} seconds={note.clipSeconds} />
+          <Seers listed={listed} />
         </div>
         {writing === "words" ? (
           <WordsBox said={note.text} asks="What's wrong?" size={long ? "long" : "title"} onSend={save} onCancel={() => setWriting(null)}>
@@ -130,6 +132,7 @@ export function OpenNote({ listed, parts, testing, change, running, onFilm }: Pr
                 <CopyDots /> <span className="caps">{note.status === "new" ? "Copy for Claude" : "Copy again"}</span>
               </button>
             )}
+            {open && <SameHere listed={listed} change={change} />}
             {answered(listed) && !testing && (
               <button
                 type="button"

@@ -14,6 +14,8 @@ use crate::store::{Store, is_plain, write_whole};
 /// Has what this PC knows of its shared projects. The dot keeps it from being taken for a project.
 const FOLDER: &str = ".shared";
 const FILE: &str = "who.json";
+/// The one who shares a project.
+pub const OWNER: u32 = 1;
 
 /// A person who is on a test plan. The times are in milliseconds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,6 +56,22 @@ pub fn folder_of(root: &Path, project: &str) -> PathBuf {
     root.join(FOLDER).join(project)
 }
 
+/// What's known about the project of the note in this folder, for whoever has nothing else.
+pub(crate) fn who_around(note: &Path) -> Who {
+    let known = note.parent().and_then(|project| Some((project.parent()?, project.file_name()?.to_str()?)));
+    known.map(|(root, project)| read(root, project)).unwrap_or_default()
+}
+
+fn read(root: &Path, project: &str) -> Who {
+    let text = fs::read_to_string(folder_of(root, project).join(FILE)).unwrap_or_default();
+    serde_json::from_str(&text).unwrap_or_default()
+}
+
+/// What has nobody's number is from before others came, so it's from the one who shares the project.
+pub(crate) fn known(by: u32) -> u32 {
+    if by == 0 { OWNER } else { by }
+}
+
 impl Who {
     pub fn is_shared(&self) -> bool {
         self.me != 0
@@ -61,6 +79,17 @@ impl Who {
 
     fn is_mine(&self, plan: &str) -> bool {
         self.locks.iter().any(|lock| lock.plan == plan && lock.person == self.me)
+    }
+
+    /// What someone is called, also if it's you. None while nobody else is there.
+    pub(crate) fn name(&self, by: u32) -> Option<&str> {
+        (self.is_shared() && self.names.len() > 1)
+            .then(|| self.names.get(&known(by)).map_or("Somebody else", String::as_str))
+    }
+
+    /// What to call whoever said something, unless that's you.
+    pub(crate) fn other(&self, by: u32) -> Option<&str> {
+        self.name(by).filter(|_| known(by) != self.me)
     }
 
     pub(crate) fn on(&self, plan: &str) -> Option<Held> {
@@ -99,11 +128,7 @@ impl ListedPlan {
 
 impl Store {
     pub fn who(&self, project: &str) -> Who {
-        if !is_plain(project) {
-            return Who::default();
-        }
-        let text = fs::read_to_string(folder_of(self.root(), project).join(FILE)).unwrap_or_default();
-        serde_json::from_str(&text).unwrap_or_default()
+        if is_plain(project) { read(self.root(), project) } else { Who::default() }
     }
 
     /// Writes down who is on which plan, and finds out what was taken over from you. True if any of it is news.

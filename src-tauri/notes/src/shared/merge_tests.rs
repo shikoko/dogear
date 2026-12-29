@@ -25,7 +25,7 @@ fn both(how: Merge, before: &Value, here: &Value, there: &Value) -> Value {
     merged(how, before, &with(before, here), &with(before, there))
 }
 
-const NOTES: Merge = |before, here, there| notes(before, here, there, "now");
+const NOTES: Merge = |before, here, there| notes(before, here, there, "now", 2);
 
 #[test]
 fn what_each_side_changed_in_a_note_stays() {
@@ -66,7 +66,7 @@ fn words_that_both_changed_are_both_kept() {
     let note = json!({ "text": "Stuck", "status": "new" });
     let after = both(NOTES, &note, &json!({ "text": "From here" }), &json!({ "text": "From there" }));
     assert_eq!(after["text"], "From there");
-    assert_eq!(after["added"], json!([{ "text": "From here", "at": "now", "tries": 0 }]));
+    assert_eq!(after["added"], json!([{ "text": "From here", "at": "now", "tries": 0, "by": 2 }]));
     // Without what it was before, only what differs is there twice.
     let after = merged(NOTES, &json!({}), &json!({ "text": "Same", "status": "new" }), &note);
     assert_eq!((&after["text"], &after["added"][0]["text"]), (&json!("Stuck"), &json!("Same")));

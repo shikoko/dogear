@@ -6,6 +6,7 @@ import { type Lock, Locks } from "./locks";
 import { type Invited, type Member, OWNER, People, type Person } from "./people";
 import { type Counter, MOST } from "./room";
 import type { Shelf } from "./shelf";
+import type { Kept } from "./tools";
 import { belongs, type Changed, planOf, Versions } from "./versions";
 
 /** Words in one file. A row can have 2 MB at Cloudflare. */
@@ -63,6 +64,16 @@ export class Shared {
       const project = path.slice(0, path.indexOf("/"));
       return shared.has(project) && belongs(project, path) ? project : undefined;
     };
+  }
+
+  /**
+   * What Dogear keeps on a PC about who is who and who is on which plan (src-tauri/notes/src/who.rs), as the owner's has it:
+   * the AI is theirs.
+   */
+  who(): Map<string, Kept> {
+    const names = Object.fromEntries(this.people.around(OWNER).map(({ number, name }) => [number, name]));
+    const of = (project: string) => JSON.stringify({ me: OWNER, names, locks: this.locks.all(project) });
+    return new Map(this.people.projects().map((project) => [`.shared/${project}/who.json`, { text: of(project), at: 0 }]));
   }
 
   /** An AI changed these here, or gave a note a file. Gives the ones that are only the owner's. */

@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import type { Listed } from "./api";
+import { Seers } from "./By";
 import { KindDots, PencilDots, StatusDots } from "./dots";
 import type { Group } from "./lib/arrange";
 import { partOf } from "./lib/labels";
@@ -59,7 +60,8 @@ export function NoteList({ groups, open, onOpen, mixed, onRename, children }: Pr
                 <span className="words">
                   <strong>{listed.unreadable ? listed.id : note.text}</strong>
                   <ShortTags note={note} />
-                  <small>
+                  <small className="signed">
+                    <Seers listed={listed} />
                     {stands && <StatusDots status={note.status} small />}
                     <span>
                       {about}
