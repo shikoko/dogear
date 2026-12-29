@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { Fixed, Listed, NoteView, Overview, Status } from "../src/api";
+import type { Film, FilmMoment } from "../src/filmApi";
+import type { Mark } from "../src/lib/marks";
 import type { Answer, Plan, Step } from "../src/planApi";
 import type { Runs } from "../src/runApi";
 import type { Info } from "../src-tauri/setup/ui/api";
@@ -14,6 +16,9 @@ export interface Answers {
   noteBox?: NoteView;
   /** The first one is what the note box shows, if it shows a step. */
   plans?: Plan[];
+  films?: Film[];
+  /** Files that there are, by their names, as the page can load them. Every other one is a grey picture. */
+  files?: Record<string, string>;
   /** How the plans' commands went. */
   runs?: Runs;
   /** Every line a command printed. */
@@ -88,6 +93,23 @@ function standIn(answers: Answers) {
     tell(command.endsWith("on_step") || command === "back_to_step" ? "note-box" : "changed");
     return command === "add_plan" ? found : null;
   }
+  const films = answers.films ?? [];
+  /** What the app does with a preview film. */
+  function film(command: string, args: Record<string, unknown>): unknown {
+    if (command === "films") return structuredClone(films);
+    const found = films.find((it) => it.name === args.name);
+    const version = found?.versions[Number(args.version) - 1];
+    if (command === "film_looks_right" && version) version.rightAt = args.right ? new Date().toISOString() : "";
+    if (command === "delete_film" && found) films.splice(films.indexOf(found), 1);
+    if (command === "note_on_film" && found) {
+      const moment = { ...(args.moment as FilmMoment), name: found.name, title: found.title };
+      const note = { ...(notes[0]?.note as Listed["note"]), text: String(args.text), status: "new" as const, film: moment, marks: args.marks as Mark[] };
+      notes.unshift({ project: found.project, id: `on-film-${notes.length}`, folder: "C:\\n", note, unreadable: "" });
+    }
+    if (command !== "keep_film_frame") tell("changed");
+    return null;
+  }
+
   /** What the app does with a plan's commands. One you run is still running until you stop it. */
   function run(command: string, args: Record<string, unknown>): unknown {
     const runs = answers.runs;
@@ -112,6 +134,8 @@ function standIn(answers: Answers) {
   }
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
   const PLANS = /^(plans|(add|delete)_plan|plan_(guide|results)|told_results|end_plan|put_plan_back|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
+
+  const FILMS = /^(films|(delete|note_on)_film|film_looks_right|keep_film_frame|open_film_folder)$/;
 
   function tell(event: string, payload: unknown = null) {
     for (const id of listeners[event] ?? []) callbacks.get(id)?.({ event, id, payload });
@@ -174,6 +198,7 @@ function standIn(answers: Answers) {
     if (command === "fixed_notes") return answers.fixed ?? [];
     if (PLANS.test(command)) return plan(command, args);
     if (RUNS.test(command)) return run(command, args);
+    if (FILMS.test(command)) return film(command, args);
     if (/^(listen_to_me|write_it_down)$/.test(command)) hear(command, args);
     if (command === "note_box") return structuredClone(box);
     if (command === "fit_note") return (window as unknown as { fitWindow: (height: unknown) => Promise<void> }).fitWindow(args.height);
@@ -203,8 +228,9 @@ function standIn(answers: Answers) {
         return last;
       },
       unregisterCallback: (id: number) => callbacks.delete(id),
-      // Every picture is a grey one: there are no files behind the page.
-      convertFileSrc: () => "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>",
+      // Every picture is a grey one, as there are no files behind the page.
+      convertFileSrc: (path: string) =>
+        answers.files?.[path.split(/[\\/]/).at(-1) ?? ""] ?? "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>",
     },
   });
 }

@@ -28,11 +28,18 @@ export interface News {
   version: string;
 }
 
+/** What an AI gives a tool that's about files it sent. */
+interface WithFiles {
+  after_picture?: unknown;
+  after_video?: unknown;
+  video?: unknown;
+}
+
 interface Message {
   jsonrpc?: string;
   id?: unknown;
   method?: string;
-  params?: { taskId?: unknown; name?: string; arguments?: { notes?: { after_picture?: unknown; after_video?: unknown }[] } };
+  params?: { taskId?: unknown; name?: string; arguments?: { notes?: WithFiles[]; films?: WithFiles[] } };
 }
 
 export class Box extends DurableObject<Env> {
@@ -128,18 +135,19 @@ export class Box extends DurableObject<Env> {
   }
 
   /**
-   * The files an AI sent that it now has an answer with. For one that hasn't come, `coming` has when its link stops
+   * The files an AI sent that it now has an answer or a film with. For one that hasn't come, `coming` has when its link stops
    * working. Dogear's code says what's wrong with each.
    */
   private async lookAtSent(message: Message): Promise<{ sent: Map<string, Pieces>; coming: Record<string, number> }> {
     const sent = new Map<string, Pieces>();
     const coming: Record<string, number> = {};
-    const notes = message.params?.name === "ready_to_check" ? message.params.arguments?.notes : [];
-    const named = (Array.isArray(notes) ? notes : []).flatMap((note) => [note?.after_picture, note?.after_video]);
+    const { name: tool, arguments: said } = message.params ?? {};
+    const all = tool === "ready_to_check" ? said?.notes : tool === "send_films" ? said?.films : [];
+    const named = (Array.isArray(all) ? all : []).flatMap((it) => [it?.after_picture, it?.after_video, it?.video]);
     const texts = named.filter((it) => typeof it === "string").map((it) => it.trim().replace(/^[`"]+|[`"]+$/g, ""));
     const names = [...new Set(texts)];
     if (names.length > MOST_AT_ONCE) {
-      throw new Refused(`One call can have ${MOST_AT_ONCE} pictures and videos. Nothing is saved: give fewer notes at once.`);
+      throw new Refused(`One call can have ${MOST_AT_ONCE} pictures and videos. Nothing is saved: give fewer at once.`);
     }
     await Promise.all(
       names.map(async (name) => {

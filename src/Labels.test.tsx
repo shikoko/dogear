@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("./api", () => api);
 vi.mock("./planApi", () => ({ plans: async () => [] }));
+vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => path }));
 

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::answer::Answer;
 use crate::error::{Error, Result};
+use crate::films::NewFilm;
 use crate::note::{Note, Status};
 use crate::plan;
 use crate::plan_answers::Verdict;
@@ -62,6 +63,8 @@ pub enum Done {
     },
     /// It read how a plan went: these new notes are with it, and it knows these answers.
     Told { project: String, plan: String, notes: Vec<Seen>, answers: BTreeMap<String, (Verdict, String)> },
+    /// It sent a preview film, or a newer version of one. `name` is the one it got there. The video is a file it sent.
+    Film { project: String, name: String, film: NewFilm, at: DateTime<Local> },
 }
 
 /// What this Dogear knows of what's written as before and means more now. An older one would do such a thing wrongly or not
@@ -113,6 +116,17 @@ pub fn stand_in<'a>(texts: impl IntoIterator<Item = &'a str>) -> String {
     format!("{hash:016x}")
 }
 
+impl Done {
+    /// The names of the files that the AI sent for it.
+    pub fn files(&self) -> Vec<&str> {
+        match self {
+            Self::Ready { answer, .. } => vec![&answer.picture, &answer.video],
+            Self::Film { film, .. } => vec![&film.video],
+            _ => Vec::new(),
+        }
+    }
+}
+
 impl Store {
     /// Does here what the AI did there. `sent` is the folder with the files it sent. If you've changed or closed what
     /// it's about, or deleted it, there's nothing to do. True if the files it sent are the note's now.
@@ -145,6 +159,14 @@ impl Store {
                         }
                     }
                 })?;
+            }
+            Done::Film { project, name, film, at } => {
+                let film = NewFilm { video: sent.join(&film.video).display().to_string(), ..film.clone() };
+                match self.add_film_as(project, name, film, *at) {
+                    // It was right there. What can be wrong here is that the file is gone.
+                    Ok(_) | Err(Error::Said(_)) => {}
+                    Err(problem) => return Err(problem),
+                }
             }
         }
         Ok(false)

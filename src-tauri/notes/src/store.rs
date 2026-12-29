@@ -56,7 +56,7 @@ pub fn folder_name(name: &str) -> String {
 }
 
 /// The start of what you said, for the folder's name: "bench-blocks-the-door".
-fn slug(text: &str) -> String {
+pub(crate) fn slug(text: &str) -> String {
     let words: String = text.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
     let words = words.split_whitespace().take(6).collect::<Vec<_>>().join("-");
     words.chars().take(48).collect::<String>().trim_matches('-').to_string()
@@ -257,6 +257,7 @@ impl Store {
             }
         }
         self.plans_stamp().hash(&mut hasher);
+        self.hash_films(&mut hasher);
         hasher.finish()
     }
 

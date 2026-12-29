@@ -29,10 +29,12 @@ interface Props {
   change: (asked: Promise<void>) => Promise<boolean>;
   /** The versions of the apps that are running. */
   running: api.Running[];
+  /** Goes to the film the note is about, if there is one. */
+  onFilm?: (() => void) | undefined;
 }
 
 /** The note that's open: what you saw, what you said, and what to do next. */
-export function OpenNote({ listed, parts, change, running }: Props) {
+export function OpenNote({ listed, parts, change, running, onFilm }: Props) {
   const { note, unreadable } = listed;
   const [wrong, setWrong] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -101,7 +103,7 @@ export function OpenNote({ listed, parts, change, running }: Props) {
             <WhereFixed listed={listed} apps={toCheck} branch={note.fixBranch} />
           </section>
         )}
-        <Details listed={listed} />
+        <Details listed={listed} onFilm={onFilm} />
         {writing !== null ? null : wrong && note.status === "check" ? (
           <StillWrong
             onSend={async (text) => {

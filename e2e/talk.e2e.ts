@@ -30,6 +30,17 @@ test("what you say is typed where the caret is, and Ctrl+Z takes it back", async
   await expect.poll(() => sent(page)).toContainEqual(["save_note", { text: "At the well.", marks: [] }]);
 });
 
+test("Enter while you talk saves the note once the words are there", async ({ page }) => {
+  await page.setViewportSize({ width: 520, height: 212 });
+  await openPage(page, { label: "note", noteBox: box, said: "The lamp flickers." });
+  await expect(page.getByRole("textbox")).toBeFocused();
+  await page.keyboard.down("Tab");
+  await expect(page.getByRole("img", { name: "Listening" })).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => sent(page)).toContainEqual(["save_note", { text: "The lamp flickers.", marks: [] }]);
+});
+
 test("there's room to say why the microphone can't be used", async ({ page }) => {
   await page.setViewportSize({ width: 520, height: 212 });
   const why =

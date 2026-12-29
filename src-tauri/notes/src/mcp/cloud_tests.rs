@@ -70,7 +70,7 @@ fn an_agent_starts_there_as_anywhere_and_is_told_what_is_different() {
     );
     let answer = both.ask("tools/list", &json!({})).answer.unwrap();
     let tools = answer["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 13);
+    assert_eq!(tools.len(), 15);
     assert!(!answer.to_string().contains("full path"), "{answer:#}");
     // Something that isn't a question has no answer.
     let message = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });

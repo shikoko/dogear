@@ -1,6 +1,7 @@
 // What the windows ask the app for. The shapes match commands.rs, note_box.rs and settings.rs.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { FilmMoment } from "./filmApi";
 import type { Mark, Size } from "./lib/marks";
 import { unlessRefused } from "./lib/refused";
 import type { Plan } from "./planApi";
@@ -216,6 +217,10 @@ export interface Listed {
     /** The test plan you were on, and the key of its step. */
     plan?: string;
     step?: string;
+    /** The moment of a preview film that it's about. Its picture is that one of the film. */
+    film?: FilmMoment;
+    /** What you drew on the picture. */
+    marks?: Mark[];
     problem: string;
   };
 }

@@ -75,8 +75,12 @@ impl There {
         self.places[name].as_str().unwrap()
     }
 
+    fn server(&self) -> Server {
+        Server::new(self.place("address"), self.place("secret")).unwrap()
+    }
+
     fn copying(&self) -> Copying {
-        Copying::new(Server::new(self.place("address"), self.place("secret")).unwrap())
+        Copying::new(self.server())
     }
 }
 
@@ -292,6 +296,47 @@ fn what_you_said_before_a_plan_changed_can_be_read_there() {
     assert_eq!(here.store.earlier("Town", "rain").len(), 1);
     let then = there.ai("read_results", &json!({ "project": "Town", "plan": "rain", "earlier": 1 }));
     assert!(then.contains("- Done: Look up [id: up]") && then.contains("My answer: A bit"), "{then}");
+}
+
+/// An MP4, as far as Dogear looks at one.
+fn film(made: &str) -> Vec<u8> {
+    let part =
+        |name: &str, inside: &[u8]| [&(inside.len() as u32 + 8).to_be_bytes()[..], name.as_bytes(), inside].concat();
+    let about = [&b".....avc1......avcC"[..], &[1, 100, 0, 40]].concat();
+    [part("ftyp", b"isomavc1"), part("mdat", made.as_bytes()), part("moov", &about)].concat()
+}
+
+#[test]
+fn a_film_that_an_ai_sends_there_comes_here_and_what_you_say_goes_back() {
+    let Some(mut there) = There::start() else { return };
+    let here = Here::new();
+    here.note("Town", "The door is stuck");
+    let mut copying = there.copying();
+    here.round(&mut copying, &["Town"]);
+    let mut send = |there: &mut There, made: &str| {
+        let bytes = film(made);
+        let words = there.ai("send_files", &json!({ "files": [{ "name": "jump.mp4", "size": bytes.len() }] }));
+        let link = words.split('"').find(|it| it.starts_with("http")).unwrap().to_string();
+        let name = words.split('`').find(|it| it.ends_with("jump.mp4")).unwrap().to_string();
+        assert!(reqwest::blocking::Client::new().put(link).body(bytes).send().unwrap().status().is_success());
+        let film = json!({ "title": "The dog jumps", "look": "Do the paws slide?", "video": name });
+        let said = there.ai("send_films", &json!({ "project": "Town", "films": [film] }));
+        here.round(&mut copying, &["Town"]);
+        said
+    };
+    assert!(send(&mut there, "one").contains("- `the-dog-jumps`"));
+    let one = here.store.film("Town", "the-dog-jumps").unwrap();
+    assert_eq!(fs::read(one.folder.join("1.mp4")).unwrap(), film("one"));
+    here.store.film_looks_right("Town", "the-dog-jumps", 1, Some(Local::now())).unwrap();
+    assert!(send(&mut there, "two").contains("version 2"));
+    assert_eq!(fs::read(one.folder.join("1.mp4")).unwrap(), film("one"));
+    assert_eq!(fs::read(one.folder.join("2.mp4")).unwrap(), film("two"));
+    let read = there.ai("read_films", &json!({ "project": "Town" }));
+    assert!(read.contains("Version 2, sent at") && read.contains("looks right**"), "{read}");
+    // The films themselves aren't kept there.
+    let have = there.server().have().unwrap();
+    let films: Vec<_> = have.keys().filter(|path| path.contains("/films/")).collect();
+    assert_eq!(films, ["Town/films/the-dog-jumps/film.json"]);
 }
 
 #[test]

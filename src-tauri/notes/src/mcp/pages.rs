@@ -27,6 +27,12 @@ about as long. If you can't, give an `after_picture`, and say why in `why_no_aft
 const ASK_FOR_A_PICTURE: &str = "They also want to see it (`after_picture`): the real app, from the same place as \
 `picture.png`. If you can't take one, say why in `why_no_after`.";
 
+/// The person looks at the newer film beside the old one, and at what this note was about.
+const ASK_FOR_THE_FILM: &str = "It's about a film you sent, so change what they mean, make the film again, and look at it \
+yourself. Then send it with `send_films` as a newer version of the same `film`, and call `ready_to_check` with this note's \
+name and what changed. Give it the same film as `after_video`, with `is_preview`. Never set a note to fixed: the person \
+checks it and closes it.";
+
 const ASK_FOR_THE_VERSION: &str = "This app has version numbers, so say in `version` which is the first one with the \
 fix, if you know it. ";
 
@@ -78,7 +84,7 @@ pub fn list(notes: &[Listed], settings: &Settings, asked: &ListNotes) -> String 
         let _ = write!(page, "\nThe person calls the project `{folder}` \"{}\".", settings.name_of(folder));
     }
     for listed in &shown {
-        let _ = write!(page, "\n\n- `{}`: {}\n  > {}", name(listed), state(listed), start(&listed.note.text));
+        let _ = write!(page, "\n\n- {}", note_in_a_line(listed));
         for added in &listed.note.added {
             let _ = write!(page, "\n  Added later: > {}", start(&added.text));
         }
@@ -150,11 +156,17 @@ fn state(listed: &Listed) -> String {
     }];
     words.extend(note.unread.then_some("changed since you read it"));
     words.extend(note.wants_video().then_some("has a video"));
+    words.extend(note.film.is_some().then_some("on a film"));
     words.extend((!note.marks.is_empty()).then_some("the person drew on its picture"));
     let labels: Vec<_> = [&note.kind, &note.part].into_iter().filter(|label| !label.is_empty()).cloned().collect();
     let labels = if labels.is_empty() { "no labels yet".into() } else { format!("labels: {}", labels.join(" and ")) };
     words.push(&labels);
     words.join(", ")
+}
+
+/// Its name, how it is, and the start of what was typed.
+pub fn note_in_a_line(listed: &Listed) -> String {
+    format!("`{}`: {}\n  > {}", name(listed), state(listed), start(&listed.note.text))
 }
 
 /// In one line.
@@ -219,6 +231,9 @@ fn what_to_do(note: &Note) -> String {
             );
         }
         Status::New | Status::Claude => {}
+    }
+    if note.film.is_some() {
+        return format!("## When it's better\n\n{ASK_FOR_THE_FILM}\n");
     }
     let show = if note.wants_video() { ASK_FOR_A_VIDEO } else { ASK_FOR_A_PICTURE };
     let version = if version_of(&note.place).is_empty() { "" } else { ASK_FOR_THE_VERSION };

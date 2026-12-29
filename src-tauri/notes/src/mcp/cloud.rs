@@ -217,7 +217,7 @@ impl Cloud {
         }
         let mut words = format!(
             "Send each file as it is, within 15 minutes. Then give the name after \"as\" to `ready_to_check`, for every note \
-             it's about. The files stay here until {} UTC.\n",
+             it's about, or to `send_films`. The files stay here until {} UTC.\n",
             (Utc::now() + KEPT).format("%Y-%m-%d %H:%M")
         );
         for (number, file) in asked.files.iter().enumerate() {
@@ -259,7 +259,7 @@ fn missing(name: &str, until: Option<i64>) -> String {
     if Utc::now() < until {
         format!(
             "\"{name}\" hasn't come yet. Send it with its link, which works until {at} UTC, and only for a file of exactly \
-             the size you said. Then give this note again."
+             the size you said. Then give this again."
         )
     } else {
         format!("\"{name}\" never came, and its link stopped working at {at} UTC. Get a new one with `send_files`.")
@@ -281,7 +281,7 @@ impl Server {
     }
 
     /// Gives links to send pictures and videos of your fixes to, one for each file, before you call `ready_to_check`
-    /// with them. The links work for 15 minutes, for a file of exactly the size you say. What you sent stays for a day,
+    /// with them, or films before you call `send_films`. The links work for 15 minutes, for a file of exactly the size you say. What you sent stays for a day,
     /// and any number of notes can have it, so send each file once. One call of `ready_to_check` can have 300 files.
     #[tool(annotations(
         title = "Send pictures and videos of a fix",

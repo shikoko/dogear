@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { Listed, Status } from "./api";
 import { BarsDots, HomeDots, StatusDots } from "./dots";
+import type { Film } from "./filmApi";
+import { FilmList } from "./FilmList";
 import { AllIcon, PlusIcon } from "./icons";
 import { GROUPS } from "./lib/notes";
 import type { Round } from "./lib/rounds";
@@ -26,11 +28,16 @@ interface Props {
   onPlan: (plan: Plan) => void;
   onRound: (round: Round) => void;
   onAddPlan: () => void;
+  /** The project's, or everyone's. */
+  films: Film[];
+  /** The key of the film that's showing. */
+  filmOn: string | null;
+  onFilm: (film: Film) => void;
   /** Which project it's about, at the top. */
   children: ReactNode;
 }
 
-export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children }: Props) {
+export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children, ...film }: Props) {
   return (
     <nav className="sidebar" aria-label="Notebook">
       {children}
@@ -45,6 +52,7 @@ export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, pl
       <Item on={planOn === ""} onClick={onAddPlan}>
         <PlusIcon /> <b>Add a plan</b>
       </Item>
+      <FilmList films={film.films} notes={notes} on={film.filmOn} onFilm={film.onFilm} />
       <h2>Notes</h2>
       <Item on={status === null} onClick={() => onStatus(null)}>
         <AllIcon /> <b>All</b> <span>{notes.length}</span>

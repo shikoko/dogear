@@ -105,14 +105,14 @@ impl Copying {
                 is_all = false;
                 break;
             };
-            if let Done::Ready { project, note, answer } = &done {
+            if let Done::Ready { project, note, .. } = &done {
                 let its = format!("{project}/{}/", note.id);
                 self.came.retain(|path| !path.starts_with(&its));
+            }
+            for name in done.files().into_iter().filter(|name| is_plain(name)) {
                 fs::create_dir_all(&folder)?;
-                for name in [&answer.picture, &answer.video].into_iter().filter(|name| is_plain(name)) {
-                    if !fetched.contains(name) && self.server.fetch(name, &folder.join(name))? {
-                        fetched.insert(name.clone());
-                    }
+                if !fetched.contains(name) && self.server.fetch(name, &folder.join(name))? {
+                    fetched.insert(name.to_string());
                 }
             }
             if do_here(store, &done, &folder)?
