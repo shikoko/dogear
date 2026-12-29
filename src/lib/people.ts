@@ -1,5 +1,6 @@
 import type { Invited, Member, People, Person, SharedProject, TheirPc } from "../peopleApi";
 import type { Plan } from "../planApi";
+import { othersAnswers } from "./each";
 import { ago } from "./notes";
 import { isTaken } from "./plans";
 
@@ -21,9 +22,9 @@ export const sharerOf = (shared: SharedProject) => personOf(shared, SHARER);
 
 /** Who answered a plan's steps, whoever answered the most of them first. What has nobody's number is from the one who shares
     the project: it's from before the others came. */
-export function testersOf({ answers }: Plan): number[] {
+export function testersOf(plan: Plan): number[] {
   const count = new Map<number, number>();
-  for (const { by = SHARER } of Object.values(answers)) count.set(by, (count.get(by) ?? 0) + 1);
+  for (const { by = SHARER } of [...Object.values(plan.answers), ...othersAnswers(plan)]) count.set(by, (count.get(by) ?? 0) + 1);
   return [...count].sort(([, a], [, b]) => b - a).map(([by]) => by);
 }
 

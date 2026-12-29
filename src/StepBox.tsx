@@ -6,10 +6,11 @@ import { ForOther } from "./ForOther";
 import { ItsNotes, NoteArrows, noteKeys } from "./ItsNotes";
 import { address } from "./lib/address";
 import { copyText } from "./lib/clipboard";
+import { toChoose } from "./lib/each";
 import { numbersOf } from "./lib/numbers";
 import { isElsewhere, nextToRun, toRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
-import { answerable, copyResults, goOnWithout, hasFix, isAgain, left, onlyWait, placeOf, sectionOf, stepsToSee, titleOf } from "./lib/plans";
+import { answerable, copyResults, goOnWithout, hasFix, isAgain, left, onlyWait, placeOf, sectionOf, stepsToSee, titleOf, waitsForOthers } from "./lib/plans";
 import { eachToSee, startOf, tickSays, toTick, wholeOf, wrongSays } from "./lib/shared";
 import { goThere, says, type Way, wayAt } from "./lib/there";
 import { isOlder } from "./lib/version";
@@ -23,6 +24,7 @@ import { useKeys } from "./useKeys";
 import { useNumbers } from "./useNumbers";
 import { useRuns } from "./useRuns";
 import { Wall } from "./Wall";
+import { StillAtIt } from "./WhoTests";
 import { Words } from "./Words";
 import "./styles/step-box.css";
 
@@ -130,7 +132,8 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   useKeys(keys);
 
   const place = !step ? "Test plan" : step.kind === "stop" ? "Stop" : placeOf(plan, step) || sectionOf(plan, step)?.name || "Test plan";
-  const words = step ? titleOf(step) : "That's the whole plan";
+  const waits = waitsForOthers(plan);
+  const words = step ? titleOf(step) : waits ? "You're done with this one" : "That's the whole plan";
   const branch =
     runs && step && !theirs && toRun(step).length > 0 && isElsewhere(runs, plan) && `The code is on ${runs.branch}, and the plan is for ${plan.branch}.`;
   const older = isOlder(version, plan.version) && `This is ${version}, and the plan is for ${plan.version}.`;
@@ -175,6 +178,14 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
                 <Words text={words} />
               </p>
               {step?.again && <small>{step.again}</small>}
+              {!step && !copied && waits && (
+                <small>
+                  <StillAtIt plan={plan} />
+                </small>
+              )}
+              {!step && !copied && !waits && toChoose(plan).length > 0 && (
+                <small>You don&apos;t all agree on it. Choose in the notebook which answers count.</small>
+              )}
               {copied && <small role="status">Copied. Paste it to Claude.</small>}
               {theirs && <ForOther plan={plan} />}
               {step && !theirs && (

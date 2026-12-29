@@ -92,5 +92,7 @@ export const plan = (rest: Partial<Plan> = {}): Plan => ({
   shared: false,
   forGit: [],
   held: null,
+  testers: { who: "anyone" },
+  each: null,
   ...rest,
 });

@@ -1,5 +1,5 @@
 import type { Plan } from "../planApi";
-import { isBeside, isGoing, isTaken, isWaiting, left, roundKey, stepsOf } from "./plans";
+import { isBeside, isFinished, isGoing, isTaken, isWaiting, left, roundKey, stepsOf, waitsForOthers } from "./plans";
 
 /** The plans that are tested together, in their order. */
 export interface Round {
@@ -44,7 +44,7 @@ export function replacing(plan: Plan, plans: Plan[]): (Plan | Round)[] {
 export const isRound = (it: Plan | Round): it is Round => "plans" in it;
 
 /** Nothing is left to do in it, whether or not Claude knows how it went. */
-export const isDone = (plan: Plan) => !plan.unreadable && (plan.ended || left(plan) === 0);
+export const isDone = (plan: Plan) => !plan.unreadable && (plan.ended || isFinished(plan));
 
 export const doneIn = (round: Round) => round.plans.filter(isDone).length;
 
@@ -57,7 +57,7 @@ export function stepsIn({ plans }: Round): { done: number; all: number } {
 /** The plan to go on with: one you started, or the first that's left, or one with results that Claude doesn't have. In a
     shared project the others start some of them too. */
 export function nextIn(round: Round): Plan | undefined {
-  const plans = round.plans.filter((plan) => !isWaiting(plan) && !isTaken(plan));
+  const plans = round.plans.filter((plan) => !isWaiting(plan) && !isTaken(plan) && !waitsForOthers(plan));
   const yours = plans.find((plan) => plan.held?.mine && !isDone(plan));
   return yours ?? plans.find((plan) => plan.begun && !isDone(plan)) ?? plans.find((plan) => !isDone(plan)) ?? plans.find(isGoing);
 }

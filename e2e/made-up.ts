@@ -190,6 +190,8 @@ export const PLAN: Plan = {
   shared: false,
   forGit: [],
   held: null,
+  testers: { who: "anyone" },
+  each: null,
 };
 
 /** Notes fixed today, a while ago and a long time ago. The first one took days, and the last one was tried four times. */

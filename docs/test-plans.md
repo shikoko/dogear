@@ -102,6 +102,13 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - Never write a first step that says to wait.
   - Take the line out as soon as they can test it. `change_plan` does both, with `not_ready` and `ready`. For every plan of a
     round at once, `change_round` does.
+- **`For:` says who tests the plan,** if others are in the project too. It goes under the title, and `send_plan` says what they're
+  called. Without it, whoever starts the plan first tests it, and it's locked for the others.
+  - `For: Ana` marks it as Ana's in the list. Anyone can still start it.
+  - `For: everyone` is for what people can see differently, like how a walk looks or whether something is fun. It doesn't lock, and
+    each of them answers every step. The results say what everyone answered. Where they don't agree, they choose whose answer
+    counts, so follow that one.
+  - They can choose somebody else themselves, and that counts more.
 - **One to three sentences under that say what the build is about:** what's new in it, and what to look at most. Dogear
   shows them on a page before the first step, large and with a picture from one of their notes. That page counts the steps,
   the questions and the notes by itself, so don't write those down. After a new build, say what's new in that one.

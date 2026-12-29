@@ -35,13 +35,22 @@ pub enum Got {
 }
 
 /// Starts a plan, if you aren't on it already. `from` is the person you take it over from.
-fn start(app: &AppHandle, dogear: &Dogear, project: &str, plan: &str, from: Option<u32>) -> Result<Got> {
-    {
+fn start(app: &AppHandle, dogear: &Dogear, project: &str, plan: &str, mut from: Option<u32>) -> Result<Got> {
+    let held = {
         let known = dogear.cloud.known();
         let Some(it) = known.kept.together(project) else { return Ok(Got::Yours) };
-        if it.now.locks.iter().any(|lock| lock.plan == plan && lock.person == it.me) {
+        let held = it.now.locks.iter().find(|lock| lock.plan == plan).map(|lock| lock.person);
+        if held == Some(it.me) {
             return Ok(Got::Yours);
         }
+        held
+    };
+    if dogear.store.plan(project, plan)?.each.is_some() {
+        // One for everyone doesn't lock. Somebody can still have it from before it was that, and gives it back (give_back).
+        if held.is_none() {
+            return Ok(Got::Yours);
+        }
+        from = held;
     }
     waiting(|| {
         let (it, server) = find(dogear, project)?;
@@ -118,9 +127,9 @@ fn change(app: &AppHandle, dogear: &Dogear, project: &str, plan: &str, now: Opti
 fn keep(store: &Store, it: &Together) -> bool {
     let names = it.people.iter().map(|person| (person.number, person.name.clone())).collect();
     let git = it.now.members.iter().filter(|member| member.git).map(|member| member.person).collect();
-    store
-        .keep_who(&it.here, Who { me: it.me, names, git, locks: it.now.locks.clone(), lost: Vec::new() })
-        .unwrap_or(false)
+    let members = it.now.members.iter().map(|member| member.person).collect();
+    let who = Who { me: it.me, names, members, git, locks: it.now.locks.clone(), lost: Vec::new() };
+    store.keep_who(&it.here, who).unwrap_or(false)
 }
 
 /// The windows read the plans again.
@@ -147,7 +156,8 @@ pub fn give_back(dogear: &Dogear, server: &Server, it: &Together, me: u32, of: &
     let asked = |plan: &str| (it.here.clone(), plan.to_string());
     of.locks.retain(|lock| {
         let is_asked = dogear.cloud.known().back.contains(&asked(&lock.plan));
-        let is_over = || dogear.store.plan(&it.here, &lock.plan).map_or(true, |plan| !plan.is_live());
+        let is_open = |plan: &ListedPlan| !plan.is_live() || plan.each.is_some();
+        let is_over = || dogear.store.plan(&it.here, &lock.plan).map_or(true, |plan| is_open(&plan));
         if lock.person != me || !(is_asked || is_over()) {
             return true;
         }

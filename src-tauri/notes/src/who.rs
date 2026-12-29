@@ -33,6 +33,8 @@ pub struct Who {
     pub me: u32,
     /// What everyone is called, by their number.
     pub names: BTreeMap<u32, String>,
+    /// Who is in it now. Somebody who left is still called what they were.
+    pub members: Vec<u32>,
     pub locks: Vec<Lock>,
     /// The numbers of whoever does git.
     pub git: Vec<u32>,
@@ -88,9 +90,22 @@ impl Who {
 
     /// Whoever does git, if that isn't you.
     pub(crate) fn for_git(&self) -> Vec<Somebody> {
-        let is_yours = !self.is_shared() || self.git.contains(&self.me);
-        let git = self.git.iter().filter(|_| !is_yours);
-        git.filter_map(|&number| Some(Somebody { number, name: self.name(number)?.to_string() })).collect()
+        self.for_git_of(self.me)
+    }
+
+    /// The same, for somebody else.
+    pub(crate) fn for_git_of(&self, person: u32) -> Vec<Somebody> {
+        let is_yours = !self.is_shared() || self.git.contains(&person);
+        self.called(self.git.iter().filter(|_| !is_yours))
+    }
+
+    /// Everyone who's in the project now, also you. Nobody while it isn't shared.
+    pub(crate) fn members(&self) -> Vec<Somebody> {
+        if self.members.is_empty() { self.called(self.names.keys()) } else { self.called(self.members.iter()) }
+    }
+
+    fn called<'a>(&self, people: impl Iterator<Item = &'a u32>) -> Vec<Somebody> {
+        people.filter_map(|&number| Some(Somebody { number, name: self.name(number)?.to_string() })).collect()
     }
 
     fn is_mine(&self, plan: &str) -> bool {

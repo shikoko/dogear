@@ -135,3 +135,29 @@ fn a_film_has_what_both_said_and_the_version_that_came_first() {
     let own = json!({ "versions": [{ "file": "1.mp4" }, { "file": "2.mp4", "at": "here" }] });
     assert_eq!(both(films, &film, &own, &newer)["versions"], newer["versions"]);
 }
+
+#[test]
+fn everyones_answers_to_the_same_plan_stay_apart() {
+    let said = |verdict: &str, at: &str| json!({ "verdict": verdict, "at": format!("2026-03-12T10:{at}:00+00:00") });
+    let own = |steps: Value| json!({ "on": "walk", "steps": steps });
+    let before = json!({ "steps": {}, "each": { "1": own(json!({ "walk": said("done", "00") })) } });
+    let here = json!({ "each": { "1": own(json!({ "walk": said("wrong", "05") })) } });
+    // Somebody else told Claude how it went, and Tom began.
+    let mut told = said("done", "00");
+    told["told"] = json!(true);
+    let there =
+        json!({ "each": { "1": own(json!({ "walk": told })), "3": own(json!({ "walk": said("done", "04") })) } });
+    let after = json!({ "each": {
+        "1": own(json!({ "walk": said("wrong", "05") })), "3": own(json!({ "walk": said("done", "04") }))
+    } });
+    assert_eq!(both(answers, &before, &here, &there), with(&before, &after));
+    assert_eq!(both(answers, &before, &there, &here), with(&before, &after));
+    let looked = with(
+        &before,
+        &json!({ "each": {
+        "1": { "on": "run", "went": "now", "steps": { "walk": said("done", "00") } }, "2": { "on": "run", "steps": {} }
+    } }),
+    );
+    assert!(is_only_the_place(&before.to_string(), &looked.to_string()));
+    assert!(!is_only_the_place(&before.to_string(), &with(&before, &here).to_string()));
+}

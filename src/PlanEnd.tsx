@@ -3,12 +3,13 @@ import type { Listed } from "./api";
 import { CopyResults, Steer } from "./AnswerBar";
 import { BigPicture } from "./BigPicture";
 import { EndPlan } from "./EndPlan";
-import { alongWith, isGoing, isTold, left, tally } from "./lib/plans";
+import { alongWith, isGoing, isTold, left, tally, waitsForOthers } from "./lib/plans";
 import type { Plan } from "./planApi";
 import { PlanTiles } from "./PlanTiles";
 import { NotesAlong } from "./SoFar";
 import { useKeys } from "./useKeys";
 import { Wall } from "./Wall";
+import { StillAtIt } from "./WhoTests";
 import "./styles/pixel-button.css";
 import "./styles/panels.css";
 import "./styles/home.css";
@@ -34,14 +35,19 @@ interface Props {
   onEnd: () => void;
   onBack: (() => void) | undefined;
   onNote: (note: Listed) => void;
+  /** Back to the steps that you didn't all agree on, if there are any. */
+  onSettle: (() => void) | undefined;
 }
 
 /** The end of a plan: a tick, how it went, and the results to copy. Then it goes on to the next plan by itself. */
-export function PlanEnd({ plan, notes, next, none, fresh, copied, onCopy, onNext, onEnd, onBack, onNote }: Props) {
+export function PlanEnd({ plan, notes, next, none, fresh, copied, onCopy, onNext, onEnd, onBack, onNote, onSettle }: Props) {
   const told = isTold(plan);
+  /** The others aren't finished, so there's nothing left for you to do here. */
+  const waits = waitsForOthers(plan) && !plan.ended;
+  const goesOn = told || waits;
   const [going, setGoing] = useGoingOn(told, onNext);
   // Until Claude has the results, copying them is what's left to do.
-  useKeys({ enter: told ? onNext : onCopy });
+  useKeys({ enter: goesOn ? onNext : onCopy });
 
   const { done, wrong, skipped } = tally(plan);
   const whole = left(plan) === 0;
@@ -54,21 +60,27 @@ export function PlanEnd({ plan, notes, next, none, fresh, copied, onCopy, onNext
     <main className="home plan-end">
       <BigPicture
         behind={<Wall shows={whole ? "tick" : "dash"} draws={whole && fresh} dog={whole} />}
-        title={whole ? "That's the whole plan" : "You ended this plan"}
-        words={says()}
+        title={waits ? "You're done with this one" : whole ? "That's the whole plan" : "You ended this plan"}
+        words={waits && !copied ? <StillAtIt plan={plan} /> : says()}
       >
         <div className="actions">
-          <CopyResults says="Copy the results" main={!told} copied={copied} onCopy={onCopy} />
-          {!isGoing(plan) && (
+          {!waits && <CopyResults says="Copy the results" main={!told} copied={copied} onCopy={onCopy} />}
+          {(waits || !isGoing(plan)) && (
             <button
               type="button"
-              className={`pixel${told ? " accent" : ""}${going ? " going" : ""}`}
+              className={`pixel${goesOn ? " accent" : ""}${going ? " going" : ""}`}
               title={next?.title}
-              aria-keyshortcuts={told ? "Enter" : undefined}
+              aria-keyshortcuts={goesOn ? "Enter" : undefined}
               onClick={onNext}
             >
               <span className="caps">{next?.part && !next.round ? `Go to part ${next.part.number}` : next ? "Go to the next plan" : "Go Home"}</span>
-              {told && <kbd aria-hidden="true">Enter</kbd>}
+              {goesOn && <kbd aria-hidden="true">Enter</kbd>}
+            </button>
+          )}
+          {waits && <CopyResults says="Copy results so far" main={false} copied={copied} onCopy={onCopy} />}
+          {onSettle && (
+            <button type="button" className="quiet" onClick={onSettle}>
+              See what you chose
             </button>
           )}
           {going && (

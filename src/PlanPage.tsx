@@ -3,8 +3,9 @@ import type { Listed, Running } from "./api";
 import { AnswerBar } from "./AnswerBar";
 import { Archived } from "./Archived";
 import { ForOtherBar } from "./ForOther";
+import { toChoose } from "./lib/each";
 import { nothingElse } from "./lib/locks";
-import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isTaken, isWaiting, left, madeOn, stepsToSee } from "./lib/plans";
+import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isApart, isTaken, isWaiting, left, madeOn, stepsToSee } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
 import { eachOf, eachToSee, startOf, tickedIn, toTick, toUndo, wholeOf } from "./lib/shared";
@@ -13,11 +14,12 @@ import { isForOther, sayingYes } from "./lib/ways";
 import type { Round } from "./lib/rounds";
 import { noteKeys } from "./ItsNotes";
 import { NotReady } from "./NotReady";
-import { type Answer, answerStep, deletePlan, endPlan, goToStep, handBack, type Plan, putPlanBack, startPlan, type Step, wrongAtStep } from "./planApi";
+import { type Answer, answerStep, deletePlan, endPlan, goToStep, handBack, type Plan, putPlanBack, setTesters, startPlan, type Step, wrongAtStep } from "./planApi";
 import { PlanBar } from "./PlanBar";
 import { PlanEnd } from "./PlanEnd";
 import { PlanIntro } from "./PlanIntro";
 import { Reply } from "./Reply";
+import { Settle } from "./Settle";
 import { SoFar } from "./SoFar";
 import { StepList } from "./StepList";
 import { StepWords } from "./StepWords";
@@ -68,6 +70,8 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
   const [copied, setCopied] = useState("");
   /** What you typed and haven't saved, by the steps' keys. */
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  /** You're at the steps that you don't all agree on. */
+  const [settling, setSettling] = useState(toChoose(plan).length > 0);
   /** There was something left when you opened it, so its end is news. */
   const [fresh] = useState(left(plan) > 0);
 
@@ -92,6 +96,8 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
   const later = steps[at + 1];
   const after = later ? startOf(plan, later).key : over ? "" : undefined;
   const isCopied = copied === answersOf(plan);
+  const atEnd = !isAbout && !step && !plan.unreadable;
+  const settles = isApart(plan) && (settling || toChoose(plan).length > 0);
   // Before the first step is the page about the plan, unless it's over.
   const back = before ? () => go(startOf(plan, before).key) : over ? undefined : () => setIntro(true);
 
@@ -180,9 +186,10 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
           onTakeOver={() => void begin(plan.held?.number)}
         />
       )}
-      {atIntro && <PlanIntro plan={plan} others={others} notes={notes} running={running} onStart={() => void begin()} />}
+      {atIntro && <PlanIntro plan={plan} others={others} notes={notes} running={running} onStart={() => void begin()} onTesters={(testers) => void change(setTesters(plan, testers))} />}
       {atArchive && <Archived plan={plan} newer={newer} onPlan={onPlan} onRound={onRound} onPutBack={() => void change(putPlanBack(plan))} />}
-      {!isAbout && !step && !plan.unreadable && (
+      {atEnd && settles && <Settle plan={plan} change={change} onDone={() => setSettling(false)} />}
+      {atEnd && !settles && (
         <PlanEnd
           plan={plan}
           notes={ofProject}
@@ -195,6 +202,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
           onEnd={end}
           onBack={back}
           onNote={onNote}
+          onSettle={isApart(plan) ? () => setSettling(true) : undefined}
         />
       )}
       {(step || (plan.unreadable && !atArchive)) && (
@@ -290,12 +298,12 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
 }
 
 /** Whether to show the page about the plan: until you begin, and when you go back to it. In a shared project you begin once
-    nobody else can, so it also shows for one that somebody handed back. */
+    nobody else can, so it also shows for one that somebody handed back. In one for everyone, others can. */
 function useIntro(plan: Plan, atEnd: boolean, reading: boolean) {
   const [begun, setBegun] = useState(plan.begun);
   const free = plan.shared && !plan.held;
   const [wasFree, setWasFree] = useState(free);
-  const [intro, setIntro] = useState(!plan.begun || free);
+  const [intro, setIntro] = useState(!plan.begun || (free && !plan.each));
   if (free !== wasFree) {
     setWasFree(free);
     setIntro(free && !reading);

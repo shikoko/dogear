@@ -9,6 +9,7 @@ use crate::plans::ListedPlan;
 use crate::run_words;
 use crate::runs::{Run, State, commands, run_of};
 use crate::store::Store;
+use crate::who::Who;
 
 /// What an AI was told about a plan: which steps had an answer, and what it heard of.
 pub(crate) type Known = BTreeSet<String>;
@@ -36,7 +37,7 @@ fn failure(run: &Run) -> String {
 
 impl ListedPlan {
     /// The stop you've come to. Only looking at one that's further on doesn't count.
-    fn at_stop(&self) -> Option<&Step> {
+    pub(crate) fn at_stop(&self) -> Option<&Step> {
         if self.ended || !self.begun {
             return None;
         }
@@ -45,13 +46,15 @@ impl ListedPlan {
         self.steps().take(at).last().is_none_or(|before| self.is_answered(before)).then_some(step)
     }
 
-    fn is_finished(&self) -> bool {
-        self.steps().all(|step| self.answers.contains_key(&step.key))
-    }
-
     /// There's nothing left in it to wait for.
     pub(crate) fn is_over(&self) -> bool {
         self.ended || self.archived || self.is_finished()
+    }
+
+    /// The others who are at a stop, if everyone tests the plan. Each with the step.
+    pub(crate) fn stops_of_others(&self, who: &Who) -> Vec<(String, Step)> {
+        let at = |other| self.seen_by(other, who).at_stop().cloned();
+        self.others().iter().filter_map(|other| Some((other.who.name.clone(), at(other)?))).collect()
     }
 
     fn answered(&self) -> impl Iterator<Item = Fact<'_>> {
@@ -75,7 +78,9 @@ impl Store {
         let stop = plan.at_stop().map(|step| Fact("stop", step));
         let steps = plan.answered().chain(stop).map(|fact| fact.as_known(&fact.1.key));
         let over = [(ENDED, plan.ended), (FINISHED, plan.is_finished())].into_iter().filter(|(_, is_so)| *is_so);
+        let theirs = theirs(plan, &self.who(&plan.project)).into_iter().map(|(fact, _)| fact);
         steps
+            .chain(theirs)
             .chain(over.map(|(word, _)| word.into()))
             .chain(failures(plan, &runs).map(|(_, run)| failure(run)))
             .collect()
@@ -95,14 +100,16 @@ impl Store {
             })
             .collect();
         // You can come to the same stop again, or to the end, after your agent added something before it.
-        let went_on = plan.answered().any(|fact| !fact.is_in(known));
+        let theirs = theirs(plan, &self.who(&plan.project));
+        let theirs: Vec<_> = theirs.into_iter().filter(|(fact, _)| !known.contains(fact)).collect();
+        let went_on = !theirs.is_empty() || plan.answered().any(|fact| !fact.is_in(known));
         let is_new = |word: &str| went_on || !known.contains(word);
         if let Some(stop) = plan.at_stop().filter(|step| went_on || !Fact("stop", step).is_in(known)) {
             words.push(format!("They're at a stop: \"{}\"{}", stop.in_words(", "), because(plan, stop)));
         } else if plan.ended && is_new(ENDED) {
             words.push("They ended the plan themselves.".into());
         } else if !plan.ended && plan.is_finished() && is_new(FINISHED) {
-            let is_wrong = |step: &Step| plan.answers.get(&step.key).is_some_and(|it| it.verdict == Verdict::Wrong);
+            let is_wrong = |step: &Step| plan.is_wrong(&step.key);
             let wrong = plan.once_each().filter(|step| plan.for_each_note(step).any(is_wrong)).count();
             let how = match wrong {
                 0 => "They've finished the plan.".into(),
@@ -113,8 +120,21 @@ impl Store {
             let is_left = plan.plan.steps().any(is_left);
             words.push(how + if is_left { " What's left is for whoever does git." } else { "" });
         }
+        words.extend(theirs.into_iter().filter_map(|(_, words)| words));
         words
     }
+}
+
+/// What the others did, if everyone tests the plan, each with what to say about it if there's anything.
+fn theirs(plan: &ListedPlan, who: &Who) -> Vec<(String, Option<String>)> {
+    let answered = plan.others().iter().flat_map(|other| {
+        other.answers.keys().map(|key| (format!("answered by {} {key}", other.who.number), None)).collect::<Vec<_>>()
+    });
+    let stops = plan.stops_of_others(who).into_iter().map(|(name, step)| {
+        let words = format!("{name} is at a stop: \"{}\"", step.in_words(", "));
+        (format!("stop of {name} {}", step.key), Some(words))
+    });
+    answered.chain(stops).collect()
 }
 
 /// The answer that led to this step, if one did.

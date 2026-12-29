@@ -37,6 +37,11 @@ impl Store {
             answers.ended = None;
         }
         change(&mut answers);
+        answers.turn_back();
+        if answers.has_each() && answers.asked.is_empty() {
+            // Somebody who comes later doesn't hold it up.
+            answers.asked = self.who(&plan.project).members().iter().map(|it| it.number).collect();
+        }
         write_whole(&plan.file.with_extension("json"), &serde_json::to_vec_pretty(&answers)?)
     }
 
@@ -45,15 +50,18 @@ impl Store {
         let kept = plan.file.with_extension("json");
         // A file that's there and can't be read is never written over.
         let mut answers = if kept.exists() { Answers::read(&kept)? } else { Answers::default() };
+        if plan.each.is_some() {
+            answers.turn_to(known(self.who(&plan.project).me));
+        }
         answers.follow(&plan.plan, |id| self.note_of(&plan.project, id));
         Ok(answers)
     }
 
     /// Your answers, with the ones you gave by answering a note: whoever reads them may not have that note.
     pub fn answers_as_given(&self, plan: &ListedPlan) -> Option<String> {
-        let mut answers = Answers::read(&plan.file.with_extension("json")).unwrap_or_default();
-        answers.follow(&plan.plan, |id| self.note_of(&plan.project, id));
+        let mut answers = self.given(plan).unwrap_or_default();
         answers.steps.extend(plan.answers.clone());
+        answers.turn_back();
         (answers != Answers::default()).then(|| serde_json::to_string(&answers).ok()).flatten()
     }
 
@@ -95,8 +103,11 @@ impl Store {
         let key = step.key.as_str();
         // Before the note it checks changes, because an answer can be found by its note.
         self.settle(&plan)?;
-        if self.folder(project, &step.note).is_ok() {
-            self.answer_note(project, &step.note, answer.map(|(verdict, text, _)| (verdict, text)))?;
+        let (mut tries, for_note) = (0, answer.map(|(verdict, text, _)| (verdict, text)));
+        if plan.each.is_some() {
+            tries = self.answer_note_with_others(&plan, &step, for_note)?;
+        } else if self.folder(project, &step.note).is_ok() {
+            self.answer_note(project, &step.note, for_note)?;
         }
         let test_again = plan.before.contains_key(key);
         let by = self.who(project).me;
@@ -125,7 +136,7 @@ impl Store {
                 let (text, version) = (text.trim().to_string(), plan.plan.version.clone());
                 let before = std::mem::take(&mut before);
                 let again = step.again.clone();
-                Answer { verdict, text, by, at, note, again, version, before, ..Answer::default() }
+                Answer { verdict, text, by, at, note, again, version, tries, before, ..Answer::default() }
             });
             // Taken back, it says again what you said the time before, and the step is as open as it was.
             let new = new.or_else(|| before.pop().map(|last| Answer { before, ..last }));
@@ -148,7 +159,7 @@ impl Store {
             .try_for_each(|(at, key)| self.answer_step(project, name, key, answer, go_on && at == last))
     }
 
-    fn answer_note(&self, project: &str, id: &str, answer: Option<(Verdict, &str)>) -> Result<()> {
+    pub(crate) fn answer_note(&self, project: &str, id: &str, answer: Option<(Verdict, &str)>) -> Result<()> {
         let note = read_note(&self.folder(project, id)?)?;
         let answered = answer_of(&note);
         let same = answer.zip(answered).is_some_and(|((verdict, text), it)| is_same((verdict, text.trim()), it));
@@ -201,7 +212,7 @@ impl Store {
         self.change_answers(&plan, |answers| {
             // The ones you gave by answering a note are written down now, too.
             answers.steps.extend(plan.answers.clone());
-            answers.steps.values_mut().for_each(|answer| answer.told = true);
+            answers.for_each(|answers| answers.steps.values_mut().for_each(|answer| answer.told = true));
         })
     }
 }

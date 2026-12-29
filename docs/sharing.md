@@ -39,6 +39,20 @@ It isn't counted for them.
 Starting a plan needs the internet, as only the cloud copy knows who was first. Without it you can go on with a plan that
 you've started.
 
+## Who tests a plan
+
+Whoever starts a plan first tests it. On its first page you can choose somebody else under **Who tests it**, until there's an
+answer in it. Your AI can choose too, when it writes the plan.
+
+- **One person:** the list says that it's for them. Anyone can still start it.
+- **Everyone:** it doesn't lock, and each of you answers all of it. That's for what you can see differently, like how a walk
+  looks. Once you've answered a step, you see what the others said there. When you're done, the plan says who isn't yet.
+
+When everyone is done, Dogear shows the steps where you don't agree, with what each of you said. Any of you can press **Choose
+this one**. Your AI reads all the answers, and which one counts. Someone who joins later doesn't hold up a plan that you've begun.
+
+If a step checks a note, the note goes back to your AI as soon as it's still wrong for one of you.
+
 ## Who said what
 
 Every answer, note and "Fixed" says who it's from, when, and which version of the app it was tested in. Your own name is there

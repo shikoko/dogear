@@ -97,6 +97,8 @@ pub fn run() {
             plan_page::plans,
             plan_page::add_plan,
             plan_page::answer_step,
+            plan_page::set_testers,
+            plan_page::choose_answer,
             plan_page::wrong_at_step,
             plan_page::go_to_step,
             plan_page::end_plan,

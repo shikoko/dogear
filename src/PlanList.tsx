@@ -1,9 +1,10 @@
 import { PlanDots } from "./dots";
 import { Folded } from "./Folded";
-import { inList, isGoing, isTaken, isWaiting, keyOf, left, nameOf } from "./lib/plans";
+import { toChoose } from "./lib/each";
+import { inList, isApart, isGoing, isTaken, isWaiting, keyOf, left, nameOf, waitsForOthers } from "./lib/plans";
 import { doneIn, inRounds, isRound, type Round } from "./lib/rounds";
 import type { Plan } from "./planApi";
-import { Locked, Over, Waits } from "./PlanSigns";
+import { Locked, Over, Waits, Yours } from "./PlanSigns";
 import { Item } from "./SidebarItem";
 
 interface Props {
@@ -48,6 +49,8 @@ export function PlanList({ plans, on, onPlan, onRound }: Props) {
 function PlanEnds({ plan }: { plan: Plan }) {
   if (isWaiting(plan)) return <Waits plan={plan} />;
   if (isTaken(plan)) return <Locked plan={plan} />;
+  if (waitsForOthers(plan) && !plan.ended) return <Yours />;
+  if (isApart(plan) && toChoose(plan).length > 0) return <span title="Steps you don't agree on">{toChoose(plan).length}</span>;
   if (isGoing(plan)) return <span title="Steps left">{left(plan)}</span>;
   return <Over whole={left(plan) === 0} />;
 }

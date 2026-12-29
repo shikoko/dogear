@@ -10,6 +10,9 @@ export interface Who {
   you: boolean;
 }
 
+/** The project, if others are in it too. */
+export const useShared = (project: string) => useContext(Shared).find((it) => it.project === project && it.people.length > 1);
+
 /** Gives who did something in a project, from the number that's kept with it. What has none is from before the others came.
     Nothing while you're the only one there. */
 export function useWho() {

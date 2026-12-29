@@ -7,6 +7,7 @@ import { doneIn, isDone, nextIn, type Round, stepsIn } from "./lib/rounds";
 import type { Plan } from "./planApi";
 import { Over, Waits } from "./PlanSigns";
 import { useKeys } from "./useKeys";
+import { MeantFor } from "./WhoTests";
 import "./styles/page-top.css";
 import "./styles/pixel-button.css";
 import "./styles/rounds.css";
@@ -20,7 +21,7 @@ interface Props {
   onPlan: (plan: Plan, step?: string) => void;
 }
 
-/** Who has started it, or did all of it. */
+/** Who has started it, did all of it, or is meant to. */
 function WhoIsOn({ plan: { held }, plan }: { plan: Plan }) {
   const by = testersOf(plan);
   if (isDone(plan)) {
@@ -31,7 +32,7 @@ function WhoIsOn({ plan: { held }, plan }: { plan: Plan }) {
       </em>
     );
   }
-  return <em>{held && <Name person={held} you={held.mine} locks={!held.mine} />}</em>;
+  return <em>{held ? <Name person={held} you={held.mine} locks={!held.mine} /> : <MeantFor plan={plan} />}</em>;
 }
 
 /** A round of testing: its plans in their order, and how far you are in each and in all of them. */

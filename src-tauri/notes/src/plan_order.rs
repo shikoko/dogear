@@ -93,7 +93,7 @@ fn next_in(group: &[ListedPlan], fits: impl Fn(&ListedPlan) -> bool) -> Option<&
 }
 
 fn is_ready(plan: &ListedPlan) -> bool {
-    plan.is_free() && !plan.is_waiting()
+    plan.is_free() && !plan.is_waiting() && !plan.waits_for_others()
 }
 
 impl ListedPlan {

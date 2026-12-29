@@ -15,6 +15,13 @@ export const Locked = ({ plan }: { plan: Plan }) => (
   </span>
 );
 
+/** A tick, for a plan that you're done with and others aren't. */
+export const Yours = () => (
+  <span title="You're done, and the others aren't yet">
+    <StepDots kind="done" small />
+  </span>
+);
+
 /** For a plan or a round that's over. */
 export const Over = ({ whole }: { whole: boolean }) => (
   <span title={whole ? "Finished" : "You ended it"}>

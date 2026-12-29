@@ -10,11 +10,12 @@ use crate::error::{Error, Result};
 use crate::note::Status;
 use crate::plan::{Kind, Section, Step};
 use crate::plan_answers::{Answer, Verdict};
+use crate::plan_each_words;
 use crate::plans::ListedPlan;
 use crate::run_words;
 use crate::runs::{commands, run_of};
 use crate::store::{Listed, Store};
-use crate::who::Who;
+use crate::who::{Who, known};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Results {
@@ -64,7 +65,7 @@ impl Store {
 /// `notes` are the project's. `runs` say how the commands of a step went, by its key.
 fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<String, String>) -> Results {
     let made: Vec<&Listed> = notes.iter().filter(|it| it.note.plan == plan.name).collect();
-    let finished = plan.steps().all(|step| plan.answers.contains_key(&step.key));
+    let finished = plan.is_finished();
     let mut text = format!(
         "Here's how the test plan \"{}\"{} went{}, from Dogear.\nThe plan: {}\n",
         title_of(plan),
@@ -75,12 +76,14 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
     if let Some(part) = plan.part.filter(|_| !plan.plan.round.is_empty()) {
         text += &format!("It's number {} in the round \"{}\".\n", part.number, plan.plan.round);
     }
-    text += &tested_by(plan, who);
+    text += &if plan.each.is_some() { plan_each_words::tested_by(plan) } else { tested_by(plan, who) };
     if plan.ended && !finished {
         text += "I ended this plan before its last step. Go on without what says \"not yet\".\n";
     }
     for section in &plan.plan.sections {
-        if !plan.steps_in(section).is_empty() {
+        if plan.each.is_some() {
+            text += &plan_each_words::section(plan, section, notes, &made, runs);
+        } else if !plan.steps_in(section).is_empty() {
             text += &format!("\n{}\n", in_words(plan, section, notes, &made, who, runs));
         }
     }
@@ -88,10 +91,12 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
     let new: Vec<_> =
         made.iter().filter(|it| it.note.status == Status::New && it.unreadable.is_empty()).copied().collect();
     // The ones that say what's wrong at a step are there already.
-    let said: Vec<_> = plan
-        .steps()
-        .filter(|step| plan.answers.get(&step.key).is_some_and(|answer| answer.verdict == Verdict::Wrong))
-        .filter_map(|step| note_of(step, notes, &made))
+    let its = plan.steps().filter_map(|step| Some((step, plan.answers.get(&step.key)?)));
+    let theirs = plan.others().iter().flat_map(|other| plan_each_words::said_by(plan, other));
+    let said: Vec<_> = its
+        .chain(theirs)
+        .filter(|(_, answer)| answer.verdict == Verdict::Wrong)
+        .filter_map(|(step, answer)| note_of(step, answer, notes, &made))
         .map(|it| &it.id)
         .collect();
     let aside: Vec<_> = new.iter().filter(|it| !said.contains(&&it.id)).collect();
@@ -105,6 +110,9 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
     let waiting = plan.steps().find(|step| !plan.ended && !plan.answers.contains_key(&step.key));
     if let Some(step) = waiting.filter(|step| step.kind == Kind::Stop) {
         text += &format!("\nI've stopped at \"{}\" Tell me when I can go on.\n", sentence(&step.text));
+    }
+    for (name, step) in plan.stops_of_others(who) {
+        text += &format!("\n{name} has stopped at \"{}\"\n", sentence(&step.text));
     }
     if text.contains(&page_of(Path::new(""))) {
         text += &format!("\n{START_WITH}\n");
@@ -158,9 +166,14 @@ pub(crate) fn title_of(plan: &ListedPlan) -> &str {
     names.into_iter().find(|it| !it.is_empty()).map_or("", String::as_str)
 }
 
-/// The note that says what's wrong at a step: the newest made there, or the one it checks.
-fn note_of<'a>(step: &Step, notes: &'a [Listed], made: &[&'a Listed]) -> Option<&'a Listed> {
-    let own = made.iter().find(|it| step.is(&it.note.step)).copied();
+/// The note that says what's wrong at a step: the newest made there by whoever says it, or the one it checks.
+pub(crate) fn note_of<'a>(
+    step: &Step,
+    answer: &Answer,
+    notes: &'a [Listed],
+    made: &[&'a Listed],
+) -> Option<&'a Listed> {
+    let own = made.iter().find(|it| step.is(&it.note.step) && known(it.note.by) == known(answer.by)).copied();
     own.or_else(|| notes.iter().find(|it| !step.note.is_empty() && it.id == step.note))
 }
 
@@ -231,7 +244,8 @@ pub(crate) fn step_in_words(
         (_, Verdict::Done) => format!("{what}\n  {}: {}", whose_answer(answer, who), indented(&answer.text)),
         (_, Verdict::Wrong) => {
             let known = if answer.told { " (I told you before)" } else { "" };
-            let page = note_of(step, notes, made).map(|it| format!("\n  {}", page_of(&it.folder))).unwrap_or_default();
+            let page =
+                note_of(step, answer, notes, made).map(|it| format!("\n  {}", page_of(&it.folder))).unwrap_or_default();
             format!("Wrong{by}{known}: {what}\n  \"{}\"{page}", indented(&answer.text))
         }
     }
