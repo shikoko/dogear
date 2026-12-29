@@ -125,7 +125,7 @@ const lines = (page: Page) =>
 
 for (const [kind, { key }] of Object.entries(STEPS)) {
   test(`the small box has all its keys on one line at a step ${kind}`, async ({ page }) => {
-    await page.setViewportSize({ width: 520, height: 212 });
+    await page.setViewportSize({ width: 520, height: 520 });
     const plan = { ...AT_THE_WELL, on: key };
     await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, checks: NOTES[0]!, running: [lantern] }, plans: [plan] });
     await expect(page.getByRole("button", { name: "Go there" })).toBeVisible();
@@ -136,7 +136,7 @@ for (const [kind, { key }] of Object.entries(STEPS)) {
 
 for (const takesYouThere of [true, false]) {
   test(`the small box has all its keys on one line at a step with several notes, ${takesYouThere ? "to go there" : "to copy the way"}`, async ({ page }) => {
-    await page.setViewportSize({ width: 520, height: 212 });
+    await page.setViewportSize({ width: 520, height: 520 });
     const its = NOTES.slice(0, 3).map((it) => ({ ...it, project: PLAN.project, note: { ...it.note, status: "check" as const, fix: "Added a lamp.", place: { goThere: WELL } } }));
     const [plain] = PLAN.sections[0]?.steps ?? [];
     if (!plain) throw new Error("There are no made-up steps");
@@ -152,7 +152,7 @@ for (const takesYouThere of [true, false]) {
 
   test(`the small box has all its keys on one line, ${takesYouThere ? "to go there" : "to copy the way"}`, async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.setViewportSize({ width: 520, height: 212 });
+    await page.setViewportSize({ width: 520, height: 520 });
     const plan = { ...PLAN, on: "too dark by the well, before" };
     const [first] = NOTES;
     if (!first) throw new Error("There are no made-up notes");

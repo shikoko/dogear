@@ -36,14 +36,7 @@ export interface Answers {
 /** The commands the page sent, in order: "close_note", and what it sent with it. */
 export const sent = (page: Page) => page.evaluate(() => (window as unknown as { sent: [string, unknown][] }).sent);
 
-/** The pages whose window can change its size: `fit_note` does for the small box. */
-const fitted = new WeakSet<Page>();
-
 export async function openPage(page: Page, answers: Answers) {
-  if (answers.label === "note" && !fitted.has(page)) {
-    fitted.add(page);
-    await page.exposeFunction("fitWindow", (height: number) => page.setViewportSize({ width: page.viewportSize()?.width ?? 520, height }));
-  }
   await page.addInitScript(standIn, answers);
   await page.goto(answers.label === "setup" ? "http://localhost:4174" : "http://localhost:4173");
 }
@@ -218,7 +211,6 @@ function standIn(answers: Answers) {
     if (FILMS.test(command)) return film(command, args);
     if (/^(listen_to_me|write_it_down)$/.test(command)) hear(command, args);
     if (command === "note_box") return structuredClone(box);
-    if (command === "fit_note") return (window as unknown as { fitWindow: (height: unknown) => Promise<void> }).fitWindow(args.height);
     if (command === "info") return answers.info;
     if (command === "check_folder") return { ok: true, problem: null };
     if (command === "running") return false;
@@ -235,12 +227,10 @@ function standIn(answers: Answers) {
     return null;
   }
 
-  // Playwright makes the screen as small as the page.
-  if (answers.label === "note") Object.defineProperty(window.screen, "availHeight", { value: 1040 });
-
   let last = 0;
   Object.assign(window, {
     sent,
+    tell,
     __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => {} },
     __TAURI_INTERNALS__: {
       invoke,

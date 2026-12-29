@@ -228,3 +228,21 @@ fn the_plans_of_a_round_are_in_its_order_whatever_they_are_called() {
     town.write("Village", "a", "The mill\nRound: The big build\nOrder: 1", 5);
     assert_eq!(town.listed()[0], "The mill");
 }
+
+#[test]
+fn every_project_has_its_own_plan_to_show_and_the_newest_is_for_all_the_others() {
+    let town = Town::new();
+    assert!(town.store.live_plans().is_empty());
+    for (project, name, title, ago) in
+        [("Town", "rain", "Rain", 9), ("Town", "snow", "Snow", 5), ("Paint", "red", "Red", 2)]
+    {
+        town.write(project, name, title, ago);
+    }
+    let all: Vec<_> = town.store.live_plans().into_iter().map(|plan| plan.plan.title).collect();
+    assert_eq!(all, ["Red", "Snow"]);
+    let live = |project| town.live(project).unwrap();
+    assert_eq!(
+        [live(Some("Town")), live(Some("Paint")), live(Some("Lantern")), live(None)],
+        ["Snow", "Red", "Red", "Red"]
+    );
+}

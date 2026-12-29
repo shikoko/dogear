@@ -8,7 +8,7 @@ const picture = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' widt
 const box = { ...NOTE_BOX, talk: true, picture, pictureSize: [1600, 900] as [number, number] };
 
 test("what you say is typed where the caret is, and Ctrl+Z takes it back", async ({ page }) => {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   await openPage(page, { label: "note", noteBox: box, said: "The lamp flickers." });
   const field = page.getByRole("textbox");
   await expect(field).toBeFocused();
@@ -31,7 +31,7 @@ test("what you say is typed where the caret is, and Ctrl+Z takes it back", async
 });
 
 test("Enter while you talk saves the note once the words are there", async ({ page }) => {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   await openPage(page, { label: "note", noteBox: box, said: "The lamp flickers." });
   await expect(page.getByRole("textbox")).toBeFocused();
   await page.keyboard.down("Tab");
@@ -42,7 +42,7 @@ test("Enter while you talk saves the note once the words are there", async ({ pa
 });
 
 test("there's room to say why the microphone can't be used", async ({ page }) => {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   const why =
     "Windows doesn't let Dogear use the microphone. Open Windows' settings, then Privacy & security, then Microphone, " +
     "and turn on Let desktop apps access your microphone.";
@@ -58,7 +58,7 @@ test("there's room to say why the microphone can't be used", async ({ page }) =>
 
 for (const [width, height] of [[620, 852], [960, 672]] as const) {
   test(`you can talk while you draw, at ${width} x ${height}`, async ({ page }) => {
-    await page.setViewportSize({ width: 520, height: 212 });
+    await page.setViewportSize({ width: 520, height: 520 });
     await openPage(page, { label: "note", noteBox: box, said: "This lamp." });
     await page.getByRole("button", { name: "Draw on the picture" }).click();
     await page.setViewportSize({ width, height });

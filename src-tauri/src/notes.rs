@@ -13,6 +13,7 @@ use crate::plan_lock::note_not_taken;
 use crate::running;
 use crate::shortcut;
 use crate::state::{CHANGED, Dogear};
+use crate::step_box;
 use crate::store::Listed;
 use crate::turns::lock;
 use crate::windows;
@@ -26,8 +27,6 @@ const TIDY_EVERY: Duration = Duration::from_secs(60 * 60);
 /// app says it's another version. Tidies up now and then, too.
 pub fn watch(app: AppHandle) {
     thread::spawn(move || {
-        let mut seen = None;
-        let mut plans = None;
         let mut tidied: Option<Instant> = None;
         loop {
             if tidied.is_none_or(|at| at.elapsed() >= TIDY_EVERY) {
@@ -39,18 +38,16 @@ pub fn watch(app: AppHandle) {
             }
             thread::sleep(LOOK_EVERY);
             // An agent may have written a plan, and then there's something for its shortcut to show.
-            let stamp = Some(app.state::<Dogear>().store.plans_stamp());
-            if plans != stamp {
-                plans = stamp;
+            let dogear = app.state::<Dogear>();
+            if !step_box::is_ready(&dogear) {
                 shortcut::settle(&app);
             }
             if windows::notebook_showing(&app) {
-                let dogear = app.state::<Dogear>();
                 let running = running::now(&dogear.settings());
-                let now = Some((dogear.store.stamp(), running.clone()));
-                if seen != now {
-                    seen = now;
-                    *lock(&dogear.running) = running;
+                let now = Some(dogear.store.stamp());
+                let is_other = std::mem::replace(&mut *lock(&dogear.running), running.clone()) != running;
+                let is_news = std::mem::replace(&mut *lock(&dogear.seen), now) != now;
+                if is_other || is_news {
                     let _ = app.emit(CHANGED, ());
                 }
             }
@@ -172,6 +169,7 @@ pub fn open_note_folder(app: AppHandle, dogear: State<'_, Dogear>, project: Stri
 }
 
 fn changed(app: &AppHandle) -> Result<()> {
-    app.emit(CHANGED, ())?;
+    let app = app.clone();
+    thread::spawn(move || app.state::<Dogear>().changed(&app));
     Ok(())
 }

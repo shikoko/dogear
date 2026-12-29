@@ -5,7 +5,11 @@
 #   place.ps1 -To "60,40,860,560"
 #   place.ps1 -Maximize
 #   place.ps1 -Title "Dogear test window" -Minimize
-param([string]$Title = "Dogear", [string]$To, [switch]$Maximize, [switch]$Minimize, [switch]$Front)
+#
+# With -At it only says the title of the window that a click there is for.
+#
+#   place.ps1 -At "60,40"
+param([string]$Title = "Dogear", [string]$To, [string]$At, [switch]$Maximize, [switch]$Minimize, [switch]$Front)
 $ErrorActionPreference = "Stop"
 Add-Type -TypeDefinition @"
 using System;
@@ -21,6 +25,9 @@ public static class Place {
   [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint how);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+  [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr window, uint which);
   // Without this, Windows gives other numbers on a screen with another scale.
   [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
@@ -35,6 +42,11 @@ public static class Place {
     }, IntPtr.Zero);
     return found;
   }
+  public static string At(int x, int y) {
+    var text = new StringBuilder(200);
+    GetWindowText(GetAncestor(WindowFromPoint(new Point { X = x, Y = y }), 2), text, 200);
+    return text.ToString();
+  }
   public static int[] Edges(IntPtr window) {
     var edges = new int[4];
     GetWindowRect(window, edges);
@@ -47,6 +59,11 @@ public static class Place {
 }
 "@
 [void][Place]::SetThreadDpiAwarenessContext([IntPtr]-4)
+if ($At) {
+  $x, $y = [int[]]($At -split ",")
+  Write-Output ([Place]::At($x, $y))
+  exit 0
+}
 $window = [Place]::Find($Title)
 if ($window -eq [IntPtr]::Zero) { Write-Output "There's no window called $Title."; exit 1 }
 if ($To) { [Place]::Move($window, [int[]]($To -split ",")) }

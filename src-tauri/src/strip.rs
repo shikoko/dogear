@@ -108,11 +108,11 @@ fn close(app: &AppHandle) {
     close_window(app);
 }
 
-/// The shortcut for the test plan was pressed while the line was there: goes to the step it's about.
-pub fn go_there(app: &AppHandle) {
+/// The shortcut for the test plan was pressed while the line was there: goes to the step it's about. False if it wasn't.
+pub fn go_there(app: &AppHandle) -> bool {
     let dogear = app.state::<Dogear>();
-    if let Some(told) = dogear.strip.now() {
-        let _ = dogear.store.go_to_step(&told.project, &told.name, &told.step);
-        close(app);
-    }
+    let Some(told) = dogear.strip.now() else { return false };
+    let _ = dogear.store.go_to_step(&told.project, &told.name, &told.step);
+    close(app);
+    true
 }

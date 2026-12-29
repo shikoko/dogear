@@ -8,6 +8,7 @@ use crate::error::{Error, Result};
 use crate::note_box::{self, Wanted};
 use crate::settings::Settings;
 use crate::state::{CHANGED, Dogear};
+use crate::step_box;
 use crate::turns::lock;
 use crate::windows;
 
@@ -59,7 +60,7 @@ pub fn settle(app: &AppHandle) {
     let dogear = app.state::<Dogear>();
     let _one = lock(&dogear.settling);
     let settings = dogear.settings();
-    let testing = dogear.store.live_plan(None).is_some();
+    let testing = step_box::get_ready(&dogear);
     let mut problems = Vec::new();
     for which in ALL {
         let keys = which.keys(&settings);

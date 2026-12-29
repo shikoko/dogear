@@ -28,7 +28,7 @@ const PASTE = `${NO} The command is copied, so you can paste it.`;
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
 async function open(page: Page, on: keyof typeof STEPS, more: Partial<Parameters<typeof openPage>[1]> = {}) {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   const plan = { ...PLAN, sections: [{ name: "", about: "", steps: [STEPS[on]] }], before: {}, on: STEPS[on].key };
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, project: "Lantern", running: [lantern] }, plans: [plan], ...more });
   await expect(page.locator(".what")).toContainText(STEPS[on].text);

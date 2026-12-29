@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   drawOnNote: vi.fn(),
   saveNote: vi.fn(),
   discardNote: vi.fn(),
+  fitNote: vi.fn(),
   onNoteBox: vi.fn(),
 }));
 vi.mock("./api", () => api);

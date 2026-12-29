@@ -74,7 +74,7 @@ test("a step still says which note it checked once that's deleted", async ({ pag
 });
 
 test("the small box shows every note that a step checks, and stays as tall when you go to another", async ({ page }) => {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   const its = notes.slice(0, 2).map((it) => ({ ...it, note: { ...it.note, place: { goThere: "go 1 2 3" } } }));
   const running = [{ project: PLAN.project, version: "0.4.12", takesYouThere: true }];
   const shown = { ...plan, on: "walk 1" };
@@ -83,11 +83,12 @@ test("the small box shows every note that a step checks, and stays as tall when 
   await expect(page.getByText("This one isn't")).toBeVisible();
   await expect.poll(() => page.locator(".what").evaluate((it) => it.scrollHeight - it.clientHeight)).toBeLessThanOrEqual(0);
   expect(await cutOff(page)).toEqual([]);
-  const height = page.viewportSize()?.height;
+  const tall = () => page.locator(".note").evaluate((it: HTMLElement) => it.offsetHeight);
+  const height = await tall();
   await page.keyboard.press("ArrowDown");
   await expect(at(page)).toContainText(notes[1]!.note.text);
   expect(await cutOff(page)).toEqual([]);
-  expect(page.viewportSize()?.height).toBe(height);
+  expect(await tall()).toBe(height);
   await page.keyboard.press("Enter");
   await expect(page.locator(".its-note")).toHaveCount(0);
 });
@@ -95,7 +96,7 @@ test("the small box shows every note that a step checks, and stays as tall when 
 test("the small box shows the menu, and the rest can be scrolled to", async ({ page }) => {
   await page.setViewportSize({ width: 520, height: 212 });
   // It only scrolls when the box can't get any taller.
-  await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, project: "Lantern" }, plans: [plan], fails: { fit_note: "There's no room" } });
+  await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, project: "Lantern" }, plans: [plan] });
   const step = page.locator(".what");
   await expect(step).toContainText("Fill the puddles");
   await expect(page.getByText("until the bar is full")).toBeVisible();
@@ -134,7 +135,7 @@ test("each command is under its words in the notebook, and beside them in the sm
   expect(command.x).toBe(words.x);
   expect(command.y).toBeGreaterThanOrEqual(words.y + words.height);
 
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan: wells, project: "Lantern" }, plans: [wells] });
   await expect(page.locator(".part")).toHaveCount(4);
   expect(await cutOff(page)).toEqual([]);

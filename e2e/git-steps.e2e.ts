@@ -63,7 +63,7 @@ test("your end comes without the steps of whoever does git", async ({ page }) =>
 });
 
 test("the small box also goes on without it", async ({ page }) => {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan: { ...HOUSES, on: commit.key } } });
   await expect(page.locator(".now strong")).toHaveText("Build");
   await expect(page.locator(".now .for-other")).toHaveText("Bogdan does this one. You can go on without it.");

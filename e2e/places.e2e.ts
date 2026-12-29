@@ -31,7 +31,7 @@ async function openNotebook(page: Page, running = [lantern]) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(baker.text);
 }
 async function openBox(page: Page, on = baker, running = [lantern]) {
-  await page.setViewportSize({ width: 520, height: 212 });
+  await page.setViewportSize({ width: 520, height: 520 });
   const shown = { ...plan, on: on.key };
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan: shown, project: "Lantern", running }, plans: [shown] });
   await expect(page.locator(".note:not(.resizing) .what")).toContainText(on.text);

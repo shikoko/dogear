@@ -6,7 +6,7 @@ import { NoteBox } from "./NoteBox";
 import type { Plan } from "./planApi";
 import { menu, part, plan, sentAnswers, step } from "./testPlan";
 
-const notes = vi.hoisted(() => ({ noteBox: vi.fn(), discardNote: vi.fn(), saveNote: vi.fn(), onNoteBox: vi.fn(), takeMeThere: vi.fn() }));
+const notes = vi.hoisted(() => ({ noteBox: vi.fn(), discardNote: vi.fn(), fitNote: vi.fn(), saveNote: vi.fn(), onNoteBox: vi.fn(), takeMeThere: vi.fn() }));
 vi.mock("./api", () => notes);
 const api = vi.hoisted(() => ({
   answerStep: vi.fn(),

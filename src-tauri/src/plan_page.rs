@@ -5,7 +5,7 @@ use std::thread;
 
 use chrono::Local;
 use serde::Deserialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::error::{Error, Result};
 use crate::note::Note;
@@ -14,7 +14,7 @@ use crate::plan_lock;
 use crate::plan_results::Results;
 use crate::plans::ListedPlan;
 use crate::shortcut;
-use crate::state::{CHANGED, Dogear};
+use crate::state::Dogear;
 
 /// What you say about a step.
 #[derive(Deserialize)]
@@ -161,9 +161,11 @@ pub fn plan_guide(dogear: State<'_, Dogear>, project: String) -> Result<PathBuf>
 }
 
 fn changed(app: &AppHandle) -> Result<()> {
-    app.emit(CHANGED, ())?;
-    // There may be a plan to test now, or none.
     let app = app.clone();
-    thread::spawn(move || shortcut::settle(&app));
+    thread::spawn(move || {
+        app.state::<Dogear>().changed(&app);
+        // There may be a plan to test now, or none.
+        shortcut::settle(&app);
+    });
     Ok(())
 }

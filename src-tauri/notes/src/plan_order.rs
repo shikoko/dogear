@@ -92,6 +92,12 @@ fn next_in(group: &[ListedPlan], fits: impl Fn(&ListedPlan) -> bool) -> Option<&
     yours.into_iter().chain(after).chain(group).find(|plan| fits(plan))
 }
 
+/// This project's, or else the first.
+pub fn first_for<T>(project: Option<&str>, all: Vec<T>, of: impl Fn(&T) -> &str) -> Option<T> {
+    let its = all.iter().position(|it| Some(of(it)) == project).unwrap_or_default();
+    all.into_iter().nth(its)
+}
+
 fn is_ready(plan: &ListedPlan) -> bool {
     plan.is_free() && !plan.is_waiting() && !plan.waits_for_others()
 }
@@ -114,25 +120,29 @@ impl Store {
     /// doesn't come back by itself. One that isn't ready yet only says why, so any that is comes before it. One that
     /// somebody else is on only shows if there's no other, or if they took it over from you.
     pub fn live_plan(&self, project: Option<&str>) -> Option<ListedPlan> {
+        first_for(project, self.live_plans(), |plan| &plan.project)
+    }
+
+    /// The same for every project that has one to test.
+    pub fn live_plans(&self) -> Vec<ListedPlan> {
         let is_lost = |plan: &ListedPlan| plan.is_taken() && plan.held.as_ref().is_some_and(|held| held.lost);
-        self.first_plan(project, &[&is_lost, &is_ready, &ListedPlan::is_free, &ListedPlan::is_live])
+        self.first_plans(&[&is_lost, &is_ready, &ListedPlan::is_free, &ListedPlan::is_live])
     }
 
     /// The same, for the next one that nobody else is on.
     pub fn free_plan(&self, project: Option<&str>) -> Option<ListedPlan> {
-        self.first_plan(project, &[&is_ready, &ListedPlan::is_free])
+        first_for(project, self.first_plans(&[&is_ready, &ListedPlan::is_free]), |plan| &plan.project)
     }
 
-    /// The first that any of these fits, or else the ones after it.
-    fn first_plan(&self, project: Option<&str>, fits: &[&dyn Fn(&ListedPlan) -> bool]) -> Option<ListedPlan> {
+    /// In each project the first that any of these fits, or else the ones after it.
+    fn first_plans(&self, fits: &[&dyn Fn(&ListedPlan) -> bool]) -> Vec<ListedPlan> {
         // One that was just replaced is the newest file.
         let all = together(self.plans().into_iter().filter(|plan| !plan.archived).collect());
         let project_of = |group: &[ListedPlan]| group.first().map(|plan| plan.project.clone());
         let mut seen = HashSet::new();
         let mut projects: Vec<_> = all.iter().filter_map(|group| project_of(group)).collect();
         projects.retain(|project| seen.insert(project.clone()));
-        projects.sort_by_key(|it| Some(it.as_str()) != project);
-        projects.iter().find_map(|project| {
+        let first_in = |project: &String| {
             let its: Vec<_> = all.iter().filter(|group| project_of(group).as_ref() == Some(project)).collect();
             let is_yours = |group: &[ListedPlan]| group.iter().any(|plan| plan.is_mine() && plan.is_live());
             let used = |group: &[ListedPlan]| group.iter().map(ListedPlan::used).max();
@@ -142,7 +152,8 @@ impl Store {
                 last.into_iter().chain(its.first()).find_map(|group| next_in(group, fits))
             };
             fits.iter().find_map(|fits| find(fits)).cloned()
-        })
+        };
+        projects.iter().filter_map(first_in).collect()
     }
 
     /// The plan a note made now in this project is probably about, and the step you're on.

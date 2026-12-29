@@ -1,5 +1,5 @@
 /* The note box: a page with its top right corner folded over. The window is see-through, so
-   the corner behind the fold shows the app. */
+   the corner behind the fold shows the app. The box is at the bottom of it, as tall as a step needs (useFit.ts). */
 body.window-note {
   background: transparent;
   overflow: hidden;
@@ -7,10 +7,13 @@ body.window-note {
 
 .note {
   --corner: 34px;
-  position: relative;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 212px;
   overflow: hidden;
   background: var(--bg-panel);
   border-radius: 8px 0 8px 8px;

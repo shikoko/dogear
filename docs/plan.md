@@ -355,6 +355,13 @@ steps, the commands, the points to stop at and the questions.
 - A click in the app takes the keyboard from the small box, and the box stays where it is. Bogdan pressed its keys then, and
   nothing happened. Now it dims them and says "Alt+A to use the keys", and pressing that once gives the keyboard back. It
   only closes the box if the box has the keyboard. While you type a note there, it's the note's shortcut (`NoKeys.tsx`).
+  The box gets the keyboard at once and stays as it is, and only what's kept for a note is new.
+- The box is there before anything slow is done. Bogdan felt a lag at `Alt+A` and Enter on 2026-12-29, with 46 plans.
+  - The step to show is known before you press the shortcut (`Ready` in `step_box.rs`), and only its own plan is read then.
+    Whether another plan comes first by now is looked up once the box is there (`check`).
+  - The app's picture is taken once the box is there too, unless you're quicker and write a note first. The box is never in
+    it, as only the app's own window is taken.
+  - An answer about a note counts only that note for the statistics, and the notebook reads everything after the answer.
 - The shortcut is only on while there's a plan with something left to do, so its keys are yours the rest of the time. It
   shows a step over any app, but it only takes a picture of an app on the list.
 - In the small box, **Enter** is Done, **W** is Wrong, and **1** to **9** are for the commands. What's wrong is an ordinary
@@ -384,9 +391,12 @@ steps, the commands, the points to stop at and the questions.
   chose this on 2026-12-25, over a command beside the words everywhere.
 - The small box is as tall as its step, up to half of the screen, and only then it scrolls (`fit.ts`, `useFit.ts`). Bogdan
   asked for it on 2026-12-25, because they couldn't see a step at a glance and scrolled past what they were looking for.
-  - The page measures the step and asks for the height. The box grows upwards, and the keyboard stays with whoever has it.
-  - Each time the size changes, the box is gone for about a tenth of a second. So a step that leaves less than 40 pixels
-    empty keeps the size of the one before.
+  - The box grows upwards, and the keyboard stays with whoever has it.
+  - Its window is always as tall as the box can get, and see-through above it. So the page draws the next step at its own
+    height at once. Until 2026-12-29 the window changed instead, and the box was gone for a moment at each step. Bogdan felt
+    that as a lag.
+  - The page tells the app how tall the box is, and the app cuts off the rest of the window, so that a click above the box is
+    for what's behind it (`only_bottom` in `target.rs`).
   - There's always room for the line that says how to get the keys back, so a click in the app doesn't change the size.
   - It's 520 pixels wide for a step and for a note, so going from one to the other changes at most the height.
 - In a plan without those lines, a menu and what you should see are still found in the step's words, and the step keeps its
@@ -864,8 +874,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 - The note box: ready to type in as soon as it shows, over a full-screen game too, see-through behind the folded corner,
   and the app back in front after Enter and Escape.
 - Where the note box goes with two screens, and with screens scaled differently.
-- The small box changing its height from step to step over a full-screen game. GitHub's Windows machine tries it over a small
-  window.
+- The small box changing its height from step to step over a full-screen game, and a click right above it. GitHub's Windows
+  machine tries both over a small window.
 - Opening again on a second screen, with two scales, after an update, and with that screen off. GitHub's Windows machine
   has one screen: there it opens where it was, also maximized and after an update.
 - The notebook's own title bar: dragging it, its buttons, and resizing the window by its edges.
