@@ -70,6 +70,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `copy/`, `cloud.rs`, `cloud_page.rs`, `src/CloudCopy.tsx` | The cloud copy: setting it up, keeping it up to date in the background, and **Cloud copy** in the settings |
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
 | `../cloud/`, `cloud/` | The cloud copy's server: what runs at Cloudflare, and the notes code in it as WebAssembly |
+| `../cloud/src/shared.ts`, `people.ts`, `locks.ts`, `versions.ts`, `asks.ts` | In that server, a project that several people work on: who's in it, who's on which plan, and what changed when |
 | `mcp/cloud.rs`, `mcp/cloud_words.rs`, `done.rs` | The same tools in the cloud, what's worded differently there, and doing on the PC what an AI did there |
 | `hear/` | `dogear-hear.exe`, a program of its own that listens to the microphone and writes down what you say |
 | `speech.rs`, `src/useTalk.ts`, `src/Talk.tsx` | Talking to the note box, and in a note on a film: starting that program, holding **Tab**, and the lights that show your voice |
@@ -583,6 +584,44 @@ it. How it works:
 - It stays within what's free: 9 of the 10 GB, and 90% of the free reads and changes in a month (`cloud/src/room.ts`).
 - An AI signs in with OAuth, and the page asks for the code from the settings (`cloud/src/consent.ts`).
 - `cloud.json`, beside the notes, has which projects are copied and where. What's secret is in Windows' password store.
+
+**Sharing a project** lets several people test it together. Bogdan asked for it on 2026-12-29: one place that's right, and a
+test plan that locks when someone starts it, so that nobody tests the same thing twice. The part at Cloudflare is written. The
+part on the PC isn't, so there's nothing of it in the app yet.
+
+What Bogdan decided, on the drawings:
+
+- People belong to a project, and not to the app. Each project has a page for its **People**, where its owner invites others.
+  They see everything in it and can start any test plan. Who a plan is for is only a hint.
+- The settings have a roster of everyone, with the projects they're in, and your own name.
+- A name is always shown as a label in that person's colour, yours too.
+
+How the server does it (`cloud/src`):
+
+- It's the owner's cloud copy, at `/shared`. The others need no account at Cloudflare. What they send counts in the owner's 10 GB.
+- **For a shared project, what's in the cloud copy is what counts,** and every PC follows it. The owner's other projects go on
+  as before, and `/dogear` doesn't have the shared ones any more. A Dogear that doesn't know about sharing is told to update.
+- Every change of a file gets the next number (`versions.ts`). A PC asks for what came after the last number it saw, and gets
+  the words with it. A file that was deleted has a number too.
+- To change a file, a PC says which number it had. If somebody else was quicker, nothing is changed and it looks first.
+- What an AI does in the cloud changes the project for everyone, so the owner's Dogear doesn't do it again.
+- An invitation is a link that works for one person, for 7 days (`people.ts`). The new person's Dogear makes its own secret, and
+  the server only keeps a stand-in for it. Only the owner invites, removes, and says who does git.
+- A name belongs to one person for good, also after they change it or leave. So answers with an old name still have an owner.
+- Starting a plan asks the server for its lock (`locks.ts`). Whoever has it can answer the plan. Others are refused, also from a
+  PC that hasn't heard of it yet. To take a plan over, a PC says from whom, so that two can't take it at once.
+- An AI can still change a plan that's locked, as its words and its answers are different files.
+- The server only takes the kinds of files that a note, a plan or a film has, in the project they're for. **Every PC has to
+  check that again** before it writes one, as the server is someone else's.
+- To stay within what's free, a PC gets everything it needs from one question every 30 seconds.
+
+What's next, in this order:
+
+1. The PC follows a shared project: it takes what's new, sends what's different, and puts changes from both sides together.
+2. The pages: **People**, the invitation in the browser and in Dogear, the roster, and names as labels.
+3. The lock in the app: starting, Alt+A, a note that a locked plan checks, handing it back, taking over, and the small box.
+4. Who answered and noted what, **Same here**, and what each PC has pulled and built.
+5. Plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
 
 Choices made on the way:
 

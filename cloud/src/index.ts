@@ -1,10 +1,11 @@
 // Dogear's cloud copy: your notes, for an AI that can't reach your computer. It runs in your own Cloudflare account, where
-// Dogear puts it (src-tauri/copy). An AI comes in at /mcp once you've let it in, and Dogear itself at /dogear.
+// Dogear puts it (src-tauri/copy). An AI comes in at /mcp once you've let it in, and Dogear itself at /dogear. The Dogears of
+// the people you share a project with come in at /shared, as yours does for that project.
 import { WorkerEntrypoint } from "cloudflare:workers";
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import type { Box } from "./box";
 import { consent } from "./consent";
-import { type Env, isRight, Refused } from "./env";
+import { type Env, hash, isRight, Refused } from "./env";
 
 export { Box } from "./box";
 
@@ -54,12 +55,25 @@ async function dogear(request: Request, env: Env, what: string): Promise<Respons
   }
 }
 
+/** What anyone's Dogear asks of a project that's shared. An invitation is all that's needed to look at one. */
+async function shared(request: Request, env: Env, what: string): Promise<Response> {
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  const secret = request.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
+  const asked: unknown = await request.json().catch(() => undefined);
+  if (typeof asked !== "object" || asked === null) return said("Send what you want as JSON.", 400);
+  const owner = await isRight(secret, env.DOGEAR_HASH);
+  const answer = await box(env).share({ what, owner, secret, hash: await hash(secret), asked });
+  if (answer === undefined) return said("There's no such thing here. Dogear may be newer than the cloud copy.", 404);
+  return Response.json(answer);
+}
+
 const everythingElse = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === "/authorize") return consent(request, env);
-    if (pathname.startsWith("/dogear/")) {
-      return dogear(request, env, pathname.slice("/dogear/".length)).catch((problem: unknown) => {
+    const [, who, what] = /^\/(dogear|shared)\/(.+)$/.exec(pathname) ?? [];
+    if (what) {
+      return (who === "dogear" ? dogear : shared)(request, env, what).catch((problem: unknown) => {
         // The kind of error is lost on the way from the cloud copy.
         const refused = problem instanceof Error && (problem instanceof Refused || problem.name === "Refused");
         if (!refused) console.error(problem);
