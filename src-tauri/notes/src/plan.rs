@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use serde::Serialize;
 
+use crate::plan_buttons;
 use crate::plan_commit;
 use crate::plan_head::{About, BETWEEN, Head, order_in, said};
 use crate::plan_keys;
@@ -355,6 +356,7 @@ impl Reading {
         for step in self.plan.sections.iter_mut().flat_map(|section| &mut section.steps) {
             step.git = plan_commit::is_for_git(step);
         }
+        plan_buttons::tidy(&mut self.plan);
         self.plan
     }
 }

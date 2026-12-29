@@ -48,7 +48,7 @@ impl Server {
     /// - Each list item is a step: one thing to test, in a few words. What it takes goes under it, in order: `Do:` is one
     ///   action, `Menu:` the way through a menu, `Wait:` how long it takes, and `See:` one thing to see.
     /// - A command goes between backticks at the end of the step or the `Do:` it's for.
-    /// - `There:` is the command to a place, shown as a button. `go` anywhere else is refused.
+    /// - `There:` is the command to a place. It becomes a button, so don't write "press T". `go` anywhere else is refused.
     /// - `Run:` is a command for a terminal in the project's folder, without backticks. It must end by itself. They run it,
     ///   and `read_results` has its errors.
     /// - `Ask:` is a yes or no question. A step with `If yes:` or `If no:` is only for that answer.

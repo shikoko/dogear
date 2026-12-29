@@ -166,6 +166,9 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - A step can have several. Each has its own button, which gets a tick once they've used it.
   - A step with a `[note: …]` doesn't need one. It has the button too, and that goes to where they made the note.
   - The button works while the app is running and says that it can (`telling-dogear.md`). Otherwise it copies the command.
+  - **Say only where to go,** like `Do: Go to the baker`. The button and its key are right beside those words, so `send_plan` and
+    `change_plan` refuse "press T" and "(Go there)" in them. The same goes for the other buttons: never write "press Run" or
+    "copy this" either.
   - **Never write a `go` command anywhere else.** `send_plan` and `change_plan` refuse it. In a plan from before, Dogear shows
     the button in its place.
 - **`Run:` is one command for a terminal,** all of it on that line and without backticks. Dogear shows it with a **Run**

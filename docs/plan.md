@@ -35,6 +35,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `told.rs` | What an app tells Dogear about itself, if it does: where you are, its log and its git branch (`telling-dogear.md`) |
 | `running.rs`, `there.rs`, `src/TakeMeThere.tsx`, `src/lib/there.ts` | The apps that are running and say something about themselves, and **Go there**, which asks one to put you back where you made a note |
 | `plan_there.rs`, `src/Places.tsx`, `src/useBeen.ts` | The places of a step: finding them, their buttons, and which ones you've been to |
+| `plan_buttons.rs` | Keeps "press T (Go there)" out of a step's words, as the button is right beside them |
 | `ask.rs`, `in_app.rs`, `src/useNumbers.ts`, `src/BoxCommands.tsx`, `src/Command.tsx` | Asking a running app to do something, and a step's commands in the small box and the notebook, which have it run them |
 | `updates.rs`, `src/Updates.tsx` | New versions: looking for one, downloading it, and installing it when you restart or quit |
 | `setup/` | Dogear's own setup window, which installs, updates and uninstalls it. It never touches the notes |
@@ -198,6 +199,11 @@ in the small box, always with **T**.
 - **You never see a `go` command in a plan.** Bogdan asked for that on 2026-12-25. An agent writes it after `There:`, and
   you get the button. A `go` command anywhere else is refused, with how to write it (`elsewhere` in `plan_there.rs`). In a
   plan from before, it becomes the button too, and your answers stay.
+  - The words don't say to press it. An agent wrote "Go to the top of the hill: press T (Go there)" with the button right
+    beside it, and on 2026-12-29 Bogdan asked who's responsible for that. Dogear had told it about the button, but hadn't
+    said to leave it out of the words. Now it says so, and it refuses a step that has a place and says to press Go there or
+    T. In a plan from before, those words aren't shown, and the file and your answers stay as they are (`plan_buttons.rs`).
+    A step without a place can say it, as in a plan for Dogear itself.
   - A step can have several places. Each has its button at its own line, as the order matters, and it gets a tick once you've
     used it. **T** goes to the next one without a tick. After the last, the next click starts anew.
   - In the small box each also has its number, in the same row as the commands. The box closes after **T** only if the step

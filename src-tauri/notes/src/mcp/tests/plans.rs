@@ -98,6 +98,33 @@ fn single_steps_can_change_and_only_those_come_back() {
 }
 
 #[test]
+fn a_step_never_says_to_press_the_button_beside_it() {
+    let mut agent = Agent::new();
+    agent.note("Town", "The bench", 0.0);
+    let plan = |go: &str| {
+        format!("# Rain\nBranch: rain\n\n- Walk [id: walk]\n  Do: {go}\n  There: `go 1 2`\n- Look [id: look]\n")
+    };
+    let send = |text: &str| agent.call("send_plan", json!({ "project": "Town", "plan": text }));
+    let old = plan("Go to the well: press T (Go there)");
+    let (worked, why) = send(&old);
+    assert!(!worked && why.contains("- Line 5: ") && why.ends_with("like \"Go to the well\"."), "{why}");
+    assert!(send(&plan("Go to the well")).0);
+
+    // One from before can have it, and its other steps can change.
+    let file = &agent.store.plans()[0].file;
+    fs::write(file, &old).unwrap();
+    let change = |step: Value| {
+        let changes = json!([{ "action": "replace", "id": step["id"], "step": step["step"] }]);
+        agent.call("change_plan", json!({ "project": "Town", "plan": "rain", "changes": changes }))
+    };
+    let (worked, said) = change(json!({ "id": "look", "step": "- Look up" }));
+    assert!(worked, "{said}");
+    let (worked, why) = change(json!({ "id": "walk", "step": "- Walk\n  Do: Go up (press T)\n  There: `go 1 2`" }));
+    assert!(!worked && why.contains("- Change 1, line 2: "), "{why}");
+    assert!(fs::read_to_string(file).unwrap().contains("press T (Go there)"));
+}
+
+#[test]
 fn a_plan_is_told_which_notes_it_leaves_out() {
     let mut agent = Agent::new();
     let [bench, lamp, sky, dog] = ["The bench", "The lamp", "The sky", "The dog"].map(|text| {

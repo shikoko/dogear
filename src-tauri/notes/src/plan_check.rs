@@ -4,6 +4,7 @@
 use serde::Serialize;
 
 use crate::plan::{self, Kind, Line, Step, line};
+use crate::plan_buttons;
 use crate::plan_commit::{self, branch_in};
 use crate::plan_head;
 use crate::plan_keys::{by_words, normal};
@@ -40,6 +41,7 @@ impl Store {
         let mut found = mistakes(text);
         found.extend(plan_there::elsewhere(text));
         let new = plan::read(text);
+        found.extend(plan_buttons::mentions(text, &new));
         let is_gone = |step: &&Step| !step.note.is_empty() && self.folder(&project, &step.note).is_err();
         let gone: Vec<_> = new.steps().filter(is_gone).collect();
         // One the plan had before was there then. Dogear deletes a note some time after it's fixed.
