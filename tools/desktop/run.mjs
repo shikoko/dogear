@@ -387,8 +387,10 @@ const steps = {
     await app.click(".about-cloud button", "Delete the copy");
     await app.waitFor(".cloud .state", { text: "Not set up", timeout: 60_000 });
     const { buckets, servers, signIns } = await cloudflare.state();
-    if (buckets.length || servers.length || signIns.length || existsSync(join(notes, "cloud.json"))) {
-      throw new Error(JSON.stringify({ buckets, servers, signIns }));
+    // Only the name for projects that others are in stays here.
+    const { made, projects, shared } = JSON.parse(readFileSync(join(notes, "cloud.json"), "utf8"));
+    if ([buckets, servers, signIns, projects, shared].some((it) => it.length) || made) {
+      throw new Error(JSON.stringify({ buckets, servers, signIns, made, projects, shared }));
     }
   },
   "opens again where its window was": async () => {
