@@ -104,6 +104,59 @@ test("a film plays, and goes one frame at a time", async ({ page }) => {
   await expect(where(page)).toContainText("frame 24 of 24");
 });
 
+test("you say how loud it is, and the next film is as loud", async ({ page }) => {
+  await openFilm(page);
+  const loud = () => page.locator("video").evaluate((it: HTMLVideoElement) => Number(it.volume.toFixed(2)));
+  const line = page.getByRole("slider", { name: "How loud it is" });
+  expect(await loud()).toBe(1);
+  // In a narrow window the line is there while you're at the sound, also when you drag past its end.
+  for (const width of [1440, 1100]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.getByRole("button", { name: "Turn the sound off" }).hover();
+    const box = (await line.boundingBox())!;
+    await page.mouse.move(box.x + box.width - 2, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + 10, { steps: 3 });
+    expect(await loud()).toBeCloseTo(0.5, 1);
+    await page.mouse.move(box.x - 60, box.y + 40, { steps: 3 });
+    await expect(line).toBeVisible();
+    expect(await loud()).toBe(0);
+    await page.mouse.move(box.x + box.width / 4, box.y + 10, { steps: 3 });
+    await page.mouse.up();
+    expect(await loud()).toBeCloseTo(0.25, 1);
+  }
+  const quiet = await loud();
+  await page.keyboard.press("m");
+  expect(await loud()).toBe(0);
+  await page.getByRole("button", { name: "Turn the sound on" }).click();
+  expect(await loud()).toBe(quiet);
+  await line.focus();
+  await page.keyboard.press("ArrowUp");
+  expect(await loud()).toBeCloseTo(quiet + 0.1, 2);
+  // Another film, and the arrows still go one frame on.
+  await page.getByRole("navigation").getByRole("button", { name: /^Rain on the roof/ }).click();
+  await expect.poll(loud).toBeCloseTo(quiet + 0.1, 2);
+  await page.keyboard.press("ArrowRight");
+  await expect(where(page)).toContainText("frame 2 of 24");
+});
+
+test("a button under your words has room around them", async ({ page }) => {
+  await openFilm(page, 1, { others: { speaking: SPEAKS } });
+  await page.keyboard.press("w");
+  await page.keyboard.type("Too fast");
+  for (const name of ["Save", "Cancel", "Hold Tab to talk"]) {
+    const button = page.locator(".film-note").getByRole("button", { name });
+    await button.hover();
+    const [left, right] = await button.evaluate((it) => {
+      const words = document.createRange();
+      words.selectNodeContents(it);
+      const [inside, all] = [words.getBoundingClientRect(), it.getBoundingClientRect()];
+      return [inside.left - all.left, all.right - inside.right];
+    });
+    expect(Math.min(left!, right!)).toBeGreaterThanOrEqual(9);
+  }
+});
+
 test("you can say a note on a film", async ({ page }) => {
   await openFilm(page, 1, { said: "The paws slide.", others: { speaking: SPEAKS } });
   await page.keyboard.press("w");

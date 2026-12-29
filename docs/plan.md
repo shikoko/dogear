@@ -451,6 +451,8 @@ drawings.
   The same file sent twice is one version.
 - You play it, stop, go one frame on or back, slow it down to a tenth and play it over and over. Browsers don't say how long a
   frame shows, so that's read from the file (`film_frame.rs`), or measured while it plays (`useFilm.ts`).
+- How loud films are is kept for the next one, and **M** turns the sound off and on (`useVolume.ts`). In a narrow window the
+  line for it shows while you point at the sound's button. Of two versions, only the one you chose is heard.
 - **W**, the shortcut for a note, or drawing on the picture begins a note at that moment. It's a note like any other, in the
   same lists. `film` in `note.json` has the film's name, its version, the time and the frame. `picture.png` is that frame in
   the film's own size, and `marked.png` has what you drew. What you typed is saved first here too (`film_page.rs`). You

@@ -280,6 +280,14 @@ export const OnDots = () => <Dots rows={ON} size={13 / 7} />;
 export const BackOneDots = () => <Dots rows={ON.map((row) => [...row].reverse().join(""))} size={13 / 7} />;
 
 /** Over and over. */
+export const SoundDots = () => (
+  <Dots rows={["   #   ", "  ## # ", "####  #", "####  #", "####  #", "  ## # ", "   #   "]} size={13 / 7} />
+);
+
+export const NoSoundDots = () => (
+  <Dots rows={["   #    ", "  ##    ", "#### # #", "####  # ", "#### # #", "  ##    ", "   #    "]} size={13 / 7} />
+);
+
 export const LoopDots = () => (
   <Dots rows={["  ### #", " #   ##", "#   ###", "#      ", "#     #", " #   # ", "  ###  "]} size={13 / 7} />
 );

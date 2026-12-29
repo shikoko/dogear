@@ -227,7 +227,7 @@
 }
 
 .film-controls > button,
-.film-controls .arrows button {
+.film-controls :is(.arrows, .sound) button {
   flex: none;
   display: grid;
   place-items: center;
@@ -243,6 +243,17 @@
 
 .film-controls .switch {
   background: var(--bg-sunk);
+}
+
+.film-controls .sound {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.film-controls .sound .lights-line {
+  /* 12 lights. */
+  width: 82px;
 }
 
 .film-controls [aria-pressed="true"] > .dots {
@@ -338,6 +349,29 @@
 @container under (max-width: 560px) {
   .film-under .film-word {
     display: none;
+  }
+}
+
+/* While you're at the sound, its line is where the time was. */
+@container under (max-width: 780px) {
+  .film-controls .sound:not(:hover, :has(:focus-visible)) .lights-line,
+  .film-controls:has(.sound:is(:hover, :has(:focus-visible))) output {
+    display: none;
+  }
+}
+
+@container under (max-width: 560px) {
+  .film-controls {
+    gap: 5px;
+  }
+
+  .film-controls > button,
+  .film-controls :is(.arrows, .sound) button {
+    width: 36px;
+  }
+
+  .film-controls .switch button {
+    padding: 0 9px;
   }
 }
 
