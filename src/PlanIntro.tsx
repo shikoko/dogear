@@ -61,6 +61,7 @@ export function PlanIntro({ plan, others, notes, running, onStart }: Props) {
           <button type="button" className="pixel accent" aria-keyshortcuts="Enter" onClick={onStart}>
             <span className="caps">Start</span> <kbd aria-hidden="true">Enter</kbd>
           </button>
+          {plan.shared && <span>Starting it locks it for the others.</span>}
         </div>
       </BigPicture>
       <div className="tiles">

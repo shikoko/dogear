@@ -4,7 +4,7 @@ import * as api from "./api";
 import { Canvas, type Shape, SmallPicture, Tools } from "./DrawOn";
 import { Foot } from "./Foot";
 import type { Mark, Size } from "./lib/marks";
-import { draftAt, isWaiting, keyOf as planKey, left, stepsOf } from "./lib/plans";
+import { draftAt, isTaken, isWaiting, keyOf as planKey, left, stepsOf } from "./lib/plans";
 import { wholeKey } from "./lib/shared";
 import { resizeHidden } from "./lib/resize";
 import { typeIn } from "./lib/typeIn";
@@ -12,6 +12,7 @@ import { NotReadyBox } from "./NotReady";
 import { backToStep } from "./planApi";
 import { StepBox } from "./StepBox";
 import { Tags } from "./Tags";
+import { OfflineBox, TakenBox } from "./Taken";
 import { LetGo, PLACEHOLDER, Talk } from "./Talk";
 import { useFit } from "./useFit";
 import { useTalk } from "./useTalk";
@@ -90,11 +91,16 @@ export function NoteBox() {
   }, [drawing, resizing, resize, note, close]);
 
   if (!note) return null;
+  /** Who else is on the plan, or nobody can say. Then its step doesn't show. */
+  const held = note.plan && isTaken(note.plan) ? note.plan.held : null;
+  const offline = !!note.plan && note.offline && !note.plan.held;
   return (
     <main ref={box} className={`note${drawing ? " large" : ""}${resizing || fitting ? " resizing" : ""}`} key={note.number}>
       <div className="fold" aria-hidden="true" />
+      {held && note.plan && <TakenBox plan={note.plan} held={held} free={note.free} onClose={close} />}
+      {offline && <OfflineBox onClose={close} />}
       {note.plan && isWaiting(note.plan) && <NotReadyBox plan={note.plan} onClose={close} />}
-      {note.plan && !isWaiting(note.plan) && (
+      {note.plan && !held && !offline && !isWaiting(note.plan) && (
         <StepBox
           key={`${planKey(note.plan)}/${wholeKey(note.plan, note.plan.on)}`}
           plan={note.plan}

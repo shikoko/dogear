@@ -118,7 +118,7 @@ pub fn waiting<T>(work: impl FnOnce() -> T) -> T {
 }
 
 /// A shared project, and the server that it's on.
-fn find(dogear: &Dogear, project: &str) -> Result<(Together, Server)> {
+pub fn find(dogear: &Dogear, project: &str) -> Result<(Together, Server)> {
     let kept = dogear.cloud.known().kept.clone();
     let it = kept.together(project).cloned().ok_or_else(|| Error::said("This project isn't shared any more."))?;
     let server = person_key::server(&kept, &it.at).map_err(said)?;

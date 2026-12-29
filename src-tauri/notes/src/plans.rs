@@ -18,6 +18,7 @@ use crate::plan_end::is_over;
 use crate::plan_order::{Part, part_in, part_of};
 use crate::recycle::bin;
 use crate::store::{Listed, Store, folder_name, folders, is_plain, read as read_note, write_whole};
+use crate::who::Held;
 
 /// The folder in a project's folder.
 const PLANS: &str = "plans";
@@ -51,6 +52,10 @@ pub struct ListedPlan {
     pub archived: bool,
     /// Why there are no steps, if the file can't be read.
     pub unreadable: String,
+    /// Others test in its project too.
+    pub shared: bool,
+    /// Who is on it, if somebody started it.
+    pub held: Option<Held>,
     #[serde(skip)]
     written: Option<SystemTime>,
     /// When you last went to it, or answered a step.
@@ -78,7 +83,7 @@ impl ListedPlan {
     }
 
     /// Nothing is left to do in it, whether or not the agent knows how it went.
-    pub(crate) fn is_done(&self) -> bool {
+    pub fn is_done(&self) -> bool {
         self.ended || self.steps().all(|step| self.answers.contains_key(&step.key))
     }
 
@@ -164,7 +169,10 @@ impl Store {
         let archived = !plan.newer.is_empty() && said.back != plan.newer;
         let part = part_of(&plan).or_else(|| part_in(&name));
         let at = at.map(|at| DateTime::<Local>::from(at).to_rfc3339()).unwrap_or_default();
+        let who = self.who(&project);
         let mut listed = ListedPlan {
+            shared: who.is_shared(),
+            held: who.on(&name),
             project,
             name,
             file,

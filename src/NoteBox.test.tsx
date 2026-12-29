@@ -39,6 +39,8 @@ const NOTE: NoteView = {
   checks: null,
   notes: [],
   running: [],
+  offline: false,
+  free: false,
 };
 
 /** Opens the box again, as pressing the shortcut does. */

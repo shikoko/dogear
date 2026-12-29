@@ -1,9 +1,9 @@
 import { PlanDots } from "./dots";
 import { Folded } from "./Folded";
-import { inList, isGoing, isWaiting, keyOf, left, nameOf } from "./lib/plans";
+import { inList, isGoing, isTaken, isWaiting, keyOf, left, nameOf } from "./lib/plans";
 import { doneIn, inRounds, isRound, type Round } from "./lib/rounds";
 import type { Plan } from "./planApi";
-import { Over, Waits } from "./PlanSigns";
+import { Locked, Over, Waits } from "./PlanSigns";
 import { Item } from "./SidebarItem";
 
 interface Props {
@@ -47,6 +47,7 @@ export function PlanList({ plans, on, onPlan, onRound }: Props) {
 /** What's at the end of its row. */
 function PlanEnds({ plan }: { plan: Plan }) {
   if (isWaiting(plan)) return <Waits plan={plan} />;
+  if (isTaken(plan)) return <Locked plan={plan} />;
   if (isGoing(plan)) return <span title="Steps left">{left(plan)}</span>;
   return <Over whole={left(plan) === 0} />;
 }

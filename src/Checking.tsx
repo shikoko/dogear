@@ -8,12 +8,15 @@ import { BinIcon, FolderIcon } from "./icons";
 import { JustDone } from "./JustDone";
 import { answered, asChecked, byBranch, nextAfter, sentBack } from "./lib/checking";
 import { copyText } from "./lib/clipboard";
+import { testedIn } from "./lib/locks";
 import { forClaude, keyOf } from "./lib/notes";
 import { wayThere } from "./lib/there";
 import { NothingToCheck } from "./NoNotes";
+import type { Plan } from "./planApi";
 import { StillWrong } from "./StillWrong";
 import { Summary } from "./Summary";
 import { TakeMeThere } from "./TakeMeThere";
+import { TestedBy } from "./Taken";
 import { Tries } from "./Tries";
 import { useKeys } from "./useKeys";
 import { Verdict } from "./Verdict";
@@ -23,6 +26,8 @@ import "./styles/checking.css";
 interface Props {
   /** The project's notes, or everyone's, whatever their status. */
   notes: api.Listed[];
+  /** The project's. Somebody else can be on the one that a note is tested in. */
+  plans: Plan[];
   /** The notes you've answered in this round, by their keys, the last one last. */
   done: string[];
   onDone: (done: string[]) => void;
@@ -37,7 +42,7 @@ interface Props {
 
 /** Goes through what Claude fixed, one note at a time. Notes on the same branch come one after another. The ones you've
     answered stay, so that you can go back and change your answer, and all of them are shown together at the end. */
-export function Checking({ notes, done, onDone, change, running, onBack, onClaude }: Props) {
+export function Checking({ notes, plans, done, onDone, change, running, onBack, onClaude }: Props) {
   /** Empty at the end. */
   const [picked, setPicked] = useState("");
   const [wrong, setWrong] = useState(false);
@@ -55,6 +60,8 @@ export function Checking({ notes, done, onDone, change, running, onBack, onClaud
   const last = done.flatMap((key) => all.filter((it) => keyOf(it) === key && answered(it))).at(-1);
   const back = open && answered(open) ? open : last;
 
+  const testing = open && testedIn(plans, open);
+
   function show(listed: api.Listed | undefined) {
     setPicked(listed ? keyOf(listed) : "");
     setWrong(false);
@@ -67,7 +74,7 @@ export function Checking({ notes, done, onDone, change, running, onBack, onClaud
   }
 
   function fixed() {
-    if (!open || open.note.status === "fixed") return;
+    if (!open || testing || open.note.status === "fixed") return;
     void answer(open, sentBack(open) ? api.checkAgain(open).then(() => api.closeNote(open)) : api.closeNote(open));
   }
 
@@ -86,13 +93,13 @@ export function Checking({ notes, done, onDone, change, running, onBack, onClaud
   const to = (listed: api.Listed | undefined) => listed && show(listed);
   const end = left ? undefined : () => show(undefined);
   useKeys(
-    wrong
+    wrong && !testing
       ? null
       : {
           arrowleft: () => to(all[at - 1]),
           arrowright: () => (at === all.length - 1 ? end?.() : to(all[at + 1])),
           f: fixed,
-          w: () => open && setWrong(true),
+          w: () => open && !testing && setWrong(true),
           "ctrl+z": () => void undo(),
         },
   );
@@ -134,7 +141,7 @@ export function Checking({ notes, done, onDone, change, running, onBack, onClaud
         )}
       </div>
       <div className="answer">
-        {wrong ? (
+        {wrong && !testing ? (
           <StillWrong
             said={said}
             onSend={(text) => answer(open, sendBack(open, text))}
@@ -142,12 +149,16 @@ export function Checking({ notes, done, onDone, change, running, onBack, onClaud
           />
         ) : (
           <div className="actions">
-            <Verdict
-              keys
-              answer={answered(open) ? (sentBack(open) ? "wrong" : "fixed") : undefined}
-              onFixed={fixed}
-              onWrong={() => setWrong(true)}
-            />
+            {testing ? (
+              <TestedBy plan={testing} />
+            ) : (
+              <Verdict
+                keys
+                answer={answered(open) ? (sentBack(open) ? "wrong" : "fixed") : undefined}
+                onFixed={fixed}
+                onWrong={() => setWrong(true)}
+              />
+            )}
             {back && (
               <JustDone
                 key={`${keyOf(back)} ${back === open}`}

@@ -1,0 +1,21 @@
+/* A plan that somebody else is on: who that is, over a wall with a lock, and in the place of the answers. */
+.big-picture h1:has(> .person) {
+  line-height: 1.35;
+}
+
+.taken-bar,
+.tested-by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.taken-bar > .dots,
+.tested-by > .dots {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.now.locked .what {
+  max-width: 312px;
+}

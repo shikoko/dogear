@@ -109,6 +109,10 @@ export interface NoteView {
   /** All of them, if the step checks several, without the ones that are deleted. */
   notes: Listed[];
   running: Running[];
+  /** Nobody can say whether someone else is on the plan. */
+  offline: boolean;
+  /** Somebody else is on it, and there's another one to go on with. */
+  free: boolean;
 }
 
 export type Status = "new" | "claude" | "check" | "fixed";

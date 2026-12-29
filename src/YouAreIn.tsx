@@ -1,8 +1,8 @@
 import type { AppRule } from "./api";
 import { BigPicture } from "./BigPicture";
-import { PeopleDots, PlanDots, SettingsDots } from "./dots";
+import { LockDots, PeopleDots, PlanDots, SettingsDots } from "./dots";
 import { personOf } from "./lib/people";
-import { canTest, inList } from "./lib/plans";
+import { canTest, inList, isTaken } from "./lib/plans";
 import { Lights } from "./Lights";
 import { Name } from "./Name";
 import type { SharedProject } from "./peopleApi";
@@ -32,6 +32,7 @@ interface Props {
 export function YouAreIn({ name, shared, plans, app, onHome, onPlan }: Props) {
   useKeys({ enter: onHome });
   const next = plans.find(canTest);
+  const taken = plans.filter(isTaken);
   const left = shared?.left ?? 0;
   const coming = left > 0 || !shared?.me;
   return (
@@ -48,7 +49,7 @@ export function YouAreIn({ name, shared, plans, app, onHome, onPlan }: Props) {
         </div>
       </BigPicture>
       <div className="tiles">
-        <Tile className="plan-tile" picture={<PlanDots />} name="First plan to test">
+        <Tile className="plan-tile" picture={<PlanDots />} name={taken.length > 0 ? "First free plan" : "First plan to test"}>
           {next ? (
             <>
               <h3 title={next.title}>{inList(next)}</h3>
@@ -58,6 +59,11 @@ export function YouAreIn({ name, shared, plans, app, onHome, onPlan }: Props) {
             <p>{coming ? `The plans and notes are still on their way.${left > 0 ? ` ${left} to go.` : ""}` : "There's nothing to test yet."}</p>
           )}
         </Tile>
+        {taken.length > 0 && (
+          <Tile picture={<LockDots />} name="Taken" count={taken.length}>
+            <div className="names">{taken.map((it) => it.held && <Name key={it.name} person={it.held} locks />)}</div>
+          </Tile>
+        )}
         <Tile picture={<PeopleDots />} name="People">
           <div className="names">
             {shared?.members.filter((it) => it.person !== shared.me).map((it) => <Name key={it.person} person={personOf(shared, it.person)} />)}

@@ -16,17 +16,12 @@ use crate::{running, target, windows};
 
 /// The step to show, or the one an ordinary note is probably about. `project` is the one of the app in front.
 pub fn step_for(store: &Store, project: Option<&str>, wanted: Wanted) -> Option<OnStep> {
-    let on = if wanted == Wanted::Plan {
-        store.live_plan(project).map(|plan| (plan.on.clone(), plan))
-    } else {
-        store.testing(project?).map(|(plan, step)| (step.key, plan))
-    };
-    on.map(|(key, plan)| OnStep {
-        place: plan.place(&key),
-        project: plan.project,
-        plan: plan.name,
-        key,
-        ..OnStep::default()
+    if wanted == Wanted::Plan {
+        return store.live_plan(project).map(OnStep::of);
+    }
+    store.testing(project?).map(|(mut plan, step)| {
+        plan.on = step.key;
+        OnStep::of(plan)
     })
 }
 
@@ -58,8 +53,14 @@ pub fn view(store: &Store, pending: &Pending, settings: &Settings) -> View {
         let several = view.plan.as_ref().map(|plan| plan.notes_at(&plan.on)).unwrap_or_default();
         view.notes = several.iter().filter_map(|id| store.one(&step.project, id).ok()).collect();
         view.running = running::now(settings);
+        view.offline = pending.offline;
+        view.free = view.plan.as_ref().is_some_and(|plan| plan.is_taken() && has_free(store, &plan.project));
     }
     view
+}
+
+fn has_free(store: &Store, project: &str) -> bool {
+    store.free_plan(Some(project)).is_some()
 }
 
 /// Something's wrong at the step: the box is for your words now, with the picture that's there already.
@@ -123,6 +124,7 @@ mod tests {
             step: step_for(store, project, Wanted::Plan),
             reading: true,
             went_on: false,
+            offline: false,
         }
     }
 

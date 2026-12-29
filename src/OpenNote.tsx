@@ -12,10 +12,12 @@ import { copyText } from "./lib/clipboard";
 import { forClaude } from "./lib/notes";
 import { wayThere } from "./lib/there";
 import { Pictures } from "./Pictures";
+import type { Plan } from "./planApi";
 import { StatusLabel } from "./StatusLabel";
 import { StillWrong } from "./StillWrong";
 import { Tags } from "./Tags";
 import { TakeMeThere } from "./TakeMeThere";
+import { TestedBy } from "./Taken";
 import { Tries } from "./Tries";
 import { Verdict } from "./Verdict";
 import { WordsBox } from "./WordsBox";
@@ -26,6 +28,8 @@ interface Props {
   listed: api.Listed;
   /** The parts of the app that its project's notes are about. */
   parts: string[];
+  /** The plan that somebody else is testing it in. */
+  testing?: Plan | undefined;
   change: (asked: Promise<void>) => Promise<boolean>;
   /** The versions of the apps that are running. */
   running: api.Running[];
@@ -34,7 +38,7 @@ interface Props {
 }
 
 /** The note that's open: what you saw, what you said, and what to do next. */
-export function OpenNote({ listed, parts, change, running, onFilm }: Props) {
+export function OpenNote({ listed, parts, testing, change, running, onFilm }: Props) {
   const { note, unreadable } = listed;
   const [wrong, setWrong] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -104,7 +108,7 @@ export function OpenNote({ listed, parts, change, running, onFilm }: Props) {
           </section>
         )}
         <Details listed={listed} onFilm={onFilm} />
-        {writing !== null ? null : wrong && note.status === "check" ? (
+        {writing !== null ? null : wrong && !testing && note.status === "check" ? (
           <StillWrong
             onSend={async (text) => {
               if (await copy(() => api.sendBack(listed, text))) setWrong(false);
@@ -113,7 +117,8 @@ export function OpenNote({ listed, parts, change, running, onFilm }: Props) {
           />
         ) : (
           <div className="actions">
-            {note.status === "check" && (
+            {testing && (note.status === "check" || answered(listed)) && <TestedBy plan={testing} />}
+            {note.status === "check" && !testing && (
               <Verdict onFixed={() => void change(api.closeNote(listed))} onWrong={() => setWrong(true)} />
             )}
             {open && (
@@ -125,7 +130,7 @@ export function OpenNote({ listed, parts, change, running, onFilm }: Props) {
                 <CopyDots /> <span className="caps">{note.status === "new" ? "Copy for Claude" : "Copy again"}</span>
               </button>
             )}
-            {answered(listed) && (
+            {answered(listed) && !testing && (
               <button
                 type="button"
                 className="pixel"

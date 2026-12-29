@@ -1,12 +1,12 @@
 import type { CSSProperties } from "react";
 import { DogBeside } from "./Dog";
-import { PLAN_LIGHTS, STEP_LIGHTS, WAIT_LIGHTS } from "./dots";
+import { LOCK_LIGHTS, PLAN_LIGHTS, STEP_LIGHTS, WAIT_LIGHTS } from "./dots";
 import "./styles/wall.css";
 
 /** How many lights wide and tall each light of the small picture is here. */
 const TIMES = 4;
 
-const PICTURES = { plan: PLAN_LIGHTS, tick: STEP_LIGHTS.done, dash: STEP_LIGHTS.skipped, wait: WAIT_LIGHTS };
+const PICTURES = { plan: PLAN_LIGHTS, tick: STEP_LIGHTS.done, dash: STEP_LIGHTS.skipped, wait: WAIT_LIGHTS, lock: LOCK_LIGHTS };
 
 interface Props {
   shows: keyof typeof PICTURES;

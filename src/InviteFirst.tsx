@@ -69,7 +69,7 @@ export function InviteFirst({ name, called, canShare, busy, problem, onSetUp, on
           <b>They see everything in {name}:</b> its test plans, notes and films. You see theirs.
         </p>
         <p>
-          <b>Anyone can start any test plan.</b>
+          <b>Anyone can start any test plan.</b> Starting it locks it for the others.
         </p>
         <p>
           <b>They need only Dogear.</b> No Cloudflare account and no card. What they add counts in your free 9 GB.

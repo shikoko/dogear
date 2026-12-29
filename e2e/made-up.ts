@@ -124,6 +124,8 @@ export const NOTE_BOX: NoteView = {
   checks: null,
   notes: [],
   running: [],
+  offline: false,
+  free: false,
 };
 
 export const step = (text: string, rest: Partial<Step> = {}): Step => ({
@@ -183,6 +185,8 @@ export const PLAN: Plan = {
   ended: false,
   archived: false,
   unreadable: "",
+  shared: false,
+  held: null,
 };
 
 /** Notes fixed today, a while ago and a long time ago. The first one took days, and the last one was tried four times. */

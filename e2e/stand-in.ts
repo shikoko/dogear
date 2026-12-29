@@ -90,8 +90,11 @@ function standIn(answers: Answers) {
       const after = [...its, ...steps.slice(at + 1)].find(left) ?? steps.find(left);
       if (args.goOn !== false) found.on = after?.key ?? "";
     }
-    tell(command.endsWith("on_step") || command === "back_to_step" ? "note-box" : "changed");
-    return command === "add_plan" ? found : null;
+    if (command === "start_plan" && found) found.held = { number: 1, name: "Bogdan", mine: true, since: Date.now(), last: Date.now(), lost: false };
+    if (command === "hand_back" && found) found.held = null;
+    if (command === "next_in_box" && box) box.plan = plans.find((it) => !it.held || it.held.mine) ?? null;
+    tell(command.endsWith("on_step") || command.endsWith("in_box") || command === "back_to_step" ? "note-box" : "changed");
+    return command === "add_plan" ? found : command === "start_plan" ? true : null;
   }
   const films = answers.films ?? [];
   /** What the app does with a preview film. */
@@ -133,7 +136,7 @@ function standIn(answers: Answers) {
     return null;
   }
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
-  const PLANS = /^(plans|(add|delete)_plan|plan_(guide|results)|told_results|end_plan|put_plan_back|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
+  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|try_again)_in_box|plan_(guide|results)|told_results|end_plan|put_plan_back|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
 
   const FILMS = /^(films|(delete|note_on)_film|film_looks_right|keep_film_frame|open_film_folder)$/;
 

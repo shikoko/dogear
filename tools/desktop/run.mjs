@@ -129,8 +129,13 @@ async function openAs(home) {
   howItIs = await watch(processes);
   await app.goTo(".notebook");
 }
-const ask = (command, args = {}) =>
-  app.executeAsync("const [command, args, done] = arguments; window.__TAURI_INTERNALS__.invoke(command, args).then(done, (error) => done({ error }));", [command, args]);
+/** What a command of Dogear's gives. If it refuses, that's an error with its words. */
+async function ask(command, args = {}) {
+  const script = "const [command, args, done] = arguments; window.__TAURI_INTERNALS__.invoke(command, args).then((gives) => done({ gives }), (refused) => done({ refused: String(refused) }));";
+  const { gives, refused } = await app.executeAsync(script, [command, args]);
+  if (refused !== undefined) throw new Error(`${command} was refused: ${refused}`);
+  return gives;
+}
 const project = join(notes, "Lantern");
 const folders = () => (existsSync(project) ? readdirSync(project) : []).filter((name) => !["films", "plans"].includes(name)).map((name) => join(project, name));
 const folder = () => folders()[0];

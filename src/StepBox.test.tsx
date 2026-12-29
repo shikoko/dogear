@@ -57,6 +57,8 @@ async function open(rest: Partial<Plan> = {}, box: Partial<NoteView> = {}) {
     checks: null,
     notes: [],
     running: [],
+    offline: false,
+    free: false,
     ...box,
   };
   const user = userEvent.setup();

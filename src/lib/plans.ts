@@ -40,8 +40,11 @@ export const isGoing = (plan: Plan) => !plan.archived && (!!plan.unreadable || (
 /** Its steps don't show yet, because Claude says that it isn't ready to be tested. */
 export const isWaiting = (plan: Plan) => plan.notReady !== "" && !plan.unreadable && !plan.ended && !plan.archived && left(plan) > 0;
 
+/** Somebody else is on it, so you can read it and not answer it. */
+export const isTaken = (plan: Plan) => !!plan.held && !plan.held.mine && !plan.unreadable && !plan.ended && !plan.archived && left(plan) > 0;
+
 /** There's a step to do now. */
-export const canTest = (plan: Plan) => isGoing(plan) && left(plan) > 0 && !isWaiting(plan);
+export const canTest = (plan: Plan) => isGoing(plan) && left(plan) > 0 && !isWaiting(plan) && !isTaken(plan);
 
 /** It's over, and Claude knows every answer. */
 export const isTold = (plan: Plan) =>

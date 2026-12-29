@@ -5,8 +5,8 @@ use tauri::Manager;
 use crate::state::Dogear;
 use crate::{
     cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, note_box, notes, pc_watch,
-    people_page, place, plan_page, run_page, settings, shortcut, speech_page, step_box, there, told, tray, updates,
-    windows,
+    people_page, place, plan_lock, plan_page, run_page, settings, shortcut, speech_page, step_box, there, told, tray,
+    updates, windows,
 };
 
 pub fn run() {
@@ -89,6 +89,10 @@ pub fn run() {
             step_box::write_on_step,
             step_box::back_to_step,
             step_box::back_to_app,
+            plan_lock::start_plan,
+            plan_lock::hand_back,
+            plan_lock::next_in_box,
+            plan_lock::try_again_in_box,
             plan_page::plans,
             plan_page::add_plan,
             plan_page::answer_step,

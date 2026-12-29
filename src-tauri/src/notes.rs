@@ -9,6 +9,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{Error, Result};
 use crate::fixed::Fixed;
+use crate::plan_lock::note_not_taken;
 use crate::running;
 use crate::shortcut;
 use crate::state::{CHANGED, Dogear};
@@ -77,6 +78,7 @@ pub fn given_to_claude(app: AppHandle, dogear: State<'_, Dogear>, project: Strin
 
 #[tauri::command(async)]
 pub fn close_note(app: AppHandle, dogear: State<'_, Dogear>, project: String, id: String) -> Result<()> {
+    note_not_taken(&dogear.store, &project, &id)?;
     dogear.store.close(&project, &id)?;
     changed(&app)
 }
@@ -84,6 +86,7 @@ pub fn close_note(app: AppHandle, dogear: State<'_, Dogear>, project: String, id
 /// Takes back Fixed or Still wrong.
 #[tauri::command(async)]
 pub fn check_again(app: AppHandle, dogear: State<'_, Dogear>, project: String, id: String) -> Result<()> {
+    note_not_taken(&dogear.store, &project, &id)?;
     dogear.store.check_again(&project, &id)?;
     changed(&app)
 }
@@ -94,6 +97,7 @@ pub fn send_back(app: AppHandle, dogear: State<'_, Dogear>, project: String, id:
     if text.is_empty() {
         return Err(Error::said("Type what's still wrong first."));
     }
+    note_not_taken(&dogear.store, &project, &id)?;
     dogear.store.send_back(&project, &id, text)?;
     changed(&app)
 }

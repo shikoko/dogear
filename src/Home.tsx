@@ -6,6 +6,7 @@ import { Empty } from "./Empty";
 import type { Film } from "./filmApi";
 import { byBranch } from "./lib/checking";
 import { filmAddress, newest } from "./lib/films";
+import { nothingElse } from "./lib/locks";
 import { newByProject, when } from "./lib/notes";
 import { canTest, isWaiting, keyOf as planKey } from "./lib/plans";
 import { lately } from "./lib/statistics";
@@ -106,7 +107,7 @@ export function Home({ notes, plans, film, fixed, settings, copied, onCopy, onSt
             </>
           ) : (
             <>
-              <p>{plans.length > 0 ? "Everything is tested." : "What Claude wants you to test."}</p>
+              <p>{plans.length > 0 ? nothingElse(plans, "Everything is tested.") : "What Claude wants you to test."}</p>
               <button type="button" className="pixel" onClick={onAddPlan}>
                 <span className="caps">Add a plan</span>
               </button>
