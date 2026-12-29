@@ -207,7 +207,7 @@
 .step.earlier {
   min-height: 36px;
   padding: 8px 10px;
-  font: 400 14px/20px var(--mono);
+  font: 400 14px/20px var(--font);
   color: var(--text-muted);
 }
 

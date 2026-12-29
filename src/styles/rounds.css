@@ -24,7 +24,7 @@
 
 .round-page .page-top p {
   margin: 5px 2px 0;
-  font: 14px/18px var(--mono);
+  font: 14px/18px var(--font);
   color: var(--text-muted);
 }
 
@@ -98,7 +98,8 @@
 .round-page i {
   flex: none;
   width: 22px;
-  font: 500 14px/1 var(--mono);
+  font: 500 14px/1 var(--font);
+  font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--text-faint);
 }

@@ -10,7 +10,7 @@
 
 .note .now strong {
   padding-right: calc(var(--corner) - 9px);
-  font: 500 12px/18px var(--mono);
+  font: 500 12px/18px var(--font);
   letter-spacing: var(--caps);
   text-transform: uppercase;
   color: var(--text-muted);
@@ -224,7 +224,7 @@
   height: 20px;
   /* The font sits a little high in its line. */
   padding: 1px 0 0;
-  font: 500 12px/20px var(--mono);
+  font: 500 12px/20px var(--font);
   text-align: center;
   background: var(--bg-raised-hover);
 }
@@ -260,7 +260,7 @@
   align-items: center;
   height: 21px;
   padding: 0 7px;
-  font: 500 11px/1 var(--mono);
+  font: 500 11px/1 var(--font);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -279,6 +279,11 @@
 .now ~ .end,
 .note footer .end:has(.switch + .switch) {
   gap: 6px;
+}
+
+/* An arrow is wider than a letter. */
+.note footer .end:has(.switch + .switch) kbd {
+  padding-inline: 4px;
 }
 
 /* The tick at the end is on the right, in front of its lights, and the words are on the left. */
@@ -310,7 +315,7 @@
 
 /* A key that was pressed, while what it does takes a moment. It's as wide as its letter was, so nothing moves. */
 .note footer .switch[aria-busy="true"] kbd {
-  padding-inline: 4.1px;
+  padding-inline: 3.8px;
   color: var(--accent);
 }
 

@@ -28,7 +28,7 @@
 }
 
 .film-note label strong {
-  font: 500 13px/20px var(--mono);
+  font: 500 13px/20px var(--font);
   color: var(--accent);
 }
 

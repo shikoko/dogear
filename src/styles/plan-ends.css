@@ -88,7 +88,7 @@
 }
 
 .parts b {
-  font: 500 14px/20px var(--mono);
+  font: 500 14px/20px var(--font);
   color: var(--text-muted);
 }
 

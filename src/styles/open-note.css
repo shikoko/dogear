@@ -59,7 +59,7 @@
 .frames small {
   display: block;
   padding-top: 5px;
-  font: 400 11.5px/14px var(--mono);
+  font: 400 11.5px/14px var(--font);
   color: var(--text-faint);
 }
 
@@ -158,8 +158,13 @@
 }
 
 .body small {
-  font: 400 13px var(--mono);
+  font: 400 13px var(--font);
   color: var(--text-faint);
+}
+
+/* A branch or a version. */
+.body small b {
+  font-family: var(--mono);
 }
 
 .body h2 {

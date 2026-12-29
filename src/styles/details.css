@@ -28,7 +28,7 @@
 }
 
 .details dt {
-  font: 500 12px/20px var(--mono);
+  font: 500 12px/20px var(--font);
   letter-spacing: var(--caps);
   text-transform: uppercase;
   color: var(--text-faint);

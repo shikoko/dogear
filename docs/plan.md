@@ -91,10 +91,11 @@ no frame rates were written down. "Not checked yet" lists what's left to try.
 second, a still in under 0.1 s, no border around the window, and an MP4 that plays the right way up in Edge.
 
 **The look** is the one Bogdan chose on 2026-12-24, after using the app: `docs/look.jpg`, with a made-up game. It takes
-after Mathom: blue-black, told apart by shade and not by borders, with Google Sans, and JetBrains Mono for small capitals
-and numbers. Both fonts come with the app. The yellow of the folded corner is for what's chosen and what needs you. Each
-status has its own colour and a picture made of little lights (`dots.tsx`), and so do the **Image** and **Video** tags. The
-kinds of notes each have a picture, all in one blue.
+after Mathom: blue-black, told apart by shade and not by borders, with Google Sans. JetBrains Mono is only for people's
+names, and for commands, branches and paths, as Bogdan asked on 2026-12-29. Both fonts come with the app. The
+yellow of the folded corner is for what's chosen and what needs you. Each status has its own colour and a picture made of
+little lights (`dots.tsx`), and so do the **Image** and **Video** tags. The kinds of notes each have a picture, all in one
+blue.
 What's chosen has a bracket of yellow lights in its corners, and what's under the pointer a
 grey one (`pixels.css`). **Fixed** has a tint of green and **Still wrong** one of red, and both crumble into
 pixels on the left (`Verdict.tsx`). The buttons that copy for Claude, and the ones in the

@@ -31,7 +31,7 @@
 }
 
 .unit {
-  font: 500 16px/1 var(--mono);
+  font: 500 16px/1 var(--font);
   text-box: trim-both cap alphabetic;
   color: var(--text-secondary);
 }
@@ -57,7 +57,8 @@
 }
 
 .bars dd:last-child {
-  font: 500 14px/20px var(--mono);
+  font: 500 14px/20px var(--font);
+  font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--text);
 }
@@ -100,7 +101,7 @@
 }
 
 .records .words small {
-  font: 500 12.5px/18px var(--mono);
+  font: 500 12.5px/18px var(--font);
   color: var(--accent);
 }
 
@@ -118,7 +119,7 @@
 .calendar b,
 .calendar .weekdays span {
   display: block;
-  font: 400 12px/18px var(--mono);
+  font: 400 12px/18px var(--font);
   white-space: nowrap;
   color: var(--text-faint);
 }

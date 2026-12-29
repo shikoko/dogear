@@ -53,7 +53,7 @@
   top: 11px;
   left: 12px;
   padding: 3px 8px;
-  font: 600 12px/18px var(--mono);
+  font: 600 12px/18px var(--font);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--danger-ink);
@@ -145,7 +145,7 @@ form.app.add input {
 }
 
 .choice > span:not(.person) {
-  font: 500 12px/18px var(--mono);
+  font: 500 12px/18px var(--font);
   letter-spacing: var(--caps);
   text-transform: uppercase;
   color: var(--text-muted);
