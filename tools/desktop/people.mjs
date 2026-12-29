@@ -1,5 +1,6 @@
 // Two people and a project that one of them shares, in the test of the real app: the first makes an invitation, the second
-// opens it and joins, both add something, and the second is taken out again. They take turns with the same Dogear, as only
+// opens it and joins, both add something, the first takes over the plan that the second started, and the second is taken out
+// again. They take turns with the same Dogear, as only
 // one can be open, and each has a folder of notes and a name of their own. run.mjs runs these steps between its own.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -35,6 +36,7 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
     if (it?.problem) throw new Error(it.problem);
     return it && it.left === 0 && !it.offline;
   };
+  const wicks = async () => (await ask("plans")).find((it) => it.title === "Wicks");
   const people = async () => {
     // It's chosen already if there's no other.
     if ((await app().execute("return document.querySelector('.project-switch b').textContent;")) !== "Lantern") {
@@ -84,9 +86,35 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
       writeFileSync(plan(theirs), `${readFileSync(plan(theirs), "utf8")}- Light it\n`);
       await until("Sending it", async () => (await settled()) && both(theirs).includes("Light it") && both(theirs, join(id, "note.json")).includes(ADDED), 60);
     },
-    "gets it on the first one's PC, and takes the other one out": async () => {
+    "starts a plan, and answers a step": async () => {
+      await app().click(".sidebar button", "Wicks");
+      await app().waitFor("main", { text: "Starting it locks it for the others." });
+      await app().click(".plan-end .actions button", "Start");
+      await app().waitFor(".plan-bar button", { text: "Hand it back" });
+      await app().click(".answer button", "Done");
+      await until("Sending the answer", async () => (await settled()) && both(theirs, join("plans", "wicks.json")).includes("done"), 60);
+    },
+    "gets it on the first one's PC, where that plan is taken": async () => {
       await as(mine);
       await until("Getting it", () => isAdded(mine) && readFileSync(plan(mine), "utf8").includes("Light it"), 60);
+      await until("Hearing who is on the plan", async () => (await wicks()).held?.name === "Tom", 60);
+      await app().click(".sidebar button", "Wicks");
+      await app().waitFor("h1", { text: "Tom is on this one" });
+      const { name, sections } = await wicks();
+      const [first, second] = sections[0].steps.map((it) => it.key);
+      const answered = ask("answer_step", { project: "Lantern", name, keys: [second], answer: { verdict: "done" }, goOn: false });
+      const refused = await answered.then(() => "It wasn't refused", (error) => error.message);
+      if (!refused.includes("Tom is on this plan")) throw new Error(refused);
+      await app().click(".plan-end .actions button", "Take over");
+      await app().waitFor("h1", { text: "Take over from Tom?" });
+      await app().click(".plan-end .actions button", "Take over");
+      await app().waitFor(".plan-bar button", { text: "Hand it back" });
+      const { held, answers } = await wicks();
+      if (!held.mine || answers[first]?.verdict !== "done") throw new Error(JSON.stringify({ held, answers }));
+      await app().click(".plan-bar button", "Hand it back");
+      await until("Handing it back", async () => !(await wicks()).held && (await settled()));
+    },
+    "takes the other one out": async () => {
       await people();
       await app().click(".people li button", "Remove");
       await app().click(".people .sure button", "Remove Tom");

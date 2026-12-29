@@ -11,7 +11,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::capture::{AFTER, Recorded};
 use crate::error::{Error, Result};
 use crate::marks::Mark;
-use crate::pending::{JUST_ADDED, NOT_LISTED, PAUSED, Pending, View, cut_short};
+use crate::pending::{JUST_ADDED, NOT_LISTED, OnStep, PAUSED, Pending, View, cut_short};
+use crate::plan_lock;
 use crate::plans::Wrong;
 use crate::ring::ClipFrame;
 use crate::save::{self, Kept};
@@ -194,6 +195,7 @@ fn open(
         step,
         reading: wanted == Wanted::Plan,
         went_on: false,
+        offline: false,
     };
     if pending.project.is_none() && pending.reading {
         pending.problem = NOT_LISTED.into();
@@ -202,6 +204,9 @@ fn open(
         keep(app, dogear, &mut pending, &settings, now);
     }
     *lock(&dogear.pending) = Some(pending);
+    if wanted == Wanted::Plan {
+        plan_lock::start_in_box(app);
+    }
     app.emit_to(windows::NOTE, OPENED, ())?;
     windows::show_note(app, target::place(hwnd), Room::Small(0.0))
 }
@@ -302,7 +307,10 @@ pub fn save_note(app: AppHandle, dogear: State<'_, Dogear>, text: String, marks:
     // An AI that waits for new notes hears of this one when it's all there.
     note.saving = true;
     let made = match &pending.step {
-        Some(step) if step.wrong => dogear.store.wrong_at(project, &step.plan, &step.key, &note, pending.pressed)?,
+        // If somebody took the plan over meanwhile, it's a note like any other.
+        Some(step) if step.wrong && is_yours(&dogear, step) => {
+            dogear.store.wrong_at(project, &step.plan, &step.key, &note, pending.pressed)?
+        }
         _ => Wrong::New(Box::new(dogear.store.create(project, &note, pending.pressed)?)),
     };
     let project = project.to_string();
@@ -339,6 +347,10 @@ pub fn save_note(app: AppHandle, dogear: State<'_, Dogear>, text: String, marks:
         let _ = app.emit(CHANGED, ());
     });
     Ok(())
+}
+
+fn is_yours(dogear: &Dogear, step: &OnStep) -> bool {
+    dogear.store.plan(&step.project, &step.plan).is_ok_and(|plan| !plan.is_taken())
 }
 
 #[tauri::command(async)]

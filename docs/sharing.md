@@ -21,6 +21,20 @@ An invitation works for one person, for 7 days. **Take it back** stops it before
 
 The app you choose is recorded for your notes, like any app you add yourself.
 
+## Who is on a test plan
+
+Press **Start** on a plan's first page, or show its step with the shortcut (Alt+A). You're on it then, and the others can't
+answer it, so nobody tests the same thing twice. The page of a round has a label on each plan with who is on it.
+
+- You can read a plan that somebody else is on. **Go to the next free plan** goes on with another one.
+- **Hand it back** lets the others go on with your plan. Once a plan is finished and your AI knows how it went, Dogear hands it
+  back by itself.
+- **Take over** is for a plan that somebody left. Their answers stay, and they see that you took over.
+- A note that's tested in somebody else's plan waits for them, also in **Check this**.
+
+Starting a plan needs the internet, as only the cloud copy knows who was first. Without it you can go on with a plan that
+you've started.
+
 ## What everyone sees
 
 - The test plans, the answers to them and how their commands went. What a command printed stays on the PC where it ran.

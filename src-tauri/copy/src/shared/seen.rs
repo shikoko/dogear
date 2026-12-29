@@ -10,12 +10,11 @@ use dogear_notes::done::stand_in;
 use dogear_notes::error::Error;
 use dogear_notes::shared::place::Place;
 use dogear_notes::store::write_whole;
+use dogear_notes::who::folder_of;
 use serde::{Deserialize, Serialize};
 
 use crate::Result;
 
-/// The dot keeps it from being taken for a project.
-const FOLDER: &str = ".shared";
 const FILE: &str = "seen.json";
 /// The words as both sides had them last.
 const WORDS: &str = "words";
@@ -71,7 +70,7 @@ impl Seen {
     /// `project` is the name of its folder here. Without that folder there's nothing here to compare, so everything comes
     /// again, instead of being deleted for everyone.
     pub fn open(root: &Path, project: &str, version: &str) -> Self {
-        let folder = root.join(FOLDER).join(project);
+        let folder = folder_of(root, project);
         let text = fs::read_to_string(folder.join(FILE)).unwrap_or_default();
         let mut seen: Self = serde_json::from_str(&text).unwrap_or_default();
         if !root.join(project).is_dir() {
@@ -95,7 +94,7 @@ impl Seen {
 
     /// The project isn't shared any more, or you've left it. What's in its own folder stays.
     pub fn forget(root: &Path, project: &str) -> Result<()> {
-        match fs::remove_dir_all(root.join(FOLDER).join(project)) {
+        match fs::remove_dir_all(folder_of(root, project)) {
             Err(problem) if problem.kind() != ErrorKind::NotFound => Err(problem.into()),
             _ => Ok(()),
         }

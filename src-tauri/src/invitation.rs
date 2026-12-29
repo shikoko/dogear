@@ -120,13 +120,14 @@ pub fn join_project(app: AppHandle, dogear: State<'_, Dogear>, name: String, exe
         let called = dogear.cloud.known().kept.called.clone();
         let secret = person_key::or_new(&link.at)?;
         let server = Server::new(&link.at, &secret).map_err(said)?;
-        server.join(&link.code, &called).map_err(said)?;
+        let me = server.join(&link.code, &called).map_err(said)?.me;
         let mut joined = None;
         dogear.change_settings(&app, |settings| {
             joined = Some(settle_in(settings, dogear.store.root(), &link.at, &about, exe.as_deref()));
             Ok(())
         })?;
-        let Some(joined) = joined else { return Err(Error::said("The project couldn't be added.")) };
+        let Some(mut joined) = joined else { return Err(Error::said("The project couldn't be added.")) };
+        joined.me = me;
         let here = joined.here.clone();
         // It's among the projects from now on, also while nothing of it is here yet.
         std::fs::create_dir_all(dogear.store.root().join(&here))?;

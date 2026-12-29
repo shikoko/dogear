@@ -12,6 +12,7 @@ import { fitting, type Group, grouped, groupsBy, stillThere } from "./lib/arrang
 import { fieldsOf } from "./lib/facts";
 import { filmOf, keyOf as filmKey, nextToSee } from "./lib/films";
 import { partsOf } from "./lib/labels";
+import { testedIn } from "./lib/locks";
 import { type Filter, forClaude, keyOf, shown } from "./lib/notes";
 import { canTest, keyOf as planKey, nextPart } from "./lib/plans";
 import { projectsOf, suggestedName } from "./lib/projects";
@@ -320,6 +321,7 @@ export function Notebook() {
           <Checking
             key={filter.project}
             notes={ofChosen(notes)}
+            plans={plans}
             done={done}
             onDone={setDone}
             change={change}
@@ -347,6 +349,7 @@ export function Notebook() {
               <OpenNote
                 key={keyOf(open)}
                 listed={open}
+                testing={testedIn(plans, open)}
                 parts={partsOf(notes.filter((it) => it.project === open.project))}
                 change={change}
                 running={now.running}

@@ -9,6 +9,7 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{Error, Result};
+use crate::plan_lock;
 use crate::printed::lines_of;
 use crate::run_now::{self, Asked};
 use crate::run_words;
@@ -76,7 +77,15 @@ pub fn runs(dogear: State<'_, Dogear>, project: String, name: String) -> Result<
 
 /// You pressed Run. `command` is what was on the screen.
 #[tauri::command(async)]
-pub fn run_command(app: AppHandle, project: String, name: String, key: String, command: String) -> Result<()> {
+pub fn run_command(
+    app: AppHandle,
+    dogear: State<'_, Dogear>,
+    project: String,
+    name: String,
+    key: String,
+    command: String,
+) -> Result<()> {
+    plan_lock::hold(&app, &dogear, &project, &name)?;
     run_now::start(&app, Asked { project, name, key, command })
 }
 

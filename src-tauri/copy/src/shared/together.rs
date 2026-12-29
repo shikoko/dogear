@@ -10,6 +10,9 @@ use super::asks::{About, Person};
 use super::follow::{Now, OfProject, Shares};
 use crate::kept::Kept;
 
+/// The number of whoever shares a project.
+const OWNER: u32 = 1;
+
 /// One shared project.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -65,7 +68,12 @@ impl Kept {
     /// You share a project. It's in your cloud copy then, if it wasn't already.
     pub fn share(&mut self, project: &str) {
         if self.together(project).is_none() {
-            self.shared.push(Together { here: project.into(), there: project.into(), ..Together::default() });
+            self.shared.push(Together {
+                here: project.into(),
+                there: project.into(),
+                me: OWNER,
+                ..Together::default()
+            });
         }
         if !self.projects.iter().any(|it| it == project) {
             self.turn(project, true);

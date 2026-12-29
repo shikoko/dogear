@@ -83,11 +83,17 @@ fn together(plans: Vec<ListedPlan>) -> Vec<Vec<ListedPlan>> {
     groups
 }
 
-/// The one you were at, the next one after it that `fits`, or else the first.
+/// The one you were at, the next one after it that `fits`, or else the first. In a shared project it's the one you've
+/// started, as the others also go from plan to plan.
 fn next_in(group: &[ListedPlan], fits: impl Fn(&ListedPlan) -> bool) -> Option<&ListedPlan> {
-    let yours = group.iter().filter(|plan| plan.went.is_some()).max_by_key(|plan| plan.went);
+    let yours = group.iter().filter(|plan| plan.is_mine() || (plan.went.is_some() && !plan.is_taken()));
+    let yours = yours.max_by_key(|plan| (plan.is_mine() && plan.is_live(), plan.went));
     let after = group.iter().filter(|plan| yours.is_some_and(|yours| plan.number() > yours.number()));
     yours.into_iter().chain(after).chain(group).find(|plan| fits(plan))
+}
+
+fn is_ready(plan: &ListedPlan) -> bool {
+    plan.is_free() && !plan.is_waiting()
 }
 
 impl ListedPlan {
@@ -105,8 +111,20 @@ impl Store {
 
     /// The plan to show for this project, or for the first of the others if it has none to test. It's from the group that
     /// you or your agent did something with last. If that one is finished, it's from the newest. An older one that you left
-    /// doesn't come back by itself. One that isn't ready yet only says why, so any that is comes before it.
+    /// doesn't come back by itself. One that isn't ready yet only says why, so any that is comes before it. One that
+    /// somebody else is on only shows if there's no other, or if they took it over from you.
     pub fn live_plan(&self, project: Option<&str>) -> Option<ListedPlan> {
+        let is_lost = |plan: &ListedPlan| plan.is_taken() && plan.held.as_ref().is_some_and(|held| held.lost);
+        self.first_plan(project, &[&is_lost, &is_ready, &ListedPlan::is_free, &ListedPlan::is_live])
+    }
+
+    /// The same, for the next one that nobody else is on.
+    pub fn free_plan(&self, project: Option<&str>) -> Option<ListedPlan> {
+        self.first_plan(project, &[&is_ready, &ListedPlan::is_free])
+    }
+
+    /// The first that any of these fits, or else the ones after it.
+    fn first_plan(&self, project: Option<&str>, fits: &[&dyn Fn(&ListedPlan) -> bool]) -> Option<ListedPlan> {
         // One that was just replaced is the newest file.
         let all = together(self.plans().into_iter().filter(|plan| !plan.archived).collect());
         let project_of = |group: &[ListedPlan]| group.first().map(|plan| plan.project.clone());
@@ -116,12 +134,14 @@ impl Store {
         projects.sort_by_key(|it| Some(it.as_str()) != project);
         projects.iter().find_map(|project| {
             let its: Vec<_> = all.iter().filter(|group| project_of(group).as_ref() == Some(project)).collect();
+            let is_yours = |group: &[ListedPlan]| group.iter().any(|plan| plan.is_mine() && plan.is_live());
+            let used = |group: &[ListedPlan]| group.iter().map(ListedPlan::used).max();
             // The last of the ones that are the same is the newest.
-            let last = its.iter().rev().max_by_key(|group| group.iter().map(ListedPlan::used).max());
+            let last = its.iter().rev().max_by_key(|group| (is_yours(group), used(group)));
             let find = |fits: &dyn Fn(&ListedPlan) -> bool| {
                 last.into_iter().chain(its.first()).find_map(|group| next_in(group, fits))
             };
-            find(&|plan| plan.is_live() && !plan.is_waiting()).or_else(|| find(&ListedPlan::is_live)).cloned()
+            fits.iter().find_map(|fits| find(fits)).cloned()
         })
     }
 
@@ -130,7 +150,7 @@ impl Store {
         let lately =
             |plan: &ListedPlan| plan.used().and_then(|used| used.elapsed().ok()).is_none_or(|ago| ago < RECENT);
         let plan = self.live_plan(Some(project)).filter(|plan| plan.project == project && lately(plan))?;
-        if plan.is_waiting() {
+        if plan.is_waiting() || plan.is_taken() {
             return None;
         }
         let step = plan.step(&plan.on)?.clone();

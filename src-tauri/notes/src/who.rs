@@ -1,0 +1,137 @@
+//! Who is on which test plan of a shared project, so that nobody tests the same one twice. Only the server can say who was
+//! first. What it says is written down here (src/plan_lock.rs), so that everything that reads the plans knows it too.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::error::Result;
+use crate::plans::ListedPlan;
+use crate::store::{Store, is_plain, write_whole};
+
+/// Has what this PC knows of its shared projects. The dot keeps it from being taken for a project.
+const FOLDER: &str = ".shared";
+const FILE: &str = "who.json";
+
+/// A person who is on a test plan. The times are in milliseconds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lock {
+    pub plan: String,
+    pub person: u32,
+    pub since: i64,
+    pub last: i64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Who {
+    /// Your number. 0 for a project that isn't shared.
+    pub me: u32,
+    /// What everyone is called, by their number.
+    pub names: BTreeMap<u32, String>,
+    pub locks: Vec<Lock>,
+    /// The plans that somebody took over from you, until you've started another.
+    pub lost: Vec<String>,
+}
+
+/// Who is on a plan, as the windows show it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Held {
+    pub number: u32,
+    pub name: String,
+    /// It's you.
+    pub mine: bool,
+    pub since: i64,
+    pub last: i64,
+    /// They took it over from you.
+    pub lost: bool,
+}
+
+/// The folder with what this PC knows of a shared project.
+pub fn folder_of(root: &Path, project: &str) -> PathBuf {
+    root.join(FOLDER).join(project)
+}
+
+impl Who {
+    pub fn is_shared(&self) -> bool {
+        self.me != 0
+    }
+
+    fn is_mine(&self, plan: &str) -> bool {
+        self.locks.iter().any(|lock| lock.plan == plan && lock.person == self.me)
+    }
+
+    pub(crate) fn on(&self, plan: &str) -> Option<Held> {
+        let lock = self.locks.iter().find(|lock| lock.plan == plan)?;
+        Some(Held {
+            number: lock.person,
+            name: self.names.get(&lock.person).cloned().unwrap_or_default(),
+            mine: lock.person == self.me,
+            since: lock.since,
+            last: lock.last,
+            lost: self.lost.iter().any(|lost| lost == plan),
+        })
+    }
+}
+
+impl ListedPlan {
+    pub fn is_mine(&self) -> bool {
+        self.held.as_ref().is_some_and(|held| held.mine)
+    }
+
+    /// Somebody else has it, whether or not anything is left to do in it.
+    fn is_theirs(&self) -> bool {
+        self.held.as_ref().is_some_and(|held| !held.mine)
+    }
+
+    /// Somebody else is on it, so you can read it and not answer it.
+    pub fn is_taken(&self) -> bool {
+        self.is_theirs() && !self.archived && !self.is_done()
+    }
+
+    /// There's something to do or to tell in it, and nobody else has it.
+    pub(crate) fn is_free(&self) -> bool {
+        self.is_live() && !self.is_theirs()
+    }
+}
+
+impl Store {
+    pub fn who(&self, project: &str) -> Who {
+        if !is_plain(project) {
+            return Who::default();
+        }
+        let text = fs::read_to_string(folder_of(self.root(), project).join(FILE)).unwrap_or_default();
+        serde_json::from_str(&text).unwrap_or_default()
+    }
+
+    /// Writes down who is on which plan, and finds out what was taken over from you. True if any of it is news.
+    pub fn keep_who(&self, project: &str, mut who: Who) -> Result<bool> {
+        let before = self.who(project);
+        let has_begun = who.locks.iter().any(|lock| lock.person == who.me && !before.is_mine(&lock.plan));
+        let theirs = who.locks.iter().filter(|lock| lock.person != who.me).map(|lock| &lock.plan);
+        let is_lost = |plan: &&String| before.is_mine(plan) || (before.lost.contains(plan) && !has_begun);
+        who.lost = theirs.filter(is_lost).cloned().collect();
+        if who == before {
+            return Ok(false);
+        }
+        self.write_who(project, &who).map(|()| true)
+    }
+
+    /// You know what was taken over from you.
+    pub fn lost_seen(&self, project: &str) -> Result<()> {
+        let mut who = self.who(project);
+        if std::mem::take(&mut who.lost).is_empty() { Ok(()) } else { self.write_who(project, &who) }
+    }
+
+    fn write_who(&self, project: &str, who: &Who) -> Result<()> {
+        let folder = folder_of(self.root(), project);
+        fs::create_dir_all(&folder)?;
+        write_whole(&folder.join(FILE), &serde_json::to_vec(who)?)
+    }
+}
+
+#[cfg(test)]
+#[path = "who_tests.rs"]
+mod tests;

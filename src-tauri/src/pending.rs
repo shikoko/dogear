@@ -70,6 +70,15 @@ pub struct Pending {
     pub reading: bool,
     /// You did something in the app from the step, so what's kept is from before that.
     pub went_on: bool,
+    /// There's no connection, so nobody can say whether someone else is on the plan of the step.
+    pub offline: bool,
+}
+
+impl OnStep {
+    /// Where you are in a plan.
+    pub fn of(plan: ListedPlan) -> Self {
+        Self { place: plan.place(&plan.on), project: plan.project, plan: plan.name, key: plan.on, ..Self::default() }
+    }
 }
 
 /// What the note box shows.
@@ -115,6 +124,10 @@ pub struct View {
     pub notes: Vec<Listed>,
     /// The apps that could take you to where that note was made.
     pub running: Vec<Running>,
+    /// Nobody can say whether someone else is on the plan.
+    pub offline: bool,
+    /// Somebody else is on it, and there's another one to go on with.
+    pub free: bool,
 }
 
 impl Pending {
@@ -173,6 +186,8 @@ impl Pending {
             checks: None,
             notes: Vec::new(),
             running: Vec::new(),
+            offline: false,
+            free: false,
         }
     }
 
@@ -276,6 +291,7 @@ mod tests {
             step: None,
             reading: false,
             went_on: false,
+            offline: false,
         }
     }
 

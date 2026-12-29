@@ -21,11 +21,14 @@ interface Props {
   onRound?: ((round: Round) => void) | undefined;
   onStep: (key: string) => void;
   onEnd: () => void;
-  onDelete: () => void;
+  /** Lets the others go on with it, if you're on it. */
+  onHandBack?: (() => void) | undefined;
+  /** Not for one that somebody else is on. */
+  onDelete: (() => void) | undefined;
 }
 
 /** Which plan it is, then its branch and version, and under them a light for each step. */
-export function PlanBar({ plan, on, heads, ends, round, onRound, onStep, onEnd, onDelete }: Props) {
+export function PlanBar({ plan, on, heads, ends, round, onRound, onStep, onEnd, onHandBack, onDelete }: Props) {
   const [asking, setAsking] = useState(false);
   const Name = heads ? "h1" : "b";
   // Its place in a round is on the next line.
@@ -34,8 +37,13 @@ export function PlanBar({ plan, on, heads, ends, round, onRound, onStep, onEnd, 
     <header className="plan-bar">
       <div className="branch">
         <Name title={name}>{name}</Name>
+        {!asking && onHandBack && (
+          <button type="button" className="quiet" title="Then the others can go on with it. Your answers stay" onClick={onHandBack}>
+            Hand it back
+          </button>
+        )}
         {!asking && ends && <EndPlan plan={plan} onEnd={onEnd} />}
-        {asking ? (
+        {asking && onDelete ? (
           <>
             <button type="button" onClick={onDelete}>
               Move it to the Recycle Bin
@@ -44,7 +52,7 @@ export function PlanBar({ plan, on, heads, ends, round, onRound, onStep, onEnd, 
               Keep it
             </button>
           </>
-        ) : (
+        ) : onDelete ? (
           <button
             type="button"
             className="quiet"
@@ -54,7 +62,7 @@ export function PlanBar({ plan, on, heads, ends, round, onRound, onStep, onEnd, 
           >
             <BinIcon />
           </button>
-        )}
+        ) : null}
       </div>
       <div className="branch about">
         {round && (

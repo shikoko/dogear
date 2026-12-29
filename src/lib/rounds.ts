@@ -1,5 +1,5 @@
 import type { Plan } from "../planApi";
-import { isBeside, isGoing, isWaiting, left, roundKey, stepsOf } from "./plans";
+import { isBeside, isGoing, isTaken, isWaiting, left, roundKey, stepsOf } from "./plans";
 
 /** The plans that are tested together, in their order. */
 export interface Round {
@@ -54,10 +54,12 @@ export function stepsIn({ plans }: Round): { done: number; all: number } {
   return { done: all - plans.reduce((sum, plan) => sum + left(plan), 0), all };
 }
 
-/** The plan to go on with: one you started, or the first that's left, or one with results that Claude doesn't have. */
+/** The plan to go on with: one you started, or the first that's left, or one with results that Claude doesn't have. In a
+    shared project the others start some of them too. */
 export function nextIn(round: Round): Plan | undefined {
-  const plans = round.plans.filter((plan) => !isWaiting(plan));
-  return plans.find((plan) => plan.begun && !isDone(plan)) ?? plans.find((plan) => !isDone(plan)) ?? plans.find(isGoing);
+  const plans = round.plans.filter((plan) => !isWaiting(plan) && !isTaken(plan));
+  const yours = plans.find((plan) => plan.held?.mine && !isDone(plan));
+  return yours ?? plans.find((plan) => plan.begun && !isDone(plan)) ?? plans.find((plan) => !isDone(plan)) ?? plans.find(isGoing);
 }
 
 /** "3 of 12 in The big build" */

@@ -116,6 +116,19 @@
   color: var(--text-muted);
 }
 
+/* Who is on a plan, under one another, so the lights have as much room in every row. */
+.round-page em {
+  flex: none;
+  display: flex;
+  width: 116px;
+  font-style: normal;
+}
+
+.round-page li:has(> em) .progress {
+  justify-content: flex-end;
+  min-width: 232px;
+}
+
 .round-page .progress {
   flex: 0 1 auto;
   align-items: center;

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use dogear_notes::who::Lock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -28,15 +29,6 @@ pub struct Member {
     pub last: i64,
     /// What their PC has of the project (on_pc.rs), as their Dogear says it.
     pub pc: Value,
-}
-
-/// Who is on a test plan. The times are in milliseconds.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Lock {
-    pub plan: String,
-    pub person: u32,
-    pub since: i64,
-    pub last: i64,
 }
 
 /// An invitation that nobody has used yet.

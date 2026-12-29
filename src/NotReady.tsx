@@ -1,4 +1,5 @@
 import { BigPicture } from "./BigPicture";
+import { nothingElse } from "./lib/locks";
 import { capital } from "./lib/plans";
 import type { Plan } from "./planApi";
 import { PlanTiles } from "./PlanTiles";
@@ -16,11 +17,13 @@ interface Props {
   plan: Plan;
   /** The plan to go on with meanwhile. Home if there's none. */
   next: Plan | undefined;
+  /** The project's other plans. */
+  others: Plan[];
   onNext: () => void;
 }
 
 /** Why a plan can't be tested yet, instead of its steps. They come back by themselves once Claude says it's ready. */
-export function NotReady({ plan, next, onNext }: Props) {
+export function NotReady({ plan, others, next, onNext }: Props) {
   useKeys({ enter: onNext });
   return (
     <main className="home plan-end">
@@ -31,7 +34,7 @@ export function NotReady({ plan, next, onNext }: Props) {
           </button>
         </div>
       </BigPicture>
-      <PlanTiles plan={plan} next={next} none="There's nothing else to test." onNext={onNext} />
+      <PlanTiles plan={plan} next={next} none={nothingElse(others, "There's nothing else to test.")} onNext={onNext} />
     </main>
   );
 }

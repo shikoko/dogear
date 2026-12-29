@@ -88,5 +88,7 @@ export const plan = (rest: Partial<Plan> = {}): Plan => ({
   ended: false,
   archived: false,
   unreadable: "",
+  shared: false,
+  held: null,
   ...rest,
 });

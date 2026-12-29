@@ -41,6 +41,8 @@ const NOTE: NoteView = {
   checks: null,
   notes: [],
   running: [],
+  offline: false,
+  free: false,
 };
 
 let tell: (told: Told) => void;

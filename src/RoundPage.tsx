@@ -1,4 +1,5 @@
 import { Lights } from "./Lights";
+import { Name } from "./Name";
 import { isWaiting, keyOf, left, nameOf } from "./lib/plans";
 import { doneIn, isDone, nextIn, type Round, stepsIn } from "./lib/rounds";
 import type { Plan } from "./planApi";
@@ -12,6 +13,11 @@ interface Props {
   round: Round;
   /** Opens the plan, at a step if you chose one. */
   onPlan: (plan: Plan, step?: string) => void;
+}
+
+/** Who has started it. */
+function WhoIsOn({ plan: { held }, plan }: { plan: Plan }) {
+  return <em>{held && !isDone(plan) && <Name person={held} you={held.mine} locks={!held.mine} />}</em>;
 }
 
 /** A round of testing: its plans in their order, and how far you are in each and in all of them. */
@@ -46,6 +52,7 @@ export function RoundPage({ round, onPlan }: Props) {
               {isWaiting(plan) && <Waits plan={plan} />}
               {isDone(plan) && <Over whole={left(plan) === 0} />}
             </button>
+            {plan.shared && <WhoIsOn plan={plan} />}
             {!isWaiting(plan) && <Lights plan={plan} on={plan === next ? plan.on : ""} onStep={(step) => onPlan(plan, step)} />}
           </li>
         ))}

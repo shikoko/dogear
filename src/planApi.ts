@@ -1,4 +1,4 @@
-// What the windows ask the app about test plans. The shapes match plan.rs, plan_parts.rs, plans.rs and plan_page.rs.
+// What the windows ask the app about test plans. The shapes match plan.rs, plan_parts.rs, plans.rs, who.rs and plan_page.rs.
 import { invoke } from "@tauri-apps/api/core";
 
 /** One of the things a step takes, in the order they happen. */
@@ -58,6 +58,19 @@ export interface Answer {
   version?: string;
 }
 
+/** Who is on a plan of a shared project. The times are in milliseconds. */
+export interface Held {
+  number: number;
+  name: string;
+  /** It's you. */
+  mine: boolean;
+  since: number;
+  /** When their last answer came. */
+  last: number;
+  /** They took it over from you, and you haven't started another since. */
+  lost: boolean;
+}
+
 export interface Plan {
   project: string;
   name: string;
@@ -89,6 +102,9 @@ export interface Plan {
   /** Newer ones replace it, and you didn't put it back. */
   archived: boolean;
   unreadable: string;
+  /** Others test in its project too. */
+  shared: boolean;
+  held: Held | null;
 }
 
 export interface Results {
@@ -116,11 +132,20 @@ export const endPlan = (plan: Which, end: boolean) => invoke<void>("end_plan", {
 /** Takes the plan out of the archive. */
 export const putPlanBack = (plan: Which) => invoke<void>("put_plan_back", which(plan));
 export const deletePlan = (plan: Which) => invoke<void>("delete_plan", which(plan));
+/** You're on it from now on, and the others can't answer it. `from` is who you take it over from. False if somebody else was
+ *  quicker. */
+export const startPlan = (plan: Which, from: number | null = null) => invoke<boolean>("start_plan", { ...which(plan), from });
+/** You aren't on it any more. What you answered stays. */
+export const handBack = (plan: Which) => invoke<void>("hand_back", which(plan));
 /** The file that tells an agent how to write a plan for this project. */
 export const planGuide = (project: string) => invoke<string>("plan_guide", { project });
 
 /** From the step in the small box to a note about what's wrong there, and back. */
 export const writeOnStep = () => invoke<void>("write_on_step");
 export const backToStep = () => invoke<void>("back_to_step");
+/** From a plan that somebody else is on to the next free one, in the small box. */
+export const nextInBox = () => invoke<void>("next_in_box");
+/** There may be a connection now. */
+export const tryAgainInBox = () => invoke<void>("try_again_in_box");
 /** Gives the app the keyboard. The step goes on showing. */
 export const backToApp = () => invoke<void>("back_to_app");

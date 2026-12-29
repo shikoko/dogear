@@ -2,7 +2,7 @@
 //! that nothing is sent while the copy is being deleted. Nothing leaves this computer until you've set it up and turned
 //! a project on, or joined somebody else's. together.rs has the projects that are shared.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -68,6 +68,10 @@ pub struct Known {
     pub went: BTreeMap<String, Went>,
     /// The names of the projects that this PC isn't in any more, since Dogear was opened.
     pub out: Vec<String>,
+    /// Plans that you've handed back, by their project's folder, until the server knows.
+    pub back: BTreeSet<(String, String)>,
+    /// When you last started a plan in a project, or handed one back (plan_lock.rs).
+    pub locked: BTreeMap<String, Instant>,
     /// What's copied is something else now.
     changed: bool,
     /// How many want it to be still.

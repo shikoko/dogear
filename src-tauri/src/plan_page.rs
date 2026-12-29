@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, State};
 use crate::error::{Error, Result};
 use crate::note::Note;
 use crate::plan_answers::Verdict;
+use crate::plan_lock;
 use crate::plan_results::Results;
 use crate::plans::ListedPlan;
 use crate::shortcut;
@@ -47,6 +48,7 @@ pub fn answer_step(
     answer: Option<Said>,
     go_on: bool,
 ) -> Result<()> {
+    plan_lock::hold(&app, &dogear, &project, &name)?;
     let answer = answer.as_ref().map(|said| (said.verdict, said.text.as_str()));
     dogear.store.answer_steps(&project, &name, &keys, answer, go_on)?;
     changed(&app)
@@ -66,6 +68,7 @@ pub fn wrong_at_step(
     if text.is_empty() {
         return Err(Error::said("Type what's wrong first."));
     }
+    plan_lock::hold(&app, &dogear, &project, &name)?;
     let now = Local::now();
     let problem = "You wrote this in the notebook, so there's no image or video.";
     let note = Note { text: text.into(), at: now.to_rfc3339(), problem: problem.into(), ..Note::default() };
@@ -82,6 +85,7 @@ pub fn go_to_step(app: AppHandle, dogear: State<'_, Dogear>, project: String, na
 /// Ends the plan, or goes on with it.
 #[tauri::command(async)]
 pub fn end_plan(app: AppHandle, dogear: State<'_, Dogear>, project: String, name: String, end: bool) -> Result<()> {
+    plan_lock::hold(&app, &dogear, &project, &name)?;
     dogear.store.end_plan(&project, &name, end)?;
     changed(&app)
 }
@@ -117,6 +121,7 @@ pub fn delete_plan(app: AppHandle, dogear: State<'_, Dogear>, project: String, n
     if dogear.command.is_of(&project, &name) {
         return Err(Error::said("One of its commands is still running. Stop it first."));
     }
+    plan_lock::not_taken(&dogear.store.plan(&project, &name)?)?;
     dogear.store.bin_plan(&project, &name)?;
     changed(&app)
 }

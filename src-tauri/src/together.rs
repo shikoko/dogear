@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter};
 use crate::cloud::{AGAIN, EVERY, SELDOM};
 use crate::on_pc::{self, OnPc};
 use crate::person_key;
+use crate::plan_lock;
 use crate::state::Dogear;
 
 /// Sent to the windows when something about the shared projects changed.
@@ -58,6 +59,7 @@ impl Rounds {
                 continue;
             }
             let shared: Vec<_> = kept.shared.iter().filter(|it| it.at == at).collect();
+            let begun = Instant::now();
             let result = self.round(app, dogear, &kept, &at, &shared);
             let wait = match &result {
                 // It doesn't get better by itself.
@@ -69,7 +71,7 @@ impl Rounds {
             if let Some(one) = self.all.get_mut(&at) {
                 one.next = Instant::now() + wait;
             }
-            self.learn(app, dogear, &at, result);
+            self.learn(app, dogear, &at, result, begun);
         }
     }
 
@@ -82,7 +84,7 @@ impl Rounds {
         let projects: Vec<Shares> = shared.iter().map(|it| it.shares()).collect();
         let on_pc = on_pc::all(dogear.store.root());
         let pcs = shared.iter().filter_map(|it| Some((it.here.clone(), about(on_pc.get(&it.here)?)?))).collect();
-        one.following.round(&dogear.store, &projects, &pcs, &mut |left| {
+        let mut now = one.following.round(&dogear.store, &projects, &pcs, &mut |left| {
             let (stop, is_news) = {
                 let mut known = dogear.cloud.known();
                 let went = known.went.entry(at.into()).or_default();
@@ -93,11 +95,20 @@ impl Rounds {
                 let _ = app.emit(TOGETHER, ());
             }
             !stop
-        })
+        })?;
+        // It may have stopped before your last answers were there.
+        if !dogear.cloud.known().is_wanted() {
+            for it in shared {
+                if let Some(Some(of)) = now.projects.get_mut(&it.here) {
+                    plan_lock::give_back(dogear, &one.following.server, it, now.me, of);
+                }
+            }
+        }
+        Ok(now)
     }
 
     /// Remembers how it went, and tells the windows if that's news.
-    fn learn(&mut self, app: &AppHandle, dogear: &Dogear, at: &str, result: Result<Now>) {
+    fn learn(&mut self, app: &AppHandle, dogear: &Dogear, at: &str, result: Result<Now>, begun: Instant) {
         let went = Went {
             offline: matches!(result, Err(Problem::Offline)),
             problem: match &result {
@@ -107,8 +118,9 @@ impl Rounds {
             left: 0,
         };
         let (mut renamed, mut out) = (Vec::new(), Vec::new());
-        let is_news = {
+        let (is_news, others) = {
             let mut known = dogear.cloud.known();
+            let mut others = false;
             let mut is_news = known.went.insert(at.into(), went.clone()) != Some(went);
             if let Ok(now) = result {
                 for (here, of) in &now.projects {
@@ -117,8 +129,10 @@ impl Rounds {
                     };
                     match of {
                         Some(of) => {
+                            let before = it.now.locks.clone();
                             is_news |= it.learn(&now, of.clone());
                             renamed.extend(new_name(dogear, it, of));
+                            others |= plan_lock::learn(&dogear.store, &mut known, here, begun, before);
                         }
                         None => out.extend(known.kept.apart(here)),
                     }
@@ -131,7 +145,7 @@ impl Rounds {
                 let _ = known.kept.save(dogear.store.root());
                 self.written = Some(Instant::now());
             }
-            is_news
+            (is_news, others)
         };
         for (project, name, called) in renamed {
             if let Some(one) = self.all.get(at) {
@@ -143,6 +157,9 @@ impl Rounds {
         }
         if is_news {
             let _ = app.emit(TOGETHER, ());
+        }
+        if others {
+            plan_lock::tell(app, dogear);
         }
     }
 }

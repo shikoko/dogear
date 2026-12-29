@@ -589,8 +589,8 @@ it. How it works:
 - `cloud.json`, beside the notes, has which projects are copied and where. What's secret is in Windows' password store.
 
 **Sharing a project** lets several people test it together. Bogdan asked for it on 2026-12-29: one place that's right, and a
-test plan that locks when someone starts it, so that nobody tests the same thing twice. Inviting people and working on the same
-project is written. The lock is there on the server, and not in the app yet. `docs/sharing.md` says how to use it.
+test plan that locks when someone starts it, so that nobody tests the same thing twice. Inviting people, working on the same
+project and the lock are written. `docs/sharing.md` says how to use it.
 
 What Bogdan decided, on the drawings:
 
@@ -650,11 +650,24 @@ How the app does it (`people_page.rs`, `invitation.rs`, `together.rs`):
 - Leaving, or being removed, puts the project's folder in the Recycle Bin on that PC. If you were removed, the notebook says so.
 - About each PC the others see its version of the app, the branch, the commit and how far behind it is, and nothing else.
 
+How the app locks a plan (`plan_lock.rs`, `notes/src/who.rs`):
+
+- Start asks the server for the plan, and so does the first answer, a command, ending it, or its step in the small box. The step
+  shows right away, and turns into who's on the plan if somebody was quicker. Reading a plan never starts it.
+- Without the server nobody can say who was first, so only a plan that you've started can be answered then.
+- Who is on which plan is in `.shared/<project>/who.json`, as the server said it last. The notebook, the small box and the
+  shortcut all read it from there with the plan.
+- The shortcut shows the plan you're on. After that comes the next one that nobody is on. If somebody took yours over, it says so
+  once, and Enter goes on.
+- Dogear hands a plan back after its last answers are sent, once the AI has the results, or when it's ended, replaced or deleted.
+  A plan that somebody else has finished and still has can be changed by anyone, which takes it over.
+- A step's note can't be marked Fixed or Still wrong while somebody else is on its plan, as that would answer their step.
+- What you typed in the small box when somebody took over your plan becomes an ordinary note, so it isn't lost.
+
 What's next, in this order:
 
-1. The lock in the app: starting, Alt+A, a note that a locked plan checks, handing it back, taking over, and the small box.
-2. Who answered and noted what, and **Same here**.
-3. Plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
+1. Who answered and noted what, and **Same here**.
+2. Plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
 
 Choices made on the way:
 
@@ -751,7 +764,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 
 - Sharing a project with the real Cloudflare account, on two real PCs, and how much of what's free it takes there. The tests have
   the real server on one computer, with three made-up people and an AI. On GitHub's Windows machine the real app invites
-  someone, joins as them with another folder of notes, and takes them out again. There one Dogear is open at a time.
+  someone, joins as them with another folder of notes, starts a plan, takes it over from them, and takes them out again. There one
+  Dogear is open at a time.
 - An invitation opened from a chat, in a real browser that asks whether it may open Dogear.
 - The numbers in the small box with Feast of the Forgotten, whose side isn't built yet. On GitHub's Windows machine the test
   itself plays the app.

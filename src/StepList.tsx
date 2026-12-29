@@ -20,7 +20,8 @@ interface Props {
   copied: boolean;
   onCopy: () => void;
   onStep: (key: string) => void;
-  onTick: (step: Step, ticked: boolean) => void;
+  /** Not for a plan that somebody else is on. */
+  onTick: ((step: Step, ticked: boolean) => void) | undefined;
   onPlan: (plan: Plan) => void;
 }
 
@@ -40,7 +41,7 @@ export function StepList({ plan, others, notes, on, copied, onCopy, onStep, onTi
       open={step.key === now}
       waits={waits.has(step.key)}
       onOpen={() => onStep(startOf(plan, step).key)}
-      onTick={(ticked) => onTick(step, ticked)}
+      onTick={onTick && ((ticked) => onTick(step, ticked))}
     />
   );
   const older = others.some((it) => it.at > plan.at) ? "Other plans" : "Earlier plans";
@@ -86,7 +87,7 @@ interface RowProps {
   open: boolean;
   waits: boolean;
   onOpen: () => void;
-  onTick: (ticked: boolean) => void;
+  onTick: ((ticked: boolean) => void) | undefined;
 }
 
 function Row({ plan, step, checks, open, waits, onOpen, onTick }: RowProps) {
@@ -128,7 +129,7 @@ function Row({ plan, step, checks, open, waits, onOpen, onTick }: RowProps) {
       </button>
       {/* Over the light, so that it can be ticked without opening the step. What's wrong is only taken back in the step, and
           a question is answered there. */}
-      {step.kind === "step" && !step.asks && (state === "open" || state === "done") && (
+      {onTick && step.kind === "step" && !step.asks && (state === "open" || state === "done") && (
         <button
           type="button"
           className="step-tick"

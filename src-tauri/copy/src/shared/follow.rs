@@ -5,10 +5,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use dogear_notes::store::Store;
+use dogear_notes::who::Lock;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::asks::{Invited, Lock, Member, Person, Project};
+use super::asks::{Invited, Member, Person, Project};
 use super::outbox::Outbox;
 use super::seen::Seen;
 use super::send::Went;

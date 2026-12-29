@@ -23,6 +23,8 @@ interface Props {
   notes: Listed[];
   /** The plan to go on with. Home if there's none. */
   next: Plan | undefined;
+  /** What it says if there's none. */
+  none: string;
   /** You just answered the last step, so the tick draws itself. */
   fresh: boolean;
   /** The results were copied, and nothing changed since. */
@@ -35,7 +37,7 @@ interface Props {
 }
 
 /** The end of a plan: a tick, how it went, and the results to copy. Then it goes on to the next plan by itself. */
-export function PlanEnd({ plan, notes, next, fresh, copied, onCopy, onNext, onEnd, onBack, onNote }: Props) {
+export function PlanEnd({ plan, notes, next, none, fresh, copied, onCopy, onNext, onEnd, onBack, onNote }: Props) {
   const told = isTold(plan);
   const [going, setGoing] = useGoingOn(told, onNext);
   // Until Claude has the results, copying them is what's left to do.
@@ -80,7 +82,7 @@ export function PlanEnd({ plan, notes, next, fresh, copied, onCopy, onNext, onEn
           </span>
         </div>
       </BigPicture>
-      <PlanTiles plan={plan} next={next} none="Everything is tested." onNext={onNext} />
+      <PlanTiles plan={plan} next={next} none={none} onNext={onNext} />
       {alongWith(plan, notes).length > 0 && (
         <section className="panel">
           <h2>These notes go along</h2>

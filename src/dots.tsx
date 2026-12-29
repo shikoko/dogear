@@ -233,6 +233,13 @@ export const BackDots = () => (
   <Dots rows={["   #   ", "  #    ", " #     ", "#######", " #     ", "  #    ", "   #   "]} size={13 / 7} />
 );
 
+/** For a plan that somebody else is on. */
+export const LOCK_LIGHTS = ["..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###", "#######"];
+
+export const LockDots = ({ small = false }: { small?: boolean }) => (
+  <Dots rows={small ? litOnly(LOCK_LIGHTS) : LOCK_LIGHTS} size={(small ? 13 : 18) / 7} />
+);
+
 /** Two people. */
 const PEOPLE = [".##....", ".##.##.", "....##.", "####...", "####.##", "####.##", "####.##"];
 
