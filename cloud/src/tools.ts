@@ -15,7 +15,7 @@ export type Wanted = { put: "link" | "picture"; path: string } | { put: "room"; 
 export interface Reply {
   answer: unknown;
   wanted: Wanted[];
-  done: unknown[];
+  done: { project: string }[];
   /** A wait that can end by itself soon, without anything else happening here. */
   soon: boolean;
 }

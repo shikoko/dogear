@@ -2,11 +2,15 @@
 //
 // The notes on your computer are the real ones. Dogear sends them here, and what an AI does here is kept as a list, which
 // Dogear does again with the real notes. Until it has, it can't change anything here.
+//
+// A project that's shared is the other way around: what's here is what counts (shared.ts).
 import { DurableObject } from "cloudflare:workers";
+import { ask, type Asked } from "./asks";
 import { type Env, random, Refused } from "./env";
 import { FOR_AN_AI, FOR_DOGEAR, KEPT, toDownload, toSend } from "./links";
 import { Counter, MOST } from "./room";
 import { look, type Pieces } from "./sent";
+import { Shared } from "./shared";
 import { type Change, newKey, Shelf } from "./shelf";
 import { type Reply, run, WAITS, type Wanted } from "./tools";
 
@@ -45,6 +49,7 @@ interface Message {
 export class Box extends DurableObject<Env> {
   private shelf!: Shelf;
   private counter!: Counter;
+  private shared!: Shared;
   /** How often something changed since the server started. */
   private changes = 0;
 
@@ -57,6 +62,7 @@ export class Box extends DurableObject<Env> {
     const { sql } = this.ctx.storage;
     this.shelf = new Shelf(sql);
     this.counter = new Counter(sql);
+    this.shared = new Shared(sql, this.shelf, this.counter, this.env);
     sql.exec("CREATE TABLE IF NOT EXISTS done (number INTEGER PRIMARY KEY AUTOINCREMENT, did TEXT)");
     sql.exec("CREATE TABLE IF NOT EXISTS about (name TEXT PRIMARY KEY, value TEXT)");
     sql.exec("CREATE TABLE IF NOT EXISTS looked (wait TEXT PRIMARY KEY, answer TEXT)");
@@ -122,8 +128,13 @@ export class Box extends DurableObject<Env> {
         texts.delete(WAITS);
         for (const [path, text] of texts) this.shelf.write(path, text, "cloud");
         this.shelf.share([...taken].map(([path, name]) => ({ path, key: SENT + name })), "cloud");
-        for (const did of reply.done) this.ctx.storage.sql.exec("INSERT INTO done (did) VALUES (?)", JSON.stringify(did));
-        if (texts.size + taken.size + reply.done.length) this.changed();
+        const paths = [...taken.keys(), ...texts.keys()];
+        const own = this.shared.touch(paths);
+        // Everyone gets what changed in a shared project, so there's nothing to do again.
+        const done = reply.done.filter(({ project }) => this.shared.people.shared(project) === undefined);
+        for (const did of done) this.ctx.storage.sql.exec("INSERT INTO done (did) VALUES (?)", JSON.stringify(did));
+        if (done.length || own.length) this.changed();
+        else if (paths.length) this.lookAgain();
       });
       await this.tidyLater();
       return { answer: await this.filledIn(reply, question.code), soon: reply.soon };
@@ -204,9 +215,24 @@ export class Box extends DurableObject<Env> {
     };
   }
 
-  /** What's here, for Dogear to compare. */
+  /** What's here, for Dogear to compare. What's in a shared project isn't only its own. */
   have(): Record<string, string> {
-    return this.shelf.stamps();
+    const where = this.shared.where();
+    return Object.fromEntries(Object.entries(this.shelf.stamps()).filter(([path]) => !where(path)));
+  }
+
+  /** What someone's Dogear wants of a shared project. */
+  async share(asked: Asked): Promise<unknown> {
+    const answer = await ask(asked, this.shared, {
+      room: (sizes) => this.room({ sizes }),
+      haveCome: (keys) => this.haveCome(keys),
+      atOnce: (change) => this.ctx.storage.transactionSync(change),
+      changed: () => this.lookAgain(),
+      isBehind: (project) => this.news().done.some(({ did }) => (did as { project: string }).project === project),
+    });
+    // Not after each look for news, as that comes every half a minute from every PC.
+    if (asked.what === "change") await this.tidyLater();
+    return answer;
   }
 
   /** Links to send files to that belong together. Null if they don't all fit. */
@@ -226,12 +252,19 @@ export class Box extends DurableObject<Env> {
     return { link: await toDownload(this.env, taken.key, FOR_DOGEAR) };
   }
 
-  /** `after` is the number of the last thing an AI did that Dogear has done too. */
-  async change({ after, set, gone }: { after: number; set: Change[]; gone: string[] }): Promise<{ revision: number } | { behind: true }> {
-    const keys = set.flatMap(({ key }) => key ?? []);
+  /** Every file that was sent is there, as big as it should be. */
+  private async haveCome(keys: string[]) {
     this.counter.count({ reads: keys.length });
     const came = await Promise.all(keys.map(async (key) => (await this.env.FILES.head(key))?.size === this.shelf.promised(key)?.size));
     if (came.includes(false)) throw new Refused("Not all of a file came. Send it again.");
+  }
+
+  /** `after` is the number of the last thing an AI did that Dogear has done too. */
+  async change({ after, set, gone }: { after: number; set: Change[]; gone: string[] }): Promise<{ revision: number } | { behind: true }> {
+    if ([...set.map(({ path }) => path), ...gone].some(this.shared.where())) {
+      throw new Refused("One of these projects is shared now, which this Dogear doesn't know. Update Dogear.");
+    }
+    await this.haveCome(set.flatMap(({ key }) => key ?? []));
     const { sql } = this.ctx.storage;
     const revision = this.ctx.storage.transactionSync(() => {
       sql.exec("DELETE FROM done WHERE number <= ?", after);

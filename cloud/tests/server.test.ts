@@ -87,6 +87,13 @@ describe.skipIf(!built)("the cloud copy's server", () => {
     expect(await server.dogear<News>("news")).toMatchObject({ revision, done: [] });
   });
 
+  it("says why it doesn't take something", async () => {
+    const [room] = (await server.dogear<Room>("room", { sizes: [9] }))!;
+    const set = [{ path: "Town/other/picture.png", key: room.key, stamp: "one" }];
+    // Nothing was sent to it.
+    expect(await server.dogear("change", { after: 0, set, gone: [] })).toEqual({ problem: "Not all of a file came. Send it again." });
+  });
+
   it("takes a fix with its picture, and Dogear can have the picture", async () => {
     const bytes = Buffer.from("\x89PNG\r\n\x1a\n and more", "latin1");
     const { text } = await ai.call("send_files", { files: [{ name: "after.png", size: bytes.length }] });

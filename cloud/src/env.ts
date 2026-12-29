@@ -20,7 +20,10 @@ export interface Env {
 }
 
 /** Something to say to whoever asked, in words. */
-export class Refused extends Error {}
+export class Refused extends Error {
+  /** All that's left of its kind once it comes from the cloud copy to the server. */
+  override name = "Refused";
+}
 
 export async function hash(text: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
