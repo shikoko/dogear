@@ -11,7 +11,7 @@ use dogear_notes::done::stand_in;
 use dogear_notes::fix_files::inside;
 use dogear_notes::mcp::cloud::small_name;
 use dogear_notes::mcp::pictures;
-use dogear_notes::note::{Note, Status};
+use dogear_notes::note::Status;
 use dogear_notes::on_pc;
 use dogear_notes::settings::Settings;
 use dogear_notes::store::{Listed, Store};
@@ -51,7 +51,7 @@ pub struct Amount {
 }
 
 impl Item {
-    fn words(path: String, words: String) -> Self {
+    pub(crate) fn words(path: String, words: String) -> Self {
         Self { path, stamp: stand_in([words.as_str()]), size: 0, what: What::Words(words) }
     }
 }
@@ -60,8 +60,8 @@ fn is_open(listed: &Listed) -> bool {
     listed.unreadable.is_empty() && listed.note.status != Status::Fixed
 }
 
-/// Everything, the newest notes first.
-pub fn parcels(store: &Store, settings: &Settings, projects: &[String]) -> Vec<Parcel> {
+/// Everything, the newest notes first. Of the `shared` projects only what's about this PC.
+pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: &[String]) -> Vec<Parcel> {
     if projects.is_empty() {
         return Vec::new();
     }
@@ -70,7 +70,8 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String]) -> Vec<P
     words.extend(on_pc.filter_map(|(project, pc)| {
         Some(Item::words(format!("{project}/{}", on_pc::THERE), serde_json::to_string(&pc).ok()?))
     }));
-    for plan in store.plans().into_iter().filter(|plan| projects.contains(&plan.project)) {
+    let is_sent = |project: &String| projects.contains(project) && !shared.contains(project);
+    for plan in store.plans().into_iter().filter(|plan| is_sent(&plan.project)) {
         let path = format!("{}/plans/{}", plan.project, plan.name);
         if let Ok(text) = fs::read_to_string(&plan.file) {
             words.push(Item::words(format!("{path}.md"), text));
@@ -82,12 +83,11 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String]) -> Vec<P
         }
     }
     // Only what they're called and what you said. The films themselves are big, and an AI has made them itself.
-    for film in store.films().into_iter().filter(|film| projects.contains(&film.project) && film.unreadable.is_empty())
-    {
+    for film in store.films().into_iter().filter(|film| is_sent(&film.project) && film.unreadable.is_empty()) {
         let text = serde_json::to_string(&film.film).ok();
         words.extend(text.map(|text| Item::words(format!("{}/films/{}/film.json", film.project, film.name), text)));
     }
-    let notes = store.list().into_iter().filter(|it| projects.contains(&it.project) && is_open(it));
+    let notes = store.list().into_iter().filter(|it| is_sent(&it.project) && is_open(it));
     let notes = notes.filter_map(|listed| Some(Parcel { is_note: true, items: note(&listed)? }));
     [Parcel { is_note: false, items: words }].into_iter().chain(notes).collect()
 }
@@ -98,7 +98,9 @@ pub fn amounts(store: &Store) -> BTreeMap<String, Amount> {
     for listed in store.list().iter().filter(|it| is_open(it)) {
         let amount = all.entry(listed.project.clone()).or_default();
         amount.notes += 1;
-        amount.size += files(&listed.note)
+        amount.size += listed
+            .note
+            .files()
             .iter()
             .filter_map(|name| about(&inside(&listed.folder, name)?))
             .map(|it| it.0)
@@ -114,45 +116,35 @@ fn names(settings: &Settings, projects: &[String]) -> String {
     json!({ "apps": apps, "names": names }).to_string()
 }
 
-/// The names of the files a note has.
-fn files(note: &Note) -> Vec<&str> {
-    let tries = note.still_wrong.iter().flat_map(|again| [&again.fix_video, &again.picture, &again.clip]);
-    let mut all = pictures::names(note);
-    all.extend([&note.clip, &note.fix_video, &note.log].into_iter().chain(tries).map(String::as_str));
-    all.retain(|name| !name.is_empty());
-    all.sort_unstable();
-    all.dedup();
-    all
-}
-
 /// Its size, and when it was changed.
-fn about(file: &Path) -> Option<(u64, String)> {
+pub(crate) fn about(file: &Path) -> Option<(u64, String)> {
     let about = fs::metadata(file).ok().filter(|about| about.is_file() && about.len() > 0)?;
     let at = about.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis();
     Some((about.len(), format!("{}-{at}", about.len())))
+}
+
+/// One of a note's files as it's sent, and before it a smaller one if it's a picture that an AI is shown. None if it isn't
+/// there. `at` is the path of the note's folder in the cloud copy.
+pub(crate) fn file(listed: &Listed, at: &str, name: &str) -> Option<Vec<Item>> {
+    // The note's file says the names, and anything can write that.
+    let file = inside(&listed.folder, name)?;
+    let (size, stamp) = about(&file)?;
+    let path = format!("{at}/{name}");
+    let mut items = Vec::new();
+    if pictures::names(&listed.note).contains(&name) && !(size <= SMALL && name.ends_with(".jpg")) {
+        let what = What::Smaller(listed.folder.clone(), name.into());
+        items.push(Item { path: small_name(&path), stamp: stamp.clone(), size: 0, what });
+    }
+    items.push(Item { path, stamp, size, what: What::File(file) });
+    Some(items)
 }
 
 /// None if it was deleted meanwhile.
 fn note(listed: &Listed) -> Option<Vec<Item>> {
     let folder = format!("{}/{}", listed.project, listed.id);
     let words = fs::read_to_string(listed.folder.join("note.json")).ok()?;
-    let shown = pictures::names(&listed.note);
-    let mut items = Vec::new();
-    for name in files(&listed.note) {
-        // The note's file says the names, and anything can write that.
-        let Some((file, (size, stamp))) = inside(&listed.folder, name)
-            .and_then(|file| Some((about(&file)?, file)))
-            .map(|(about, file)| (file, about))
-        else {
-            continue;
-        };
-        let path = format!("{folder}/{name}");
-        if shown.contains(&name) && !(size <= SMALL && name.ends_with(".jpg")) {
-            let what = What::Smaller(listed.folder.clone(), name.into());
-            items.push(Item { path: small_name(&path), stamp: stamp.clone(), size: 0, what });
-        }
-        items.push(Item { path, stamp, size, what: What::File(file) });
-    }
+    let mut items: Vec<_> =
+        listed.note.files().iter().filter_map(|name| file(listed, &folder, name)).flatten().collect();
     items.push(Item::words(format!("{folder}/note.json"), words.trim_start_matches('\u{feff}').into()));
     Some(items)
 }

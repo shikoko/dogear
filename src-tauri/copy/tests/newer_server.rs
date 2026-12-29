@@ -73,7 +73,7 @@ fn what_only_a_newer_dogear_knows_waits_there() {
         let done = json!([{ "number": 4, "did": read }, { "number": 5, "did": new }, { "number": 6, "did": labelled }]);
         let (address, heard) = newer(done);
         let mut copying = Copying::new(Server::new(&address, "secret").unwrap());
-        let round = copying.round(&store, &Settings::default(), &[project()], &mut |_| true);
+        let round = copying.round(&store, &Settings::default(), &[project()], &[], &mut |_| true);
         assert!(round.unwrap_err().to_string().contains("Update Dogear"));
         let asked: Vec<_> = heard.try_iter().collect();
         assert_eq!(asked.len(), 1, "{asked:?}");

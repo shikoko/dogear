@@ -7,6 +7,8 @@ export interface Changed {
   /** One of these, or neither if it's gone. */
   text?: string;
   size?: number;
+  /** When the words were changed, in milliseconds. */
+  at?: number;
 }
 
 /** Words that go in one answer, in letters. The rest is for the next one. */
@@ -67,18 +69,18 @@ export class Versions {
 
   /** What came after this number, the oldest first. `more` if that isn't all. */
   after(project: string, number: number): { changed: Changed[]; more: boolean } {
-    const all = this.sql.exec<{ path: string; number: number; text: string | null; size: number | null }>(
-      `SELECT path, number, text, size FROM versions LEFT JOIN texts USING (path) LEFT JOIN files USING (path)
+    const all = this.sql.exec<{ path: string; number: number; text: string | null; at: number; size: number | null }>(
+      `SELECT path, number, text, at, size FROM versions LEFT JOIN texts USING (path) LEFT JOIN files USING (path)
        WHERE project = ? AND number > ? ORDER BY number`,
       project,
       number,
     );
     const changed: Changed[] = [];
     let words = 0;
-    for (const { path, number, text, size } of all) {
+    for (const { path, number, text, at, size } of all) {
       if (changed.length && (words + (text?.length ?? 0) > MOST_WORDS || changed.length === MOST_FILES)) return { changed, more: true };
       words += text?.length ?? 0;
-      changed.push({ path, number, ...(text !== null ? { text } : size !== null ? { size } : {}) });
+      changed.push({ path, number, ...(text !== null ? { text, at } : size !== null ? { size } : {}) });
     }
     return { changed, more: false };
   }

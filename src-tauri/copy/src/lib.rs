@@ -7,6 +7,7 @@ mod key;
 mod problem;
 pub mod round;
 pub mod server;
+pub mod shared;
 mod turn_off;
 pub mod update;
 pub mod version;

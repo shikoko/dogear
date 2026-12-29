@@ -172,7 +172,7 @@ impl Keeper {
             }
         };
         let (app, cloud) = (&self.app, &dogear.cloud);
-        let standing = copying.round(&dogear.store, &dogear.settings(), projects, &mut |left| {
+        let standing = copying.round(&dogear.store, &dogear.settings(), projects, &[], &mut |left| {
             let (stop, news) = {
                 let mut known = cloud.known();
                 (known.changed, std::mem::replace(&mut known.left, left) != left)

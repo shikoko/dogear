@@ -1,0 +1,163 @@
+//! What a file of a shared project is, by its path in the project's folder. The paths come from other computers, so this
+//! only knows the ones that Dogear makes, and anything else stays where it is.
+
+use std::path::Path;
+
+use crate::names::is_safe;
+use crate::plans::GUIDE;
+use crate::runs::RUNS;
+
+const FILES: [&str; 9] = ["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "txt", "log"];
+/// The pictures from a video are in a folder of their own in the note's.
+const FRAMES: &str = "frames";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Place<'a> {
+    /// A note's words, and each of its files.
+    Note(&'a str),
+    NoteFile(&'a str, &'a str),
+    /// A test plan as its agent wrote it, your answers, how its commands went, and what you said before it changed.
+    Plan(&'a str),
+    Answers(&'a str),
+    Runs(&'a str),
+    Earlier(&'a str, u32),
+    /// What there is to know about a preview film, and each of its versions.
+    Film(&'a str),
+    FilmFile(&'a str, &'a str),
+}
+
+impl<'a> Place<'a> {
+    /// None for a path that Dogear doesn't have, or that only a newer one knows.
+    pub fn of(path: &'a str) -> Option<Self> {
+        let parts: Vec<_> = path.split('/').collect();
+        if !parts.iter().all(|part| is_safe(part)) {
+            return None;
+        }
+        let place = match parts[..] {
+            ["plans", file] => match file.rsplit_once('.')? {
+                (name, "md") => Self::Plan(name),
+                (name, "json") => Self::Answers(name),
+                _ => return None,
+            },
+            ["plans", folder, file] => match folder.rsplit_once('.')? {
+                (name, "printed") if file == RUNS => Self::Runs(name),
+                (name, "earlier") => {
+                    let number = file.strip_suffix(".md")?.parse().ok()?;
+                    // Not "+1.md" or "01.md", which would be the same.
+                    if format!("{number}.md") != file {
+                        return None;
+                    }
+                    Self::Earlier(name, number)
+                }
+                _ => return None,
+            },
+            ["films", name, "film.json"] => Self::Film(name),
+            ["films", name, file] if is_file(file) => Self::FilmFile(name, file),
+            [id, "note.json"] if !is_taken(id) => Self::Note(id),
+            [id, file] if !is_taken(id) && is_file(file) => Self::NoteFile(id, file),
+            [id, FRAMES, file] if !is_taken(id) && is_file(file) => Self::NoteFile(id, &path[id.len() + 1..]),
+            _ => return None,
+        };
+        let is_guide = matches!(place, Self::Plan(GUIDE) | Self::Answers(GUIDE) | Self::Runs(GUIDE));
+        (!is_guide && is_safe(place.name())).then_some(place)
+    }
+
+    /// The words that this belongs to: a file goes when those don't name it any more.
+    pub fn words(self) -> Self {
+        match self {
+            Self::NoteFile(id, _) => Self::Note(id),
+            Self::FilmFile(name, _) => Self::Film(name),
+            Self::Runs(name) => Self::Plan(name),
+            other => other,
+        }
+    }
+
+    /// The path that it's from.
+    pub fn path(self) -> String {
+        match self {
+            Self::Note(id) => format!("{id}/note.json"),
+            Self::NoteFile(id, file) => format!("{id}/{file}"),
+            Self::Plan(name) => format!("plans/{name}.md"),
+            Self::Answers(name) => format!("plans/{name}.json"),
+            Self::Runs(name) => format!("plans/{name}.printed/{RUNS}"),
+            Self::Earlier(name, number) => format!("plans/{name}.earlier/{number}.md"),
+            Self::Film(name) => format!("films/{name}/film.json"),
+            Self::FilmFile(name, file) => format!("films/{name}/{file}"),
+        }
+    }
+
+    /// The note's, the plan's or the film's.
+    pub fn name(&self) -> &'a str {
+        match self {
+            Self::Note(name) | Self::NoteFile(name, _) | Self::Film(name) | Self::FilmFile(name, _) => name,
+            Self::Plan(name) | Self::Answers(name) | Self::Runs(name) | Self::Earlier(name, _) => name,
+        }
+    }
+}
+
+/// For Windows, "Plans" is the same folder as "plans".
+fn is_taken(id: &str) -> bool {
+    ["plans", "films"].iter().any(|name| id.eq_ignore_ascii_case(name))
+}
+
+/// A picture, a video or a log, and nothing that could run.
+fn is_file(name: &str) -> bool {
+    let ending = Path::new(name).extension().and_then(|ending| ending.to_str()).unwrap_or_default();
+    FILES.iter().any(|known| ending.eq_ignore_ascii_case(known))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_file_that_dogear_makes_has_a_place() {
+        let id = "2026-12-24 184210 the-door";
+        for (path, place) in [
+            (format!("{id}/note.json"), Place::Note(id)),
+            (format!("{id}/picture.png"), Place::NoteFile(id, "picture.png")),
+            (format!("{id}/frames/01.jpg"), Place::NoteFile(id, "frames/01.jpg")),
+            ("plans/v1.2.md".into(), Place::Plan("v1.2")),
+            ("plans/v1.2.json".into(), Place::Answers("v1.2")),
+            ("plans/v1.2.printed/runs.json".into(), Place::Runs("v1.2")),
+            ("plans/v1.2.earlier/12.md".into(), Place::Earlier("v1.2", 12)),
+            ("films/the-dog/film.json".into(), Place::Film("the-dog")),
+            ("films/the-dog/2.mp4".into(), Place::FilmFile("the-dog", "2.mp4")),
+        ] {
+            assert_eq!(Place::of(&path), Some(place), "{path}");
+            assert_eq!(place.path(), path);
+        }
+    }
+
+    #[test]
+    fn nothing_else_has_one() {
+        for path in [
+            "note.json",
+            "../Other/note.json",
+            "a/../../note.json",
+            "a/note.md",
+            "a/fix.exe",
+            "a/fix.html",
+            "a/frames/x/01.jpg",
+            "a/other/01.jpg",
+            "Plans/note.json",
+            "Films/a.png",
+            "plans/how-to-write-one.md",
+            "plans/how-to-write-one.json",
+            "plans/a.printed/2.txt",
+            "plans/a.earlier/02.md",
+            "plans/a.earlier/+2.md",
+            "plans/a.earlier/x.md",
+            "plans/a..md",
+            "plans/.md",
+            "plans/con.md",
+            "films/a.json",
+            ".shared/note.json",
+            r"a\..\b/note.json",
+            "/a/note.json",
+            "",
+        ] {
+            assert_eq!(Place::of(path), None, "{path}");
+        }
+    }
+}

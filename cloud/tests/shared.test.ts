@@ -38,7 +38,7 @@ describe.skipIf(!built)("a shared project", () => {
     // The picture comes before the words that are about it.
     expect((await owner.town()).changed).toEqual([
       { path: PICTURE, number: numbers![PICTURE], size: 9 },
-      { path: NOTE, number: numbers![NOTE], text: note("new") },
+      { path: NOTE, number: numbers![NOTE], text: note("new"), at: expect.closeTo(Date.now(), -5) },
     ]);
     const [link, none] = await owner.ask<(string | null)[]>("links", { project: "Town", paths: [PICTURE, "Town/other/a.png"] });
     expect(await (await fetch(link!)).text()).toBe("a picture");

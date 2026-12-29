@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::hash::{Hash, Hasher};
-use std::io::{ErrorKind, Read};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Local};
@@ -14,8 +14,10 @@ use crate::after;
 use crate::draft::Draft;
 use crate::error::{Error, Result};
 use crate::film_frame;
+use crate::fix_files::is_same_file;
+use crate::names::slug;
 use crate::recycle::bin;
-use crate::store::{Store, folder_name, folders, is_plain, slug, write_whole};
+use crate::store::{Store, folder_name, folders, is_plain, write_whole};
 
 /// In the project's folder, beside the notes.
 const FOLDER: &str = "films";
@@ -199,7 +201,7 @@ impl Store {
         let folder = films.join(&name);
         let mut film = if folder.join(FILE).is_file() { read(&folder)? } else { Film::default() };
         let version = Version { at: at.to_rfc3339(), look: new.look, frame, ..Version::default() };
-        let newest = film.versions.last_mut().filter(|newest| is_same(draft.path(), &folder.join(&newest.file)));
+        let newest = film.versions.last_mut().filter(|newest| is_same_file(draft.path(), &folder.join(&newest.file)));
         let same = newest.is_some();
         if let Some(newest) = newest {
             newest.look = version.look;
@@ -295,25 +297,6 @@ fn listed(project: &str, name: String, folder: PathBuf) -> Option<ListedFilm> {
         Err(problem) => (Film { title: name.clone(), ..Film::default() }, problem.to_string()),
     };
     Some(ListedFilm { project: project.into(), name, folder, film, unreadable })
-}
-
-/// Two files with the same in them. In the cloud copy the older ones aren't there, so there it's never the same.
-fn is_same(one: &Path, other: &Path) -> bool {
-    let size = |path: &Path| fs::metadata(path).map(|about| about.len()).ok();
-    if size(one).is_none() || size(one) != size(other) {
-        return false;
-    }
-    let (Ok(mut one), Ok(mut other)) = (fs::File::open(one), fs::File::open(other)) else { return false };
-    let (mut here, mut there) = (vec![0; 1 << 16], vec![0; 1 << 16]);
-    loop {
-        let Ok(count) = one.read(&mut here) else { return false };
-        if count == 0 {
-            return true;
-        }
-        if other.read_exact(&mut there[..count]).is_err() || here[..count] != there[..count] {
-            return false;
-        }
-    }
 }
 
 #[cfg(test)]
