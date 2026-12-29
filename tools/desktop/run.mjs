@@ -284,6 +284,9 @@ const steps = {
     const fits = "const what = document.querySelector('.note:not(.resizing) .what'); return Boolean(what) && innerHeight > 252 && what.scrollHeight <= what.clientHeight;";
     await until("The small box being as tall as the step", () => app.execute(fits));
     await until("The small box having the keys", () => app.execute("return document.hasFocus();"));
+    // Letting go of Alt waited for a menu that isn't there, and the page stood still until the next key.
+    press("%");
+    await until("The small box answering after Alt", () => app.execute("return true;"));
     // Another window takes them, first the app and then the notebook. Pressing the shortcut once gives them back.
     for (const title of [TITLE, "Dogear"]) {
       place("-Title", title, "-Front");

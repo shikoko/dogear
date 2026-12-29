@@ -124,6 +124,7 @@ pub fn run() {
         .setup(|app| {
             tray::add(app.handle())?;
             icon::fit(app.handle());
+            windows::without_menus(app.handle());
             shortcut::settle(app.handle());
             show_pictures(app)?;
             app.state::<Dogear>().store.nothing_runs();

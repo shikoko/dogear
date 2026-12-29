@@ -28,6 +28,13 @@ pub enum Room {
     Large((u32, u32)),
 }
 
+/// Alt alone does nothing in any of them (target.rs).
+pub fn without_menus(app: &AppHandle) {
+    for hwnd in app.webview_windows().values().filter_map(|window| window.hwnd().ok()) {
+        target::without_menu(hwnd.0 as isize);
+    }
+}
+
 pub fn show_notebook(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(NOTEBOOK) {
         let _ = window.show();
