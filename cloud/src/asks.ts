@@ -21,6 +21,8 @@ export interface Helps {
   /** All of it or, if something goes wrong, nothing. */
   atOnce: <Of>(change: () => Of) => Of;
   changed: () => void;
+  /** The owner's Dogear has to look at everything that's only its own again. */
+  again: () => void;
   /** An AI did something in the project that the owner's Dogear hasn't yet. */
   isBehind: (project: string) => boolean;
 }
@@ -62,9 +64,10 @@ export async function ask({ what, owner, secret, hash: hashed, asked }: Asked, s
   const said = new Said(asked as Record<string, unknown>);
 
   // An invitation is enough for these.
-  if (what === "invitation" || what === "join") {
+  if (what === "invitation" || what === "picture" || what === "join") {
     const stands = await hash(said.text("code"));
     if (what === "invitation") return shared.about(people.invitedTo(stands, people.known(hashed)));
+    if (what === "picture") return shared.picture(people.invitedTo(stands, people.known(hashed)));
     const joined = box.atOnce(() => people.join(stands, secret, hashed, said.text("name")));
     box.changed();
     return joined;
@@ -90,6 +93,8 @@ export async function ask({ what, owner, secret, hash: hashed, asked }: Asked, s
   switch (what) {
     case "unshare":
       box.atOnce(() => shared.unshare(project));
+      // The project is only the owner's again.
+      box.again();
       return DONE;
     case "invite":
       return people.invite(project);

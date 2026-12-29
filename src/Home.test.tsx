@@ -13,6 +13,7 @@ vi.mock("./planApi", () => planApi);
 vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
+vi.mock("./usePeople");
 
 function note(text: string, status: Status, words: Partial<Listed["note"]> = {}, project = "Lantern"): Listed {
   const empty = { fix: "", app: "a.exe", window: "", at: `at ${text}`, picture: "picture.png", clip: "", frames: [], clipSeconds: 0, problem: "" };

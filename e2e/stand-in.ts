@@ -192,6 +192,8 @@ function standIn(answers: Answers) {
     if (answers.hangs?.includes(command)) return new Promise(() => {});
     const failure = answers.fails?.[command];
     if (failure) throw failure;
+    // An invitation is answered once.
+    if (answers.others?.invitation && /^(join_project|not_now)$/.test(command)) answers.others.invitation = null;
     if (answers.others && command in answers.others) return answers.others[command];
     if (command === "overview") return answers.overview;
     if (command === "notes") return structuredClone(notes);

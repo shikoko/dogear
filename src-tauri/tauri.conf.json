@@ -83,6 +83,7 @@
     }
   },
   "plugins": {
+    "deep-link": { "desktop": { "schemes": ["dogear"] } },
     "updater": {
       "endpoints": ["https://github.com/shikoko/dogear/releases/latest/download/latest.json"],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJGNjlFRDNFMTk1RDhEM0QKUldROWpWMFpQdTFwTHhiR29XM2dTdWdocEJIM0tDdzdMZmVmUmJzejJxNmtpcjZJRVprK0gva0EK",

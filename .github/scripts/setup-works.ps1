@@ -79,6 +79,11 @@ function Read-Answer($AI, [string]$When, [string]$Question) {
   if (-not $answer.Wait(20000) -or $answer.Result -notlike '*"result"*') { Stop-Check "$When, the AI got no answer from Dogear: $($answer.Result)" }
   return $answer.Result
 }
+# An invitation's link opens the Dogear that's installed.
+function Test-Links([string]$When) {
+  $opens = (Get-ItemProperty "$links\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
+  if ($opens -ne "`"$folder\dogear.exe`" `"%1`"") { Stop-Check "$When, the link of an invitation opens: $opens" }
+}
 function Test-AIs([string]$When) {
   $question = '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_notes","arguments":{}}}'
   foreach ($ai in $ais) { Read-Answer $ai $When $question | Out-Null }
@@ -93,6 +98,7 @@ foreach ($kind in "just me", "everyone") {
   $everyone = $kind -eq "everyone"
   $ais = @()
   $registry = if ($everyone) { "HKLM:\$entry" } else { "HKCU:\$entry" }
+  $links = if ($everyone) { "HKLM:\Software\Classes\dogear" } else { "HKCU:\Software\Classes\dogear" }
   $menu = if ($everyone) { $env:ProgramData } else { $env:APPDATA }
   $shortcut = "$menu\Microsoft\Windows\Start Menu\Programs\Dogear.lnk"
 
@@ -107,10 +113,12 @@ foreach ($kind in "just me", "everyone") {
   "" | & "$folder\dogear-hear.exe"
   if ($LASTEXITCODE -ne 0) { Stop-Check "Installed for $kind, the program that listens ended with $LASTEXITCODE." }
   if ($about.UninstallString -notlike "*dogear-uninstall.exe*") { Stop-Check "Uninstalling opens $($about.UninstallString), not Dogear's own window." }
+  Test-Links "Installed for $kind"
   Write-Output "Installed version $($about.DisplayVersion) for $kind, in $folder."
 
-  Start-Process "$folder\dogear.exe"
-  Test-Opens "Installed for $kind"
+  # As the page of an invitation opens it. This one is from nowhere.
+  Start-Process "dogear://join/dogear-$([Guid]::NewGuid().ToString("N")).workers.dev/$([Guid]::NewGuid().ToString("N"))"
+  Test-Opens "Installed for $kind, with an invitation"
   $place = Get-Place "70,50,870,550"
   Close-Window
   Stop-Dogear
@@ -119,10 +127,13 @@ foreach ($kind in "just me", "everyone") {
   # Meanwhile an AI is connected, and stays connected.
   $ais += Connect-AI
   Remove-Item "$folder\dogear-uninstall.exe"
+  # The versions before this one didn't have it.
+  Remove-Item $links -Recurse
   $update = Start-Process $Setup -ArgumentList "/P", "/UPDATE", "/R", "`"/INSTALLED=$folder`"" -PassThru
   if (-not (Wait-Until 30 { $update.HasExited -or (Test-Window "Updating Dogear") }) -or $update.HasExited) { Stop-Check "The update's window didn't open." }
   if (-not $update.WaitForExit(180000)) { Stop-Check "The update didn't finish in 3 minutes." }
   if (-not (Test-Path "$folder\dogear-uninstall.exe")) { Stop-Check "The update didn't install its files in $folder." }
+  Test-Links "Updated for $kind"
   Test-Opens "Updated for $kind"
   if ((Get-Place) -ne $place) { Stop-Check "Dogear was at $place, and after the update it's at $(Get-Place)." }
   Test-AIs "Updated for $kind"
@@ -140,7 +151,7 @@ foreach ($kind in "just me", "everyone") {
   Set-Content "$notes\.speech\model\large.bin" "A model"
   Start-Process "$folder\uninstall.exe" -ArgumentList "/S" -Wait
   if (-not (Wait-Until 60 { -not (Test-Path $registry) -and -not (Test-Path $folder) })) { Stop-Check "Uninstalling left Dogear in $folder." }
-  foreach ($left in $shortcut, "$notes\.speech") {
+  foreach ($left in $shortcut, "$notes\.speech", $links) {
     if (Test-Path $left) { Stop-Check "Uninstalling left $left." }
   }
   Write-Output "Uninstalled for $kind."

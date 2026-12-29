@@ -832,6 +832,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tempfile",
  "thiserror 2.0.24",
+ "tokio",
  "windows",
  "windows-capture",
 ]

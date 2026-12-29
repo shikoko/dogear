@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Listed, Status } from "./api";
-import { BarsDots, HomeDots, StatusDots } from "./dots";
+import { BarsDots, HomeDots, PeopleDots, StatusDots } from "./dots";
 import type { Film } from "./filmApi";
 import { FilmList } from "./FilmList";
 import { AllIcon, PlusIcon } from "./icons";
@@ -10,11 +10,13 @@ import type { Plan } from "./planApi";
 import { PlanList } from "./PlanList";
 import { Item } from "./SidebarItem";
 
-export type Overall = "home" | "statistics";
+export type Overall = "home" | "statistics" | "people";
 
 interface Props {
-  /** Which of the two pages about all of it is showing, if one is. */
+  /** Which of the pages about all of it is showing, if one is. */
   overall: Overall | null;
+  /** How many are in the project. 0 if it's only yours, and null for all the projects together. */
+  people: number | null;
   onOverall: (page: Overall) => void;
   /** The project's, or everyone's. */
   notes: Listed[];
@@ -37,7 +39,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children, ...film }: Props) {
+export function Sidebar({ overall, people, onOverall, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children, ...film }: Props) {
   return (
     <nav className="sidebar" aria-label="Notebook">
       {children}
@@ -47,6 +49,11 @@ export function Sidebar({ overall, onOverall, notes, status, onStatus, plans, pl
       <Item on={overall === "statistics"} onClick={() => onOverall("statistics")}>
         <BarsDots /> <b>Statistics</b>
       </Item>
+      {people !== null && (
+        <Item on={overall === "people"} onClick={() => onOverall("people")}>
+          <PeopleDots /> <b>People</b> {people > 0 && <span>{people}</span>}
+        </Item>
+      )}
       <h2>Test plans</h2>
       <PlanList plans={plans} on={planOn} onPlan={onPlan} onRound={onRound} />
       <Item on={planOn === ""} onClick={onAddPlan}>

@@ -1,0 +1,71 @@
+/* Somebody's name, the same everywhere: a label in their own colour, as tall as the words it's among need. */
+.person {
+  --who: #c9e265;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
+  height: 1.72em;
+  padding: 0 0.55em;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: middle;
+  color: var(--who);
+  background: color-mix(in srgb, var(--who) 16%, transparent);
+  border-radius: 4px;
+}
+
+/* There are as many colours as here, and then they start over (Name.tsx). */
+.person-2 {
+  --who: #f19be8;
+}
+
+.person-3 {
+  --who: #e6b98f;
+}
+
+.person-4 {
+  --who: #a9c7ff;
+}
+
+.person-5 {
+  --who: #ffab97;
+}
+
+.person-6 {
+  --who: #9fe3c8;
+}
+
+.person-7 {
+  --who: #d5bcff;
+}
+
+.person-8 {
+  --who: #e5d98f;
+}
+
+/* It says its own words, whatever the words around it do with theirs. */
+.person > span {
+  overflow: hidden;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+/* In a sentence it's a part of the line, so that the line stays as tall as the others. */
+:is(h1, p) > .person {
+  display: inline;
+  padding: 0.04em 0.28em 0.08em;
+  font-size: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+  border-radius: 0.2em;
+}
+
+/* Over a picture the background has to be its own. */
+.big-picture h1 > .person {
+  background: color-mix(in srgb, var(--who) 24%, #0a0c11d9);
+}

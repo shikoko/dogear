@@ -115,8 +115,9 @@ keeps a few dates and numbers of those, and none of your words or pictures.
   first.
 - **Only the last seconds.** They're kept in memory while the app is in front, and thrown away unless you make a note.
 - **Only on your PC.** Notes are files in your own folder, and Dogear doesn't send them anywhere, unless you turn on
-  [the cloud copy](#read-them-from-anywhere) for a project. Otherwise it only goes online to ask GitHub for new versions,
-  which you can turn off, and to download what it needs to [listen to you](#or-just-say-it), once you turn that on.
+  [the cloud copy](#read-them-from-anywhere) for a project, or [share one](#test-it-with-others). Otherwise it only goes
+  online to ask GitHub for new versions, which you can turn off, and to download what it needs to
+  [listen to you](#or-just-say-it), once you turn that on.
 - **Your voice only while you hold the key.** It's written down on your PC, and isn't kept.
 
 You can pause it at any time, in its window or from its icon by the clock.
@@ -171,6 +172,12 @@ Claude can also read and answer your notes in the cloud and on your phone, while
 private copy of the projects you choose in your own Cloudflare account, which is free up to 10 GB. It's off until you set it
 up in the settings, under **Cloud copy**. [Reading your notes from anywhere](docs/cloud-copy.md) says how, and what leaves
 your PC.
+
+### Test it with others
+
+Invite others to a project with a link, under **People** in the notebook. Everyone in it sees the same test plans and notes,
+with their pictures and videos, and can add their own. It goes through your cloud copy, and the others only need Dogear.
+[Testing a project with others](docs/sharing.md) says how, and what they see.
 
 ### Tell Claude more
 

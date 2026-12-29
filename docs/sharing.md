@@ -1,0 +1,46 @@
+# Testing a project with others
+
+You can invite others to a project. Everyone in it sees the same test plans, notes and films, and can start any test plan.
+
+## Invite someone
+
+1. Set up the [cloud copy](cloud-copy.md), if you haven't. The project is shared through it. Only you need an account at
+   Cloudflare.
+2. In the notebook, choose the project and open **People**.
+3. Type your name, press **Copy the invitation**, and paste the link in any chat.
+
+An invitation works for one person, for 7 days. **Take it back** stops it before that. Make another one for someone else.
+
+## Accept an invitation
+
+1. Open the link. If you don't have Dogear, get it from that page first, and then come back to it.
+2. Press **Open Dogear**.
+3. Type your name, and choose which app on your PC the project is about. If it isn't open yet, choose it later in the
+   settings.
+4. Press **Join**. The project's plans and notes come to your PC.
+
+The app you choose is recorded for your notes, like any app you add yourself.
+
+## What everyone sees
+
+- The test plans, the answers to them and how their commands went. What a command printed stays on the PC where it ran.
+- The notes, with their pictures, videos and the last 300 lines of the app's log.
+- The films your AI sent, and what each of you said about them.
+- Everyone's name, when they were there last, which version of the app they ran, and the git branch and commit on their PC.
+
+Your other projects stay yours alone. A test plan can have commands. You see each one first, and it only runs when you press
+**Run**.
+
+## Where it's kept
+
+In the cloud copy of whoever shares the project, and what the others add counts in its 9 GB. For a shared project, what's there
+is what counts. Everyone's PC has all of it too, so you can go on without the internet. What you do then is sent later. If two
+people change the same note, both changes stay.
+
+A fixed note's pictures and videos are deleted there right away, and its words after 30 days.
+
+## Leave, or stop sharing
+
+- **Leave** takes the project off your PC. It goes to the Recycle Bin, and what you answered and noted stays with the others.
+- Whoever shares it can **Remove** someone. The project goes to the Recycle Bin on that PC.
+- **Stop sharing** makes it yours alone again, with what the others added.

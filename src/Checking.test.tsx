@@ -19,6 +19,7 @@ vi.mock("./planApi", () => ({ plans: async () => [], backToStep: vi.fn() }));
 vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
+vi.mock("./usePeople");
 
 const writeText = vi.fn<(text: string) => Promise<void>>();
 /** What's on the disk: the made-up app changes it, as the real one does. */

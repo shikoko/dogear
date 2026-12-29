@@ -22,6 +22,7 @@ vi.mock("./planApi", () => ({ plans: async () => [], backToStep: vi.fn() }));
 vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
+vi.mock("./usePeople");
 
 function note(id: string, words: Partial<Listed["note"]>, rest: Partial<Listed> = {}): Listed {
   const files = { picture: "picture.png", clip: "clip.mp4", frames: ["frames/01-9.6s-before.jpg", "frames/02-0.0s-before.jpg"] };

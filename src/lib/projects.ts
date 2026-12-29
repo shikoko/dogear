@@ -12,9 +12,10 @@ export interface Project {
   check: number;
 }
 
-/** Every project there is, by name: one can have only an app so far, or only a plan. */
-export function projectsOf({ apps, names }: Settings, notes: Listed[], plans: Plan[]): Project[] {
-  const folders = new Set([...apps, ...notes, ...plans].map((it) => it.project));
+/** Every project there is, by name: one can have only an app so far, or only a plan, or be `shared` and nothing of it has
+ *  come yet. */
+export function projectsOf({ apps, names }: Settings, notes: Listed[], plans: Plan[], shared: { project: string }[] = []): Project[] {
+  const folders = new Set([...apps, ...notes, ...plans, ...shared].map((it) => it.project));
   return [...folders]
     .map((folder) => ({
       folder,

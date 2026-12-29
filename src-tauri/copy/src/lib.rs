@@ -14,5 +14,7 @@ pub mod version;
 pub mod what;
 
 pub use kept::Kept;
+/// What nobody can guess: what a Dogear shows where someone shares a project with it.
+pub use key::secret;
 pub use problem::{Problem, Result};
 pub use turn_off::turn_off;

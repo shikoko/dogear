@@ -23,16 +23,19 @@ export function CloudOn({ now, names, problem, ask }: Props) {
         <span>Copied from this PC</span>
         <State now={now} problem={problem} />
         <div className="projects">
-          {now.projects.map(({ project, on, notes, size }) => (
-            <label key={project}>
+          {now.projects.map(({ project, on, shared, notes, size }) => (
+            <label key={project} title={shared ? "Others are in it. Its People page has Stop sharing." : undefined}>
               <input
                 type="checkbox"
                 checked={on}
-                disabled={deleting}
+                disabled={deleting || shared}
                 onChange={(event) => void ask(cloud.copyProject(project, event.target.checked))}
               />
               {names[project] ?? project}
-              <span>{on ? amount(notes, size) : "Not copied"}</span>
+              <span>
+                {shared && "Shared, "}
+                {on ? amount(notes, size) : "Not copied"}
+              </span>
             </label>
           ))}
         </div>
@@ -47,7 +50,8 @@ export function CloudOn({ now, names, problem, ask }: Props) {
           <>
             <p>
               This deletes the copy and its server from your Cloudflare account. Your notes stay on this PC. If you set it
-              up again, you add it to Claude again too.
+              up again, you add it to Claude again too.{" "}
+              {now.projects.some((it) => it.shared) && <b>The people in your shared projects can&apos;t go on with them.</b>}
             </p>
             <PixelButton
               disabled={deleting}

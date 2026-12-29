@@ -14,6 +14,7 @@ vi.mock("./planApi", () => planApi);
 vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
+vi.mock("./usePeople");
 
 function note(project: string, text: string, status: Status = "new", window = ""): Listed {
   const empty = { fix: "", at: "", picture: "", clip: "", frames: [], clipSeconds: 0, problem: "" };

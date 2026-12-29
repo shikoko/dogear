@@ -3,6 +3,9 @@
 
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 
+/** The driver waits five minutes for a page that doesn't answer. No step here needs more than this, in milliseconds. */
+const PATIENCE = 30_000;
+
 export async function startSession(server, application) {
   const response = await fetch(`${server}/session`, {
     method: "POST",
@@ -13,7 +16,9 @@ export async function startSession(server, application) {
   });
   const body = await response.json();
   if (!response.ok || body.value?.error) throw new Error(`Couldn't start the app: ${body.value?.message ?? response.status}`);
-  return new Session(server, body.value.sessionId);
+  const session = new Session(server, body.value.sessionId);
+  await session.call("POST", "/timeouts", { pageLoad: PATIENCE, script: PATIENCE });
+  return session;
 }
 
 class Session {
@@ -26,6 +31,9 @@ class Session {
       method,
       headers: body ? { "content-type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(3 * PATIENCE),
+    }).catch((error) => {
+      throw new Error(`The driver didn't answer ${method} ${path} (${JSON.stringify(body)?.slice(0, 200)}): ${error.message}`, { cause: error });
     });
     const answer = await response.json().catch(() => ({}));
     if (!response.ok || answer.value?.error) {
@@ -134,6 +142,6 @@ class Session {
   }
 
   async quit() {
-    await fetch(this.base, { method: "DELETE" }).catch(() => {});
+    await fetch(this.base, { method: "DELETE", signal: AbortSignal.timeout(PATIENCE) }).catch(() => {});
   }
 }

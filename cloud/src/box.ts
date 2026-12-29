@@ -228,6 +228,7 @@ export class Box extends DurableObject<Env> {
       haveCome: (keys) => this.haveCome(keys),
       atOnce: (change) => this.ctx.storage.transactionSync(change),
       changed: () => this.lookAgain(),
+      again: () => this.changed(),
       isBehind: (project) => this.news().done.some(({ did }) => (did as { project: string }).project === project),
     });
     // Not after each look for news, as that comes every half a minute from every PC.

@@ -1,5 +1,6 @@
 import type { Status } from "./api";
 import type { Kind } from "./lib/labels";
+import { NAME } from "./lib/wordmark";
 import type { SettingsPage } from "./Settings";
 
 // Pictures made of little lights, as in Mathom. In a row, # is lit, + is lit in yellow, o is half lit, . is off, and a
@@ -232,16 +233,22 @@ export const BackDots = () => (
   <Dots rows={["   #   ", "  #    ", " #     ", "#######", " #     ", "  #    ", "   #   "]} size={13 / 7} />
 );
 
-/** The pages of the settings: a window, a pencil, a plug, a cloud, and something that comes down. */
+/** Two people. */
+const PEOPLE = [".##....", ".##.##.", "....##.", "####...", "####.##", "####.##", "####.##"];
+
+/** The pages of the settings: a window, a pencil, a plug, a cloud, the people, and something that comes down. */
 const SETTINGS: Record<SettingsPage, string[]> = {
   apps: ["#######", "#.....#", "#######", "#.....#", "#.....#", "#.....#", "#######"],
   noting: [".....##", "....###", "...###.", "..###..", ".###...", "###....", "##....."],
   ai: ["..#.#..", "..#.#..", ".#####.", ".#####.", "..###..", "...#...", "...#..."],
   cloud: [".......", "..###..", ".####..", "######.", "#######", ".#####.", "......."],
+  people: PEOPLE,
   updates: ["...#...", "...#...", ".#####.", "..###..", "...#...", ".......", "#######"],
 };
 
 export const SettingsDots = ({ page }: { page: SettingsPage }) => <Dots rows={SETTINGS[page]} size={18 / 7} />;
+
+export const PeopleDots = () => <Dots rows={PEOPLE} size={18 / 7} />;
 
 /** Where Dogear opens. */
 export const HomeDots = () => (
@@ -291,16 +298,6 @@ export function NumberDots({ text, size }: { text: string; size: number }) {
   const rows = Array.from({ length: 7 }, (_, row) => each.map((digit) => digit[row]).join("."));
   return <Dots rows={rows} size={size} className="number" label={text} />;
 }
-
-const NAME = [
-  "####...###...####.#####..###..####..+++",
-  "#...#.#...#.#.....#.....#...#.#...#..++",
-  "#...#.#...#.#.....#.....#...#.#...#...+",
-  "#...#.#...#.#..##.####..#####.####.....",
-  "#...#.#...#.#...#.#.....#...#.#.#......",
-  "#...#.#...#.#...#.#.....#...#.#..#.....",
-  "####...###...####.#####.#...#.#...#....",
-];
 
 /** Dogear's name, with the folded corner after it. `lit` is how much of it is lit from the left, from 0 to 1. */
 export function Wordmark({ size = 2.9, lit = 1 }: { size?: number; lit?: number }) {

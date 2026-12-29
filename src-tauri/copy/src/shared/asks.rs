@@ -1,6 +1,7 @@
 //! What Dogear asks the server about a shared project (cloud/src/asks.ts, at /shared).
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -134,9 +135,16 @@ impl Server {
         self.ask_at::<Done>(&format!("shared/{what}"), with).map(|Done {}| ())
     }
 
-    /// Shares a project of your own, or calls it something else. `called` is your own name.
-    pub fn share(&self, project: &str, name: &str, called: &str) -> Result<()> {
-        self.done("share", &json!({ "project": project, "name": name, "as": called }))
+    /// Shares a project of your own, or calls it something else. `called` is your own name. False if an AI did something in
+    /// it that has to be done here first.
+    pub fn share(&self, project: &str, name: &str, called: &str) -> Result<bool> {
+        #[derive(Deserialize)]
+        struct Shared {
+            #[serde(default)]
+            done: bool,
+        }
+        let with = json!({ "project": project, "name": name, "as": called });
+        self.ask_at::<Shared>("shared/share", &with).map(|Shared { done }| done)
     }
 
     /// Nobody else is in it any more, and it's only yours.
@@ -163,6 +171,12 @@ impl Server {
     /// What an invitation is for, before you take it.
     pub fn about(&self, code: &str) -> Result<About> {
         self.ask_at("shared/invitation", &json!({ "code": code }))
+    }
+
+    /// A picture of the project, for the page of the invitation. False if there's none.
+    pub fn picture(&self, code: &str, to: &Path) -> Result<bool> {
+        let link: Option<String> = self.ask_at("shared/picture", &json!({ "code": code }))?;
+        link.map_or(Ok(false), |link| self.download(&link, to))
     }
 
     /// If the answer gets lost, it can be asked again with the same secret.

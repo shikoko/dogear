@@ -328,7 +328,12 @@ fn a_folder_or_a_file_thats_missing_comes_back() {
     // A single note is.
     fs::remove_dir_all(ana.file(&lamp)).unwrap();
     ana.round();
-    assert_eq!(there.server().about(&owner.server().invite("Town").unwrap().code).unwrap().notes, 1);
+    let code = owner.server().invite("Town").unwrap().code;
+    assert_eq!(there.server().about(&code).unwrap().notes, 1);
+    // Whoever is invited sees the picture of the one that's left.
+    let seen = ana.store.root().join(".invitation");
+    assert!(there.server().picture(&code, &seen).unwrap());
+    assert_eq!(fs::read(&seen).unwrap(), owner.bytes(&format!("{door}/picture.png")));
 }
 
 #[test]

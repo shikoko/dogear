@@ -51,6 +51,10 @@ export class Shelf {
     return new Map([...all].map(({ path, text, at }) => [path, { text, at }]));
   }
 
+  text(path: string): string | undefined {
+    return this.sql.exec<{ text: string }>("SELECT text FROM texts WHERE path = ?", path).toArray()[0]?.text;
+  }
+
   sizes(): Record<string, number> {
     const all = this.sql.exec<{ path: string; size: number }>("SELECT path, size FROM files");
     return Object.fromEntries([...all].map(({ path, size }) => [path, size]));

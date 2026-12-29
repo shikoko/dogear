@@ -71,6 +71,8 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
 | `../cloud/`, `cloud/` | The cloud copy's server: what runs at Cloudflare, and the notes code in it as WebAssembly |
 | `../cloud/src/shared.ts`, `people.ts`, `locks.ts`, `versions.ts`, `asks.ts` | In that server, a project that several people work on: who's in it, who's on which plan, and what changed when |
+| `together.rs`, `people_page.rs`, `person_key.rs`, `src/PeoplePage.tsx`, `src/Members.tsx`, `src/Roster.tsx` | The people in a project, everyone you test with, and keeping the shared projects up to date in the background |
+| `invitation.rs`, `src/Invitation.tsx`, `src/YouAreIn.tsx`, `../cloud/src/join.ts` | An invitation: its page in the browser, the one in Dogear, and joining |
 | `notes/src/shared.rs`, `copy/src/shared.rs` | The same project on a PC: putting what comes in its place together with what was changed here, and keeping up with the cloud copy |
 | `mcp/cloud.rs`, `mcp/cloud_words.rs`, `done.rs` | The same tools in the cloud, what's worded differently there, and doing on the PC what an AI did there |
 | `hear/` | `dogear-hear.exe`, a program of its own that listens to the microphone and writes down what you say |
@@ -587,8 +589,8 @@ it. How it works:
 - `cloud.json`, beside the notes, has which projects are copied and where. What's secret is in Windows' password store.
 
 **Sharing a project** lets several people test it together. Bogdan asked for it on 2026-12-29: one place that's right, and a
-test plan that locks when someone starts it, so that nobody tests the same thing twice. The part at Cloudflare is written, and so is
-what keeps a PC up to date with it. There's nothing of it in the app yet, and Bogdan said yes to the drawings.
+test plan that locks when someone starts it, so that nobody tests the same thing twice. Inviting people and working on the same
+project is written. The lock is there on the server, and not in the app yet. `docs/sharing.md` says how to use it.
 
 What Bogdan decided, on the drawings:
 
@@ -633,13 +635,26 @@ How a PC follows it (`copy/src/shared.rs`, `notes/src/shared.rs`):
 - How a plan's commands went comes to everyone, and what they printed stays on the PC where they ran (`runs_elsewhere.rs`).
 - What this Dogear doesn't understand stays there as it is, and a newer Dogear looks at it again.
 
+How the app does it (`people_page.rs`, `invitation.rs`, `together.rs`):
+
+- The first invitation shares the project, and also turns it on in the owner's cloud copy, where it can't be turned off while
+  it's shared. Stopping keeps it on the owner's PC and in their cloud copy, with what the others added.
+- The invitation is a web page on the owner's server (`cloud/src/join.ts`). Looking at it changes nothing, as chats do that too.
+  Its button opens `dogear://join/…`, which Dogear's installer tells Windows about. Dogear only opens one from `workers.dev`,
+  asks that server who invites you, and shows it. It joins when you press **Join**, and not before.
+- What a PC shows its server is made there, and is with the Windows passwords. It stays after you leave a project, so you're
+  the same person with the same name if you come back.
+- You're called the same in all your projects. If somebody already has your new name in one of them, it changes in none.
+- A project you join gets a folder of its own. If you have one with that name, the new one is called "Town with Bogdan". The app
+  you choose for it goes there, with its new notes. It goes back to its earlier project when you leave.
+- Leaving, or being removed, puts the project's folder in the Recycle Bin on that PC. If you were removed, the notebook says so.
+- About each PC the others see its version of the app, the branch, the commit and how far behind it is, and nothing else.
+
 What's next, in this order:
 
-1. The pages: **People**, the invitation in the browser and in Dogear, the roster, and names as labels. With them, the app
-   starts to follow the projects it shares.
-2. The lock in the app: starting, Alt+A, a note that a locked plan checks, handing it back, taking over, and the small box.
-3. Who answered and noted what, **Same here**, and what each PC has pulled and built.
-4. Plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
+1. The lock in the app: starting, Alt+A, a note that a locked plan checks, handing it back, taking over, and the small box.
+2. Who answered and noted what, and **Same here**.
+3. Plans for one person or for everyone, choosing between answers, and steps that are only for whoever does git.
 
 Choices made on the way:
 
@@ -735,7 +750,9 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 ## Not checked yet
 
 - Sharing a project with the real Cloudflare account, on two real PCs, and how much of what's free it takes there. The tests have
-  the real server on one computer, with three made-up people and an AI.
+  the real server on one computer, with three made-up people and an AI. On GitHub's Windows machine the real app invites
+  someone, joins as them with another folder of notes, and takes them out again. There one Dogear is open at a time.
+- An invitation opened from a chat, in a real browser that asks whether it may open Dogear.
 - The numbers in the small box with Feast of the Forgotten, whose side isn't built yet. On GitHub's Windows machine the test
   itself plays the app.
 - One video for several notes through the real cloud copy. Bogdan set the copy up on 2026-12-25 with their own Cloudflare

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use dogear_notes::store::Store;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::asks::{Invited, Lock, Member, Person, Project};
@@ -26,7 +27,8 @@ pub struct Shares {
 }
 
 /// How a shared project is, and who's in it.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct OfProject {
     pub name: String,
     pub members: Vec<Member>,

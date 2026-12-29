@@ -1,7 +1,8 @@
 //! Keeps the cloud copy up to date (copy/ says how). One thread does everything about it, one thing after another, so
 //! that nothing is sent while the copy is being deleted. Nothing leaves this computer until you've set it up and turned
-//! a project on.
+//! a project on, or joined somebody else's. together.rs has the projects that are shared.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -16,6 +17,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::cloud_key;
 use crate::state::Dogear;
+use crate::together::{Rounds, Went};
 use crate::turns::lock;
 
 /// Sent to the windows when something about the cloud copy changed.
@@ -24,11 +26,11 @@ pub const CLOUD: &str = "cloud";
 /// How often it looks whether a note changed. It's copied once nothing has changed since the look before.
 const LOOK_EVERY: Duration = Duration::from_secs(3);
 /// An AI may have done something there.
-const EVERY: Duration = Duration::from_secs(30);
+pub const EVERY: Duration = Duration::from_secs(30);
 /// The same while no project is turned on, and after something that won't be right a minute later.
-const SELDOM: Duration = Duration::from_secs(5 * 60);
+pub const SELDOM: Duration = Duration::from_secs(5 * 60);
 /// After Cloudflare couldn't be reached.
-const AGAIN: Duration = Duration::from_secs(60);
+pub const AGAIN: Duration = Duration::from_secs(60);
 /// How long a new server may take before its address works.
 const NEW: Duration = Duration::from_secs(3 * 60);
 
@@ -41,6 +43,14 @@ pub enum Wanted {
 pub struct Cloud {
     known: Mutex<Known>,
     wake: Condvar,
+    /// Held while the thread does something.
+    busy: Mutex<()>,
+}
+
+/// While it's there, the thread does nothing. After it, it looks at everything again.
+pub struct Still<'a> {
+    cloud: &'a Cloud,
+    _busy: MutexGuard<'a, ()>,
 }
 
 #[derive(Default)]
@@ -54,13 +64,35 @@ pub struct Known {
     /// It couldn't be reached the last time.
     pub offline: bool,
     pub problem: String,
+    /// How it went with the shared projects, by the address of the cloud copy they're in.
+    pub went: BTreeMap<String, Went>,
+    /// The names of the projects that this PC isn't in any more, since Dogear was opened.
+    pub out: Vec<String>,
     /// What's copied is something else now.
     changed: bool,
+    /// How many want it to be still.
+    stilled: usize,
+}
+
+impl Known {
+    /// The thread should stop what it's doing, as you've asked for something.
+    pub fn is_wanted(&self) -> bool {
+        self.changed || self.stilled > 0
+    }
+
+    /// Your own cloud copy is new, or gone. What others share with you goes on.
+    fn begin_again(&mut self, kept: Kept, problem: String) {
+        self.went.remove("");
+        (self.kept, self.problem) = (kept, problem);
+        (self.wanted, self.left, self.offline) = (None, 0, false);
+        self.step.clear();
+    }
 }
 
 impl Cloud {
     pub fn open(root: &Path) -> Self {
-        Self { known: Mutex::new(Known { kept: Kept::load(root), ..Known::default() }), wake: Condvar::new() }
+        let known = Known { kept: Kept::load(root), ..Known::default() };
+        Self { known: Mutex::new(known), wake: Condvar::new(), busy: Mutex::new(()) }
     }
 
     pub fn known(&self) -> MutexGuard<'_, Known> {
@@ -81,18 +113,35 @@ impl Cloud {
         let _ = app.emit(CLOUD, ());
     }
 
+    /// Waits until the thread is done with what it's doing, which it stops soon.
+    pub fn still(&self) -> Still<'_> {
+        self.known().stilled += 1;
+        Still { cloud: self, _busy: lock(&self.busy) }
+    }
+
     /// Waits a little, or until you ask for something. True if you did.
     fn wait(&self) -> bool {
-        let known = self.known();
-        let waited = self.wake.wait_timeout_while(known, LOOK_EVERY, |known| !known.changed);
-        let (mut known, _) = waited.unwrap_or_else(PoisonError::into_inner);
+        let waited = self.wake.wait_timeout_while(self.known(), LOOK_EVERY, |known| !known.changed);
+        let (known, _) = waited.unwrap_or_else(PoisonError::into_inner);
+        let mut known = self.wake.wait_while(known, |known| known.stilled > 0).unwrap_or_else(PoisonError::into_inner);
         std::mem::take(&mut known.changed)
+    }
+}
+
+impl Drop for Still<'_> {
+    fn drop(&mut self) {
+        let mut known = self.cloud.known();
+        known.stilled -= 1;
+        known.changed = true;
+        drop(known);
+        self.cloud.wake.notify_all();
     }
 }
 
 pub fn start(app: AppHandle) {
     thread::spawn(move || {
-        let mut keeper = Keeper { app, copying: None, next: Instant::now(), looked: 0, copied: 0 };
+        let rounds = Rounds::default();
+        let mut keeper = Keeper { app, copying: None, rounds, next: Instant::now(), looked: 0, copied: 0 };
         loop {
             keeper.turn();
         }
@@ -103,6 +152,7 @@ struct Keeper {
     app: AppHandle,
     /// None until the first time, and once something about the server is different.
     copying: Option<Copying>,
+    rounds: Rounds,
     /// When it's time again, also if no note changed.
     next: Instant,
     /// How the notes were at the last look, and when they were copied.
@@ -115,30 +165,32 @@ impl Keeper {
         let app = self.app.clone();
         let dogear = app.state::<Dogear>();
         let asked = dogear.cloud.wait();
+        let _busy = lock(&dogear.cloud.busy);
         let (wanted, kept) = {
             let mut known = dogear.cloud.known();
             (known.wanted.take(), known.kept.clone())
         };
+        let is_none = kept.projects.is_empty() && kept.shared.is_empty();
+        let stamp = if is_none { 0 } else { dogear.store.stamp() };
+        let still = std::mem::replace(&mut self.looked, stamp) == stamp;
+        let is_new = asked || (still && stamp != self.copied);
+        if is_new {
+            self.copied = stamp;
+        }
         match (wanted, &kept.made) {
             (Some(Wanted::SetUp { key }), None) => self.set_up(&dogear, &key),
             (Some(Wanted::TurnOff), Some(made)) => self.turn_off(&dogear, made),
-            (_, Some(made)) => {
-                let stamp = if kept.projects.is_empty() { 0 } else { dogear.store.stamp() };
-                let still = std::mem::replace(&mut self.looked, stamp) == stamp;
-                if asked || (still && stamp != self.copied) || Instant::now() >= self.next {
-                    self.copied = stamp;
-                    self.copy(&dogear, made, &kept.projects);
-                }
-            }
-            (_, None) => {}
+            (_, Some(made)) if is_new || Instant::now() >= self.next => self.copy(&dogear, made, &kept),
+            _ => {}
         }
+        self.rounds.turn(&self.app, &dogear, is_new);
     }
 
-    fn copy(&mut self, dogear: &Dogear, made: &Made, projects: &[String]) {
-        let result = self.round(dogear, made, projects);
+    fn copy(&mut self, dogear: &Dogear, made: &Made, kept: &Kept) {
+        let result = self.round(dogear, made, kept);
         self.next = Instant::now()
             + match &result {
-                Ok(()) if projects.is_empty() => SELDOM,
+                Ok(()) if kept.projects.is_empty() => SELDOM,
                 Ok(()) => EVERY,
                 Err(Problem::Offline) => AGAIN,
                 Err(_) => SELDOM,
@@ -153,7 +205,7 @@ impl Keeper {
         });
     }
 
-    fn round(&mut self, dogear: &Dogear, made: &Made, projects: &[String]) -> Result<(), Problem> {
+    fn round(&mut self, dogear: &Dogear, made: &Made, kept: &Kept) -> Result<(), Problem> {
         let copying = match &mut self.copying {
             Some(copying) => copying,
             none => {
@@ -172,10 +224,10 @@ impl Keeper {
             }
         };
         let (app, cloud) = (&self.app, &dogear.cloud);
-        let standing = copying.round(&dogear.store, &dogear.settings(), projects, &[], &mut |left| {
+        let standing = copying.round(&dogear.store, &dogear.settings(), &kept.projects, &kept.mine(), &mut |left| {
             let (stop, news) = {
                 let mut known = cloud.known();
-                (known.changed, std::mem::replace(&mut known.left, left) != left)
+                (known.is_wanted(), std::mem::replace(&mut known.left, left) != left)
             };
             if news {
                 let _ = app.emit(CLOUD, ());
@@ -196,9 +248,10 @@ impl Keeper {
 
     fn set_up(&mut self, dogear: &Dogear, key: &str) {
         let say = |step: &str| dogear.cloud.learn(&self.app, |known| known.step = step.into());
+        let without = dogear.cloud.known().kept.without_a_copy();
         let result = Cloudflare::new(key).and_then(|cloudflare| {
             let (made, secrets) = cloudflare.set_up(&mut |step| say(step))?;
-            let kept = Kept { made: Some(made.clone()), ..Kept::default() };
+            let kept = Kept { made: Some(made.clone()), ..without.clone() };
             if let Err(problem) =
                 cloud_key::keep(&made, &secrets).map_err(Problem::from).and_then(|()| kept.save(dogear.store.root()))
             {
@@ -212,9 +265,10 @@ impl Keeper {
             Ok(kept)
         });
         self.copying = None;
+        self.rounds.forget_own();
         dogear.cloud.learn(&self.app, |known| match result {
-            Ok(kept) => *known = Known { kept, ..Known::default() },
-            Err(problem) => *known = Known { problem: problem.to_string(), ..Known::default() },
+            Ok(kept) => known.begin_again(kept, String::new()),
+            Err(problem) => known.begin_again(without, problem.to_string()),
         });
     }
 
@@ -228,6 +282,7 @@ impl Keeper {
 
     fn turn_off(&mut self, dogear: &Dogear, made: &Made) {
         self.copying = None;
+        self.rounds.forget_own();
         self.next = Instant::now() + SELDOM;
         let result = match cloud_key::get(made).map_err(Problem::from) {
             Ok(secrets) => secrets.server(made).and_then(|server| turn_off(&server, &secrets.cloudflare()?, made)),
@@ -238,13 +293,13 @@ impl Keeper {
                 made.name
             )),
         };
-        let root = dogear.store.root();
-        let done = result.and_then(|left| Kept::default().save(root).map(|()| left));
+        let kept = dogear.cloud.known().kept.without_a_copy();
+        let done = result.and_then(|left| kept.save(dogear.store.root()).map(|()| left));
         if done.is_ok() {
             cloud_key::forget(made);
         }
         dogear.cloud.learn(&self.app, |known| match done {
-            Ok(left) => *known = Known { problem: left, ..Known::default() },
+            Ok(left) => known.begin_again(kept, left),
             Err(problem) => {
                 known.step.clear();
                 known.problem =

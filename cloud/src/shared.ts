@@ -152,6 +152,20 @@ export class Shared {
     return Promise.all(files.map((file) => (file ? toDownload(this.env, file.key, FOR_DOGEAR) : null)));
   }
 
+  /** A link to the newest note's picture, for the page of an invitation in Dogear. Null if there's none. */
+  async picture(project: string): Promise<string | null> {
+    const notes = this.versions.paths(project).filter((path) => /^[^/]+\/[^/]+\/note\.json$/.test(path));
+    // They're called after the time they were made.
+    for (const path of notes.sort().reverse()) {
+      const { picture } = JSON.parse(this.shelf.text(path) ?? "{}") as { picture?: unknown };
+      const file = typeof picture === "string" && this.shelf.file(path.replace(/note\.json$/, picture));
+      if (!file) continue;
+      this.counter.count({ reads: 1 });
+      return toDownload(this.env, file.key, FOR_DOGEAR);
+    }
+    return null;
+  }
+
   /** What someone sees before they join. */
   about(project: string) {
     const paths = this.versions.paths(project).map((path) => path.slice(project.length + 1));

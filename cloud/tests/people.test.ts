@@ -112,7 +112,10 @@ describe.skipIf(!built)("sharing a project", () => {
 
   it("gives it all back to the owner once it isn't shared", async () => {
     const ana = await join(server, "Ana", SECRETS.ana);
+    const { revision } = await server.dogear<{ revision: number }>("news");
     await owner.ask("unshare", { project: "Town" });
+    // The owner's Dogear looks at it all again.
+    expect((await server.dogear<{ revision: number }>("news")).revision).toBeGreaterThan(revision);
     expect((await ana.news()).projects).toEqual({ Town: null });
     expect((await owner.news()).projects).toEqual({ Town: null });
     expect(Object.keys(await server.dogear("have"))).toHaveLength(4);

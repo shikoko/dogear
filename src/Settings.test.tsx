@@ -33,6 +33,7 @@ vi.mock("./speechApi", () => ({ speaking: async () => null, onSpeaking: async ()
 vi.mock("./planApi", () => ({ plans: async () => [], backToStep: vi.fn() }));
 vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
+vi.mock("./usePeople");
 
 const NOW: Overview = {
   settings: { shortcut: "Ctrl+F9", videoShortcut: "", planShortcut: "Alt+A", seconds: 10, paused: false, apps: [{ exe: "lantern.exe", project: "Lantern" }], names: {}, autoUpdate: true, spokenNames: [] },

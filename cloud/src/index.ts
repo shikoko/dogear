@@ -1,11 +1,13 @@
 // Dogear's cloud copy: your notes, for an AI that can't reach your computer. It runs in your own Cloudflare account, where
 // Dogear puts it (src-tauri/copy). An AI comes in at /mcp once you've let it in, and Dogear itself at /dogear. The Dogears of
-// the people you share a project with come in at /shared, as yours does for that project.
+// the people you share a project with come in at /shared, as yours does for that project. The link of an invitation is a page
+// at /join.
 import { WorkerEntrypoint } from "cloudflare:workers";
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import type { Box } from "./box";
 import { consent } from "./consent";
 import { type Env, hash, isRight, Refused } from "./env";
+import { type About, joining } from "./join";
 
 export { Box } from "./box";
 
@@ -67,17 +69,33 @@ async function shared(request: Request, env: Env, what: string): Promise<Respons
   return Response.json(answer);
 }
 
+/** The page of an invitation. */
+async function invitation(env: Env, code: string): Promise<Response> {
+  let about: About | undefined;
+  try {
+    about = await box(env).share({ what: "invitation", owner: false, secret: "", hash: "", asked: { code } });
+  } catch (problem) {
+    if (!isRefused(problem)) throw problem;
+  }
+  return joining(env.ADDRESS, code, about);
+}
+
+/** The kind of error is lost on the way from the cloud copy. */
+const isRefused = (problem: unknown): problem is Error => problem instanceof Error && (problem instanceof Refused || problem.name === "Refused");
+
 const everythingElse = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === "/authorize") return consent(request, env);
+    // The codes that an invitation can have, and nothing else.
+    const code = /^\/join\/([0-9a-f]{32})$/.exec(pathname)?.[1];
+    if (code) return invitation(env, code);
     const [, who, what] = /^\/(dogear|shared)\/(.+)$/.exec(pathname) ?? [];
     if (what) {
       return (who === "dogear" ? dogear : shared)(request, env, what).catch((problem: unknown) => {
-        // The kind of error is lost on the way from the cloud copy.
-        const refused = problem instanceof Error && (problem instanceof Refused || problem.name === "Refused");
-        if (!refused) console.error(problem);
-        return refused ? said(problem.message, 409) : said("Something went wrong in the cloud copy.", 500);
+        if (isRefused(problem)) return said(problem.message, 409);
+        console.error(problem);
+        return said("Something went wrong in the cloud copy.", 500);
       });
     }
     return new Response("Nothing to see here.", { status: 404 });

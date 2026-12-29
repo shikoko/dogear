@@ -30,6 +30,8 @@ enum Stage {
 struct Project {
     project: String,
     on: bool,
+    /// You share it with others, so it's always copied.
+    shared: bool,
     /// Its open notes, and how much they are.
     notes: usize,
     size: u64,
@@ -62,7 +64,13 @@ pub fn cloud_copy(dogear: State<'_, Dogear>) -> CloudCopy {
     let is_on = known.kept.made.is_some();
     let of = |project: String| {
         let amount = found.remove(&project).unwrap_or_default();
-        Project { on: known.kept.projects.contains(&project), project, notes: amount.notes, size: amount.size }
+        Project {
+            on: known.kept.projects.contains(&project),
+            shared: known.kept.together(&project).is_some_and(|it| it.is_mine()),
+            project,
+            notes: amount.notes,
+            size: amount.size,
+        }
     };
     CloudCopy {
         stage: match (is_on, known.step.is_empty()) {
@@ -124,6 +132,7 @@ pub fn turn_off_cloud_copy(app: AppHandle, dogear: State<'_, Dogear>) -> Result<
         known.step = "Deleting the copy".into();
         // Whatever happens, nothing more goes there.
         known.kept.projects.clear();
+        known.kept.shared.retain(|it| !it.is_mine());
         saved = known.kept.save(dogear.store.root());
         known.wanted = Some(Wanted::TurnOff);
     });
@@ -133,6 +142,9 @@ pub fn turn_off_cloud_copy(app: AppHandle, dogear: State<'_, Dogear>) -> Result<
 /// Turns a project on, or off, which deletes it there.
 #[tauri::command(async)]
 pub fn copy_project(app: AppHandle, dogear: State<'_, Dogear>, project: String, on: bool) -> Result<()> {
+    if !on && dogear.cloud.known().kept.together(&project).is_some_and(|it| it.is_mine()) {
+        return Err(Error::said("Others are in this project. Stop sharing it first, on its People page."));
+    }
     let mut saved = Ok(());
     dogear.cloud.ask(&app, |known| {
         known.kept.turn(&project, on);
