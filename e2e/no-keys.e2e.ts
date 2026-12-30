@@ -53,6 +53,8 @@ test("Go there turns until the app answers, and nothing moves", async ({ page })
   await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, running }, plans: [plan], hangs: ["take_me_to"] });
   const there = page.getByRole("button", { name: "Go there" }).last();
   await expect(there).toBeVisible();
+  // The words are wider before the app's own letters are there.
+  await page.evaluate(() => document.fonts.ready);
   const before = await spots(page);
   await page.keyboard.press("t");
   await expect(there).toHaveAttribute("aria-busy", "true");
