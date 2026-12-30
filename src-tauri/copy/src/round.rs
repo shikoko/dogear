@@ -176,10 +176,11 @@ impl Copying {
             if !left(notes) {
                 break;
             }
-            notes -= usize::from(parcel.is_note);
+            let is_note = parcel.is_note;
+            notes -= usize::from(is_note);
             match self.send_parcel(after, parcel, standing.most.saturating_sub(standing.used))? {
                 Outcome::Sent(size) => standing.used += size,
-                Outcome::Waits => standing.waiting += 1,
+                Outcome::Waits => standing.waiting += usize::from(is_note),
                 Outcome::Behind => return Ok(false),
             }
         }

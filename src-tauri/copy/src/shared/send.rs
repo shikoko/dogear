@@ -23,6 +23,13 @@ pub(super) enum Went {
     Stopped,
 }
 
+/// What you said at a plan's steps also goes when there's no room for the pictures. None if it isn't about that.
+fn answers_without_files(items: &[Item]) -> Option<Vec<Item>> {
+    let words: Vec<_> = items.iter().filter(|item| matches!(item.what, What::Words(_))).cloned().collect();
+    let is_answers = |item: &Item| matches!(Place::of(&item.path), Some(Place::Answers(_)));
+    (words.len() < items.len() && words.iter().any(is_answers)).then_some(words)
+}
+
 impl One<'_> {
     pub fn send(&mut self, of: &mut OfProject, me: u32, left: &mut dyn FnMut(usize) -> bool) -> Result<Went> {
         let (mut all, mut unreadable) = bundles(self.store, &self.project.here, self.seen)?;
@@ -108,7 +115,7 @@ impl One<'_> {
             let is_deleted = |place| is_deleted(&self.store.place(&self.project.here, place));
             let is_gone = match place {
                 // Its words don't name it any more, or they're gone too.
-                Place::NoteFile(..) | Place::FilmFile(..) => {
+                Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..) => {
                     let known = bundle.is_some() || is_deleted(place.words());
                     known && !is_here(path) && !made_from(path).is_some_and(is_here)
                 }
@@ -131,18 +138,20 @@ impl One<'_> {
 
     fn change(&mut self, of: &mut OfProject, items: Vec<Item>, gone: Vec<String>) -> Result<Went> {
         let is_note = items.iter().any(|item| item.path.ends_with("/note.json"));
-        if items.iter().map(|item| item.size).sum::<u64>() > self.free {
-            of.waiting += usize::from(is_note);
-            return Ok(Went::All);
-        }
-        let sent = self.outbox.send(self.server, &self.project.there, items);
-        let ready = match self.unless_said(sent, of)? {
-            None => return Ok(Went::All),
-            Some(None) => {
+        let without_files = answers_without_files(&items);
+        let sent = if items.iter().map(|item| item.size).sum::<u64>() > self.free {
+            Ok(None)
+        } else {
+            self.outbox.send(self.server, &self.project.there, items)
+        };
+        let ready = match (self.unless_said(sent, of)?, without_files) {
+            (None, _) => return Ok(Went::All),
+            (Some(None), Some(words)) => return self.change(of, words, gone),
+            (Some(None), None) => {
                 of.waiting += usize::from(is_note);
                 return Ok(Went::All);
             }
-            Some(Some(ready)) => ready,
+            (Some(Some(ready)), _) => ready,
         };
         let edit =
             |path: &str, edit: Edit| Edit { path: self.path_there(path), was: self.seen.number_of(path), ..edit };

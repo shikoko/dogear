@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use crate::names::is_safe;
+use crate::plan_pictures::PICTURES;
 use crate::plans::GUIDE;
 use crate::runs::RUNS;
 
@@ -21,6 +22,8 @@ pub enum Place<'a> {
     Answers(&'a str),
     Runs(&'a str),
     Earlier(&'a str, u32),
+    /// A picture you added to one of its steps.
+    PlanPicture(&'a str, &'a str),
     /// What there is to know about a preview film, and each of its versions.
     Film(&'a str),
     FilmFile(&'a str, &'a str),
@@ -49,6 +52,7 @@ impl<'a> Place<'a> {
                     }
                     Self::Earlier(name, number)
                 }
+                (name, PICTURES) if is_file(file) => Self::PlanPicture(name, file),
                 _ => return None,
             },
             ["films", name, "film.json"] => Self::Film(name),
@@ -58,7 +62,8 @@ impl<'a> Place<'a> {
             [id, FRAMES, file] if !is_taken(id) && is_file(file) => Self::NoteFile(id, &path[id.len() + 1..]),
             _ => return None,
         };
-        let is_guide = matches!(place, Self::Plan(GUIDE) | Self::Answers(GUIDE) | Self::Runs(GUIDE));
+        let is_guide =
+            matches!(place, Self::Plan(GUIDE) | Self::Answers(GUIDE) | Self::Runs(GUIDE) | Self::PlanPicture(GUIDE, _));
         (!is_guide && is_safe(place.name())).then_some(place)
     }
 
@@ -68,6 +73,7 @@ impl<'a> Place<'a> {
             Self::NoteFile(id, _) => Self::Note(id),
             Self::FilmFile(name, _) => Self::Film(name),
             Self::Runs(name) => Self::Plan(name),
+            Self::PlanPicture(name, _) => Self::Answers(name),
             other => other,
         }
     }
@@ -81,6 +87,7 @@ impl<'a> Place<'a> {
             Self::Answers(name) => format!("plans/{name}.json"),
             Self::Runs(name) => format!("plans/{name}.printed/{RUNS}"),
             Self::Earlier(name, number) => format!("plans/{name}.earlier/{number}.md"),
+            Self::PlanPicture(name, file) => format!("plans/{name}.{PICTURES}/{file}"),
             Self::Film(name) => format!("films/{name}/film.json"),
             Self::FilmFile(name, file) => format!("films/{name}/{file}"),
         }
@@ -90,7 +97,8 @@ impl<'a> Place<'a> {
     pub fn name(&self) -> &'a str {
         match self {
             Self::Note(name) | Self::NoteFile(name, _) | Self::Film(name) | Self::FilmFile(name, _) => name,
-            Self::Plan(name) | Self::Answers(name) | Self::Runs(name) | Self::Earlier(name, _) => name,
+            Self::Plan(name) | Self::Answers(name) | Self::Runs(name) => name,
+            Self::Earlier(name, _) | Self::PlanPicture(name, _) => name,
         }
     }
 }
@@ -121,6 +129,7 @@ mod tests {
             ("plans/v1.2.json".into(), Place::Answers("v1.2")),
             ("plans/v1.2.printed/runs.json".into(), Place::Runs("v1.2")),
             ("plans/v1.2.earlier/12.md".into(), Place::Earlier("v1.2", 12)),
+            ("plans/v1.2.pictures/a.png".into(), Place::PlanPicture("v1.2", "a.png")),
             ("films/the-dog/film.json".into(), Place::Film("the-dog")),
             ("films/the-dog/2.mp4".into(), Place::FilmFile("the-dog", "2.mp4")),
         ] {
@@ -148,6 +157,8 @@ mod tests {
             "plans/a.earlier/02.md",
             "plans/a.earlier/+2.md",
             "plans/a.earlier/x.md",
+            "plans/a.pictures/x.exe",
+            "plans/how-to-write-one.pictures/x.png",
             "plans/a..md",
             "plans/.md",
             "plans/con.md",

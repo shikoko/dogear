@@ -47,6 +47,7 @@ mod plan_named;
 mod plan_needs;
 pub mod plan_order;
 mod plan_parts;
+pub mod plan_pictures;
 mod plan_ready;
 pub mod plan_results;
 pub mod plan_round;

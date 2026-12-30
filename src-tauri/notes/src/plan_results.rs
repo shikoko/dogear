@@ -29,6 +29,9 @@ pub struct Results {
 pub(crate) const START_WITH: &str =
     "Start each note with its file: note.md says where the pictures are and what to do when it's fixed.";
 
+const LOOK_AT_THEM: &str =
+    "Look at the pictures above, too. If you can't open their files, `see_pictures` takes their paths.";
+
 impl Store {
     /// How a plan went so far. Without a name it's the project's newest.
     pub fn results(&self, project: &str, name: Option<&str>) -> Result<Results> {
@@ -44,7 +47,7 @@ impl Store {
             return Err(Error::said(plan.unreadable));
         }
         let notes: Vec<_> = self.list().into_iter().filter(|note| note.project == project).collect();
-        Ok(results(&plan, &notes, &self.who(project), &self.runs_in_words(&plan)))
+        Ok(results(&plan, &notes, &self.who(project), &self.did_in_words(&plan)))
     }
 
     /// How a step's commands went, by the step's key. Only for steps with one you ran.
@@ -62,7 +65,7 @@ impl Store {
     }
 }
 
-/// `notes` are the project's. `runs` say how the commands of a step went, by its key.
+/// `notes` are the project's. `runs` say how the commands of a step went and where its pictures are, by its key.
 fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<String, String>) -> Results {
     let made: Vec<&Listed> = notes.iter().filter(|it| it.note.plan == plan.name).collect();
     let finished = plan.is_finished();
@@ -113,6 +116,9 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
     }
     for (name, step) in plan.stops_of_others(who) {
         text += &format!("\n{name} has stopped at \"{}\"\n", sentence(&step.text));
+    }
+    if !plan.pictures.is_empty() {
+        text += &format!("\n{LOOK_AT_THEM}\n");
     }
     if text.contains(&page_of(Path::new(""))) {
         text += &format!("\n{START_WITH}\n");
@@ -193,7 +199,7 @@ fn sentence(text: &str) -> String {
     if text.ends_with(['.', '!', '?']) { text.to_string() } else { format!("{text}.") }
 }
 
-/// A section where everything went well, or that you haven't started, takes one line. Not if you ran a command there.
+/// A section where everything went well, or that you haven't started, takes one line. Not if you ran a command or took a picture there.
 fn in_words(
     plan: &ListedPlan,
     section: &Section,

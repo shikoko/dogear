@@ -82,7 +82,7 @@ impl Store {
         let kept = self.earlier(project, name);
         let notes: Vec<_> = self.list().into_iter().filter(|note| note.project == project).collect();
         let said = self.given(&old).unwrap_or_default().steps;
-        let runs = self.runs_in_words(&old);
+        let runs = self.did_in_words(&old);
         let mut words: Vec<_> = in_words(&old, &said, &kept, &notes, &who, &runs).into_iter().collect();
         for other in old.others() {
             // The commands are there once, and what the others said has their names.
@@ -105,7 +105,7 @@ impl Store {
 
 /// What you ticked, answered and noted since the last time that's kept. None if that's nothing. `said` is what's written
 /// down, which can be about steps that the plan doesn't have any more. `notes` are the project's, and `runs` say how the
-/// commands of a step went.
+/// commands of a step went and where its pictures are.
 fn in_words(
     plan: &ListedPlan,
     said: &BTreeMap<String, Answer>,

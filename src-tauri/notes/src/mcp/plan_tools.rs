@@ -45,19 +45,19 @@ impl Server {
     /// ```
     ///
     /// - Under the title, say what's new and what to look at.
-    /// - Each list item is a step: one thing to test, in a few words. What it takes goes under it, in order: `Do:` is one
-    ///   action, `Menu:` the way through a menu, `Wait:` how long it takes, and `See:` one thing to see.
+    /// - Each list item is a step: one thing to test, briefly. What it takes goes under it, in order: `Do:` is one action,
+    ///   `Menu:` the way through a menu, `Wait:` how long, `See:` one thing to see, and `Picture:` a picture you need.
     /// - A command goes between backticks at the end of the step or the `Do:` it's for.
-    /// - `There:` is the command to a place. It becomes a button, so don't write "press T". `go` anywhere else is refused.
+    /// - `There:` is the command to a place. It's a button, so don't write "press T". `go` anywhere else is refused.
     /// - `Run:` is a command for a terminal in the project's folder, without backticks. It must end by itself. They run it,
     ///   and `read_results` has its errors. `Needs:` above it must be true first.
     /// - `Ask:` is a yes or no question. A step with `If yes:` or `If no:` is only for that answer.
     /// - `Commit:` is the branch to commit on, with `new` before one to make.
     /// - `Stop:` is where they report back before going on. Questions has what you want to know.
-    /// - `[note: …]` shows their note at the step that checks it. Give every note this build fixes a step. One step can
-    ///   check several, with commas. Call `ready_to_check` first.
+    /// - `[note: …]` shows their note at the step that checks it. Give every note this build fixes a step. One can check
+    ///   several, with commas. Call `ready_to_check` first.
     ///
-    /// Small plans can make a round: see `plan`. After a new build, use `change_plan`, or send it all again with the same
+    /// Small plans can make a round: see `plan`. After a new build, use `change_plan`, or send it again with the same
     /// `Branch:`. End every step with an `[id: …]` of its own: it keeps its answer when its words or notes change.
     /// `[again: what changed]` at the end has it tested again.
     #[tool(annotations(
@@ -152,9 +152,10 @@ impl Server {
     }
 
     /// Reads how a Dogear test plan went so far: what was done, what was wrong and in which note, what the person
-    /// answered, how its commands went with the errors they printed, and what's left. Then comes the plan's text, or only the
-    /// ids of its steps if you ask for it `without_text`. For a plan in a round, it ends with how far the person is in each
-    /// plan of the round, and where there are answers you haven't read. The new notes in it are yours from then on.
+    /// answered, how its commands went with the errors they printed, the pictures they took, and what's left. Then comes the
+    /// plan's text, or only the ids of its steps if you ask for it `without_text`. For a plan in a round, it ends with how
+    /// far the person is in each plan of the round, and where there are answers you haven't read. The new notes in it are
+    /// yours from then on.
     ///
     /// What they said before the plan changed is kept too, also about steps that aren't in it any more. The results list
     /// those earlier times with a number, and `earlier` gives one. Look there before you ask them something again.

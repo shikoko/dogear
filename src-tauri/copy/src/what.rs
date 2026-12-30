@@ -1,4 +1,4 @@
-//! What goes to the cloud copy: the open notes, the test plans, what there is to know of the preview films, and what's on
+//! What goes to the cloud copy: the open notes, the test plans with their pictures, what there is to know of the preview films, and what's on
 //! this computer (on_pc.rs), for the projects that are turned on. Each note is sent as a whole, its files before its words,
 //! so that an AI never reads about a picture that isn't there.
 
@@ -20,6 +20,7 @@ use serde_json::json;
 /// A picture as small as this is shown to an AI as it is. The moments from a video are.
 const SMALL: u64 = 1_000_000;
 
+#[derive(Clone)]
 pub enum What {
     Words(String),
     File(PathBuf),
@@ -28,6 +29,7 @@ pub enum What {
 }
 
 /// One file in the cloud copy.
+#[derive(Clone)]
 pub struct Item {
     /// The project, the note and the name, with a slash between them.
     pub path: String,
@@ -71,6 +73,8 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
         Some(Item::words(format!("{project}/{}", on_pc::THERE), serde_json::to_string(&pc).ok()?))
     }));
     let is_sent = |project: &String| projects.contains(project) && !shared.contains(project);
+    // Each plan's are sent on their own, so that the words go whether there's room for those or not.
+    let mut plan_pictures = Vec::new();
     for plan in store.plans().into_iter().filter(|plan| is_sent(&plan.project)) {
         let path = format!("{}/plans/{}", plan.project, plan.name);
         if let Ok(text) = fs::read_to_string(&plan.file) {
@@ -80,6 +84,10 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
             words.extend(runs.map(|runs| Item::words(format!("{path}.printed/runs.json"), runs)));
             let earlier = store.earlier(&plan.project, &plan.name).into_iter();
             words.extend(earlier.map(|it| Item::words(format!("{path}.earlier/{}.md", it.number), it.text)));
+            let (folder, names) = store.pictures_to_send(&plan).unwrap_or_default();
+            let items =
+                names.iter().filter_map(|name| file(&folder, &format!("{path}.pictures"), name, true)).flatten();
+            plan_pictures.push(Parcel { is_note: false, items: items.collect() });
         }
     }
     // Only what they're called and what you said. The films themselves are big, and an AI has made them itself.
@@ -92,7 +100,8 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
     let notes = store.list().into_iter().filter(|it| is_sent(&it.project) && is_open(it));
     let notes = notes.filter_map(|listed| Some(Parcel { is_note: true, items: note(&listed)? }));
     // An AI hears when you're through with a film, and what your notes say is wrong with it. So those go first.
-    [Parcel { is_note: false, items: words }].into_iter().chain(notes).chain([films]).collect()
+    let words = Parcel { is_note: false, items: words };
+    plan_pictures.into_iter().chain([words]).chain(notes).chain([films]).collect()
 }
 
 /// How much each project would take, whether it's turned on or not.
@@ -126,20 +135,25 @@ pub(crate) fn about(file: &Path) -> Option<(u64, String)> {
     Some((about.len(), format!("{}-{at}", about.len())))
 }
 
-/// One of a note's files as it's sent, and before it a smaller one if it's a picture that an AI is shown. None if it isn't
-/// there. `at` is the path of the note's folder in the cloud copy.
-pub(crate) fn file(listed: &Listed, at: &str, name: &str) -> Option<Vec<Item>> {
+/// One of the files in a folder as it's sent, and before it a smaller one if it's a picture that an AI is shown. None if it
+/// isn't there. `at` is the path of the folder in the cloud copy.
+pub(crate) fn file(folder: &Path, at: &str, name: &str, is_shown: bool) -> Option<Vec<Item>> {
     // The note's file says the names, and anything can write that.
-    let file = inside(&listed.folder, name)?;
+    let file = inside(folder, name)?;
     let (size, stamp) = about(&file)?;
     let path = format!("{at}/{name}");
     let mut items = Vec::new();
-    if pictures::names(&listed.note).contains(&name) && !(size <= SMALL && name.ends_with(".jpg")) {
-        let what = What::Smaller(listed.folder.clone(), name.into());
+    if is_shown && !(size <= SMALL && name.ends_with(".jpg")) {
+        let what = What::Smaller(folder.into(), name.into());
         items.push(Item { path: small_name(&path), stamp: stamp.clone(), size: 0, what });
     }
     items.push(Item { path, stamp, size, what: What::File(file) });
     Some(items)
+}
+
+/// The same for one of a note's.
+pub(crate) fn note_file(listed: &Listed, at: &str, name: &str) -> Option<Vec<Item>> {
+    file(&listed.folder, at, name, pictures::names(&listed.note).contains(&name))
 }
 
 /// None if it was deleted meanwhile.
@@ -147,7 +161,7 @@ fn note(listed: &Listed) -> Option<Vec<Item>> {
     let folder = format!("{}/{}", listed.project, listed.id);
     let words = fs::read_to_string(listed.folder.join("note.json")).ok()?;
     let mut items: Vec<_> =
-        listed.note.files().iter().filter_map(|name| file(listed, &folder, name)).flatten().collect();
+        listed.note.files().iter().filter_map(|name| note_file(listed, &folder, name)).flatten().collect();
     items.push(Item::words(format!("{folder}/note.json"), words.trim_start_matches('\u{feff}').into()));
     Some(items)
 }

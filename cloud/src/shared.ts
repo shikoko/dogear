@@ -97,7 +97,8 @@ export class Shared {
     this.people.share(project, name, as);
     if (already) return;
     const there = Object.keys(this.shelf.stamps()).filter((path) => belongs(project, path));
-    const words = (path: string) => Number(path.endsWith("/note.json"));
+    // A note's files and a plan's pictures come before the words that name them.
+    const words = (path: string) => Number(/\/note\.json$|\/plans\/[^/]+\.json$/.test(path));
     this.versions.touch(project, there.sort((a, b) => words(a) - words(b)));
   }
 

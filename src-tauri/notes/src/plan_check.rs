@@ -29,6 +29,8 @@ pub struct Mistake {
 const LONGEST: usize = 300;
 /// How long to wait has to fit beside the step's number there.
 const LONGEST_WAIT: usize = 30;
+/// What a picture is of is under it, in one line.
+const LONGEST_PICTURE: usize = 60;
 /// Each command has a key, from 1 to 9.
 const MOST_COMMANDS: usize = 9;
 
@@ -142,6 +144,12 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
                         add(at, "This step asks two things, and it can have one `Ask:`. Split it.".into());
                     }
                 }
+                if what == Some(What::Picture) && under_a_step {
+                    let about = plan.steps().find(|step| step.lines.contains(&(at - 1)));
+                    if about.is_some_and(|step| step.kind != Kind::Step) {
+                        add(at, "Only a step with something to do can have a `Picture:`.".into());
+                    }
+                }
                 let before = commands;
                 commands += commands_of(said);
                 if before <= MOST_COMMANDS && commands > MOST_COMMANDS {
@@ -185,10 +193,10 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
     found
 }
 
-/// How many keys its line takes. A place, a branch and a commit's message have one, too.
+/// How many keys its line takes. A place, a picture, a branch and a commit's message have one, too.
 fn commands_of(words: &str) -> usize {
     match part(words) {
-        Some((What::There | What::Commit | What::Message, _)) => 1,
+        Some((What::There | What::Picture | What::Commit | What::Message, _)) => 1,
         Some((What::Needs, _)) => 0,
         _ => words.matches('`').count() / 2,
     }
@@ -211,7 +219,13 @@ fn in_part(words: &str, under_a_step: bool) -> Vec<String> {
         found.push(format!("Put \"{name}:\" under the step it's about, on a line that starts with two spaces."));
     }
     let length = said.chars().count();
-    if which != What::Run && said.is_empty() {
+    if which == What::Picture && said.contains('`') {
+        found.push(format!(
+            "Write what the picture is of after \"{name}:\", or nothing. A command goes in a `Do:` before it."
+        ));
+    } else if which == What::Picture && length > LONGEST_PICTURE {
+        found.push(format!("Write what the picture is of in {LONGEST_PICTURE} letters or fewer, or nothing."));
+    } else if !matches!(which, What::Run | What::Picture) && said.is_empty() {
         found.push(format!("There's nothing after \"{name}:\"."));
     } else if which == What::Wait && length > LONGEST_WAIT {
         found.push(format!("Write only how long after \"{name}:\", in {LONGEST_WAIT} letters or fewer."));
