@@ -3,7 +3,7 @@ import { BeforeAfter } from "./BeforeAfter";
 import { StatusDots, StepDots } from "./dots";
 import { UpdateFirst, WhereFixed } from "./FixVersion";
 import { ItsNotes, NoteArrows } from "./ItsNotes";
-import { answerable, checkedAt, saidIn, stateOf } from "./lib/plans";
+import { answerable, checkedAt, saidIn, stateOf, whyWrong } from "./lib/plans";
 import { forEachNote } from "./lib/shared";
 import { runningFor } from "./lib/version";
 import { NoteCards } from "./NoteCards";
@@ -29,11 +29,12 @@ export function NoteAtStep({ plan, here, notes, running, keys, onNote, onStep }:
   const fixed = checks && answerable(checks);
   const older = runningFor(plan.project, plan.version, running).older;
   const state = stateOf(plan, here);
+  const why = checks && !fixed ? whyWrong(plan, here, notes) : [];
   return (
     <li className={checks ? "note-at-step" : `note-at-step is-${state}`}>
       {checks ? <StatusDots status={checks.note.status} /> : <StepDots kind={state} />}
       <h2>
-        <span className="caps">{several ? titleFor(plan, here, notes) : fixed && checks.note.status === "check" ? "Is your note fixed?" : "Your note"}</span>
+        <span className="caps">{several ? titleFor(plan, here, notes) : fixed && checks.note.status === "check" ? "Is your note fixed?" : why.length > 1 ? "Your notes" : "Your note"}</span>
         {several && <NoteArrows />}
       </h2>
       {several && <ItsNotes plan={plan} here={here} notes={notes} onStep={onStep} />}
@@ -47,7 +48,7 @@ export function NoteAtStep({ plan, here, notes, running, keys, onNote, onStep }:
           <Tries listed={checks} />
         </>
       )}
-      {checks && !fixed && <NoteCards notes={[checks]} onNote={onNote} />}
+      {why.length > 0 && <NoteCards notes={why} onNote={onNote} />}
       {!checks && (
         <>
           {!several && <p className="said">{saidIn(here.note)}</p>}

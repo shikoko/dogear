@@ -98,8 +98,8 @@ fn results_have_the_numbers_of_each_note() {
     let results = || store.results("Town", Some(&name)).unwrap().text;
     let before = results();
     for (said, ms) in [("Slow by the boats", "21.5"), ("The dog is gone", "9")] {
-        let after = before.split_once(&format!("\"{said}\"\n")).unwrap().1;
-        let line = after.lines().nth(1).unwrap();
+        let after = before.split_once(&format!("\"{said}\"")).unwrap().1;
+        let line = after.lines().nth(2).unwrap();
         assert_eq!(line, format!("  How fast the app ran: GPU {ms} ms."), "{before}");
     }
     // The first time isn't how it is now.
@@ -107,4 +107,21 @@ fn results_have_the_numbers_of_each_note() {
     let now = Performance::of(&gpu(25.0));
     store.change("Town", &bench, |it| it.still_wrong[0].performance = now).unwrap();
     assert!(results().contains("How fast the app ran: GPU 25 ms.") && !results().contains("GPU 30"), "{}", results());
+}
+
+#[test]
+fn each_note_of_a_step_has_its_own() {
+    let folder = tempfile::tempdir().unwrap();
+    let store = Store::new(folder.path().to_path_buf());
+    let name = store.add_plan("Town", "- Walk", Local::now()).unwrap().name;
+    for (text, ms) in [("Slow by the boats", 21.5), ("Slow at the inn", 30.0)] {
+        let note = Note { text: text.into(), place: gpu(ms), ..Note::default() };
+        store.note_at("Town", &name, "walk", &note, Local::now()).unwrap();
+    }
+    store.wrong_as_noted("Town", &name, "walk").unwrap();
+    let results = store.results("Town", Some(&name)).unwrap().text;
+    let lines: Vec<_> = results.lines().skip_while(|line| !line.contains("boats")).collect();
+    assert_eq!((lines[0], lines[3]), ("  \"Slow by the boats\"", "  \"Slow at the inn\""), "{results}");
+    assert_eq!(lines[2], "  How fast the app ran: GPU 21.5 ms.", "{results}");
+    assert_eq!(lines[5], "  How fast the app ran: GPU 30 ms.", "{results}");
 }

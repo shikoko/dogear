@@ -10,6 +10,7 @@ import { menu, part, plan, sentAnswers, step } from "./testPlan";
 const api = vi.hoisted(() => ({
   answerStep: vi.fn(),
   wrongAtStep: vi.fn(),
+  wrongAsNoted: vi.fn(),
   goToStep: vi.fn(),
   planResults: vi.fn(),
   toldResults: vi.fn(),
@@ -41,6 +42,7 @@ const BENCH: Listed = {
 const LAMP: Listed = { ...BENCH, id: "lamp", note: { ...BENCH.note, text: "The lamp shines through the wall", fix: "Added a shadow" } };
 
 let now: Plan;
+let notes: Listed[];
 let show: () => void;
 const onPlan = vi.fn();
 const onNote = vi.fn();
@@ -63,6 +65,7 @@ function answer(key: string, given: Answer | null, goOn: boolean) {
 }
 
 beforeEach(() => {
+  notes = [BENCH, LAMP];
   for (const command of [...Object.values(api), onPlan, onNote]) command.mockReset().mockResolvedValue(undefined);
   api.answerStep.mockImplementation(async (_: Plan, [step]: [Step], given: Answer | null, goOn: boolean) => answer(step.key, given, goOn));
   api.wrongAtStep.mockImplementation(async (_: Plan, key: string, text: string) => answer(key, { verdict: "wrong", text }, true));
@@ -87,7 +90,7 @@ function open(rest: Partial<Plan> = {}, others: Plan[] = [], running: Running[] 
   now = plan(rest);
   const user = userEvent.setup();
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-  const page = () => <PlanPage plan={now} others={others} notes={[BENCH, LAMP]} running={running} change={change} onNext={vi.fn()} onPlan={onPlan} onNote={onNote} />;
+  const page = () => <PlanPage plan={now} others={others} notes={notes} running={running} change={change} onNext={vi.fn()} onPlan={onPlan} onNote={onNote} />;
   const { rerender } = render(page());
   show = () => rerender(page());
   return user;
@@ -118,6 +121,21 @@ describe("a test plan", () => {
     expect(api.wrongAtStep).toHaveBeenCalledWith(expect.anything(), "Walk in the rain", "It snows");
     await reaches("The bench");
     expect(screen.queryByLabelText("What's wrong?")).toBeNull();
+  });
+
+  it("doesn't ask why if you made notes there, and then asks what else is wrong", async () => {
+    const made = (id: string, text: string): Listed => ({ ...BENCH, id, note: { ...BENCH.note, text, status: "new", fix: "", plan: "rain", step: "Walk in the rain" } });
+    const user = open({ on: "Walk in the rain", noted: { "Walk in the rain": ["dry", "snow"] } });
+    notes = [made("snow", "It snows"), made("dry", "It's dry"), BENCH];
+    show();
+    api.wrongAsNoted.mockImplementation(async (_: Plan, key: string) => answer(key, { verdict: "wrong", text: "It's dry\nIt snows" }, true));
+    await user.click(button("Wrong"));
+    expect(api.wrongAsNoted).toHaveBeenCalledWith(expect.anything(), "Walk in the rain");
+    await reaches("The bench");
+    await user.keyboard("{ArrowLeft}");
+    await reaches("Walk in the rain");
+    await user.keyboard("w");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("What else is wrong?").value).toBe("");
   });
 
   it("leaves what you're typing alone when the agent gives the step an id", async () => {

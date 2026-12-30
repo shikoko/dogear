@@ -70,6 +70,8 @@ pub struct Dogear {
     pub strip: Strip,
     /// What the test plan's shortcut shows.
     pub ready: Mutex<Ready>,
+    /// The project and the name of the plan that the small box showed last. You know its step, even if you haven't begun.
+    pub shown: Mutex<(String, String)>,
     /// How the notes were when the notebook was last told that they changed.
     pub seen: Mutex<Option<u64>>,
     /// The apps that are running and tell Dogear about themselves.
@@ -108,6 +110,7 @@ impl Dogear {
             command: Now::default(),
             strip: Strip::default(),
             ready: Mutex::new(Ready::default()),
+            shown: Mutex::default(),
             seen: Mutex::new(None),
             running: Mutex::new(Vec::new()),
             speech: Speech::default(),

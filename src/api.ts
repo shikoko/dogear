@@ -92,15 +92,19 @@ export interface NoteView {
   strip: string[];
   seconds: number;
   problem: string;
-  /** Which step of the test plan you say is wrong: "Step 9 of 13". Empty for any other note. */
+  /** Which step of the test plan it can be about: "Step 9 of 13". Empty if you aren't testing. */
   step: string;
+  /** It isn't about that one. */
+  aside: boolean;
+  /** It says what's wrong at that one. */
+  wrong: boolean;
   /** Escape goes back to the step. */
   back: boolean;
   /** You can hold Tab and talk. */
   talk: boolean;
   /** The version of the plan's app, in its own words, if that's in front and says it. */
   version: string;
-  /** Shows the step from any app. Empty if there's no such shortcut, or nothing left to do in the plan. */
+  /** Shows the step from any app, and says whether a note is about it. Empty if there's no such shortcut, or nothing left to do in the plan. */
   planShortcut: string;
   /** The test plan, while its step is showing. Then nothing is typed yet. */
   plan: Plan | null;
@@ -108,6 +112,8 @@ export interface NoteView {
   checks: Listed | null;
   /** All of them, if the step checks several, without the ones that are deleted. */
   notes: Listed[];
+  /** The ones you made at the step that nobody has fixed yet, the oldest first. */
+  made: Listed[];
   running: Running[];
   /** Nobody can say whether someone else is on the plan. */
   offline: boolean;
@@ -319,6 +325,8 @@ export const noteBox = () => invoke<NoteView | null>("note_box");
 export const addAndNote = (project: string) => invoke<NoteView | null>("add_and_note", { project });
 /** From an image to a video, and back. */
 export const switchNote = () => invoke<void>("switch_note");
+/** The note is about the step of the test plan, or it isn't. */
+export const switchAbout = () => invoke<void>("switch_about");
 /** Makes the note box large, to draw on the picture, and small again. */
 export const drawOnNote = (drawing: boolean) => invoke<void>("draw_on_note", { drawing });
 /** Makes the small box this tall, before the screen's scaling. */

@@ -11,6 +11,7 @@ use crate::error::Result;
 use crate::note::{Note, Status};
 use crate::plan::{Plan, Step};
 use crate::plan_answers::{self, Answer, Answers, Verdict, answer_of};
+use crate::plan_noted::Noted;
 use crate::plans::ListedPlan;
 use crate::store::Store;
 use crate::who::{Somebody, Who, known};
@@ -25,6 +26,8 @@ pub(crate) struct Own {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) begun: Option<String>,
     pub(crate) steps: BTreeMap<String, Answer>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) noted: Noted,
 }
 
 /// Whose answer counts at a step, and who said so.
@@ -115,7 +118,10 @@ impl Answers {
             self.each.entry(known(said.by)).or_default().steps.entry(key).or_insert(said);
         }
         let own = self.each.remove(&person).unwrap_or_default();
-        (self.on, self.went, self.begun, self.steps) = (own.on, own.went, own.begun, own.steps);
+        let noted = std::mem::replace(&mut self.noted, own.noted);
+        noted.into_iter().for_each(|(key, notes)| self.note_there(&key, notes));
+        (self.on, self.went, self.begun) = (own.on, own.went, own.begun);
+        self.steps = own.steps;
         self.whose = person;
     }
 
@@ -130,6 +136,7 @@ impl Answers {
             went: std::mem::take(&mut self.went),
             begun: self.begun.take(),
             steps: std::mem::take(&mut self.steps),
+            noted: std::mem::take(&mut self.noted),
         };
         if own != Own::default() {
             self.each.insert(person, own);
@@ -149,6 +156,7 @@ impl Answers {
     fn swap(&mut self, person: u32) {
         if let Some(own) = self.each.get_mut(&person) {
             std::mem::swap(&mut self.steps, &mut own.steps);
+            std::mem::swap(&mut self.noted, &mut own.noted);
             std::mem::swap(&mut self.on, &mut own.on);
         }
     }
@@ -168,8 +176,8 @@ impl Each {
             let own = answers.each.get(&number).unwrap_or(&none);
             let stand = |step: &Step| {
                 let said = own.steps.get(&step.key);
-                let id = if step.note.is_empty() { said.map_or("", |said| &said.note) } else { &step.note };
-                let note = store.note_of(project, id);
+                let own = said.filter(|_| step.note.is_empty()).map(|said| store.note_to_check(project, step, said));
+                let note = store.note_of(project, own.as_ref().unwrap_or(&step.note));
                 let answer = if step.note.is_empty() {
                     plan_answers::stands(step, said, note.as_ref())
                 } else {
@@ -241,7 +249,7 @@ impl ListedPlan {
     /// The agent said which note this step checks. If not, it can be one that you made there, and that's only yours.
     pub(crate) fn has_note_for_all(&self, step: &Step) -> bool {
         let yours = self.answers.get(&step.key).or_else(|| self.before.get(&step.key));
-        !step.note.is_empty() && yours.is_none_or(|said| said.note != step.note)
+        !step.note.is_empty() && yours.is_none_or(|said| said.its_notes().all(|id| *id != step.note))
     }
 
     /// What the others say about the note that this step checks: that something's wrong, or only that it's fixed.

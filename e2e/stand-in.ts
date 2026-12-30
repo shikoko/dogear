@@ -59,7 +59,7 @@ function standIn(answers: Answers) {
     if (command === "plans") return structuredClone(plans);
     if (command === "plan_guide") return "C:\\guide.md";
     if (command === "plan_results") return { name: found?.name, text: "How it went", notes: [] };
-    if (command === "write_on_step" && box) [box.plan, box.back, box.step] = [null, true, "Step 1 of 5"];
+    if (command === "write_on_step" && box) [box.plan, box.back, box.step, box.wrong] = [null, true, "Step 1 of 5", true];
     if (command === "back_to_step" && box) box.plan = found ?? null;
     if (command === "go_to_step" && found) {
       const first = found.sections.flatMap((section) => section.steps).find((it) => !found.answers[it.key] && !(it.git && found.forGit.length))?.key ?? "";
@@ -68,8 +68,10 @@ function standIn(answers: Answers) {
     if (command === "told_results" && found) for (const answer of Object.values(found.answers)) answer.told = true;
     if (command === "put_plan_back" && found) found.archived = false;
     if (command === "end_plan" && found) [found.ended, found.on] = [args.end === true, args.end ? "" : (found.sections[0]?.steps[0]?.key ?? "")];
-    if ((command === "answer_step" || command === "wrong_at_step") && found) {
-      const answer = command === "wrong_at_step" ? { verdict: "wrong", text: args.text } : args.answer;
+    if ((command === "answer_step" || command === "wrong_at_step" || command === "wrong_as_noted") && found) {
+      const noted = notes.filter((it) => found.noted[key]?.includes(it.id)).map((it) => it.note.text);
+      const said = command === "wrong_at_step" ? { verdict: "wrong", text: args.text } : { verdict: "wrong", text: noted.join("\n") };
+      const answer = command === "answer_step" ? args.answer : said;
       const keys = (args.keys as string[] | undefined) ?? [key];
       for (const one of keys) {
         delete found.before[one];
@@ -149,7 +151,7 @@ function standIn(answers: Answers) {
     return null;
   }
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
-  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|go_on|try_again)_in_box|plan_after|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(take|delete)_picture|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
+  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|go_on|try_again)_in_box|plan_after|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(take|delete)_picture|(answer|wrong_at|go_to|write_on|back_to)_step|wrong_as_noted)$/;
 
   const FILMS = /^(films|(answer|delete|note_on)_film|keep_film_frame|open_film_folder)$/;
 
@@ -219,6 +221,10 @@ function standIn(answers: Answers) {
     if (FILMS.test(command)) return film(command, args);
     if (/^(listen_to_me|write_it_down)$/.test(command)) hear(command, args);
     if (command === "note_box") return structuredClone(box);
+    if (command === "switch_about" && box) {
+      box.aside = !box.aside;
+      tell("note-box");
+    }
     if (command === "info") return answers.info;
     if (command === "check_folder") return { ok: true, problem: null };
     if (command === "running") return false;

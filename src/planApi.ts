@@ -164,6 +164,8 @@ export interface Plan {
   before: Record<string, Answer>;
   /** The pictures you added, by the steps' keys, the first one first. */
   pictures: Record<string, Picture[]>;
+  /** The ids of the notes you made at each step while you were testing it, the oldest first. */
+  noted: Record<string, string[]>;
   /** You've been past its first page, for this version of the app. */
   begun: boolean;
   /** You ended it yourself, and there's nothing new to test in it since. */
@@ -198,6 +200,8 @@ export const answerStep = (plan: Which, steps: Step[], answer: Answer | null, go
   invoke<void>("answer_step", { ...which(plan), keys: steps.map((step) => step.key), answer, goOn });
 /** What's wrong at a step, typed in the notebook: a new note, or more about the note it checks. */
 export const wrongAtStep = (plan: Which, key: string, text: string) => invoke<void>("wrong_at_step", { ...which(plan), key, text });
+/** The same, with the notes you made there saying what. */
+export const wrongAsNoted = (plan: Which, key: string) => invoke<void>("wrong_as_noted", { ...which(plan), key });
 /** The app has the keyboard for that, for about two seconds. */
 export const takePicture = (plan: Which, key: string, after: After) => invoke<void>("take_picture", { ...which(plan), key, after });
 export const deletePicture = (plan: Which, picture: string) => invoke<void>("delete_picture", { ...which(plan), picture });

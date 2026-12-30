@@ -73,7 +73,9 @@ impl Store {
         }
         // You may have deleted the plan.
         let Ok(plan) = self.plan(project, &note.plan) else { return Ok(()) };
-        let is_its = |answer: &Answer| answer.note == id && answer.text == before.trim();
+        let its = |answer: &Answer| answer.its_notes().cloned().collect::<Vec<_>>();
+        let said = |answer: &Answer| self.in_your_words(project, &its(answer), Some((id, before)));
+        let is_its = |answer: &Answer| its(answer).iter().any(|its| its == id) && answer.text == said(answer);
         // The agent may have written the step in another way since.
         let Some(key) = plan.step(&note.step).map(|step| step.key.as_str()) else { return Ok(()) };
         if !plan.answers.get(key).is_some_and(is_its) {
@@ -81,7 +83,7 @@ impl Store {
         }
         self.change_answers(&plan, |answers| {
             if let Some(answer) = answers.steps.get_mut(key).filter(|answer| is_its(answer)) {
-                answer.text.clone_from(&note.text);
+                answer.text = self.in_your_words(project, &its(answer), None);
                 answer.told = false;
             }
         })

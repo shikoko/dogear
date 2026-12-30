@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { AddFirst } from "./AddFirst";
 import * as api from "./api";
+import { BoxKey } from "./BoxKey";
 import { Canvas, type Shape, SmallPicture, Tools } from "./DrawOn";
 import { Foot } from "./Foot";
 import type { Mark, Size } from "./lib/marks";
@@ -106,6 +107,7 @@ export function NoteBox() {
           plan={note.plan}
           checks={note.checks}
           notes={note.notes}
+          made={note.made}
           version={note.version}
           shortcut={note.planShortcut}
           running={note.running}
@@ -219,18 +221,16 @@ function Write({ note, project, drawing, onDraw, onSaved }: Writing) {
           />
         )}
         <div className="typing">
-          <label>
-            <strong title={note.window}>{note.step || project}</strong>
-            <textarea
-              ref={box}
-              autoFocus
-              aria-label="What's wrong?"
-              placeholder={PLACEHOLDER[talk.now?.stage ?? "opening"]}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              onKeyDown={onKey}
-            />
-          </label>
+          <About note={note} project={project} />
+          <textarea
+            ref={box}
+            autoFocus
+            aria-label="What's wrong?"
+            placeholder={PLACEHOLDER[talk.now?.stage ?? "opening"]}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={onKey}
+          />
           {note.talk && <Talk talk={talk} typed={text !== ""} />}
         </div>
         {drawing && <Tools shape={shape} onShape={setShape} />}
@@ -263,6 +263,18 @@ function Write({ note, project, drawing, onDraw, onSaved }: Writing) {
         {something && !talking && <Switch note={note} />}
       </Foot>
     </>
+  );
+}
+
+/** The step the note is about, or else its app. If it can be about either, the plan's shortcut goes from one to the other,
+ *  and a click does the same. */
+function About({ note, project }: { note: api.NoteView; project: string }) {
+  const step = note.step.split(" of ")[0]?.toLowerCase();
+  return (
+    <div className="about">
+      <strong title={note.window}>{note.step && !note.aside ? note.step : project}</strong>
+      {step && !note.wrong && <BoxKey name={note.planShortcut} words={note.aside ? `It's about ${step}` : "Not about it"} onClick={() => void api.switchAbout()} />}
+    </div>
   );
 }
 

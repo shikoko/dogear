@@ -155,7 +155,8 @@ impl Server {
     /// answered, how its commands went with the errors they printed, the pictures they took, and what's left. Then comes the
     /// plan's text, or only the ids of its steps if you ask for it `without_text`. For a plan in a round, it ends with how
     /// far the person is in each plan of the round, and where there are answers you haven't read. The new notes in it are
-    /// yours from then on.
+    /// yours from then on. A step can be wrong with several notes. What the person noted on the way about something else
+    /// comes after the steps, also what you've read already.
     ///
     /// What they said before the plan changed is kept too, also about steps that aren't in it any more. The results list
     /// those earlier times with a number, and `earlier` gives one. Look there before you ask them something again.

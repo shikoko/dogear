@@ -17,6 +17,8 @@ interface Props {
   fix: boolean;
   /** You're typing what's wrong. */
   wrong: boolean;
+  /** It's wrong already, and what you type is one more note about it. */
+  more: boolean;
   /** The results were copied, and nothing changed since. */
   copied: boolean;
   /** The answer to a question, as you've typed it. */
@@ -33,15 +35,15 @@ interface Props {
 
 /** What you can say about a step, in the same place for each. */
 export function AnswerBar(props: Props) {
-  const { plan, step, fix, wrong, onAnswer, onWrong } = props;
+  const { plan, step, fix, wrong, more, onAnswer, onWrong } = props;
   const answer = plan.answers[step.key];
   if (wrong) {
     return (
       <div className="answer">
         <StillWrong
           saves
-          asks={`What's ${fix ? "still " : ""}wrong${step.of > 1 ? " with this one" : ""}?`}
-          said={answer?.verdict === "wrong" ? answer.text : undefined}
+          asks={`What${more ? " else is" : fix ? "'s still" : "'s"} wrong${step.of > 1 ? " with this one" : ""}?`}
+          said={answer?.verdict === "wrong" && !more ? answer.text : undefined}
           onSend={props.onSayWrong}
           onCancel={() => onWrong(false)}
         />

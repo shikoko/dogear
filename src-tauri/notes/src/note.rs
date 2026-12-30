@@ -287,6 +287,11 @@ impl Note {
         }
     }
 
+    /// Nobody says that it's fixed.
+    pub fn is_to_do(&self) -> bool {
+        matches!(self.status, Status::New | Status::Claude)
+    }
+
     /// It was made with a video, so the fix should be shown in one.
     pub fn wants_video(&self) -> bool {
         self.clip_seconds > 0.0

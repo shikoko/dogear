@@ -4,7 +4,7 @@ import { Commands } from "./Command";
 import { StepDots } from "./dots";
 import { ForOther } from "./ForOther";
 import { numbersOf } from "./lib/numbers";
-import { answerable, isAt, isTaken, placeOf, sectionOf, titleOf } from "./lib/plans";
+import { answerable, isAt, isTaken, placeOf, sectionOf, titleOf, whyWrong } from "./lib/plans";
 import { forEachNote } from "./lib/shared";
 import { toRun } from "./lib/runs";
 import { runningFor } from "./lib/version";
@@ -54,7 +54,8 @@ export function StepWords(props: Props) {
   const section = sectionOf(plan, step);
   const last = plan.before[here.key];
   const words = titleOf(step);
-  const cards = made.filter((it) => each.some((one) => isAt(one, it)) && !each.some((one) => one.note === it.id));
+  const shown = each.flatMap((one) => (one.note ? whyWrong(plan, one, props.notes) : []));
+  const cards = made.filter((it) => each.some((one) => isAt(one, it)) && !each.some((one) => one.note === it.id) && !shown.includes(it));
   const theirs = isForOther(plan, step);
   const yours = !theirs && !isTaken(plan);
   const numbered = numbersOf(plan.project, step, checks, running);

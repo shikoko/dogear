@@ -62,7 +62,8 @@ fn a_new_version_keeps_what_you_said_about_the_old_one() {
     let page = |id: &str| page_of(&town.store.folder("Town", id).unwrap());
     let first = format!(
         "Walk:\n- Done: The lamps come on [id: lamps]\n- Wrong: The bench [id: bench] [note: {bench}]\n  \"It's in the wall\"\n  {}\n\n\
-         Questions:\n- Is it too heavy? [id: heavy]\n  My answer: A bit\n\nAlso noted on the way:\n- \"The dog is gone\"\n  {}\n\n\
+         Questions:\n- Is it too heavy? [id: heavy]\n  My answer: A bit\n\nAlso noted on the way, separate from the steps:\n\
+         - \"The dog is gone\", made at \"Look up\"\n  {}\n\n\
          Not answered: 1 step.\n",
         page(&bench),
         page(&dog.id)

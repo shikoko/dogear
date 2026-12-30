@@ -49,6 +49,8 @@ pub struct ListedPlan {
     pub before: BTreeMap<String, Answer>,
     /// The pictures you added to steps, by the steps' keys.
     pub pictures: BTreeMap<String, Vec<Picture>>,
+    /// The notes you made at each step for the answer it has, or for the next one (plan_noted.rs).
+    pub noted: BTreeMap<String, Vec<String>>,
     /// You've been past the page about it, for this version of the app.
     pub begun: bool,
     /// You ended it yourself, and there's nothing new to test in it since.
@@ -156,15 +158,15 @@ impl Store {
         let moved = said.follow(&plan, |id| self.note_of(&project, id));
         let each = (testers == Testers::Everyone).then(|| Each::others(self, &project, &plan, &said, &who));
         let keys: HashSet<_> = plan.steps().map(|step| step.key.clone()).collect();
-        let (mut answers, mut before) = (BTreeMap::new(), BTreeMap::new());
+        let (mut answers, mut before, mut noted) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
         for step in plan.sections.iter_mut().flat_map(|section| &mut section.steps) {
             step.was.extend(said.had(&step.key).filter(|key| !keys.contains(*key)).cloned());
-            let said = said.steps.get(&step.key);
+            let (all, said) = (&said, said.steps.get(&step.key));
             // One that the agent wrote there is everyone's.
             let is_shared = each.is_some() && !step.note.is_empty();
             // The note you made there is the one it checks from then on.
             if step.note.is_empty() {
-                step.note = said.map(|said| said.note.clone()).unwrap_or_default();
+                step.note = said.map(|said| self.note_to_check(&project, step, said)).unwrap_or_default();
             }
             let note = self.note_of(&project, &step.note);
             let answer = if is_shared {
@@ -172,6 +174,11 @@ impl Store {
             } else {
                 stands(step, said, note.as_ref())
             };
+            let mut notes = all.noted_at(step, answer.is_some());
+            notes.retain(|id| self.folder(&project, id).is_ok());
+            if !notes.is_empty() {
+                noted.insert(step.key.clone(), notes);
+            }
             if let Some(answer) = answer {
                 answers.insert(step.key.clone(), answer);
             } else if let Some(said) = said {
@@ -202,6 +209,7 @@ impl Store {
             on,
             answers,
             before,
+            noted,
             begun,
             ended: false,
             archived,

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 /** What to do for each key, by `event.key` in small letters. Ctrl+Z is "ctrl+z". */
 export type Keys = Record<string, () => void>;
@@ -6,7 +6,8 @@ export type Keys = Record<string, () => void>;
 /** Does things for keys anywhere in the window, but never while you're typing. Null for no keys. */
 export function useKeys(keys: Keys | null) {
   const now = useRef(keys);
-  useEffect(() => {
+  // At once, or a key that's pressed the moment something shows would still do what it did before.
+  useLayoutEffect(() => {
     now.current = keys;
   });
 

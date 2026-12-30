@@ -12,7 +12,8 @@ use chrono::{DateTime, Local};
 use crate::error::Result;
 use crate::plan::{Plan, Step};
 use crate::plan_answers::{Answer, Verdict, is_same};
-use crate::plan_results::{about, indented, said_by, step_in_words, title_of, whose_answer};
+use crate::plan_result_notes::{ON_THE_WAY, aside};
+use crate::plan_results::{indented, said_by, step_in_words, title_of, whose_answer};
 use crate::plans::ListedPlan;
 use crate::store::{Listed, Store, write_whole};
 use crate::who::Who;
@@ -153,15 +154,15 @@ fn in_words(
         text += "\n\n";
     }
     let is_there = |id: &str| text.contains(id) || kept.iter().any(|it| it.text.contains(id));
-    let aside: Vec<_> = made.into_iter().filter(|it| !is_there(&it.id)).collect();
-    if !aside.is_empty() {
-        text += "Also noted on the way:";
-        for it in &aside {
-            let _ = write!(text, "\n- \"{}\"\n  {}", indented(&it.note.text), about(it, &it.note.text, "\n  "));
+    let others: Vec<_> = made.into_iter().filter(|it| !is_there(&it.id)).collect();
+    if !others.is_empty() {
+        text += ON_THE_WAY;
+        for it in &others {
+            let _ = write!(text, "\n{}", aside(plan, it, "", who));
         }
         text += "\n\n";
     }
-    if !is_new && gone.is_empty() && aside.is_empty() {
+    if !is_new && gone.is_empty() && others.is_empty() {
         return None;
     }
     let (mut open, mut earlier) = (0, 0);

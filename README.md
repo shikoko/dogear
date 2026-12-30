@@ -90,7 +90,8 @@ which you see beside yours. To look for yourself, **Go there** puts you back whe
 
 When Claude builds something, it often gives you a list of things to try. Paste the list into Dogear, or have Claude save it
 there by itself ([how to write one](docs/test-plans.md)). **Alt+A** shows the step you're on, over your app. Press Enter when
-it works, W to say what's wrong, or 1 to copy the step's command. If your app
+it works, W to say what's wrong, or 1 to copy the step's command. A note you make while you test belongs to the step, and with
+one there W doesn't ask why. If it's about something else, press Alt+A while you type it. If your app
 [can do that](docs/telling-dogear.md#running-a-command), 1 runs the command in it right away, and so does a click on it in
 the notebook. If a step has places to go to, each has **Go there** too, and T takes you to the next one. P adds a picture of
 your app to the step, beside what you did last, so that Claude can compare them. When you're done, one button copies how it
@@ -203,6 +204,7 @@ downloaded to listen to you.
 | Keys | What they do |
 | --- | --- |
 | **Alt+Q** | Make a note. Again, add the video. You can choose other keys, or give the video its own |
+| **Alt+A** | Show the step you're on in a test plan. While you type a note, say that it isn't about the step |
 | **Enter**, **Esc** | Save the note, or throw it away. While you draw, Esc goes back to the small box |
 | **Tab** | In the note box, hold it and talk, once that's turned on. Esc forgets what you're saying, and keeps the note |
 | **F**, **W** | In **Check this**: Fixed, Still wrong |

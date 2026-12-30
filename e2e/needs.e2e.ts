@@ -57,3 +57,16 @@ for (const [name, found] of [["isn't so yet", NOT_YET], ["is so", SO]] as const)
     await expect(page.locator("footer")).toBeInViewport({ ratio: 1 });
   });
 }
+
+test("a key works from the moment that what it does is on the screen", async ({ page }) => {
+  await page.addInitScript(() => {
+    const watching = new MutationObserver(() => {
+      if (!document.querySelector("[data-next-to-run]")) return;
+      watching.disconnect();
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
+    });
+    watching.observe(document, { subtree: true, childList: true });
+  });
+  await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, project: "Lantern" }, plans: [plan], runs: state, others: { look_at_needs: SO } });
+  await expect.poll(() => ran(page)).toBe(1);
+});
