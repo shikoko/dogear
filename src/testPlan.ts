@@ -91,6 +91,7 @@ export const plan = (rest: Partial<Plan> = {}): Plan => ({
   answers: {},
   before: {},
   pictures: {},
+  noted: {},
   begun: true,
   ended: false,
   archived: false,

@@ -193,6 +193,21 @@ fn a_plan_sent_there_is_here_and_its_answers_are_known() {
 }
 
 #[test]
+fn what_was_noted_on_the_way_is_in_the_results_after_the_agent_read_it() {
+    let both = Both::new();
+    both.catch_up(&both.call("send_plan", &json!({ "project": "Town", "plan": "# Rain\n\n- Look up" })).2);
+    let name = both.there.plans().remove(0).name;
+    both.there.change("Town", &both.id, |note| note.plan.clone_from(&name)).unwrap();
+    let noted = "Also noted on the way, separate from the steps:\n- \"The door is stuck\", not about a step";
+    let results = || both.call("read_results", &json!({ "project": "Town" })).1;
+    both.call("read_note", &json!({ "note": both.id }));
+    assert!(results().contains(&format!("{noted} (I told you before)\n")), "{}", results());
+    // It isn't there once it's fixed.
+    both.there.change("Town", &both.id, |note| note.status = Status::Check).unwrap();
+    assert!(!results().contains("The door is stuck"), "{}", results());
+}
+
+#[test]
 fn steps_changed_there_change_in_the_plan_thats_here() {
     let both = Both::new();
     let plan = json!({ "project": "town", "plan": "# Rain\n\n- Look up [id: up]\n- Look down [id: down]\n" });

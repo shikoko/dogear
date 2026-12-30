@@ -252,7 +252,11 @@ Change the same file, with its new `Version:`, and open only the steps that your
 
 They copy the results and paste them to you, at a stop or at the end. The message says what was done, what was wrong, what
 they answered, how the commands went and what's left. Steps for another answer than theirs aren't in it. Something wrong is an
-ordinary note, and the message says where it is. Read its `note.md`.
+ordinary note, and the message says where it is. Read its `note.md`. A step can be wrong with several notes, each for something
+else. Fix them all: the step opens once each of them has `status` `"check"`.
+
+At the end is what they noted on the way, separate from the steps: about something else, or at a step that isn't wrong. What you've
+read already is there too, and says so.
 
 You can also look for yourself. Dogear keeps the answers beside the plan, in `<name>.json`:
 
@@ -271,7 +275,8 @@ You can also look for yourself. Dogear keeps the answers beside the plan, in `<n
   `bakery [2026-12-24 184210 the-bench]`.
 - `verdict` is `done`, `wrong` or `skipped`. A step that isn't there hasn't been answered.
 - `text` is what they typed, or `Yes` or `No` if the step has an `Ask:`. `note` is the folder of the note they made there, and
-  `told` means it was in results they copied for you.
+  `told` means it was in results they copied for you. With several notes they're all in `notes`.
+- `noted`, beside `steps`, has the notes they made at a step before they answered it.
 - `version` is what the plan said when they answered.
 - `again` is what the step said when they tested it again, and `before` has what they said the times before.
 - `kept` means that it's in `<name>.earlier` too (below).

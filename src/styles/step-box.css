@@ -129,6 +129,22 @@
   border-radius: 4px;
 }
 
+/* A note you made there takes one line. */
+.now .part.noted {
+  margin-top: 5px;
+}
+
+.now .part.noted p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Under the words of the ones above. */
+.now .what .more {
+  margin-left: 23px;
+}
+
 .now .yours {
   display: flex;
   gap: 12px;

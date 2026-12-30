@@ -14,6 +14,7 @@ use crate::note::{Note, Status, nobody, person};
 use crate::plan::{Plan, Step};
 use crate::plan_each::{Chosen, Own};
 use crate::plan_end::Ended;
+use crate::plan_noted::Noted;
 use crate::plan_pictures::{Shot, in_their_folder};
 use crate::who::known;
 
@@ -44,6 +45,9 @@ pub struct Answer {
     /// The note you made there, when it was wrong.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
+    /// All the notes you made there, the oldest first, if that's not only `note` (plan_noted.rs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
     /// Why you tested it again, as the step said then. When it says something else, the step is open again.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub again: String,
@@ -79,6 +83,9 @@ pub(crate) struct Answers {
     /// The pictures you added to steps, by their files (plan_pictures.rs).
     #[serde(skip_serializing_if = "BTreeMap::is_empty", deserialize_with = "in_their_folder")]
     pub(crate) pictures: BTreeMap<String, Shot>,
+    /// The notes you made at steps that have no answer yet.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) noted: Noted,
     /// Only if you ended the plan yourself.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ended: Option<Ended>,
@@ -117,6 +124,8 @@ pub(crate) struct Given {
     was: Vec<String>,
     /// More than one answer only if the plan is for everyone.
     said: Vec<Answer>,
+    /// The notes you made there before you answered.
+    noted: Vec<String>,
 }
 
 impl Answers {
@@ -169,12 +178,24 @@ impl Answers {
                 moved = true;
             }
         }
+        // The notes of a step without an answer go with it. If it's one for each note now, they go with the first.
+        for step in steps.iter().filter(|step| !step.key.is_empty() && step.is_first()) {
+            let left = |key: &&String| self.noted.contains_key(*key) && !now.contains(key.as_str());
+            let from = step.was.iter().chain(self.was.get(&step.key)).chain(&step.whole).find(left);
+            if let Some(from) = from.cloned() {
+                self.rename(&from, &step.key);
+                moved = true;
+            }
+        }
         moved
     }
 
     fn rename(&mut self, from: &str, to: &str) {
         if let Some(answer) = self.steps.remove(from) {
             self.steps.insert(to.to_string(), answer);
+        }
+        if let Some(notes) = self.noted.remove(from) {
+            self.note_there(to, notes);
         }
         if self.on == from {
             self.on = to.to_string();
@@ -203,22 +224,24 @@ impl Answers {
     /// counts as new there, because it's only kept with this plan (plan_earlier.rs).
     pub(crate) fn take(&mut self, key: &str, to: &str) -> Option<Given> {
         let was = self.was.extract_if(.., |_, now| *now == key).map(|(old, _)| old).collect();
-        let mut said = Vec::new();
+        let (mut said, mut noted) = (Vec::new(), Vec::new());
         self.for_each(|answers| {
             if answers.on == key {
                 answers.on.clear();
             }
             said.extend(answers.steps.remove(key));
+            noted.extend(answers.noted.remove(key).unwrap_or_default());
         });
         for said in &mut said {
             said.kept = false;
             said.before.iter_mut().for_each(|before| before.kept = false);
         }
-        (!said.is_empty()).then(|| Given { key: to.into(), was, said })
+        (!said.is_empty() || !noted.is_empty()).then(|| Given { key: to.into(), was, said, noted })
     }
 
-    pub(crate) fn give(&mut self, Given { key, was, said }: Given) {
+    pub(crate) fn give(&mut self, Given { key, was, said, noted }: Given) {
         self.was.extend(was.into_iter().filter(|old| *old != key).map(|old| (old, key.clone())));
+        self.note_there(&key, noted);
         for said in said {
             let person = known(said.by);
             let steps = if self.whose == 0 || self.whose == person {

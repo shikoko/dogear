@@ -54,6 +54,8 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `plan_ready.rs`, `src/NotReady.tsx` | A plan that can't be tested yet, and why |
 | `plan_earlier.rs` | What you said about a plan before it changed, for an agent to look up |
 | `plan_shared.rs`, `src/lib/shared.ts`, `src/ItsNotes.tsx` | A step that checks several notes, as one step with all of them |
+| `plan_noted.rs`, `src/MadeHere.tsx` | The notes you make at a step while you test it, and marking it wrong with them |
+| `plan_result_notes.rs` | The notes in the results: what's wrong at each step, and apart from them what you noted on the way |
 | `plan_keys.rs`, `plan_answers.rs` | Which step an answer belongs to, also after the agent wrote the step in another way |
 | `run_line.rs`, `runner.rs`, `run_now.rs`, `run_page.rs`, `src/RunCard.tsx`, `src/BoxRuns.tsx` | Runs a step's command when you press Run: what a `Run:` line may say, starting and stopping it, and its card |
 | `plan_before.rs`, `needs.rs`, `src/useNeeds.ts`, `src/NeedLines.tsx` | What has to be so before a command runs: a program closed, a branch or a commit checked out |
@@ -387,7 +389,20 @@ steps, the commands, the points to stop at and the questions.
 - The shortcut is only on while there's a plan with something left to do, so its keys are yours the rest of the time. It
   shows a step over any app, but it only takes a picture of an app on the list.
 - In the small box, **Enter** is Done, **W** is Wrong, and **1** to **9** are for the commands. What's wrong is an ordinary
-  note, with `plan` and `step` in its `note.json`. An ordinary note made while testing says which step you were on too.
+  note, with `plan` and `step` in its `note.json`.
+- **A step can have several notes, and then Wrong doesn't ask why.** Bogdan asked for both on 2026-12-30, as they make notes
+  while they try a step, and had said what was wrong by the time they pressed Wrong (`plan_noted.rs`).
+  - A note made while testing is about the step you're on. In the note box the plan's shortcut (**Alt+A**) says that it isn't, and
+    pressed again that it is. A note about something else has the plan and an empty `step`. If the app in front has a
+    project of its own, the note goes there.
+  - Before you've begun a plan, or seen its step in the small box, a note is about something else. An agent can send a plan
+    while you're noting other things.
+  - The notes made at a step are in the plan's `.json` (`noted`, and `notes` in an answer), so that the small box never has to
+    look through all of the notes. It shows up to three of them under the step.
+  - Marked wrong, the step has the words of all its notes. One you make there later is added, and what you type at Wrong is
+    one more. A step that went well can have notes too, and they don't open it again.
+  - Once they're fixed you look at them one after the other, and stay at the step until the last one. It's open once none of
+    them is left to fix. One that isn't fixed goes back, and the others wait.
 - **A number runs its command in the app,** if the app's live file has the command's first word in `runsCommands`. Bogdan asked
   for it on 2026-12-25, so as not to paste each one in the game's console. Any other command is copied, and the app gets the
   keyboard, to paste it there.

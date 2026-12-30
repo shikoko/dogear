@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
   noteBox: vi.fn(),
   addAndNote: vi.fn(),
   switchNote: vi.fn(),
+  switchAbout: vi.fn(),
   drawOnNote: vi.fn(),
   saveNote: vi.fn(),
   discardNote: vi.fn(),
@@ -32,6 +33,8 @@ const NOTE: NoteView = {
   seconds: 10,
   problem: "",
   step: "",
+  aside: false,
+  wrong: false,
   back: false,
   talk: false,
   version: "",
@@ -39,6 +42,7 @@ const NOTE: NoteView = {
   plan: null,
   checks: null,
   notes: [],
+  made: [],
   running: [],
   offline: false,
   free: false,
@@ -60,6 +64,30 @@ afterEach(cleanup);
 const field = () => screen.findByLabelText<HTMLTextAreaElement>("What's wrong?");
 
 describe("the note box", () => {
+  it("says which step the note is about, and that it can be about something else", async () => {
+    api.noteBox.mockResolvedValue({ ...NOTE, step: "Step 9 of 13" });
+    render(<NoteBox />);
+    await field();
+    expect(screen.getByText("Step 9 of 13")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Alt+A Not about it" }));
+    expect(api.switchAbout).toHaveBeenCalled();
+    api.noteBox.mockResolvedValue({ ...NOTE, step: "Step 9 of 13", aside: true });
+    pressed();
+    expect(await screen.findByRole("button", { name: "Alt+A It's about step 9" })).toBeTruthy();
+    expect(screen.getByText("Lantern")).toBeTruthy();
+  });
+
+  it("is always about the step if it says what's wrong there, and never without a plan", async () => {
+    api.noteBox.mockResolvedValue({ ...NOTE, step: "Step 9 of 13", wrong: true });
+    render(<NoteBox />);
+    expect(await screen.findByText("Step 9 of 13")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /about/ })).toBeNull();
+    api.noteBox.mockResolvedValue(NOTE);
+    pressed();
+    expect(await screen.findByText("Lantern")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /about/ })).toBeNull();
+  });
+
   it("is ready to type in, saves with Enter, and is empty for the next note", async () => {
     render(<NoteBox />);
     const box = await field();

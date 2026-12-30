@@ -125,16 +125,27 @@ export const madeOn = (plan: Plan, notes: Listed[]) =>
 /** The note was made at this step, whatever the step was called then. */
 export const isAt = (step: Step, { note }: Listed) => step.key === note.step || step.was.includes(note.step ?? "");
 
-/** The notes that go along with the results, new ones and what's wrong now, each with the step it's about. */
+/** Nobody says that it's fixed. */
+const isToDo = ({ note }: Listed) => note.status === "new" || note.status === "claude";
+
+/** The notes you made at a step that nobody has fixed yet, the oldest first. With any, Wrong doesn't ask why. */
+export const notedAt = (plan: Plan, step: Step, notes: Listed[]): Listed[] =>
+  (plan.noted[step.key] ?? []).flatMap((id) => notes.find((it) => it.project === plan.project && it.id === id && isToDo(it)) ?? []);
+
+/** What you say is wrong goes in this note, as you've said it about its fix before. */
+export const wentBack = ({ note }: Listed) => note.status === "claude" && !note.fix && !!note.stillWrong?.length;
+
+/** The notes that go along with the results, each with the step it's about: what's wrong now, and what you noted on the way. */
 export function alongWith(plan: Plan, notes: Listed[]): { note: Listed; step: string }[] {
   const steps = eachOf(plan);
   const numbers = new Map(stepsOf(plan).map((step, index) => [step.key, index + 1]));
   return notes.flatMap((note) => {
     const madeHere = note.note.plan === plan.name;
     const wrong = steps.find((step) => step.note === note.id && saidAt(plan, step) === "wrong");
-    if (!wrong && !(madeHere && note.note.status === "new")) return [];
+    if (!wrong && !(madeHere && isToDo(note))) return [];
     const at = madeHere ? steps.find((step) => isAt(step, note)) : wrong;
-    return [{ note, step: at ? `Step ${numbers.get(wholeOf(plan, at).key)}` : "" }];
+    const aside = madeHere && !note.note.step ? "Not about a step" : "";
+    return [{ note, step: at ? `Step ${numbers.get(wholeOf(plan, at).key)}` : aside }];
   });
 }
 
@@ -192,6 +203,13 @@ export function onlyWait(step: Step): Part | undefined {
 /** The note it checks. */
 export const checkedAt = (plan: Plan, step: Step, notes: Listed[]) =>
   notes.find((it) => it.project === plan.project && it.id === step.note);
+
+/** The notes that say what's wrong at a step: the one it checks, with the others you made there if none of them has a fix. */
+export function whyWrong(plan: Plan, step: Step, notes: Listed[]): Listed[] {
+  const checks = checkedAt(plan, step, notes);
+  const noted = saidAt(plan, step) === "wrong" ? notedAt(plan, step, notes) : [];
+  return !checks || noted.includes(checks) ? noted : [checks];
+}
 
 /** There's a fix to look at, for any of the notes it checks. */
 export const hasFix = (plan: Plan, step: Step, notes: Listed[]) =>

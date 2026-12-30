@@ -38,8 +38,10 @@ pub struct OnStep {
     pub plan: String,
     /// Empty after the last step.
     pub key: String,
-    /// "Step 9 of 13"
+    /// "Step 9 of 13", or empty if it's one that somebody else does.
     pub place: String,
+    /// What you're typing isn't about the step. It still says which plan you were testing.
+    pub aside: bool,
     /// What you're typing is what's wrong at the step.
     pub wrong: bool,
     /// The step was showing before, so Escape goes back to it.
@@ -78,9 +80,19 @@ pub struct Pending {
 }
 
 impl OnStep {
-    /// Where you are in a plan.
+    /// Where you are in a plan. Before you've begun it, a note is about something else.
     pub fn of(plan: ListedPlan) -> Self {
-        Self { place: plan.place(&plan.on), project: plan.project, plan: plan.name, key: plan.on, ..Self::default() }
+        let (place, aside) = (plan.place_of_note(&plan.on), !plan.begun);
+        Self { place, aside, project: plan.project, plan: plan.name, key: plan.on, ..Self::default() }
+    }
+
+    pub fn is_in(&self, plan: &(String, String)) -> bool {
+        (&self.project, &self.plan) == (&plan.0, &plan.1)
+    }
+
+    /// What you're typing is about the step.
+    pub fn is_about_it(&self) -> bool {
+        !self.aside && !self.place.is_empty()
     }
 }
 
@@ -109,15 +121,20 @@ pub struct View {
     /// How long the clip is, in seconds.
     seconds: f64,
     problem: String,
-    /// Which step you say is wrong: "Step 9 of 13". Empty for any other note.
+    /// Which step the note can be about: "Step 9 of 13". Empty if you aren't testing.
     step: String,
+    /// It isn't about that one.
+    aside: bool,
+    /// It says what's wrong at that one.
+    wrong: bool,
     /// Escape goes back to the step.
     back: bool,
     /// You can hold a key and talk.
     pub talk: bool,
     /// The version of the plan's app, in its own words, if that's in front and says it.
     pub version: String,
-    /// Shows the step from any app. Empty if there's no such shortcut, or nothing left to do in the plan.
+    /// Shows the step from any app, and says whether a note is about it. Empty if there's no such shortcut, or nothing left to
+    /// do in the plan.
     pub plan_shortcut: String,
     /// The plan, while its step is what's showing.
     pub plan: Option<ListedPlan>,
@@ -125,6 +142,8 @@ pub struct View {
     pub checks: Option<Listed>,
     /// All of them, if the step checks several, without the ones that are deleted.
     pub notes: Vec<Listed>,
+    /// The ones you made at the step that nobody has fixed yet, the oldest first.
+    pub made: Vec<Listed>,
     /// The apps that could take you to where that note was made.
     pub running: Vec<Running>,
     /// Nobody can say whether someone else is on the plan.
@@ -144,6 +163,10 @@ impl Pending {
             Wanted::Video => self.project.is_some() || self.step.is_none(),
             Wanted::Plan => self.video,
         };
+        // What's wrong at a step is always about it.
+        if let Some(step) = self.step.as_mut().filter(|step| wanted == Wanted::Plan && !self.reading && !step.wrong) {
+            step.aside = !step.aside && !step.place.is_empty();
+        }
     }
 
     /// From the step to a note about it, on the step you're on now.
@@ -151,13 +174,15 @@ impl Pending {
         self.reading = false;
         self.video = false;
         if let Some(step) = self.step.as_mut() {
-            (step.key, step.place, step.wrong, step.shown) = (key, place, wrong, true);
+            (step.key, step.place, step.wrong, step.shown, step.aside) = (key, place, wrong, true, false);
         }
     }
 
-    /// The project the note goes to: the plan's, at a step.
+    /// The project the note goes to: the plan's, at a step. One about something else goes to the project of its app.
     pub fn goes_to(&self) -> Option<&str> {
-        self.step.as_ref().map(|step| step.project.as_str()).or(self.project.as_deref())
+        let own = self.project.as_deref();
+        let step = self.step.as_ref().filter(|step| !step.aside || own.is_none());
+        step.map(|step| step.project.as_str()).or(own)
     }
 
     pub fn view(&self, settings: &Settings) -> View {
@@ -165,6 +190,7 @@ impl Pending {
         let shortcut = if two && !self.video { &settings.video_shortcut } else { &settings.shortcut };
         // They take a moment, and a step doesn't show them.
         let still = self.kept.still.as_ref().filter(|_| !self.reading);
+        let can_be_about_it = !self.reading && self.step.as_ref().is_some_and(|step| !step.place.is_empty());
         let strip = if self.reading { Vec::new() } else { clip::strip(&self.kept.frames, self.kept.length) };
         View {
             number: self.number,
@@ -180,14 +206,17 @@ impl Pending {
             strip: strip.iter().filter_map(|jpeg| preview::tiny(jpeg)).collect(),
             seconds: self.kept.length.as_secs_f64(),
             problem: self.problem(),
-            step: self.step.as_ref().filter(|step| step.wrong).map(|step| step.place.clone()).unwrap_or_default(),
+            step: self.step.as_ref().map(|step| step.place.clone()).unwrap_or_default(),
+            aside: self.step.as_ref().is_some_and(|step| step.aside),
+            wrong: self.step.as_ref().is_some_and(|step| step.wrong),
             back: self.step.as_ref().is_some_and(|step| step.shown),
             talk: false,
             version: String::new(),
-            plan_shortcut: String::new(),
+            plan_shortcut: if can_be_about_it { settings.plan_shortcut.clone() } else { String::new() },
             plan: None,
             checks: None,
             notes: Vec::new(),
+            made: Vec::new(),
             running: Vec::new(),
             offline: false,
             free: false,
@@ -204,6 +233,7 @@ impl Pending {
     }
 
     pub fn note(&self, text: &str) -> Note {
+        let step = self.step.as_ref().filter(|step| self.goes_to() == Some(&step.project));
         Note {
             text: text.to_string(),
             app: self.target.exe.clone(),
@@ -214,8 +244,8 @@ impl Pending {
             branch: self.told.branch.clone(),
             log: if self.told.log.is_empty() { String::new() } else { LOG.into() },
             place: self.told.place.clone(),
-            plan: self.step.as_ref().map(|step| step.plan.clone()).unwrap_or_default(),
-            step: self.step.as_ref().map(|step| step.key.clone()).unwrap_or_default(),
+            plan: step.map(|step| step.plan.clone()).unwrap_or_default(),
+            step: step.filter(|step| step.is_about_it()).map(|step| step.key.clone()).unwrap_or_default(),
             ..Note::default()
         }
     }
@@ -336,6 +366,29 @@ mod tests {
         assert_eq!((pending.view(&named).project.as_deref(), pending.goes_to()), (Some("Lantern Town"), Some("Town")));
         let note = pending.note("Dry");
         assert_eq!((note.plan.as_str(), note.step.as_str()), ("rain", "look"));
+        pending.want(Wanted::Plan);
+        assert!(!pending.view(&Settings::default()).aside, "what's wrong at a step is about it");
+    }
+
+    #[test]
+    fn a_note_can_be_about_something_else_than_the_step() {
+        let on = OnStep { project: "Town".into(), plan: "rain".into(), key: "look".into(), ..OnStep::default() };
+        let on = OnStep { place: "Step 2 of 5".into(), ..on };
+        let mut pending = Pending { project: Some("Town".into()), step: Some(on), ..pending(false, "") };
+        let about = |pending: &Pending| {
+            let note = pending.note("Dry");
+            (pending.goes_to().unwrap().to_string(), note.plan, note.step)
+        };
+        assert_eq!(about(&pending), ("Town".into(), "rain".into(), "look".into()));
+        pending.want(Wanted::Plan);
+        assert_eq!(about(&pending), ("Town".into(), "rain".into(), String::new()));
+        let view = pending.view(&Settings::default());
+        assert!(view.aside && view.step == "Step 2 of 5" && !view.wrong);
+        // Over another app it's that one's.
+        pending.project = Some("Paint".into());
+        assert_eq!(about(&pending), ("Paint".into(), String::new(), String::new()));
+        pending.want(Wanted::Plan);
+        assert_eq!(about(&pending), ("Town".into(), "rain".into(), "look".into()));
     }
 
     #[test]

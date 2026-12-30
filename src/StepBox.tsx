@@ -17,8 +17,9 @@ import { afterOf, shotsAt } from "./lib/shots";
 import { goThere, says, type Way, wayAt } from "./lib/there";
 import { runningFor } from "./lib/version";
 import { isForOther, sayingYes } from "./lib/ways";
+import { MadeHere } from "./MadeHere";
 import { NoKeys } from "./NoKeys";
-import { type Answer, answerStep, backToApp, goOnInBox, goToStep, type Plan, takePicture, writeOnStep } from "./planApi";
+import { type Answer, answerStep, backToApp, goOnInBox, goToStep, type Plan, takePicture, writeOnStep, wrongAsNoted } from "./planApi";
 import { Reply } from "./Reply";
 import { StepBoxParts } from "./StepBoxParts";
 import { useBeen } from "./useBeen";
@@ -38,6 +39,8 @@ interface Props {
   checks: api.Listed | null;
   /** All of them, if it checks several. */
   notes?: api.Listed[];
+  /** The ones you made at the step that nobody has fixed yet. */
+  made?: api.Listed[];
   /** The version of the plan's app, if that's in front and says it. */
   version: string;
   /** What gives the box the keyboard back. Empty if nothing does. */
@@ -55,7 +58,7 @@ interface Props {
 }
 
 /** The step you're on, in the small box over the app. Every key does what it says at the bottom. */
-export function StepBox({ plan, checks, notes = [], version, shortcut, running, draft, onDraft, fresh, onChanged, onClose }: Props) {
+export function StepBox({ plan, checks, notes = [], made = [], version, shortcut, running, draft, onDraft, fresh, onChanged, onClose }: Props) {
   const [problem, setProblem] = useState("");
   const [copied, setCopied] = useState(false);
   /** The app was asked to take you there, and hasn't answered. */
@@ -98,6 +101,8 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
     return asked.then(onChanged).catch((reason: unknown) => setProblem(String(reason)));
   }
   // A tick is for all the notes that are left.
+  /** What's wrong is in the notes you made there. Once it's wrong, there's only more to say. */
+  const saysWhy = made.length > 0 && !!here && plan.answers[here.key]?.verdict !== "wrong";
   const answer = (given: Answer) => here && void attempt(answerStep(plan, toTick(plan, here), given, true));
   const go = (key: string) => void attempt(goToStep(plan, key));
   const results = () => void attempt(copyResults(plan).then(() => setCopied(true)));
@@ -117,7 +122,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
       keys.y = () => answer(sayingYes(true));
       keys.n = () => answer(sayingYes(false));
     } else keys.enter = () => answer({ verdict: "done" });
-    keys.w = () => void attempt(writeOnStep());
+    keys.w = () => void attempt(saysWhy && here ? wrongAsNoted(plan, here.key) : writeOnStep());
     keys.p = numbers.takeNext;
   } else {
     keys.enter = goesOn ? goOn : results;
@@ -217,6 +222,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
                 <StepBoxParts step={step} checks={step.of > 1 ? null : checks} picture={large ? "" : picture} numbers={numbers} runs={runs} needs={needs} onRun={run} />
               )}
               {here && here.of > 1 && <ItsNotes plan={plan} here={here} notes={notes} fixes onStep={go} />}
+              {!theirs && <MadeHere notes={made} />}
             </div>
           </div>
           {step?.kind === "ask" && !theirs && <Reply key={step.key} text={reply} onText={onDraft} onSend={said} />}
@@ -238,7 +244,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
             ) : (
               <BoxKey name="Enter" words={here ? tickSays(plan, here, fix, true) : "Done"} onClick={keys.enter} />
             )}
-            <BoxKey name="W" words={wrongSays(step, fix, true)} onClick={keys.w} />
+            <BoxKey name="W" words={wrongSays(step, fix, true)} title={saysWhy ? "Your notes say why" : undefined} onClick={keys.w} />
             <BoxKey name="P" words={crowded ? <ImageDots /> : "Picture"} label={crowded ? "Picture" : undefined} title="Take a picture of the app and keep it at this step" busy={numbers.taking} onClick={keys.p} />
           </>
         )}

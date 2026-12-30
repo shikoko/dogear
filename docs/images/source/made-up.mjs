@@ -157,6 +157,10 @@ export const noteBox = {
   strip: [],
   seconds: 10,
   problem: "",
+  step: "",
+  aside: false,
+  wrong: false,
+  planShortcut: "",
 };
 
 /** The note box for an app that isn't on the list. */

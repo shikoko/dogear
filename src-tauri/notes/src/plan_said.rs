@@ -7,6 +7,7 @@ use crate::error::{Error, Result};
 use crate::note::{Note, Status};
 use crate::plan::Step;
 use crate::plan_answers::{Answer, Answers, Verdict, answer_of, is_same};
+use crate::plan_noted::both;
 use crate::plans::ListedPlan;
 use crate::store::{Listed, Store, read as read_note, write_whole};
 use crate::who::known;
@@ -89,8 +90,8 @@ impl Store {
         self.answer(project, name, key, answer.map(|(verdict, text)| (verdict, text, "")), go_on)
     }
 
-    /// The same, with the note that was just made there, if there is one.
-    fn answer(
+    /// The same, with the note you made there that says what's wrong, if there is one.
+    pub(crate) fn answer(
         &self,
         project: &str,
         name: &str,
@@ -103,6 +104,19 @@ impl Store {
         let key = step.key.as_str();
         // Before the note it checks changes, because an answer can be found by its note.
         self.settle(&plan)?;
+        let others = self.others_to_check(&plan, &step);
+        let is_fixed = answer.is_some_and(|(verdict, ..)| verdict == Verdict::Done);
+        if is_fixed
+            && !others.is_empty()
+            && self.note_of(project, &step.note).is_some_and(|it| it.status == Status::Check)
+        {
+            // You haven't looked at the fixes of the other notes you made there, so you stay at the step.
+            self.close(project, &step.note)?;
+            return self.change_answers(&plan, |answers| {
+                answers.go_to(key.to_string());
+                answers.begin(&plan.plan.version);
+            });
+        }
         let (mut tries, for_note) = (0, answer.map(|(verdict, text, _)| (verdict, text)));
         if plan.each.is_some() {
             tries = self.answer_note_with_others(&plan, &step, for_note)?;
@@ -124,21 +138,35 @@ impl Store {
             answers.go_to(on);
             answers.begin(&plan.plan.version);
             let last = answers.steps.remove(key);
+            let noted = answers.noted.remove(key).unwrap_or_default();
             // What somebody else said there stays under it.
             let is_anothers = last.as_ref().is_some_and(|last| by != 0 && known(last.by) != by);
             let mut last = last.unwrap_or_default();
             let mut before = std::mem::take(&mut last.before);
+            let had: Vec<_> = last.its_notes().cloned().collect();
             let new = answer.map(|(verdict, text, note)| {
+                let checks = Some(&step.note).filter(|note| had.contains(note));
+                let note = checks.filter(|_| test_again).map_or(note, String::as_str);
                 let note = if note.is_empty() { last.note.clone() } else { note.to_string() };
+                // What you said the time before was in the older ones. If the fix of one didn't do it, that one is wrong
+                // again, and you haven't looked at the others.
+                let still = if verdict == Verdict::Wrong { both(checks.cloned(), others) } else { Vec::new() };
+                let notes = both(if test_again { still } else { had.clone() }, noted.clone());
                 if test_again || is_anothers {
                     before.push(last);
                 }
                 let (text, version) = (text.trim().to_string(), plan.plan.version.clone());
                 let before = std::mem::take(&mut before);
                 let again = step.again.clone();
-                Answer { verdict, text, by, at, note, again, version, tries, before, ..Answer::default() }
+                let new = Answer { verdict, text, by, at, note, again, version, tries, before, ..Answer::default() };
+                new.with_notes(notes)
             });
-            // Taken back, it says again what you said the time before, and the step is as open as it was.
+            // Taken back, it says again what you said the time before, and the step is as open as it was. The notes you made
+            // there since are still about it.
+            if new.is_none() {
+                let is_older = |id: &String| before.last().is_some_and(|last| last.its_notes().any(|its| its == id));
+                answers.note_there(key, both(had.into_iter().filter(|id| !is_older(id)), noted));
+            }
             let new = new.or_else(|| before.pop().map(|last| Answer { before, ..last }));
             new.map(|new| answers.steps.insert(key.to_string(), new));
         })
@@ -196,10 +224,9 @@ impl Store {
             }
             return Ok(Wrong::SentBack(id));
         }
-        let note = Note { plan: name.to_string(), step: step.key.clone(), ..note.clone() };
-        let made = self.create(project, &note, now)?;
+        let made = self.note_at(project, name, &step.key, note, now)?;
         // The words are safe in the note, which also says which step they're about.
-        let _ = self.answer(project, name, key, Some((Verdict::Wrong, &note.text, &made.id)), true);
+        let _ = self.wrong_as_noted(project, name, key);
         Ok(Wrong::New(Box::new(made)))
     }
 

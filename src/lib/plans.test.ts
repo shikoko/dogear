@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed } from "../api";
 import { part, plan, step } from "../testPlan";
 import {
-  canTest, commandsOf, copyResults, inParts, isAt, isWaiting, keyAt, kindOf, left, linesOf, nameOf, nextPart, onlyWait, placeOf, SAID, saidIn, stepsOf, tally, titleOf, wordsOf,
+  alongWith, canTest, commandsOf, copyResults, inParts, isAt, isWaiting, keyAt, kindOf, left, linesOf, nameOf, nextPart, notedAt, onlyWait, placeOf, SAID, saidIn, stepsOf, tally, titleOf, whyWrong, wordsOf,
 } from "./plans";
 
 const api = vi.hoisted(() => ({ planResults: vi.fn(), toldResults: vi.fn() }));
@@ -94,6 +94,31 @@ describe("a plan", () => {
       { words: " twice", code: false },
     ]);
     expect(inParts("It's 5` long")).toEqual([{ words: "It's 5` long", code: false }]);
+  });
+});
+
+describe("the notes made at a step", () => {
+  const made = (id: string, rest: Partial<Listed["note"]> = {}) => ({ id, project: "Lantern", note: { plan: "rain", step: "The bench", status: "new", ...rest } }) as Listed;
+  const [one, two] = [made("one"), made("two", { status: "claude" })];
+  const bench = step("The bench", { note: "one" });
+  const wrong = { "The bench": { verdict: "wrong" } } as const;
+  const noted = { "The bench": ["one", "two"] };
+
+  it("say why it's wrong, until there's a fix to look at", () => {
+    const it = plan({ name: "rain", noted, answers: wrong });
+    expect(notedAt(it, bench, [two, one])).toEqual([one, two]);
+    expect(whyWrong(it, bench, [two, one])).toEqual([one, two]);
+    const fixed = made("one", { status: "check" });
+    expect(notedAt(it, bench, [two, fixed])).toEqual([two]);
+    expect(whyWrong(it, bench, [two, fixed])).toEqual([fixed]);
+    // A note that the plan names isn't one of them.
+    expect(whyWrong(plan({ noted: { "The bench": ["two"] }, answers: wrong }), bench, [two, one])).toEqual([one]);
+  });
+
+  it("go along with the results, and so does one about something else", () => {
+    const it = plan({ name: "rain", noted, answers: wrong });
+    const along = alongWith(it, [made("cat", { step: "" }), two, made("old", { status: "check" }), one]);
+    expect(along.map(({ note, step }) => [note.id, step])).toEqual([["cat", "Not about a step"], ["two", "Step 4"], ["one", "Step 4"]]);
   });
 });
 

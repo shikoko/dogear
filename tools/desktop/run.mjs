@@ -26,6 +26,7 @@ import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
 import { watch } from "./frozen.mjs";
+import { notedSteps } from "./noted.mjs";
 import { numberSteps } from "./numbers.mjs";
 import { onPcSteps } from "./on-pc.mjs";
 import { peopleSteps } from "./people.mjs";
@@ -308,14 +309,15 @@ const steps = {
     if (plan.answers[plan.sections[0].steps[0].key]?.verdict !== "done") throw new Error(JSON.stringify(plan, null, 2));
   },
   ...boxSteps({ app, press, place, until, title: TITLE }),
-  "ties what's wrong at a step to it": async () => {
+  ...notedSteps({ app, press, ask, until, named, title: TITLE }),
+  "ties what's wrong at a step to it, beside what you noted there": async () => {
     press("w");
     await app.waitFor(".window-note textarea");
     press("It is locked{ENTER}");
     const made = await until("Saving the note", () => named("It is locked", (note) => note.picture));
     const [plan] = await ask("plans");
     const { key } = plan.sections[0].steps[1];
-    if (made.plan !== plan.name || made.step !== key || plan.answers[key]?.verdict !== "wrong") {
+    if (made.plan !== plan.name || made.step !== key || plan.answers[key]?.text !== "It squeaks\nIt is locked") {
       throw new Error(JSON.stringify({ made, plan }, null, 2));
     }
   },

@@ -106,6 +106,10 @@ pub fn view(store: &Store, pending: &Pending, settings: &Settings) -> View {
         view.checks = checks.filter(|id| !id.is_empty()).and_then(|id| store.one(&step.project, &id).ok());
         let several = view.plan.as_ref().map(|plan| plan.notes_at(&plan.on)).unwrap_or_default();
         view.notes = several.iter().filter_map(|id| store.one(&step.project, id).ok()).collect();
+        let made = view.plan.as_ref().and_then(|plan| plan.noted.get(&plan.on)).into_iter().flatten();
+        let made = made.filter(|id| view.checks.as_ref().is_none_or(|checks| checks.id != **id));
+        let made = made.filter_map(|id| store.one(&step.project, id).ok()).filter(|it| it.note.is_to_do());
+        view.made = made.collect();
         view.running = running::now(settings);
         view.offline = pending.offline;
         view.free = view.plan.as_ref().is_some_and(|plan| plan.is_taken() && has_free(store, &plan.project));
@@ -125,6 +129,20 @@ pub fn write_on_step(app: AppHandle, dogear: State<'_, Dogear>) -> Result<()> {
     }
     app.emit_to(windows::NOTE, OPENED, ())?;
     Ok(())
+}
+
+/// Something's wrong at the step, and the notes you made there say what.
+#[tauri::command(async)]
+pub fn wrong_as_noted(
+    app: AppHandle,
+    dogear: State<'_, Dogear>,
+    project: String,
+    name: String,
+    key: String,
+) -> Result<()> {
+    plan_lock::hold(&app, &dogear, &project, &name)?;
+    dogear.store.wrong_as_noted(&project, &name, &key)?;
+    plan_page::changed(&app)
 }
 
 /// Back to the step, without a note.
@@ -172,6 +190,7 @@ pub fn back_to_app(app: AppHandle, dogear: State<'_, Dogear>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::note::{Note, Status};
     use crate::plan_answers::Verdict;
     use crate::save::Kept;
     use crate::target::Target;
@@ -222,6 +241,24 @@ mod tests {
         assert_eq!(shown(&Settings { plan_shortcut: String::new(), ..Settings::default() }), "");
         store.end_plan("Town", &plan.name, true).unwrap();
         assert_eq!(shown(&Settings::default()), "");
+    }
+
+    #[test]
+    fn a_step_shows_the_notes_you_made_there() {
+        let folder = tempfile::tempdir().unwrap();
+        let store = Store::new(folder.path().to_path_buf());
+        let plan = store.add_plan("Town", "- One\n- Two", Local::now()).unwrap();
+        let pending = over(&store, Some("Town"));
+        assert!(pending.step.as_ref().unwrap().aside, "you haven't begun");
+        let note = pending.note("Dry");
+        let made = store.note_at("Town", &plan.name, "one", &note, Local::now()).unwrap();
+        store.create("Town", &Note { text: "Another".into(), ..note }, Local::now()).unwrap();
+        let shown = || view(&store, &pending, &Settings::default()).made;
+        assert_eq!(shown().iter().map(|it| it.id.as_str()).collect::<Vec<_>>(), [&made.id]);
+        store.change("Town", &made.id, |note| note.status = Status::Check).unwrap();
+        assert!(shown().is_empty(), "there's a fix");
+        store.go_to_step("Town", &plan.name, "one").unwrap();
+        assert!(!step_for(&store, Some("Town"), Wanted::Either).unwrap().aside);
     }
 
     #[test]

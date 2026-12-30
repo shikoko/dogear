@@ -145,6 +145,12 @@ pub fn switch_note(app: AppHandle, dogear: State<'_, Dogear>) {
     switch(&app, &dogear, Wanted::Either);
 }
 
+/// The note is about the step of the test plan, or it isn't.
+#[tauri::command(async)]
+pub fn switch_about(app: AppHandle, dogear: State<'_, Dogear>) {
+    switch(&app, &dogear, Wanted::Plan);
+}
+
 /// Makes the note box large, to draw on the picture, and small again.
 #[tauri::command(async)]
 pub fn draw_on_note(app: AppHandle, dogear: State<'_, Dogear>, drawing: bool) -> Result<()> {
@@ -192,7 +198,10 @@ fn open(
         .then(|| step_box::ready_step(&dogear.store, &dogear.ready, project.as_deref()))
         .flatten();
     let is_ready = ready.is_some();
-    let step = ready.or_else(|| step_box::step_for(&dogear.store, project.as_deref(), wanted));
+    let mut step = ready.or_else(|| step_box::step_for(&dogear.store, project.as_deref(), wanted));
+    if let Some(step) = step.as_mut().filter(|step| step.is_in(&lock(&dogear.shown))) {
+        step.aside = false;
+    }
     if wanted == Wanted::Plan && step.is_none() {
         return Ok(());
     }
@@ -322,6 +331,9 @@ fn whole(
 pub fn note_box(app: AppHandle, dogear: State<'_, Dogear>) -> Option<View> {
     let settings = dogear.settings();
     let view = lock(&dogear.pending).as_ref().map(|pending| step_box::view(&dogear.store, pending, &settings));
+    if let Some(plan) = view.as_ref().and_then(|view| view.plan.as_ref()) {
+        *lock(&dogear.shown) = (plan.project.clone(), plan.name.clone());
+    }
     view.map(|view| with_talk(&app, &dogear, view))
 }
 
@@ -377,6 +389,9 @@ pub fn save_note(app: AppHandle, dogear: State<'_, Dogear>, text: String, marks:
         // If somebody took the plan over meanwhile, it's a note like any other.
         Some(step) if step.wrong && is_yours(&dogear, step) => {
             dogear.store.wrong_at(project, &step.plan, &step.key, &note, pending.pressed)?
+        }
+        Some(step) if step.is_about_it() && is_yours(&dogear, step) => {
+            Wrong::New(Box::new(dogear.store.note_at(project, &step.plan, &step.key, &note, pending.pressed)?))
         }
         _ => Wrong::New(Box::new(dogear.store.create(project, &note, pending.pressed)?)),
     };

@@ -5,7 +5,7 @@ import { Archived } from "./Archived";
 import { ForOtherBar } from "./ForOther";
 import { toChoose } from "./lib/each";
 import { nothingElse } from "./lib/locks";
-import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isApart, isTaken, isWaiting, left, madeOn, stepsToSee } from "./lib/plans";
+import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isApart, isTaken, isWaiting, left, madeOn, notedAt, stepsToSee, wentBack } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
 import { eachOf, eachToSee, startOf, tickedIn, toTick, toUndo, wholeOf } from "./lib/shared";
@@ -14,7 +14,7 @@ import { isForOther, sayingYes } from "./lib/ways";
 import type { Round } from "./lib/rounds";
 import { noteKeys } from "./ItsNotes";
 import { NotReady } from "./NotReady";
-import { type Answer, answerStep, deletePlan, endPlan, goToStep, handBack, type Plan, putPlanBack, setTesters, startPlan, type Step, wrongAtStep } from "./planApi";
+import { type Answer, answerStep, deletePlan, endPlan, goToStep, handBack, type Plan, putPlanBack, setTesters, startPlan, type Step, wrongAsNoted, wrongAtStep } from "./planApi";
 import { PlanBar } from "./PlanBar";
 import { PlanEnd } from "./PlanEnd";
 import { PlanIntro } from "./PlanIntro";
@@ -134,6 +134,11 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
     void change(endPlan(plan, !plan.ended));
   }
 
+  const noted = here ? notedAt(plan, here, notes) : [];
+  const isWrong = !!here && plan.answers[here.key]?.verdict === "wrong";
+  /** The notes you made there say why, so nothing has to be typed. */
+  const sayWrong = () => (here && noted.length > 0 && !isWrong ? void change(wrongAsNoted(plan, here.key)) : setWrong(true));
+
   // What you said the last time is a start, if the question is asked again.
   const reply = draftAt(drafts, step) ?? plan.answers[on]?.text ?? plan.before[on]?.text ?? "";
   const done = () => say({ verdict: "done" }, true);
@@ -153,7 +158,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
       keys.y = () => say(sayingYes(true), true);
       keys.n = () => say(sayingYes(false), true);
     } else keys.enter = () => done();
-    keys.w = () => setWrong(true);
+    keys.w = sayWrong;
     if (here && plan.answers[here.key]) keys["ctrl+z"] = () => say(null, false);
   }
   const toRun = step && nextToRun(runs, step);
@@ -279,10 +284,11 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
                 step={here}
                 fix={hasFix(plan, here, notes)}
                 wrong={wrong}
+                more={isWrong && noted.length > 0 && !(checks && wentBack(checks))}
                 copied={isCopied}
                 reply={reply}
                 onAnswer={say}
-                onWrong={setWrong}
+                onWrong={(starts) => (starts ? sayWrong() : setWrong(false))}
                 onSayWrong={async (text) => {
                   if (await change(wrongAtStep(plan, here.key, text))) setWrong(false);
                 }}

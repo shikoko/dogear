@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { NoteView } from "./api";
+import type { Listed, NoteView } from "./api";
 import { NoteBox } from "./NoteBox";
 import type { Plan } from "./planApi";
 import { menu, part, plan, sentAnswers, step } from "./testPlan";
@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   answerStep: vi.fn(),
   goToStep: vi.fn(),
   writeOnStep: vi.fn(),
+  wrongAsNoted: vi.fn(),
   backToStep: vi.fn(),
   backToApp: vi.fn(),
   planResults: vi.fn(),
@@ -49,6 +50,8 @@ async function open(rest: Partial<Plan> = {}, box: Partial<NoteView> = {}) {
     seconds: 10,
     problem: "",
     step: "",
+    aside: false,
+    wrong: false,
     back: false,
   talk: false,
     version: "",
@@ -56,6 +59,7 @@ async function open(rest: Partial<Plan> = {}, box: Partial<NoteView> = {}) {
     plan: plan(rest),
     checks: null,
     notes: [],
+    made: [],
     running: [],
     offline: false,
     free: false,
@@ -92,6 +96,21 @@ describe("the step you're on, over the app", () => {
     await user.keyboard("1");
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(api.backToApp).not.toHaveBeenCalled();
+  });
+
+  it("is wrong without asking why, if you made notes there", async () => {
+    const made = ["One is dark", "Two blink"].map((text, at) => ({ project: "Lantern", id: `${at}`, note: { text, status: "new" } }) as Listed);
+    const user = await open({}, { made });
+    expect(screen.getByText("One is dark") && screen.getByText("Two blink")).toBeTruthy();
+    await user.keyboard("w");
+    expect(api.wrongAsNoted.mock.calls[0]?.[1]).toBe("Build it");
+    expect(api.writeOnStep).not.toHaveBeenCalled();
+    // It's wrong already, so there's only more to say.
+    view = { ...view, plan: plan({ answers: { "Build it": { verdict: "wrong", text: "One is dark" } } }) };
+    await user.keyboard("{ArrowRight}");
+    await waitFor(() => expect(notes.noteBox).toHaveBeenCalledTimes(3));
+    await user.keyboard("w");
+    expect(api.writeOnStep).toHaveBeenCalled();
   });
 
   it("opens the note box for what's wrong, and Escape comes back from it", async () => {

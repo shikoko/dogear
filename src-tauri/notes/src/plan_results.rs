@@ -11,6 +11,7 @@ use crate::note::Status;
 use crate::plan::{Kind, Section, Step};
 use crate::plan_answers::{Answer, Verdict};
 use crate::plan_each_words;
+use crate::plan_result_notes::{notes_of, on_the_way, whats_wrong};
 use crate::plans::ListedPlan;
 use crate::run_words;
 use crate::runs::{commands, run_of};
@@ -91,25 +92,16 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
         }
     }
     text += &for_git(plan);
-    let new: Vec<_> =
-        made.iter().filter(|it| it.note.status == Status::New && it.unreadable.is_empty()).copied().collect();
     // The ones that say what's wrong at a step are there already.
     let its = plan.steps().filter_map(|step| Some((step, plan.answers.get(&step.key)?)));
     let theirs = plan.others().iter().flat_map(|other| plan_each_words::said_by(plan, other));
     let said: Vec<_> = its
         .chain(theirs)
         .filter(|(_, answer)| answer.verdict == Verdict::Wrong)
-        .filter_map(|(step, answer)| note_of(step, answer, notes, &made))
-        .map(|it| &it.id)
+        .flat_map(|(step, answer)| notes_of(step, answer, notes, &made))
+        .map(|it| it.id.as_str())
         .collect();
-    let aside: Vec<_> = new.iter().filter(|it| !said.contains(&&it.id)).collect();
-    if !aside.is_empty() {
-        text += "\nAlso noted on the way:\n";
-        for it in aside {
-            let by = who.other(it.note.by).map(|name| format!(", from {name}")).unwrap_or_default();
-            text += &format!("- \"{}\"{by}\n  {}\n", it.note.text, about(it, &it.note.text, "\n  "));
-        }
-    }
+    text += &on_the_way(plan, &made, &said, who);
     let waiting = plan.steps().find(|step| !plan.ended && !plan.answers.contains_key(&step.key));
     if let Some(step) = waiting.filter(|step| step.kind == Kind::Stop) {
         text += &format!("\nI've stopped at \"{}\" Tell me when I can go on.\n", sentence(&step.text));
@@ -123,7 +115,8 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
     if text.contains(&page_of(Path::new(""))) {
         text += &format!("\n{START_WITH}\n");
     }
-    Results { name: plan.name.clone(), text, notes: new.iter().map(|it| it.id.clone()).collect() }
+    let new = made.iter().filter(|it| it.note.status == Status::New && it.unreadable.is_empty());
+    Results { name: plan.name.clone(), text, notes: new.map(|it| it.id.clone()).collect() }
 }
 
 /// Who said how it went in a shared project, whoever began first, each with when they said the last of it. Nothing if it was
@@ -258,9 +251,8 @@ pub(crate) fn step_in_words(
         (_, Verdict::Done) => format!("{what}\n  {}: {}", whose_answer(answer, who), indented(&answer.text)),
         (_, Verdict::Wrong) => {
             let known = if answer.told { " (I told you before)" } else { "" };
-            let note = note_of(step, answer, notes, made);
-            let page = note.map(|it| format!("\n  {}", about(it, &answer.text, "\n  "))).unwrap_or_default();
-            format!("Wrong{by}{known}: {what}\n  \"{}\"{page}", indented(&answer.text))
+            let why = whats_wrong(answer, &notes_of(step, answer, notes, made)).join("\n");
+            format!("Wrong{by}{known}: {what}\n  {}", indented(&why))
         }
     }
 }
@@ -315,7 +307,7 @@ mod tests {
             "- Wrong: Look only at the rain\n  \"It rains inside\"\n",
             "- Not yet: Tell me it's done\n",
             "Walk: not yet (1 step).",
-            "Also noted on the way:\n- \"The dog is gone\"\n",
+            "Also noted on the way, separate from the steps:\n- \"The dog is gone\", made at \"Build\"\n",
             "I've stopped at \"Tell me it's done.\" Tell me when I can go on.",
             START_WITH,
         ] {
@@ -336,12 +328,11 @@ mod tests {
             "\"Rain\" for 0.4.12 went, from Dogear",
             "- Wrong (I told you before): Look only",
             "- Too heavy?\n  My answer: No,\n  but dark\n- Skipped: Too loud?",
+            "- \"The dog is gone\", made at \"Build\" (I told you before)\n",
         ] {
             assert!(results.text.contains(words), "{words}\n\n{}", results.text);
         }
-        assert!(
-            !results.text.contains("The dog") && !results.text.contains("I've stopped") && results.notes.is_empty()
-        );
+        assert!(!results.text.contains("I've stopped") && results.notes.is_empty());
     }
 
     #[test]

@@ -149,7 +149,9 @@ fn place(plans: &[ListedPlan], listed: &Listed) -> String {
         its.find(|plan| plan.name == note.plan).map(|plan| (plan, plan.step(&note.step)))
     };
     let Some((plan, step)) = found else { return String::new() };
+    let is_aside = step.is_none() && note.step.is_empty();
     let step = step.map(|step| format!("at \"{}\" ", step.in_words(", "))).unwrap_or_default();
     let title = if plan.plan.title.is_empty() { String::new() } else { format!(" (\"{}\")", plan.plan.title) };
-    format!(", {step}in the test plan `{}`{title}", plan.name)
+    let aside = if is_aside { ", but not about one of its steps" } else { "" };
+    format!(", {step}in the test plan `{}`{title}{aside}", plan.name)
 }

@@ -106,8 +106,11 @@ pub fn what_happened(note: &Note, who: &Who) -> String {
         page += &format!("- **The end of the app's log at that moment:** `{}`\n", note.log);
     }
     if !note.plan.is_empty() {
-        page +=
-            &format!("- **Test plan:** they were testing `../plans/{}.md`, at the step \"{}\"\n", note.plan, note.step);
+        let step = match note.step.as_str() {
+            "" => "and this isn't about one of its steps".to_string(),
+            step => format!("at the step \"{step}\""),
+        };
+        page += &format!("- **Test plan:** they were testing `../plans/{}.md`, {step}\n", note.plan);
     }
     page += &build(&note.place);
     let performance = Performance::of(&note.place);
@@ -323,6 +326,8 @@ mod tests {
         assert!(page.contains("`still-wrong-1.png`") && !page.contains("Test plan:"));
         let testing = Note { plan: "rain".into(), step: "look".into(), ..Note::default() };
         assert!(for_claude(&testing).contains("`../plans/rain.md`, at the step \"look\""));
+        let aside = Note { step: String::new(), ..testing };
+        assert!(for_claude(&aside).contains("`../plans/rain.md`, and this isn't about one of its steps"));
     }
 
     #[test]
