@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use crate::plan::{Kind, Section, Step};
 use crate::plan_answers::{Answer, Verdict};
 use crate::plan_each::Other;
-use crate::plan_results::{indented, note_of, page_of};
+use crate::plan_results::{about, indented, note_of};
 use crate::plans::ListedPlan;
 use crate::store::Listed;
 
@@ -98,7 +98,8 @@ fn in_words(step: &Step, answer: &Answer, notes: &[Listed], made: &[&Listed]) ->
         (_, Verdict::Done) => text,
         (_, Verdict::Wrong) => {
             let known = if answer.told { " (told you before)" } else { "" };
-            let page = note_of(step, answer, notes, made).map(|it| format!("\n    {}", page_of(&it.folder)));
+            let note = note_of(step, answer, notes, made);
+            let page = note.map(|it| format!("\n    {}", about(it, &answer.text, "\n    ")));
             format!("wrong{known}. \"{text}\"{}", page.unwrap_or_default())
         }
     }

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::note::{Note, Status};
+use crate::plan_results::page_of;
 
 const PLAN: &str = "# Rain\nBranch: rain\nVersion: 0.4\n\n## Walk\n- The lamps come on [id: lamps]\n- Look up\n- The bench [id: bench]\n\n\
                     ## Questions\n- Is it too heavy? [id: heavy]\n";

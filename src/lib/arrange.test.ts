@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Listed, Status } from "../api";
 import { fitting, grouped, groupsBy, type Sort, stillThere, switched } from "./arrange";
-import { fieldsOf, framesOf, helps } from "./facts";
+import { fieldsOf, framesOf, frameTimesOf, helps } from "./facts";
 import { partsOf } from "./labels";
 
 type Note = Listed["note"];
@@ -92,4 +92,18 @@ it("says when the app was slow", () => {
   expect(frames({ framesPerSecond: 60, longestFrameMs: 21 })?.slow).toBe(false);
   expect(frames({ stuckSeconds: 6.79 })?.words).toBe("Stood still for 6.8 s");
   expect(frames({ framesPerSecond: "fast" })).toBeNull();
+});
+
+it("doesn't call an app slow for what it measured behind another window", () => {
+  const behind = note("1", { place: { framesPerSecond: 3, longestFrameMs: 340, inFront: false } });
+  expect(framesOf(behind.note)).toEqual({ slow: false, words: "3 a second, behind another window" });
+  expect(field("framesPerSecond", [behind]).of(behind.note)).toBe("");
+  expect(framesOf(note("1", { place: { framesPerSecond: 19, inFront: true } }).note)?.slow).toBe(true);
+});
+
+it("says what took how long in a frame", () => {
+  const times = (place: Record<string, unknown>) => frameTimesOf(note("1", { place }).note);
+  expect(times({ frameMs: 16.24, gameMs: 9.8, drawMs: 7, gpuMs: 15.6 })).toBe("Frame 16.2 ms, Game 9.8 ms, Draw 7 ms, GPU 15.6 ms");
+  expect(times({ gpuMs: 15.6, frameMs: 0, gameMs: "fast" })).toBe("GPU 15.6 ms");
+  expect(times({ level: "Town" })).toBe("");
 });

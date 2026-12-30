@@ -104,7 +104,7 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
         text += "\nAlso noted on the way:\n";
         for it in aside {
             let by = who.other(it.note.by).map(|name| format!(", from {name}")).unwrap_or_default();
-            text += &format!("- \"{}\"{by}\n  {}\n", it.note.text, page_of(&it.folder));
+            text += &format!("- \"{}\"{by}\n  {}\n", it.note.text, about(it, &it.note.text, "\n  "));
         }
     }
     let waiting = plan.steps().find(|step| !plan.ended && !plan.answers.contains_key(&step.key));
@@ -181,6 +181,14 @@ pub(crate) fn page_of(folder: &Path) -> String {
     folder.join("note.md").display().to_string()
 }
 
+/// What stands under a note in the results: its file, and how fast the app ran when the person said this, if it told Dogear.
+/// `next` is what each new line begins with.
+pub(crate) fn about(it: &Listed, said: &str, next: &str) -> String {
+    let speed = it.note.performance_at(said).in_words();
+    let speed = if speed.is_empty() { speed } else { format!("{next}How fast the app ran: {speed}.") };
+    page_of(&it.folder) + &speed
+}
+
 fn sentence(text: &str) -> String {
     if text.ends_with(['.', '!', '?']) { text.to_string() } else { format!("{text}.") }
 }
@@ -244,8 +252,8 @@ pub(crate) fn step_in_words(
         (_, Verdict::Done) => format!("{what}\n  {}: {}", whose_answer(answer, who), indented(&answer.text)),
         (_, Verdict::Wrong) => {
             let known = if answer.told { " (I told you before)" } else { "" };
-            let page =
-                note_of(step, answer, notes, made).map(|it| format!("\n  {}", page_of(&it.folder))).unwrap_or_default();
+            let note = note_of(step, answer, notes, made);
+            let page = note.map(|it| format!("\n  {}", about(it, &answer.text, "\n  "))).unwrap_or_default();
             format!("Wrong{by}{known}: {what}\n  \"{}\"{page}", indented(&answer.text))
         }
     }

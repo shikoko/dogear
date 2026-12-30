@@ -13,6 +13,8 @@ const NOTES: Listed[] = PARTS.flatMap((part, at) => {
     lookingAt: { name: at % 2 ? "Street lamp" : "A bench that blocks the door" },
     holding: at % 2 ? "Umbrella" : "Lantern",
     longestFrameMs: at % 2 ? 1830 : 17,
+    framesPerSecond: at % 2 ? 61.7 : 3,
+    inFront: at % 2 === 1,
   };
   const labels = { kind: at % 2 ? "behaviour" : "movement", part, place };
   return [

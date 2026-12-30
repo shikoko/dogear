@@ -44,18 +44,37 @@ function timeOfDay({ place }: Note): string {
 const SLOW = 30;
 const LONG_MS = 100;
 
+const numberIn = ({ place }: Note, key: string) => (typeof place?.[key] === "number" ? place[key] : 0);
+
+/** Another window had the keyboard while the app measured itself. A game can slow down then, so it says nothing about it. */
+const wasBehind = ({ place }: Note) => place?.inFront === false;
+
 /** How smoothly the app was running: how long it stood still, or else its frames a second. Null if it didn't say. */
-export function framesOf({ place }: Note): { slow: boolean; words: string } | null {
-  const number = (key: string) => (typeof place?.[key] === "number" ? place[key] : 0);
-  const still = Math.max(number("longestFrameMs"), number("stuckSeconds") * 1000);
+export function framesOf(note: Note): { slow: boolean; words: string } | null {
+  const frames = numberIn(note, "framesPerSecond");
+  const aSecond = `${Math.round(frames)} a second`;
+  if (wasBehind(note)) return frames > 0 ? { slow: false, words: `${aSecond}, behind another window` } : null;
+  const still = Math.max(numberIn(note, "longestFrameMs"), numberIn(note, "stuckSeconds") * 1000);
   if (still >= LONG_MS) return { slow: true, words: `Stood still for ${Number((still / 1000).toFixed(1))} s` };
-  const frames = number("framesPerSecond");
-  return frames > 0 ? { slow: frames < SLOW, words: `${Math.round(frames)} a second` } : null;
+  return frames > 0 ? { slow: frames < SLOW, words: aSecond } : null;
+}
+
+const PARTS = [
+  ["frameMs", "Frame"],
+  ["gameMs", "Game"],
+  ["drawMs", "Draw"],
+  ["gpuMs", "GPU"],
+] as const;
+
+/** What took how long in each frame, if the app measured it: "Game 9.8 ms, GPU 15.6 ms". */
+export function frameTimesOf(note: Note): string {
+  const known = PARTS.filter(([key]) => numberIn(note, key) > 0);
+  return known.map(([key, name]) => `${name} ${Number(numberIn(note, key).toFixed(1))} ms`).join(", ");
 }
 
 function howSmooth(note: Note): string {
   const frames = framesOf(note);
-  return frames ? (frames.slow ? "Slow" : "Fine") : "";
+  return frames && !wasBehind(note) ? (frames.slow ? "Slow" : "Fine") : "";
 }
 
 const LABELS: Field[] = [

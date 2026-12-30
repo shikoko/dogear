@@ -3,7 +3,7 @@ import type { Listed } from "./api";
 import { CopyButton } from "./CopyButton";
 import { useNameOf } from "./useNameOf";
 import { appName, buildOf, dayAndTime, levelOf, positionOf } from "./lib/details";
-import { areaOf, framesOf, lookingAtOf, weatherOf } from "./lib/facts";
+import { areaOf, framesOf, frameTimesOf, lookingAtOf, weatherOf } from "./lib/facts";
 import { momentOf } from "./lib/films";
 import { KEPT_DAYS, keptUntil } from "./lib/notes";
 import "./styles/details.css";
@@ -63,7 +63,9 @@ export function Details({ listed, onFilm }: Props) {
         <Row name={build ? "Build" : "Branch"} full={typeof note.place?.commit === "string" ? note.place.commit : undefined}>
           {(build || note.branch) && <code>{[build, note.branch].filter(Boolean).join(" on ")}</code>}
         </Row>
-        <Row name="Frames">{frames && <span className={frames.slow ? "slow" : undefined}>{frames.words}</span>}</Row>
+        <Row name="Frames" full={frameTimesOf(note) || undefined}>
+          {frames && <span className={frames.slow ? "slow" : undefined}>{frames.words}</span>}
+        </Row>
         <Row name="Kept" full={`It goes to the Recycle Bin ${KEPT_DAYS} days after you marked it fixed.`}>
           {until && `Until ${until}`}
         </Row>

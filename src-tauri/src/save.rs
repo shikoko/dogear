@@ -13,6 +13,7 @@ use crate::error::Result;
 use crate::fix_files::STILL_WRONG;
 use crate::marks::{self, Mark, Still};
 use crate::note::{Again, Note};
+use crate::performance::Performance;
 use crate::ring::ClipFrame;
 use crate::store::{Listed, Store};
 
@@ -26,6 +27,8 @@ pub struct Kept {
     pub after: Duration,
     /// The end of the app's log.
     pub log: String,
+    /// How fast the app ran. A new note has it with all the rest that the app said.
+    pub performance: Performance,
 }
 
 /// The file with the end of the app's log.
@@ -90,11 +93,16 @@ fn write_down(store: &Store, made: &Listed, problems: Vec<String>) -> Result<()>
     Ok(())
 }
 
-/// Adds the picture to what you just said about a fix that didn't do it. Gives the number of that,
-/// which `again_clip` needs.
+/// Adds the picture, and how fast the app ran, to what you just said about a fix that didn't do it. Gives the number of
+/// that, which `again_clip` needs.
 pub fn again_at_once(store: &Store, project: &str, id: &str, kept: &Kept, drawn: &[Mark]) -> Result<usize> {
     let folder = store.folder(project, id)?;
     let number = store.change(project, id, |_| {})?.still_wrong.len();
+    if !kept.performance.is_empty() {
+        store.change_page(project, id, |note| {
+            said(note, number, |again| again.performance = kept.performance.clone())
+        })?;
+    }
     if let Some(still) = &kept.still {
         let marked = (!drawn.is_empty()).then(|| marks::drawn_on(still, drawn));
         let saved = picture(&folder, &format!("{STILL_WRONG}{number}.png"), marked.as_ref().unwrap_or(still));
@@ -232,8 +240,11 @@ mod tests {
         store.change("Feast", &made.id, |note| (note.status, note.fix) = (Status::Check, "Oiled it".into())).unwrap();
         store.send_back("Feast", &made.id, "It squeaks").unwrap();
         let still = Still { width: 4, height: 4, rgba: [9u8, 9, 9, 255].repeat(16) };
-        again_at_once(&store, "Feast", &made.id, &Kept { still: Some(still), ..Kept::default() }, &[]).unwrap();
+        let performance = Performance::of(&[("gpuMs".to_string(), 15.6.into())].into_iter().collect());
+        let kept = Kept { still: Some(still), performance: performance.clone(), ..Kept::default() };
+        again_at_once(&store, "Feast", &made.id, &kept, &[]).unwrap();
         let note = store.list().remove(0).note;
+        assert_eq!(note.still_wrong[0].performance, performance);
         assert_eq!((note.still_wrong[0].picture.as_str(), note.picture.as_str()), ("still-wrong-1.png", ""));
         assert!(made.folder.join("still-wrong-1.png").is_file() && note.problem.is_empty());
         assert!(fs::read_to_string(made.folder.join("note.md")).unwrap().contains("still-wrong-1.png"));
