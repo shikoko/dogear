@@ -34,6 +34,7 @@ pub fn watch(app: AppHandle) {
                 dogear.store.bin_old_videos(Local::now());
                 // Also counts the notes that were fixed before Dogear did, or are deleted without it.
                 let _ = dogear.store.bin_old_notes(Local::now());
+                dogear.store.tidy_films();
                 tidied = Some(Instant::now());
             }
             thread::sleep(LOOK_EVERY);

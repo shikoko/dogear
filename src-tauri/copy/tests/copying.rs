@@ -216,6 +216,46 @@ fn film(made: &str) -> Vec<u8> {
     [part("ftyp", b"isomavc1"), part("mdat", made.as_bytes()), part("moov", &about)].concat()
 }
 
+/// An AI sends it. Gives the name that the film has in the cloud.
+fn send_film(there: &mut There, title: &str, made: &str) -> String {
+    let bytes = film(made);
+    let words = there.ai("send_files", &json!({ "files": [{ "name": "jump.mp4", "size": bytes.len() }] }));
+    let link = words.split('"').find(|it| it.starts_with("http")).unwrap().to_string();
+    let name = words.split('`').find(|it| it.ends_with("jump.mp4")).unwrap().to_string();
+    assert!(reqwest::blocking::Client::new().put(link).body(bytes).send().unwrap().status().is_success());
+    let film = json!({ "title": title, "look": "Do the paws slide?", "video": name });
+    there.ai("send_films", &json!({ "project": "Town", "films": [film] }))
+}
+
+#[test]
+fn what_an_ai_did_is_done_here_once_also_if_the_rest_goes_wrong() {
+    let Some(mut there) = There::start() else { return };
+    let here = Here::new();
+    here.note("Town", "The door is stuck");
+    here.round(&mut there.copying(), &["Town"]);
+    for (version, steps) in [("0.4", "- Look up [id: up]"), ("0.5", "- Look up [id: up]\n- Look down [id: down]")] {
+        let plan = format!("# Rain\nBranch: rain\nVersion: {version}\n\n{steps}\n");
+        there.ai("send_plan", &json!({ "project": "Town", "plan": plan }));
+    }
+    send_film(&mut there, "The dog jumps", "one");
+    send_film(&mut there, "The dog jumps", "two");
+    send_film(&mut there, "Snow", "white");
+    // There's something in the way of the last one, so the server doesn't hear that the others are done.
+    let snow = here.folder.path().join("Town/films/snow");
+    fs::create_dir_all(snow.parent().unwrap()).unwrap();
+    fs::write(&snow, "").unwrap();
+    let settings = Settings::default();
+    let round = || there.copying().round(&here.store, &settings, &["Town".into()], &[], &mut |_| true);
+    assert!(round().is_err());
+    fs::remove_file(&snow).unwrap();
+    here.store.answer_step("Town", "rain", "down", Some((Verdict::Done, "A bit")), true).unwrap();
+    round().unwrap();
+    let film = |name: &str| here.store.film("Town", name).unwrap().version();
+    assert_eq!((film("the-dog-jumps"), film("snow")), (2, 1));
+    let plan = here.store.plan("Town", "rain").unwrap();
+    assert!(plan.answers.contains_key("down") && here.store.earlier("Town", "rain").is_empty());
+}
+
 #[test]
 fn a_film_that_an_ai_sends_there_comes_here_and_what_you_say_goes_back() {
     let Some(mut there) = There::start() else { return };
@@ -224,13 +264,7 @@ fn a_film_that_an_ai_sends_there_comes_here_and_what_you_say_goes_back() {
     let mut copying = there.copying();
     here.round(&mut copying, &["Town"]);
     let mut send = |there: &mut There, made: &str| {
-        let bytes = film(made);
-        let words = there.ai("send_files", &json!({ "files": [{ "name": "jump.mp4", "size": bytes.len() }] }));
-        let link = words.split('"').find(|it| it.starts_with("http")).unwrap().to_string();
-        let name = words.split('`').find(|it| it.ends_with("jump.mp4")).unwrap().to_string();
-        assert!(reqwest::blocking::Client::new().put(link).body(bytes).send().unwrap().status().is_success());
-        let film = json!({ "title": "The dog jumps", "look": "Do the paws slide?", "video": name });
-        let said = there.ai("send_films", &json!({ "project": "Town", "films": [film] }));
+        let said = send_film(there, "The dog jumps", made);
         here.round(&mut copying, &["Town"]);
         said
     };

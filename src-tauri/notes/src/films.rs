@@ -222,13 +222,20 @@ impl Store {
         let folder = films.join(&name);
         let mut film = if folder.join(FILE).is_file() { read(&folder)? } else { Film::default() };
         let version = Version { at: at.to_rfc3339(), look: new.look, frame, ..Version::default() };
+        // What an AI did in the cloud copy can come here twice.
+        let came = |it: &Version| it.at == version.at && is_same_file(draft.path(), &folder.join(&it.file));
+        if film.versions.iter().any(came) {
+            return Ok(Sent { film: self.film(project, &name)?, same: true });
+        }
         let newest = film.versions.last_mut().filter(|newest| is_same_file(draft.path(), &folder.join(&newest.file)));
         let same = newest.is_some();
         if let Some(newest) = newest {
             newest.look = version.look;
         } else {
             fs::create_dir_all(&folder)?;
-            let file = draft.keep(&folder, &format!("{}.{}", film.versions.len() + 1, kind.ending()))?;
+            let is_taken = |number: &usize| film.versions.iter().any(|it| it.file.starts_with(&format!("{number}.")));
+            let number = (film.versions.len() + 1..).find(|number| !is_taken(number)).unwrap_or_default();
+            let file = draft.keep(&folder, &format!("{number}.{}", kind.ending()))?;
             film.versions.push(Version { file, ..version });
         }
         film.title = new.title;
@@ -296,12 +303,12 @@ impl Store {
     }
 }
 
-fn read(folder: &Path) -> Result<Film> {
+pub(crate) fn read(folder: &Path) -> Result<Film> {
     let text = fs::read_to_string(folder.join(FILE))?;
     Ok(serde_json::from_str(text.trim_start_matches('\u{feff}'))?)
 }
 
-fn write(folder: &Path, film: &Film) -> Result<()> {
+pub(crate) fn write(folder: &Path, film: &Film) -> Result<()> {
     write_whole(&folder.join(FILE), &serde_json::to_vec_pretty(film)?)
 }
 
