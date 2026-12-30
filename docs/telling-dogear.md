@@ -46,8 +46,10 @@ whether the problem was already fixed in a newer build before changing anything.
 | `lookingAt` | What you're looking at. Dogear shows its `name`, like `Street lamp` |
 | `weather` | In a word, like `rain` |
 | `timeOfDay` | The time in the game, like `18:40` |
-| `framesPerSecond` | How many pictures the app draws in a second |
+| `framesPerSecond` | How many pictures the app draws in a second, as an average of the last second |
 | `longestFrameMs` | The longest one of the last 10 seconds, in milliseconds. A stutter is over by the time you press the shortcut |
+| `frameMs`, `gameMs`, `drawMs`, `gpuMs` | How many milliseconds a whole frame took, and in it the game's own code, the drawing on the processor and the graphics card. Averages of the last second. In Unreal they're the Frame, Game, Draw and GPU of `stat unit` |
+| `inFront` | `false` while another window has the keyboard, and for a second after, as described below |
 | Anything else | Kept in the note as it is, under `place`, and shown to Claude |
 
 With `version`, Claude can say which version has a fix, and Dogear warns when the running one is older. It can only compare
@@ -80,9 +82,32 @@ A game could say:
   "timeOfDay": "18:40",
   "weather": "rain",
   "framesPerSecond": 61.7,
-  "longestFrameMs": 48
+  "longestFrameMs": 48,
+  "frameMs": 16.2,
+  "gameMs": 9.8,
+  "drawMs": 7.1,
+  "gpuMs": 15.6,
+  "inFront": true
 }
 ```
+
+## How fast it runs
+
+Dogear saves the numbers from `framesPerSecond` to `gpuMs` with every note, and your AI gets them with the note and with the
+results of a test plan. It can compare two notes that way, so write each as a plain number and leave out what isn't known.
+Never write 0 for it.
+
+An app can slow down while another window has the keyboard. Unreal's editor draws only a few pictures a second then, unless
+**Use Less CPU when in Background** is off in its preferences, under Performance. Dogear's small box takes the keyboard too. So
+say in `inFront` whether the numbers can be trusted:
+
+- `false` while another window has the keyboard, and for a second after, because the averages are of the last second.
+- `true` otherwise.
+- Don't count the frames from while it was `false` in `longestFrameMs`.
+
+With `false`, your AI is told not to trust the numbers, and the open note doesn't call the app slow. If the app doesn't say
+it, Dogear only knows about the small box: a note that you begin in there, after doing something in the app from there, says
+so too.
 
 ## Go there
 

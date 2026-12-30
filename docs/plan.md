@@ -267,6 +267,12 @@ sidebar and over a wall of pictures. A note has a `kind` and a `part` in `note.j
   have, nor one that's different in nearly each of them.
 - By the time you press the shortcut, a stutter is over and the frame rate is fine again. So an app can say how long the
   longest frame took (`longestFrameMs`), and the open note says how long it stood still.
+- **How fast the app ran** is saved with each note, if the app measures it: frames a second, and the milliseconds of the whole
+  frame, the game, the drawing and the graphics card (`performance.rs`). Bogdan asked for that on 2026-12-30. An AI reads it
+  in the note and in the results of a test plan, and the open note shows it when you point at **Frames**. What's still wrong
+  after a fix has its own numbers, from when you said it.
+  - Unreal's editor can slow down while another window has the keyboard, and the small box takes it. So the app says in
+    `inFront` whether it was in front all the while, and an AI is told not to trust the numbers if it wasn't.
 - The statistics keep the kind of a fixed note. They don't keep its part, as that's a word of yours or Claude's.
 
 **Test plans.** The agent that builds something also says what to test. Bogdan asked on 2026-12-24 for Dogear to keep hold

@@ -19,7 +19,7 @@ const REFUSED = "It only works in the console.";
 
 /** `window` is the window that's recorded: its title, and the id of its process. `project` is the folder of its notes. */
 export function numberSteps({ app, press, front, until, named, project, window }) {
-  const saying = { area: "Day", runsCommands: ["night", "lamps"] };
+  const saying = { area: "Day", gpuMs: 9, runsCommands: ["night", "lamps"] };
   const live = liveApp(window.pid, saying, ({ command }) => {
     if (command.startsWith("night")) saying.area = "Night";
   });
@@ -80,7 +80,10 @@ export function numberSteps({ app, press, front, until, named, project, window }
       await app.waitFor(".window-note textarea");
       press("Too dark{ENTER}");
       const made = await until("Saving the note", () => named("Too dark", (note) => note.picture));
-      if (made.place.area !== "Night" || made.place.runsCommands || made.place.ran) throw new Error(JSON.stringify(made, null, 2));
+      const { area, gpuMs, inFront, runsCommands, ran } = made.place;
+      if (area !== "Night" || runsCommands || ran) throw new Error(JSON.stringify(made, null, 2));
+      // The small box had the keyboard while the app measured that.
+      if (gpuMs !== 9 || inFront !== false) throw new Error(JSON.stringify(made, null, 2));
       live.stop();
       rmSync(plan);
     },

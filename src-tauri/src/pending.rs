@@ -13,6 +13,7 @@ use crate::error::Result;
 use crate::marks::Still;
 use crate::note::Note;
 use crate::note_box::Wanted;
+use crate::performance::Performance;
 use crate::plans::ListedPlan;
 use crate::preview;
 use crate::ring::ClipFrame;
@@ -225,9 +226,10 @@ impl Pending {
         [no_clip, &self.problem, &self.told.problem].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
     }
 
-    /// What there is to save at once: the log and the picture.
+    /// What there is to save at once: the log, how fast the app ran, and the picture.
     pub fn so_far(&mut self) -> &Kept {
         self.kept.log = std::mem::take(&mut self.told.log);
+        self.kept.performance = Performance::of(&self.told.place);
         &self.kept
     }
 
@@ -358,6 +360,14 @@ mod tests {
         };
         assert_eq!(after(13), (13, 3));
         assert_eq!(after(0), (10, 0));
+    }
+
+    #[test]
+    fn what_is_said_about_a_fix_has_how_fast_the_app_ran_too() {
+        let place = [("gpuMs".to_string(), 15.6.into()), ("level".to_string(), "Town".into())].into_iter().collect();
+        let mut pending = Pending { told: Told { place, ..Told::default() }, ..pending(false, "") };
+        assert_eq!(pending.so_far().performance.in_words(), "GPU 15.6 ms");
+        assert_eq!(pending.note("Slow").place.len(), 2);
     }
 
     #[test]

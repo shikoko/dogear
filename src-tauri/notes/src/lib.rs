@@ -25,6 +25,7 @@ mod old_notes;
 mod old_videos;
 pub mod on_pc;
 mod page;
+pub mod performance;
 pub mod plan;
 pub mod plan_answers;
 mod plan_apart;

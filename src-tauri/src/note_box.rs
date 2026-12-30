@@ -12,6 +12,7 @@ use crate::capture::{self, AFTER, Recorded};
 use crate::error::{Error, Result};
 use crate::marks::Mark;
 use crate::pending::{JUST_ADDED, NOT_LISTED, OnStep, PAUSED, Pending, View, cut_short};
+use crate::performance::Performance;
 use crate::plan_lock;
 use crate::plan_said::Wrong;
 use crate::ring::ClipFrame;
@@ -125,6 +126,8 @@ pub fn write_on(app: &AppHandle, dogear: &Dogear, pending: &mut Pending, wrong: 
     if std::mem::take(&mut pending.went_on) && pending.project.is_some() {
         pending.pressed = Local::now();
         keep(app, dogear, pending, &dogear.settings(), Instant::now());
+        // The box has had the keyboard since, and a game can slow down behind another window.
+        Performance::was_behind(&mut pending.told.place);
     } else if is_late {
         pending.take_still();
     }

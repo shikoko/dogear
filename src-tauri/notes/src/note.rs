@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::films::Moment;
 use crate::marks::Mark;
+use crate::performance::Performance;
 
 /// A picture or a video that isn't there by now won't come: Dogear was stopped, or the cloud copy is full.
 const COMES_WITHIN: TimeDelta = TimeDelta::minutes(30);
@@ -196,6 +197,9 @@ pub struct Again {
     pub picture: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub clip: String,
+    /// How fast the app ran then, if it said so.
+    #[serde(skip_serializing_if = "Performance::is_empty", deserialize_with = "performance")]
+    pub performance: Performance,
 }
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "serde gives a reference")]
@@ -222,6 +226,11 @@ fn yes<'de, D: Deserializer<'de>>(from: D) -> Result<bool, D::Error> {
 /// Something in it that isn't as it should be mustn't make the note unreadable.
 fn moment<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Moment>, D::Error> {
     Ok(serde_json::from_value(Value::deserialize(from)?).ok())
+}
+
+/// The same.
+fn performance<'de, D: Deserializer<'de>>(from: D) -> Result<Performance, D::Error> {
+    Ok(Value::deserialize(from)?.as_object().map(Performance::of).unwrap_or_default())
 }
 
 /// Claude writes this by hand: a version can look like a number, and anything else is left out.
@@ -264,6 +273,18 @@ impl Note {
     /// An AI has looked at it, or you chose.
     pub fn has_labels(&self) -> bool {
         !self.kind.is_empty() || !self.part.is_empty()
+    }
+
+    /// How fast the app ran when the person said this: what was still wrong after a fix, or else the note itself. Empty if
+    /// that can't be told, as they've changed the words since.
+    pub(crate) fn performance_at(&self, said: &str) -> Performance {
+        let is_it = |text: &str| text.trim() == said.trim();
+        let again = self.still_wrong.iter().rev().find(|again| is_it(&again.text));
+        match again {
+            Some(again) => again.performance.clone(),
+            None if self.still_wrong.is_empty() || is_it(&self.text) => Performance::of(&self.place),
+            None => Performance::default(),
+        }
     }
 
     /// It was made with a video, so the fix should be shown in one.

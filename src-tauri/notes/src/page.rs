@@ -3,6 +3,7 @@
 use serde_json::{Map, Value};
 
 use crate::note::{Note, version_of, words};
+use crate::performance::Performance;
 use crate::who::Who;
 
 const SHOW_A_VIDEO: &str = "The person made a video, so show the fix in one too: they're played side by side. Record the \
@@ -57,6 +58,9 @@ pub fn what_happened(note: &Note, who: &Who) -> String {
         if !again.clip.is_empty() {
             page += &format!("The seconds around it, as a video: `{}`\n\n", again.clip);
         }
+        if !again.performance.is_empty() {
+            page += &format!("How fast the app ran then: {}.\n\n", again.performance.in_words());
+        }
     }
     page += &added(note, note.still_wrong.len(), who);
     if !note.still_wrong.is_empty() {
@@ -106,11 +110,16 @@ pub fn what_happened(note: &Note, who: &Who) -> String {
             &format!("- **Test plan:** they were testing `../plans/{}.md`, at the step \"{}\"\n", note.plan, note.step);
     }
     page += &build(&note.place);
+    let performance = Performance::of(&note.place);
+    if !performance.is_empty() {
+        page += &format!("- **How fast the app ran:** {}.\n", performance.in_words());
+    }
     let place: Map<String, Value> = note
         .place
         .clone()
         .into_iter()
         .filter(|(name, value)| !BUILD.contains(&name.as_str()) || in_code(name, value).is_empty())
+        .filter(|(name, _)| !performance.has(name))
         .collect();
     if !place.is_empty() {
         let place = serde_json::to_string_pretty(&place).unwrap_or_default();
@@ -250,6 +259,20 @@ mod tests {
         let page = for_claude(&note);
         assert!(page.contains("`fix/a`") && page.contains("`log.txt`") && page.contains("\"x\": 12.5"));
         assert!(!for_claude(&Note::default()).contains("```"));
+    }
+
+    #[test]
+    fn claude_is_told_how_fast_it_ran() {
+        let place = |place: &str| serde_json::from_str(place).unwrap();
+        let note = Note { place: place(r#"{ "gpuMs": 15.6, "frameMs": "?", "level": "Town" }"#), ..Note::default() };
+        let page = for_claude(&note);
+        assert!(page.contains("- **How fast the app ran:** GPU 15.6 ms.\n") && !page.contains("\"gpuMs\""));
+        // What couldn't be understood is still there as it was.
+        assert!(page.contains("\"frameMs\": \"?\"") && page.contains("\"level\""));
+        assert!(!for_claude(&Note::default()).contains("How fast"));
+        let again = Again { performance: Performance::of(&place(r#"{ "gpuMs": 9 }"#)), ..Again::default() };
+        let page = for_claude(&Note { still_wrong: vec![again], ..note });
+        assert!(page.contains("How fast the app ran then: GPU 9 ms.") && page.contains("GPU 15.6 ms"));
     }
 
     #[test]

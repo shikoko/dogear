@@ -12,7 +12,7 @@ use chrono::{DateTime, Local};
 use crate::error::Result;
 use crate::plan::{Plan, Step};
 use crate::plan_answers::{Answer, Verdict, is_same};
-use crate::plan_results::{indented, page_of, said_by, step_in_words, title_of, whose_answer};
+use crate::plan_results::{about, indented, said_by, step_in_words, title_of, whose_answer};
 use crate::plans::ListedPlan;
 use crate::store::{Listed, Store, write_whole};
 use crate::who::Who;
@@ -157,7 +157,7 @@ fn in_words(
     if !aside.is_empty() {
         text += "Also noted on the way:";
         for it in &aside {
-            let _ = write!(text, "\n- \"{}\"\n  {}", indented(&it.note.text), page_of(&it.folder));
+            let _ = write!(text, "\n- \"{}\"\n  {}", indented(&it.note.text), about(it, &it.note.text, "\n  "));
         }
         text += "\n\n";
     }
