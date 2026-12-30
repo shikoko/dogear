@@ -17,6 +17,7 @@ import { SaidBy } from "./SaidBy";
 import { StepParts } from "./StepParts";
 import { useBeen } from "./useBeen";
 import { useKeys } from "./useKeys";
+import type { Needs } from "./useNeeds";
 import { useNumbers } from "./useNumbers";
 import { Words } from "./Words";
 
@@ -35,6 +36,8 @@ interface Props {
   running: Running[];
   /** How the plan's commands went. */
   runs: Runs | null;
+  /** What they need before they run. */
+  needs: Needs;
   change: (asked: Promise<void>) => Promise<boolean>;
   onRun: (command: string) => void;
   /** Space plays the videos, and T takes you to the next place. */
@@ -75,7 +78,7 @@ export function StepWords(props: Props) {
       {theirs && !plan.answers[step.key] && <ForOther plan={plan} />}
       {runs?.folder && toRun(step).length > 0 && <RunsIn plan={plan} runs={runs} change={props.change} />}
       {step.parts.length === 0 && <Commands commands={step.commands} from={1} numbers={numbers} />}
-      {step.kind === "step" && !theirs && yours.older && (
+      {step.kind === "step" && !theirs && yours.other && (
         <p className="update-first">
           This plan is for {plan.version}, and you&apos;re running {yours.versions}.
         </p>

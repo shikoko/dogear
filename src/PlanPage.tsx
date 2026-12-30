@@ -26,6 +26,7 @@ import { StepWords } from "./StepWords";
 import { TakeMeThere } from "./TakeMeThere";
 import { Taken, TakenBar } from "./Taken";
 import { useKeys } from "./useKeys";
+import { useNeeds } from "./useNeeds";
 import { useRuns } from "./useRuns";
 import { useSameStep } from "./useSameStep";
 import "./styles/open-note.css";
@@ -75,7 +76,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
   /** There was something left when you opened it, so its end is news. */
   const [fresh] = useState(left(plan) > 0);
 
-  const { runs, start } = useRuns(plan);
+  const { runs, start: run } = useRuns(plan);
 
   const steps = stepsToSee(plan);
   /** A page about the plan shows, and not a step or its end. */
@@ -88,6 +89,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
   /** It's yours to answer. */
   const yours = !!step && !taken && !isForOther(plan, step);
   const theirs = !!step && !taken && !yours;
+  const { needs, start } = useNeeds(plan.project, yours ? step : undefined, runs, run);
   const at = step ? steps.indexOf(step) : steps.length;
   const checks = here && checkedAt(plan, here, notes);
   const before = steps[at - 1];
@@ -238,6 +240,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
                   made={madeOn(plan, notes)}
                   running={running}
                   runs={runs}
+                  needs={needs}
                   change={change}
                   onRun={(command) => void change(start(step.key, command))}
                   keys={!wrong}

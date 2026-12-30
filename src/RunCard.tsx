@@ -5,6 +5,7 @@ import type { Plan, Step } from "./planApi";
 import { Printed } from "./Printed";
 import { type Runs, stopCommand } from "./runApi";
 import { HowItWent, RunDots } from "./RunState";
+import type { Needs } from "./useNeeds";
 import { useNow } from "./useNow";
 import { WhereCode } from "./WhereCode";
 import "./styles/pixel-button.css";
@@ -14,6 +15,7 @@ interface Props {
   plan: Plan;
   step: Step;
   runs: Runs | null;
+  needs: Needs;
   change: (asked: Promise<void>) => Promise<boolean>;
   onRun: (command: string) => void;
 }
@@ -32,10 +34,13 @@ export function RunCards({ commands, ...props }: { commands: string[] } & Props)
   );
 }
 
-function RunCard({ plan, step, command, runs, change, onRun }: { command: string } & Props) {
+function RunCard({ plan, step, command, runs, needs, change, onRun }: { command: string } & Props) {
   const run = runOf(runs, step, command);
   const running = run?.state === "running";
   const isNext = nextToRun(runs, step) === command;
+  /** Pressing it looks again, and says why if it still can't start. */
+  const canStart = !needs.missing(command);
+  const refused = needs.refused(command);
   const now = useNow(running);
   /** One that worked takes only its line, once another one ran after it. */
   const old = run?.state === "worked" && toRun(step).some((it) => (runOf(runs, step, it)?.number ?? 0) > run.number);
@@ -62,7 +67,7 @@ function RunCard({ plan, step, command, runs, change, onRun }: { command: string
             {!running && runs?.folder && (
               <button
                 type="button"
-                className={run ? "quiet" : isNext ? "pixel accent" : "pixel"}
+                className={run ? "quiet" : isNext && canStart ? "pixel accent" : "pixel"}
                 aria-label={run ? `Run ${command} again` : `Run ${command}`}
                 aria-keyshortcuts={isNext ? "R" : undefined}
                 title={runs.running && `${runs.running} is still running`}
@@ -78,6 +83,11 @@ function RunCard({ plan, step, command, runs, change, onRun }: { command: string
         </div>
         {run && (!old || shown) && <Printed key={`${run.number} ${running}`} plan={plan} run={run} change={change} />}
       </div>
+      {refused && (
+        <p className="run-note" role="alert">
+          {refused}
+        </p>
+      )}
       {running && (
         <p className="run-note">
           {(runs && silence(runs, now)) || "You can go on to another step or close this window. It keeps running."}

@@ -2,10 +2,15 @@
 //! Only here and in gpu.rs is unsafe code allowed.
 #![allow(unsafe_code)]
 
+use std::collections::HashSet;
+
 use serde::Serialize;
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
@@ -63,6 +68,23 @@ pub fn program(pid: u32) -> Option<String> {
     }
     let path = String::from_utf16_lossy(&path[..length as usize]);
     path.rsplit('\\').next().map(str::to_lowercase)
+}
+
+/// The file names of every program that's running, in lower case, also of the ones without a window.
+pub fn programs() -> windows::core::Result<HashSet<String>> {
+    let mut found = HashSet::new();
+    let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+    unsafe {
+        let all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)?;
+        let mut next = Process32FirstW(all, &mut entry);
+        while next.is_ok() {
+            let end = entry.szExeFile.iter().position(|letter| *letter == 0).unwrap_or(entry.szExeFile.len());
+            found.insert(String::from_utf16_lossy(&entry.szExeFile[..end]).to_lowercase());
+            next = Process32NextW(all, &mut entry);
+        }
+        let _ = CloseHandle(all);
+    }
+    Ok(found)
 }
 
 fn describe(hwnd: isize) -> Option<Target> {

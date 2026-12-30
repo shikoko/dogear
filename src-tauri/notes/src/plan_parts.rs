@@ -4,6 +4,7 @@
 
 use serde::Serialize;
 
+use crate::plan_before::{Need, need_in};
 use crate::plan_commit::branch_in;
 use crate::plan_step::{capital, commands_in};
 use crate::plan_there::place_in;
@@ -16,6 +17,8 @@ pub enum What {
     Do,
     /// A command that Dogear can run in a terminal, when you press its button.
     Run,
+    /// What has to be true before the commands after it run (plan_before.rs).
+    Needs,
     /// Where to go. Its command is only behind a button (plan_there.rs).
     There,
     Menu,
@@ -41,6 +44,8 @@ pub struct Part {
     /// The branch to commit on isn't there yet.
     #[serde(rename = "new")]
     pub is_new: bool,
+    /// What Dogear looks at before the commands after it run.
+    pub need: Option<Need>,
 }
 
 impl Part {
@@ -68,19 +73,24 @@ impl Part {
                 Some((branch, is_new)) => Part { text: String::new(), commands: vec![branch], is_new, ..self },
                 None => self,
             },
+            What::Needs => match need_in(&self.text) {
+                Some(need) => Part { text: String::new(), need: Some(need), ..self },
+                None => self,
+            },
             What::Message if !self.text.is_empty() => Part { commands: vec![self.text], text: String::new(), ..self },
             What::Run | What::Wait | What::See | What::Files | What::Message | What::Ask => self,
         }
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.text.is_empty() && self.menu.is_empty() && self.commands.is_empty()
+        self.text.is_empty() && self.menu.is_empty() && self.commands.is_empty() && self.need.is_none()
     }
 }
 
-const NAMES: [(&str, What); 10] = [
+const NAMES: [(&str, What); 11] = [
     ("do:", What::Do),
     ("run:", What::Run),
+    ("needs:", What::Needs),
     ("there:", What::There),
     ("menu:", What::Menu),
     ("wait:", What::Wait),

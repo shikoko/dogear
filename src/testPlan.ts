@@ -1,6 +1,7 @@
 // A plan for the tests, with a step of each kind.
-import type { Part, Plan, Step } from "./planApi";
+import type { Need, Part, Plan, Step } from "./planApi";
 import type { Run, Runs } from "./runApi";
+import type { Needs } from "./useNeeds";
 
 export const step = (key: string, rest: Partial<Step> = {}): Step => ({
   key,
@@ -24,8 +25,12 @@ export const step = (key: string, rest: Partial<Step> = {}): Step => ({
 export const noteSteps = (text: string, notes: string[], rest: Partial<Step> = {}): Step[] =>
   notes.map((note, at) => step(`${text} [${note}]`, { text, note, turn: at + 1, of: notes.length, ...rest }));
 
-export const part = (what: Part["what"], text: string, commands: string[] = []): Part => ({ what, text, menu: [], commands, new: false });
+export const part = (what: Part["what"], text: string, commands: string[] = []): Part => ({ what, text, menu: [], commands, new: false, need: null });
+export const needs = (kind: Need["kind"], name: string, program = ""): Part => ({ ...part("needs", ""), need: { kind, name, program } });
 export const menu = (...path: string[]): Part => ({ ...part("menu", ""), menu: path });
+
+/** For a step whose commands need nothing. */
+export const NO_NEEDS: Needs = { found: () => undefined, isOver: () => false, missing: () => "", refused: () => "" };
 
 /** A step with a question, and one for each answer. */
 export const ways = (rest: Partial<Step> = {}) => [

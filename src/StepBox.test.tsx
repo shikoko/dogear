@@ -182,7 +182,17 @@ describe("the step you're on, over the app", () => {
     expect(screen.getByRole("alert").textContent).toBe("This is 0.4.11, and the plan is for 0.4.12.");
   });
 
-  it.each(["0.4.12", "0.4.12.28", "0.5", "nightly", ""])("says nothing when the app is %j", async (version) => {
+  it.each(["0.5", "0.4.13", "nightly"])("says when the app is %j, which is another version", async (version) => {
+    await open({}, { version });
+    expect(screen.getByRole("alert").textContent).toBe(`This is ${version}, and the plan is for 0.4.12.`);
+  });
+
+  it("says when the game is another version, also with another app in front", async () => {
+    await open({}, { running: [{ project: "Lantern", version: "0.4.13" }, { project: "Garden", version: "2" }] });
+    expect(screen.getByRole("alert").textContent).toBe("You're running 0.4.13, and the plan is for 0.4.12.");
+  });
+
+  it.each(["0.4.12", "0.4.12.28", ""])("says nothing when the app is %j", async (version) => {
     await open({}, { version });
     expect(screen.queryByRole("alert")).toBeNull();
   });

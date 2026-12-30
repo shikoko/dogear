@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Running } from "./api";
 import { Refused } from "./lib/refused";
 import { StepWords } from "./StepWords";
-import { part, plan, step } from "./testPlan";
+import { NO_NEEDS, part, plan, step } from "./testPlan";
 
 const api = vi.hoisted(() => ({ runInApp: vi.fn() }));
 vi.mock("./api", () => api);
@@ -25,7 +25,7 @@ afterEach(cleanup);
 function words(running: Running[], shown = baker) {
   const nothing = () => {};
   const shows = plan({ on: shown.key, sections: [{ name: "", about: "", steps: [shown] }] });
-  const about = { notes: [], made: [], checks: undefined, runs: null, keys: true };
+  const about = { notes: [], made: [], checks: undefined, runs: null, needs: NO_NEEDS, keys: true };
   return <StepWords plan={shows} step={shown} running={running} {...about} change={async () => true} onRun={nothing} onNote={nothing} onStep={nothing} />;
 }
 function open(running: Running[] = [lantern], shown = baker) {

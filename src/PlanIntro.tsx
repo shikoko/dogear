@@ -55,7 +55,7 @@ export function PlanIntro({ plan, others, notes, running, onStart, onTesters }: 
         what={open.length === 1 ? "step" : "steps"}
         words={about && <Words text={about} />}
       >
-        {yours.older && (
+        {yours.other && (
           <p className="update-first">
             This plan is for {plan.version}, and you&apos;re running {yours.versions}.
           </p>

@@ -17,7 +17,7 @@ use crate::runner::{self, Ended, Output, Running};
 use crate::runs::{Run, State, commands};
 use crate::state::Dogear;
 use crate::turns::lock;
-use crate::{code_folder, strip, told, windows};
+use crate::{code_folder, needs, strip, told, windows};
 
 /// Sent to the windows when a command starts, prints something or ends.
 pub const RUN: &str = "run";
@@ -93,7 +93,8 @@ impl Now {
     }
 }
 
-/// You pressed its button. It only runs if it's still what the plan says, in the folder you chose.
+/// You pressed its button. It only runs if it's still what the plan says, in the folder you chose, and if
+/// everything it needs is so.
 pub fn start(app: &AppHandle, asked: Asked) -> Result<()> {
     let dogear = app.state::<Dogear>();
     let (run, folder) = check(&dogear, &asked)?;
@@ -138,6 +139,7 @@ fn check(dogear: &Dogear, asked: &Asked) -> Result<(Run, PathBuf)> {
     let settings = dogear.settings();
     let folder = settings.folders.get(&asked.project).ok_or_else(|| Error::said("Choose where the code is first."))?;
     let path = code_folder::check(folder)?;
+    needs::check(step, &asked.command, &path)?;
     let run = Run {
         step: step.key.clone(),
         command: asked.command.clone(),

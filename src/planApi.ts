@@ -1,10 +1,19 @@
-// What the windows ask the app about test plans. The shapes match plan.rs, plan_parts.rs, plans.rs, who.rs and plan_page.rs.
+// What the windows ask the app about test plans. The shapes match plan.rs, plan_parts.rs, plan_before.rs, plans.rs, who.rs and plan_page.rs.
 import { invoke } from "@tauri-apps/api/core";
+
+/** Something that has to be so before a command runs. Dogear only looks at it. */
+export interface Need {
+  kind: "closed" | "branch" | "commit";
+  /** The branch, the start of the commit, or what the program is called. */
+  name: string;
+  /** The program's file name. */
+  program: string;
+}
 
 /** One of the things a step takes, in the order they happen. */
 export interface Part {
-  /** `run` is a command that Dogear can run, and `there` one that takes you to a place, which is only a button. `commit` is the branch to commit on, `files` what goes in, and `message` its message. */
-  what: "do" | "run" | "there" | "menu" | "wait" | "see" | "commit" | "files" | "message";
+  /** `run` is a command that Dogear can run, and `there` one that takes you to a place, which is only a button. `commit` is the branch to commit on, `files` what goes in, and `message` its message. `needs` is what has to be so before the commands after it run. */
+  what: "do" | "run" | "needs" | "there" | "menu" | "wait" | "see" | "commit" | "files" | "message";
   /** Empty for a menu, a command to run, a place, a branch and a message. Commands in the middle of a sentence are between backticks. */
   text: string;
   /** The way through a menu, from the first one to what to choose. */
@@ -13,6 +22,8 @@ export interface Part {
   commands: string[];
   /** The branch to commit on isn't there yet. */
   new: boolean;
+  /** Only for `needs`. Null if Dogear can't look at it, and then there's only its text. */
+  need: Need | null;
 }
 
 export interface Step {

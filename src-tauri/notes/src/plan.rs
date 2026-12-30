@@ -288,12 +288,13 @@ impl Reading {
         }
     }
 
-    /// The step's last line goes on. Not into a command to run or to go there: that's only what's on its own line.
+    /// The step's last line goes on. Not into a command to run or to go there, or what it needs: that's only what's on its own
+    /// line.
     fn go_on(&mut self, words: &str) {
         let (in_part, at) = (self.in_part, self.at);
         let Some(step) = self.last_step() else { return };
         step.lines.end = at + 1;
-        if in_part && step.parts.last().is_some_and(|part| matches!(part.what, What::Run | What::There)) {
+        if in_part && step.parts.last().is_some_and(|part| matches!(part.what, What::Run | What::There | What::Needs)) {
             step.parts.push(Part::default());
         }
         let line = step.parts.last_mut().filter(|_| in_part).map_or(&mut step.text, |part| &mut part.text);

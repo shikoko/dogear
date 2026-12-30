@@ -3,7 +3,7 @@ import type { Part, Plan } from "../src/planApi";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
-const part = (what: Part["what"], rest: Partial<Part>): Part => ({ what, text: "", menu: [], commands: [], new: false, ...rest });
+const part = (what: Part["what"], rest: Partial<Part>): Part => ({ what, text: "", menu: [], commands: [], new: false, need: null, ...rest });
 const commit = step("Commit the new houses, with everything that belongs to them", {
   git: true,
   parts: [part("commit", { commands: ["feature/new-houses"], new: true }), part("message", { commands: ["Build the houses anew"] })],
