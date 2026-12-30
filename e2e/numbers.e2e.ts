@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
-const part = (what: "do" | "see" | "message", text: string, commands: string[] = []) => ({ what, text, menu: [], commands, new: false });
+const part = (what: "do" | "see" | "message", text: string, commands: string[] = []) => ({ what, text, menu: [], commands, new: false, need: null });
 const lantern = { project: "Lantern", version: "0.4.12", takesYouThere: true, runsCommands: ["day", "shop", "weather", "teleport"] };
 const LONG = "teleport -134234.5 -185501.25 11661 pitch -12 yaw 94 near the old well";
 

@@ -4,6 +4,7 @@
 use serde::Serialize;
 
 use crate::plan::{self, Kind, Line, Step, line};
+use crate::plan_before;
 use crate::plan_buttons;
 use crate::plan_commit::{self, branch_in};
 use crate::plan_head;
@@ -99,6 +100,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
         before = match what {
             Some(What::Run) => "Run:",
             Some(What::There) => "There:",
+            Some(What::Needs) => "Needs:",
             _ => "",
         };
         let (rest, id) = if run { (raw.to_string(), String::new()) } else { plan_step::own_id(raw) };
@@ -157,10 +159,8 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
             Line::Words(words) => {
                 heading = None;
                 if !after.is_empty() {
-                    add(
-                        at,
-                        format!("The whole command goes on the line with \"{after}\". This line isn't part of it."),
-                    );
+                    let all = if after == "Needs:" { "All of it" } else { "The whole command" };
+                    add(at, format!("{all} goes on the line with \"{after}\". This line isn't part of it."));
                 }
                 for (name, what) in [("Branch:", "the git branch"), ("Version:", "the app's version")] {
                     let said = words.get(..name.len()).filter(|start| start.eq_ignore_ascii_case(name));
@@ -179,6 +179,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
         add(line, "This block of code has no end. Close it with ```.".into());
     }
     found.extend(plan_ways::mistakes(&plan).into_iter().chain(plan_commit::mistakes(&plan)));
+    found.extend(plan_before::mistakes(&plan));
     found.extend(plan_head::mistakes(&plan, text));
     found.sort_by_key(|mistake| mistake.line);
     found
@@ -188,6 +189,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
 fn commands_of(words: &str) -> usize {
     match part(words) {
         Some((What::There | What::Commit | What::Message, _)) => 1,
+        Some((What::Needs, _)) => 0,
         _ => words.matches('`').count() / 2,
     }
 }
@@ -226,6 +228,8 @@ fn in_part(words: &str, under_a_step: bool) -> Vec<String> {
         found.push(format!(
             "Write only the branch's name after \"{name}:\", with \"new\" before it if they have to make the branch."
         ));
+    } else if which == What::Needs {
+        found.extend(plan_before::mistake(said));
     }
     found
 }

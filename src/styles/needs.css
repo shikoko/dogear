@@ -1,0 +1,32 @@
+/* What has to be so before a command runs. Its picture is beside the first line. */
+.body .step-parts .need,
+.now .part .need {
+  display: flex;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+
+.need > span {
+  min-width: 0;
+}
+
+.need > .dots {
+  flex: none;
+}
+
+.body .step-parts .need > .dots {
+  margin-top: 6px;
+}
+
+.now .part .need > .dots {
+  margin-top: 4px;
+}
+
+.need.is-met > .dots {
+  color: var(--fixed);
+}
+
+.body .step-parts .need.is-missing,
+.now .part .need.is-missing {
+  color: var(--accent);
+}

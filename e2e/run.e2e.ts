@@ -61,6 +61,14 @@ for (const [name, state] of Object.entries(STATES)) {
   });
 }
 
+test("R starts the next command from the small box too", async ({ page }) => {
+  await page.setViewportSize({ width: 520, height: 520 });
+  await openPage(page, { label: "note", noteBox: { ...NOTE_BOX, plan, project: "Lantern" }, plans: [plan], runs: runs() });
+  await expect(page.locator("[data-next-to-run]")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("r");
+  await expect.poll(() => ran(page)).toEqual(["git pull"]);
+});
+
 test("a command only runs when all of it is on the screen", async ({ page }) => {
   await openPlan(page, runs({ runs: [pull] }), [760, 480]);
   const next = page.locator("[data-next-to-run]");

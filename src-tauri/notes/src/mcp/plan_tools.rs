@@ -13,8 +13,8 @@ use crate::error;
 
 #[tool_router(router = plan_tools, vis = "pub(super)")]
 impl Server {
-    /// Gives the person a test plan in Dogear: what to try in what you built. If something's wrong, this says what and
-    /// where, and saves nothing.
+    /// Gives the person a test plan in Dogear: what to try in what you built. If something's wrong, this says where, and
+    /// saves nothing.
     ///
     /// ```markdown
     /// # Rainy evenings
@@ -25,6 +25,7 @@ impl Server {
     ///
     /// ## Build
     /// - Pull and build
+    ///   Needs: closed Town.exe
     ///   Run: git pull && npm run build
     ///   Ask: Did it work?
     /// - If no: Build it in the editor
@@ -34,7 +35,6 @@ impl Server {
     ///
     /// ## The old well
     /// - Draw water from the well [id: well] [note: 2026-12-24 184210 the-bucket-is-empty]
-    ///   Do: Go to the well
     ///   There: `go 120 40 8`
     ///   Menu: Tools > Well > Lower the Bucket
     ///   Wait: a minute
@@ -44,16 +44,16 @@ impl Server {
     /// - Is the rain too heavy?
     /// ```
     ///
-    /// - Under the title, say what's new and what to look at. They read it first.
+    /// - Under the title, say what's new and what to look at.
     /// - Each list item is a step: one thing to test, in a few words. What it takes goes under it, in order: `Do:` is one
     ///   action, `Menu:` the way through a menu, `Wait:` how long it takes, and `See:` one thing to see.
     /// - A command goes between backticks at the end of the step or the `Do:` it's for.
     /// - `There:` is the command to a place. It becomes a button, so don't write "press T". `go` anywhere else is refused.
     /// - `Run:` is a command for a terminal in the project's folder, without backticks. It must end by itself. They run it,
-    ///   and `read_results` has its errors.
+    ///   and `read_results` has its errors. `Needs:` above it must be true first.
     /// - `Ask:` is a yes or no question. A step with `If yes:` or `If no:` is only for that answer.
     /// - `Commit:` is the branch to commit on, with `new` before one to make.
-    /// - `Stop:` is where they report back before going on. Under Questions goes what you want to know.
+    /// - `Stop:` is where they report back before going on. Questions has what you want to know.
     /// - `[note: …]` shows their note at the step that checks it. Give every note this build fixes a step. One step can
     ///   check several, with commas. Call `ready_to_check` first.
     ///

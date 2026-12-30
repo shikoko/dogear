@@ -163,6 +163,13 @@ pub struct SendPlan {
     /// Whenever they have to commit something, give that a step with `Commit:` and the branch's name under it. `Files:` can
     /// say what goes in, in a few words, and `Message:` the commit's message.
     ///
+    /// If something has to be true before a `Run:` starts, never only say it in words. Write it on a `Needs:` line above that
+    /// `Run:`, one thing on each line. Dogear looks when they press Run, and if it isn't so, it tells them and doesn't start
+    /// the command. It can look at three things: `Needs: closed Unreal (UnrealEditor.exe)` with the program's own file name,
+    /// `Needs: branch feature/rain`, and `Needs: commit 3f9c2b7` for exactly that commit. It counts for every `Run:` under it
+    /// in the step, and not for the ones above it. So a commit that they get with `git pull` goes under that. They close
+    /// programs and change branches themselves.
+    ///
     /// They never have to type or see where a command goes. Write each place on a `There:` line of its own, under the step or
     /// under the `Do:` that it's for, in the order they go: ``There: `go 120 40 8` ``, or ``There: `go baker` `` if the app
     /// knows names. Take coordinates as the app gives them in `goThere`, which is in a note's `place`. Each gets the button Go

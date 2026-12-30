@@ -55,6 +55,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `plan_shared.rs`, `src/lib/shared.ts`, `src/ItsNotes.tsx` | A step that checks several notes, as one step with all of them |
 | `plan_keys.rs`, `plan_answers.rs` | Which step an answer belongs to, also after the agent wrote the step in another way |
 | `run_line.rs`, `runner.rs`, `run_now.rs`, `run_page.rs`, `src/RunCard.tsx`, `src/BoxRuns.tsx` | Runs a step's command when you press Run: what a `Run:` line may say, starting and stopping it, and its card |
+| `plan_before.rs`, `needs.rs`, `src/useNeeds.ts`, `src/NeedLines.tsx` | What has to be so before a command runs: a program closed, a branch or a commit checked out |
 | `printed.rs`, `says_error.rs`, `runs.rs`, `run_words.rs`, `src/Printed.tsx` | What a command printed, the lines that say error, how each one went, and that in words for an agent |
 | `code_folder.rs`, `src/WhereCode.tsx` | The folder a project's commands run in, which you choose once |
 | `strip.rs`, `src/Strip.tsx` | The line over the app you're in when a command ends |
@@ -447,8 +448,8 @@ steps, the commands, the points to stop at and the questions.
 - Under the branch is a light for each step (`Lights.tsx`). The one under the pointer glows, as the marks beside
   Tributary's list do, a card says which step it is, and a click opens it.
 - At a stop, Enter copies the results. Only **G** goes on, so holding Enter down can't run past it.
-- `Version:` in the plan is the version to test. The small box says so if the plan's app is in front and
-  tells Dogear an older one, and the page does if an older one is running. A newer build of the same version, like
+- `Version:` in the plan is the version to test. The small box and the plan's page say so if another one is running, older or
+  newer. Until 2026-12-30 they only did for an older one, and Bogdan asked for both. A newer build of the same version, like
   0.5.66.28 for 0.5.66, is fine.
 
 **A step's command can run from Dogear,** and Claude gets what it printed. Bogdan chose this from drawings on 2026-12-25, so
@@ -463,6 +464,17 @@ that a build error never has to be copied again.
   the notebook.
 - It runs in the project's folder. You choose it once, and Dogear suggests the one the app gives in its live file. A plan
   can't set it. Dogear says so when the folder is on another branch than the plan, unless the plan said to commit on it.
+- **A command can need something first** (`Needs:`): a program is closed, or a branch or a commit is checked out. If it isn't
+  so, Dogear says what's wrong and doesn't start the command. Bogdan asked for this on 2026-12-30, as a build fails while
+  Unreal is open.
+  - It's looked at every second while the step shows, and once more right before the command starts (`needs.rs`). That takes
+    no time: it reads git's own files without starting git, and Windows gives the names of the programs.
+  - It counts for the commands under it in the step. So a `git pull` can stand above the commit that it gets.
+  - Dogear only looks. You close the program and change the branch yourself.
+  - A commit has to be exactly the one that's checked out. A step can compare two builds, and with a newer one it would test
+    something else without saying so.
+  - Something that can't be looked at, as a folder without git, counts as not so, and Dogear says why. `send_plan` refuses a
+    `Needs:` that isn't one of the three.
 - One command runs at a time, in `cmd`, without a window, an answer or administrator rights. It goes on while the notebook is
   closed. Stop ends it with everything it started, and so does Quit. Dogear doesn't update while one runs.
 - A program that a command leaves open, like a game, stays open.
@@ -914,6 +926,7 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   one of a 4K screen lights up.
 - A step's command on Bogdan's PC: `git pull`, the game's build and its errors, choosing the folder in Windows' own window,
   and the line over a full-screen game when it ends. GitHub's Windows machine tries small commands.
+- A command that needs Unreal closed, on Bogdan's PC, and a real AI that writes `Needs:` by itself.
 - The front end in Edge's WebView. It was looked at in Chromium, with made-up answers from the app.
 
 ## Checking from Linux

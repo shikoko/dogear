@@ -5,11 +5,13 @@ import { CopyButton } from "./CopyButton";
 import { PartDots, StepDots } from "./dots";
 import { capital, keyAt, linesOf } from "./lib/plans";
 import { MenuPath } from "./MenuPath";
+import { NeedLines } from "./NeedLines";
 import { NoteAtStep } from "./NoteAtStep";
 import { Places } from "./Places";
 import type { Part, Plan, Step } from "./planApi";
 import type { Runs } from "./runApi";
 import { RunCards } from "./RunCard";
+import type { Needs } from "./useNeeds";
 import type { Numbers } from "./useNumbers";
 import { Words } from "./Words";
 import "./styles/step-parts.css";
@@ -22,6 +24,7 @@ interface Props {
   notes: Listed[];
   running: Running[];
   runs: Runs | null;
+  needs: Needs;
   change: (asked: Promise<void>) => Promise<boolean>;
   onRun: (command: string) => void;
   /** The commands that the app runs, and the places it takes you to. */
@@ -65,6 +68,13 @@ function Line({ line, ...props }: { line: Part[] } & Props) {
     return (
       <Named kind="menu" name="In the menu">
         <MenuPath menu={menu} />
+      </Named>
+    );
+  }
+  if (what === "needs") {
+    return (
+      <Named kind="needs" name="Before you run it">
+        <NeedLines parts={line} needs={props.needs} />
       </Named>
     );
   }

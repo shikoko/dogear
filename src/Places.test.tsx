@@ -5,7 +5,7 @@ import type { Running } from "./api";
 import { Refused } from "./lib/refused";
 import { StepBox } from "./StepBox";
 import { StepWords } from "./StepWords";
-import { part, plan, step } from "./testPlan";
+import { NO_NEEDS, part, plan, step } from "./testPlan";
 
 const api = vi.hoisted(() => ({ runInApp: vi.fn(), takeMeThere: vi.fn(), takeMeTo: vi.fn() }));
 vi.mock("./api", () => api);
@@ -45,7 +45,7 @@ function inBox(on = baker, running = [lantern]) {
 }
 function inNotebook(on = baker, running = [lantern], keys = true) {
   const user = typing();
-  const about = { notes: [], made: [], checks: undefined, runs: null, keys };
+  const about = { notes: [], made: [], checks: undefined, runs: null, needs: NO_NEEDS, keys };
   render(<StepWords plan={showing(on)} step={on} running={running} {...about} change={async () => true} onRun={nothing} onNote={nothing} onStep={nothing} />);
   return user;
 }

@@ -14,7 +14,7 @@ import { runIfSeen } from "./lib/runIfSeen";
 import { answerable, copyResults, goOnWithout, hasFix, inList, isAgain, isTold, left, onlyWait, placeOf, sectionOf, stepsToSee, titleOf, waitsForOthers } from "./lib/plans";
 import { eachToSee, startOf, tickSays, toTick, wholeOf, wrongSays } from "./lib/shared";
 import { goThere, says, type Way, wayAt } from "./lib/there";
-import { isOlder } from "./lib/version";
+import { runningFor } from "./lib/version";
 import { isForOther, sayingYes } from "./lib/ways";
 import { NoKeys } from "./NoKeys";
 import { type Answer, answerStep, backToApp, goOnInBox, goToStep, type Plan, writeOnStep } from "./planApi";
@@ -22,6 +22,7 @@ import { Reply } from "./Reply";
 import { StepBoxParts } from "./StepBoxParts";
 import { useBeen } from "./useBeen";
 import { useKeys } from "./useKeys";
+import { useNeeds } from "./useNeeds";
 import { useNext } from "./useNext";
 import { useNumbers } from "./useNumbers";
 import { useRuns } from "./useRuns";
@@ -58,13 +59,14 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   const [copied, setCopied] = useState(false);
   /** The app was asked to take you there, and hasn't answered. */
   const [going, setGoing] = useState(false);
-  const { runs, start } = useRuns(plan);
+  const { runs, start: runOne } = useRuns(plan);
   const steps = stepsToSee(plan);
   /** The step for the note you're at, if it checks several. */
   const here = eachToSee(plan).find((it) => it.key === plan.on);
   const step = here && wholeOf(plan, here);
   /** Somebody else does it, so there's only its name and a way past it. */
   const theirs = !!step && isForOther(plan, step);
+  const { needs, start } = useNeeds(plan.project, theirs ? undefined : step, runs, runOne);
   const at = step ? steps.indexOf(step) : steps.length;
   const back = steps[at - 1];
   const later = steps[at + 1];
@@ -144,9 +146,11 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   const words = step ? titleOf(step) : waits ? "You're done with this one" : "That's the whole plan";
   const branch =
     runs && step && !theirs && toRun(step).length > 0 && isElsewhere(runs, plan) && `The code is on ${runs.branch}, and the plan is for ${plan.branch}.`;
-  const older = isOlder(version, plan.version) && `This is ${version}, and the plan is for ${plan.version}.`;
+  /** The version of the plan's app, also if another one is in front. */
+  const yours = runningFor(plan.project, plan.version, version ? [{ project: plan.project, version }] : running);
+  const other = yours.other && `${version ? "This is" : "You're running"} ${yours.versions}, and the plan is for ${plan.version}.`;
   const folder = runs?.problem && step && !theirs && toRun(step).length > 0 && "Commands can't run now. Open the notebook to see why.";
-  const alert = problem || folder || branch || older;
+  const alert = problem || needs.refused() || folder || branch || other;
   return (
     <>
       <div className="middle">
@@ -198,7 +202,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
               {nextPlan !== undefined && <small>{nextPlan ? `Next: ${inList(nextPlan)}` : "There's nothing else to test now."}</small>}
               {theirs && <ForOther plan={plan} />}
               {step && !theirs && (
-                <StepBoxParts step={step} checks={step.of > 1 ? null : checks} picture={large ? "" : picture} numbers={numbers} runs={runs} onRun={run} />
+                <StepBoxParts step={step} checks={step.of > 1 ? null : checks} picture={large ? "" : picture} numbers={numbers} runs={runs} needs={needs} onRun={run} />
               )}
               {here && here.of > 1 && <ItsNotes plan={plan} here={here} notes={notes} fixes onStep={go} />}
             </div>

@@ -25,15 +25,32 @@ export function isOlder(version: string, than: string): boolean | undefined {
   return false;
 }
 
+/** It's another version than the one that's wanted. A newer build of the same one isn't: 0.5.66.28 is still 0.5.66. */
+export function isOther(version: string, wanted: string): boolean {
+  if (!version.trim() || !wanted.trim() || version.trim().toLowerCase() === wanted.trim().toLowerCase()) return false;
+  const [one, other] = [numbers(version), numbers(wanted)];
+  return !one || !other || other.some((number, at) => number !== (one[at] ?? 0));
+}
+
 /** Whether you're running the version with the fix. Undefined if that isn't known, or can't be told. */
 export const running = ({ project, note }: Listed, apps: Running[]) => runningFor(project, note.fixVersion, apps);
 
-/** Whether you're running this version of a project's app, or a newer one. */
-export function runningFor(project: string, wanted: string | undefined, apps: Running[]): { versions: string; older: boolean | undefined } {
+interface Yours {
+  /** The ones that are running. */
+  versions: string;
+  /** None of them has what's in the wanted one. Undefined if that isn't known, or can't be told. */
+  older: boolean | undefined;
+  /** None of them is the wanted one. */
+  other: boolean;
+}
+
+/** Whether you're running this version of a project's app. */
+export function runningFor(project: string, wanted: string | undefined, apps: Running[]): Yours {
   const needed = wanted?.trim();
   const yours = apps.filter((it) => it.project === project).map((it) => it.version).filter(Boolean);
   const older = needed ? yours.map((version) => isOlder(version, needed)) : [];
   // One that has it is enough, if several are running.
   const one = older.includes(false) ? false : older.length > 0 && older.every(Boolean) ? true : undefined;
-  return { versions: yours.join(" and "), older: one };
+  const other = !!needed && yours.length > 0 && yours.every((version) => isOther(version, needed));
+  return { versions: yours.join(" and "), older: one, other };
 }

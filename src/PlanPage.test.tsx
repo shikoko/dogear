@@ -228,10 +228,12 @@ describe("a test plan", () => {
     expect(screen.getByText("It stopped")).toBeTruthy();
   });
 
-  it("says when you're running an older version than the plan is for", () => {
-    open({}, [], [{ project: "Lantern", version: "0.4.9" }]);
-    expect(screen.getByText("This plan is for 0.4.12, and you're running 0.4.9.")).toBeTruthy();
-    cleanup();
+  it("says when you're running another version than the plan is for", () => {
+    for (const version of ["0.4.9", "0.4.13"]) {
+      open({}, [], [{ project: "Lantern", version }]);
+      expect(screen.getByText(`This plan is for 0.4.12, and you're running ${version}.`)).toBeTruthy();
+      cleanup();
+    }
     open({}, [], [{ project: "Lantern", version: "0.4.12" }]);
     expect(screen.queryByText(/This plan is for/)).toBeNull();
   });

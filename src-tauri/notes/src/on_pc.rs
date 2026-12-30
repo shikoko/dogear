@@ -52,6 +52,15 @@ pub struct Git {
     pub files: Vec<String>,
 }
 
+/// What a project's folder is at now.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CheckedOut {
+    /// Empty if it's on none.
+    pub branch: String,
+    /// The whole hash. Empty if there's no commit yet.
+    pub commit: String,
+}
+
 /// The app, the last time it ran while Dogear was open.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

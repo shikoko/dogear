@@ -52,6 +52,8 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
 - Pull and build [id: build]
   Do: Get the newest code
   Run: git pull
+  Needs: closed the game (LanternTown.exe)
+  Needs: branch feature/rainy-evenings
   Do: Build the game
   Run: npm run build
   See: It ends with: Lantern Town is ready
@@ -119,6 +121,7 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - `Do:` is one action, with its command at the end if it has one.
   - `There:` is where they have to be, as the command that takes them there (below).
   - `Run:` is a command that Dogear can run (below).
+  - `Needs:` is what has to be true before that command starts (below).
   - `Menu:` is the way through a menu, with `>` between the parts.
   - `Wait:` is how long it takes, in a few words.
   - `See:` is one thing they should see. Write one line for each.
@@ -181,6 +184,17 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
     administrator rights or an answer goes between backticks, for them to paste into a terminal.
   - Write each command on a `Run:` line of its own, under the `Do:` that says what it's for. They run one after another.
   - A command for the app's own console isn't for a terminal, so it goes between backticks.
+- **`Needs:` is what has to be true before a `Run:` starts.** Write it above that `Run:`, with one thing on each line. Dogear
+  shows whether it's true, and looks again when they press Run. If it isn't, it says why and doesn't start the command.
+  - `Needs: closed Unreal (UnrealEditor.exe)` is a program that can't be open. Write the program's own file name, between
+    brackets if you call it something else before that. Dogear can't tell that a name is wrong, and would take it to be closed.
+  - `Needs: branch feature/rainy-evenings` is the branch that the project's folder has to be on.
+  - `Needs: commit 3f9c2b7` is the commit that it has to be at, and no newer one. If a newer one is fine, write the branch.
+  - It counts for every `Run:` under it in that step, and not for the ones above it. So put it under a `git pull` or a
+    `git switch` that makes it true.
+  - Dogear only looks. They close the program and change the branch themselves, so never write a `Run:` that closes a program
+    of theirs.
+  - What Dogear can't look at isn't a `Needs:`. Write it as a `Do:`.
 - **`[id: …]` is a short name of your own for the step,** at its end. No two steps can have the same. Keep it when you change
   the step, and don't use it again for another one.
 - **`Stop:` starts a step where they must report back** before they go on. Say why you need it.

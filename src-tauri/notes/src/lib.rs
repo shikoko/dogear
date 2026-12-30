@@ -30,6 +30,7 @@ pub mod plan;
 pub mod plan_answers;
 mod plan_apart;
 pub mod plan_archive;
+pub mod plan_before;
 mod plan_buttons;
 pub mod plan_change;
 pub mod plan_check;

@@ -229,3 +229,34 @@ fn a_git_that_never_ends_is_stopped() {
     assert!(ended.is_err_and(|problem| problem.to_string().contains("took longer")));
     assert!(begun.elapsed() < Duration::from_secs(30));
 }
+
+#[test]
+fn what_is_checked_out_is_known_without_asking_git() {
+    let town = Town::new();
+    let git = |with: &[&str]| town.git("Lantern Town", with);
+    let now = || checked_out(&town.here().join("src")).unwrap();
+    let is = |branch: &str| CheckedOut { branch: branch.into(), commit: git(&["rev-parse", "HEAD"]) };
+    assert_eq!(now(), is("main"));
+    git(&["checkout", "--quiet", "-b", "feature/rain"]);
+    town.write("lamps.txt", "on\n");
+    town.commit("Rain");
+    assert_eq!(now(), is("feature/rain"));
+    // One whose name ends the same is another one.
+    git(&["branch", "other/feature/rain", "main"]);
+    git(&["pack-refs", "--all"]);
+    assert!(!town.here().join(".git/refs/heads/feature/rain").exists());
+    let before = town.everything();
+    assert_eq!(now(), is("feature/rain"));
+    assert_eq!(town.everything(), before);
+    git(&["checkout", "--quiet", "--detach", "main"]);
+    assert_eq!(now(), is(""));
+
+    git(&["worktree", "add", "--quiet", "../beside", "other/feature/rain"]);
+    let beside = checked_out(&town.folder.path().join("beside")).unwrap();
+    assert_eq!((beside.branch.as_str(), beside.commit), ("other/feature/rain", git(&["rev-parse", "main"])));
+
+    git(&["checkout", "--quiet", "--orphan", "empty"]);
+    assert_eq!(now(), CheckedOut { branch: "empty".into(), commit: String::new() });
+    let nowhere = tempfile::tempdir().unwrap();
+    assert!(checked_out(nowhere.path()).unwrap_err().to_string().starts_with("There's no git in "));
+}

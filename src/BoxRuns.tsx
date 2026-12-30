@@ -2,6 +2,7 @@ import { countOf, isReady, nextToRun, runOf } from "./lib/runs";
 import type { Step } from "./planApi";
 import type { Run, Runs } from "./runApi";
 import { HowItWent, RunDots } from "./RunState";
+import type { Needs } from "./useNeeds";
 import { useNow } from "./useNow";
 import "./styles/box-run.css";
 
@@ -13,6 +14,7 @@ const WHOLE = 60;
 interface Props {
   step: Step;
   runs: Runs | null;
+  needs: Needs;
   onRun: (command: string) => void;
 }
 
@@ -20,7 +22,7 @@ interface Props {
 export const BoxRuns = ({ commands, ...props }: { commands: string[] } & Props) =>
   commands.map((command, index) => <BoxRun key={index} command={command} {...props} />);
 
-function BoxRun({ step, command, runs, onRun }: { command: string } & Props) {
+function BoxRun({ step, command, runs, needs, onRun }: { command: string } & Props) {
   const run = runOf(runs, step, command);
   const now = useNow(run?.state === "running");
   if (run && run.state !== "stopped") {
@@ -51,7 +53,7 @@ function BoxRun({ step, command, runs, onRun }: { command: string } & Props) {
         </span>
       )}
       {isNext ? (
-        <button type="button" className="command runs" aria-keyshortcuts="R" data-next-to-run onClick={() => onRun(command)}>
+        <button type="button" className={needs.missing(command) ? "command" : "command runs"} aria-keyshortcuts="R" data-next-to-run onClick={() => onRun(command)}>
           <kbd>R</kbd> <code>{command}</code>
         </button>
       ) : (

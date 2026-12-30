@@ -1,6 +1,6 @@
-// The commands of a test plan in the real app: one that works, one that fails while you're in another app, and one
-// that's stopped. They're small ones, in a folder made for this. run.mjs runs these steps after its own.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// The commands of a test plan in the real app: one that works, one that fails while you're in another app, one that's
+// stopped, and one that can't start yet. They're small ones, in a folder made for this. run.mjs runs these steps after its own.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { startAi } from "./ai.mjs";
@@ -16,6 +16,8 @@ const PLAN = `# Hinges
 Branch: feature/hinges
 
 - Build the hinges
+  Needs: closed the door (no-such-door.exe)
+  Needs: branch feature/hinges
   Do: Count them
   Run: node count.mjs && echo Both are there
   Do: Build them
@@ -23,6 +25,10 @@ Branch: feature/hinges
   See: Nothing is missing
 - Listen to the door
   Run: node listen.mjs
+- Pack the hinges
+  Needs: closed Node (node.exe)
+  Needs: branch feature/doors
+  Run: node count.mjs
 `;
 
 const runs = (id) => {
@@ -95,6 +101,21 @@ export function commandSteps({ app, press, until, binary, notes, project, window
       await app.click(".runner button", "Stop");
       await app.waitFor(".runner.is-stopped");
       await until("Stopping it", () => !runs(id));
+    },
+    "doesn't start a command while something it needs isn't so": async () => {
+      const head = join(code, ".git", "HEAD");
+      const ran = () => readdirSync(join(project, "plans", "hinges.printed")).length;
+      const before = ran();
+      await app.click(".step", "Pack the hinges");
+      // These steps run in Node themselves.
+      await app.waitFor(".need.is-missing", { text: "Node is still open. Close it first." });
+      await app.waitFor(".need.is-missing", { text: "The code is on feature/hinges, and this needs feature/doors." });
+      await app.click("button[aria-label^='Run node count.mjs']");
+      await app.waitFor(".run-note[role='alert']", { text: "It didn't start. Node is still open." });
+      writeFileSync(head, "ref: refs/heads/feature/doors\n");
+      await app.waitFor(".need.is-met", { text: "The code is on feature/doors." });
+      if (ran() !== before) throw new Error("It ran, and what it needs isn't so");
+      writeFileSync(head, "ref: refs/heads/feature/hinges\n");
     },
   };
 }

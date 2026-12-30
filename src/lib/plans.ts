@@ -160,6 +160,7 @@ export const commandsOf = (step: Step): string[] => [...step.commands, ...copied
 /** What goes with the parts before it: the next thing to see, the command to run for something to do, or where to go for it. */
 const goesWith = (part: Part, first: Part, last: Part) =>
   (part.what === "see" && first.what === "see") ||
+  (part.what === "needs" && first.what === "needs") ||
   (part.what === "run" && (first.what === "do" || first.what === "run")) ||
   // After a command, the place is what comes next.
   (part.what === "there" && (last.what === "there" || (last.what === "do" && last.commands.length === 0)));

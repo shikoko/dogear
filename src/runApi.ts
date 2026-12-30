@@ -1,7 +1,7 @@
-// What the windows ask the app about a plan's commands. The shapes match run_page.rs, runs.rs, printed.rs and strip.rs.
+// What the windows ask the app about a plan's commands. The shapes match run_page.rs, runs.rs, plan_before.rs, printed.rs and strip.rs.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Plan } from "./planApi";
+import type { Need, Plan } from "./planApi";
 
 /** A line of what a command printed. */
 export interface Line {
@@ -63,6 +63,14 @@ export const runsOf = (plan: Which) => invoke<Runs>("runs", which(plan));
 /** Only for when you press its button. `command` is what the button is beside, so nothing else can run. */
 export const runCommand = (plan: Which, key: string, command: string) =>
   invoke<void>("run_command", { ...which(plan), key, command });
+/** Whether something that a command needs is so now, in words. */
+export interface Found {
+  met: boolean;
+  words: string;
+}
+
+/** In the same order. It only looks. */
+export const lookAtNeeds = (project: string, needs: Need[]) => invoke<Found[]>("look_at_needs", { project, needs });
 export const stopCommand = () => invoke<void>("stop_command");
 /** Up to 2,000 lines, from this one on. */
 export const printed = (plan: Which, number: number, from: number) =>

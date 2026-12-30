@@ -12,7 +12,7 @@ use std::time::{Duration, Instant, SystemTime};
 use chrono::{DateTime, FixedOffset, Local};
 
 use crate::error::{Error, Result};
-use crate::on_pc::Git;
+use crate::on_pc::{CheckedOut, Git};
 
 /// How many names of files are given. There can be thousands, after a folder that git should ignore.
 const NAMES: usize = 50;
@@ -46,6 +46,22 @@ impl Places {
         Some(Self { own, shared })
     }
 
+    /// The branch and the commit that are checked out. It only reads git's own files, so it takes no time.
+    fn checked_out(&self) -> std::io::Result<CheckedOut> {
+        let head = fs::read_to_string(self.own.join("HEAD"))?;
+        let Some(name) = head.trim().strip_prefix("ref: ") else {
+            return Ok(CheckedOut { branch: String::new(), commit: head.trim().into() });
+        };
+        // Git puts the ones that haven't changed for some time together in one file.
+        let packed = || {
+            let all = fs::read_to_string(self.shared.join("packed-refs")).unwrap_or_default();
+            all.lines().find_map(|line| Some(line.strip_suffix(name)?.strip_suffix(' ')?.to_string()))
+        };
+        let commit = fs::read_to_string(self.shared.join(name)).ok().or_else(packed).unwrap_or_default();
+        let branch = name.strip_prefix("refs/heads/").unwrap_or(name).into();
+        Ok(CheckedOut { branch, commit: commit.trim().into() })
+    }
+
     /// When git last got something from the remote. A fetch that failed leaves the file empty.
     fn fetched(&self) -> Option<DateTime<FixedOffset>> {
         let at = |git: &PathBuf| {
@@ -67,10 +83,21 @@ impl Places {
 
 /// How git is in this folder now.
 pub fn read(folder: &Path) -> Result<Git> {
-    let places = Places::of(folder).ok_or_else(|| Error::said(format!("There's no git in {}.", folder.display())))?;
+    let places = Places::of(folder).ok_or_else(|| no_git(folder))?;
     let mut git = understood(&status(folder)?);
     git.fetched = places.fetched();
     Ok(git)
+}
+
+/// Which branch and commit are checked out in this folder now.
+pub fn checked_out(folder: &Path) -> Result<CheckedOut> {
+    let places = Places::of(folder).ok_or_else(|| no_git(folder))?;
+    let found = places.checked_out();
+    found.map_err(|problem| Error::said(format!("Git couldn't be read in {}: {problem}", folder.display())))
+}
+
+fn no_git(folder: &Path) -> Error {
+    Error::said(format!("There's no git in {}.", folder.display()))
 }
 
 fn status(folder: &Path) -> Result<Vec<u8>> {
