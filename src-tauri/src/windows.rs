@@ -149,10 +149,16 @@ pub fn show_note(app: &AppHandle, about: Option<Edges>, needs: Room) -> Result<(
     }
     shape_note(app);
     window.show()?;
-    window.set_focus()?;
-    // Windows can refuse that, and leave the keyboard with the app in front.
-    target::bring_up(window.hwnd()?.0 as isize);
+    give_keys(&window);
     Ok(())
+}
+
+/// Gives the keyboard to one of Dogear's own windows. Windows can refuse the first, and leave it with the app in front.
+pub fn give_keys(window: &WebviewWindow) {
+    let _ = window.set_focus();
+    if let Ok(hwnd) = window.hwnd() {
+        target::bring_up(hwnd.0 as isize);
+    }
 }
 
 /// Leaves what's above the small box to the app behind it, as the window is taller than the box. That's done in the main

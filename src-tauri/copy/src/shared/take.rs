@@ -73,9 +73,8 @@ impl One<'_> {
     }
 
     fn take_words(&mut self, path: &str, place: Place, number: u64, text: &str, at: u64) -> Result<()> {
-        if matches!(place, Place::Note(_) | Place::Film(_)) {
-            let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
-            let is_its = |other: &str| other.strip_prefix(folder).is_some_and(|rest| rest.starts_with('/'));
+        if matches!(place, Place::Note(_) | Place::Film(_) | Place::Answers(_)) {
+            let is_its = |other: &str| Place::of(other).is_some_and(|other| other != place && other.words() == place);
             let waits = |path: &str, one: &Known| is_its(path) && one.has_to_come() && made_from(path).is_none();
             let files = self.seen.files.iter().filter(|(path, one)| waits(path, one));
             let files = files.map(|(path, _)| path.clone()).collect();

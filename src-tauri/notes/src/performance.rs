@@ -45,6 +45,18 @@ impl Performance {
         }
     }
 
+    /// The app got the keyboard only a moment ago. Its longest frame can be from before that, if it doesn't say so itself.
+    pub fn came_to_front(said: &mut Map<String, Value>) {
+        if !said.contains_key(IN_FRONT) {
+            said.remove(LONGEST);
+        }
+    }
+
+    /// The app says that its numbers aren't from when it had the keyboard.
+    pub fn is_behind(said: &Map<String, Value>) -> bool {
+        said.get(IN_FRONT) == Some(&Value::Bool(false))
+    }
+
     /// In a line, for an AI. Empty if there are no numbers.
     pub fn in_words(&self) -> String {
         let number = |name: &str| self.0.get(name).and_then(Value::as_f64).map(short);
@@ -52,7 +64,7 @@ impl Performance {
         let parts = PARTS.into_iter().filter_map(|(name, what)| Some(format!("{what} {} ms", number(name)?)));
         let longest = number(LONGEST).map(|longest| format!("longest frame of the last 10 seconds {longest} ms"));
         let mut words = rate.into_iter().chain(parts).chain(longest).collect::<Vec<_>>().join(", ");
-        if self.0.get(IN_FRONT) == Some(&Value::Bool(false)) && !words.is_empty() {
+        if Self::is_behind(&self.0) && !words.is_empty() {
             words += ". Don't trust these numbers: another window had the keyboard, and an app can slow down then";
         }
         words

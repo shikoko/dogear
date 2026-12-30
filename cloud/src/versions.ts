@@ -30,9 +30,9 @@ export function belongs(project: string, path: string): boolean {
   return parts.length >= 2 && parts.length <= DEEPEST && parts.every((part) => PART.test(part)) && FILE.test(path);
 }
 
-/** The plan that these answers, or what its commands did, are of. */
+/** The plan that these answers, or what its commands did, or its pictures, are of. */
 export function planOf(project: string, path: string): string | undefined {
-  const found = /^plans\/([^/]+?)(?:\.json|\.printed\/[^/]+)$/.exec(path.slice(project.length + 1));
+  const found = /^plans\/([^/]+?)(?:\.json|\.(?:printed|pictures)\/[^/]+)$/.exec(path.slice(project.length + 1));
   return found?.[1];
 }
 

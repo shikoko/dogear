@@ -92,8 +92,9 @@ When Claude builds something, it often gives you a list of things to try. Paste 
 there by itself ([how to write one](docs/test-plans.md)). **Alt+A** shows the step you're on, over your app. Press Enter when
 it works, W to say what's wrong, or 1 to copy the step's command. If your app
 [can do that](docs/telling-dogear.md#running-a-command), 1 runs the command in it right away, and so does a click on it in
-the notebook. If a step has places to go to, each has **Go there** too, and T takes you to the next one. When you're done, one
-button copies how it went.
+the notebook. If a step has places to go to, each has **Go there** too, and T takes you to the next one. P adds a picture of
+your app to the step, beside what you did last, so that Claude can compare them. When you're done, one button copies how it
+went.
 
 A step can also have a command that Dogear runs for you, like the one that builds your app. You see all of it first, and it
 only runs when you press **Run**. Claude gets what it printed with your results, so you never have to copy a build error.

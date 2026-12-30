@@ -101,9 +101,11 @@ pub struct Label {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct SeePictures {
-    /// The note's name as `list_notes` gives it, or the path of its folder or its `note.md`.
+    /// The note's name as `list_notes` gives it, or the path of its folder or its `note.md`. For the pictures of a test
+    /// plan, the path of one as `read_results` gives it.
     pub note: String,
-    /// Up to 8 of the picture names that `read_note` gives. Leave it out for the note's main picture.
+    /// Up to 8 of the picture names that `read_note` gives. Leave it out for the note's main picture. For a test plan, up to
+    /// 8 names or paths of its pictures. Leave it out for the one in `note`.
     #[serde(default)]
     pub pictures: Vec<String>,
 }
@@ -111,9 +113,10 @@ pub struct SeePictures {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct GetFiles {
-    /// The note's name as `list_notes` gives it, or the path that `read_results` gives.
+    /// The note's name as `list_notes` gives it, or the path that `read_results` gives of a note or a picture.
     pub note: String,
-    /// The names of the files, as `read_note` gives them. Leave it out for all of them.
+    /// The names of the files, as `read_note` or `read_results` gives them. Leave it out for all of a note's, or for the
+    /// picture in `note`.
     #[serde(default)]
     pub files: Vec<String>,
 }

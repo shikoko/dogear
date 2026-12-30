@@ -1,5 +1,5 @@
-//! The parts of a step, in the order they happen: what to do, the way through a menu, how long it takes, and what you
-//! should see. An agent writes each on a line of its own under the step. If it didn't, some are still found in the step's
+//! The parts of a step, in the order they happen: what to do, the way through a menu, how long it takes, when to take a
+//! picture, and what you should see. An agent writes each on a line of its own under the step. If it didn't, some are still found in the step's
 //! words.
 
 use serde::Serialize;
@@ -21,6 +21,8 @@ pub enum What {
     Needs,
     /// Where to go. Its command is only behind a button (plan_there.rs).
     There,
+    /// When to take a picture of the app. Its words are what the picture is of, and it can have none (plan_pictures.rs).
+    Picture,
     Menu,
     Wait,
     See,
@@ -78,20 +80,22 @@ impl Part {
                 None => self,
             },
             What::Message if !self.text.is_empty() => Part { commands: vec![self.text], text: String::new(), ..self },
-            What::Run | What::Wait | What::See | What::Files | What::Message | What::Ask => self,
+            What::Run | What::Picture | What::Wait | What::See | What::Files | What::Message | What::Ask => self,
         }
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.text.is_empty() && self.menu.is_empty() && self.commands.is_empty() && self.need.is_none()
+        let has_no_words = self.text.is_empty() && self.menu.is_empty() && self.commands.is_empty();
+        self.what != What::Picture && has_no_words && self.need.is_none()
     }
 }
 
-const NAMES: [(&str, What); 11] = [
+const NAMES: [(&str, What); 12] = [
     ("do:", What::Do),
     ("run:", What::Run),
     ("needs:", What::Needs),
     ("there:", What::There),
+    ("picture:", What::Picture),
     ("menu:", What::Menu),
     ("wait:", What::Wait),
     ("see:", What::See),

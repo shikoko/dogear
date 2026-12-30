@@ -35,6 +35,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `told.rs` | What an app tells Dogear about itself, if it does: where you are, its log and its git branch (`telling-dogear.md`) |
 | `running.rs`, `there.rs`, `src/TakeMeThere.tsx`, `src/lib/there.ts` | The apps that are running and say something about themselves, and **Go there**, which asks one to put you back where you made a note |
 | `plan_there.rs`, `src/Places.tsx`, `src/useBeen.ts` | The places of a step: finding them, their buttons, and which ones you've been to |
+| `step_pictures.rs`, `plan_pictures.rs`, `src/Shots.tsx`, `src/lib/shots.ts` | The pictures you add to a step without a note: taking one, keeping it with your answers, and what each was taken after |
 | `plan_buttons.rs` | Keeps "press T (Go there)" out of a step's words, as the button is right beside them |
 | `ask.rs`, `in_app.rs`, `src/useNumbers.ts`, `src/BoxCommands.tsx`, `src/Command.tsx` | Asking a running app to do something, and a step's commands in the small box and the notebook, which have it run them |
 | `updates.rs`, `src/Updates.tsx` | New versions: looking for one, downloading it, and installing it when you restart or quit |
@@ -405,6 +406,21 @@ steps, the commands, the points to stop at and the questions.
   - In the notebook a click on a command runs it too. Bogdan asked for it on 2026-12-25. It's yellow there as well, and the
     reason is under the command if the app couldn't. The notebook stays in front, so that you can click down the list.
   - The notebook and the small box can't ask an app at the same time: the second one waits its turn (`ask.rs`).
+- **P takes a picture of the app for the step,** without a note. Bogdan asked for it on 2026-12-30, at a step that compares
+  the frame rate with parked cars and without, and chose where they go from two drawings.
+  - Each picture is beside what you did last, the command or the place, as that's what it's of. The ones from before you did
+    anything have a line of their own. The small box shows them tiny, and the notebook side by side, with the words of their line.
+  - A plan can ask for one with `Picture:`. It has a number and the button **Take picture**, and a tick once there is one. P
+    takes the next one that's asked for after what you did last, and then adds more. Done works without them.
+  - Unreal's editor draws about 3 frames a second while another window has the keyboard ("Use Less CPU when in Background"),
+    so a frame rate in the picture would be wrong. The app gets the keyboard for 1.5 seconds before the picture, or up to 3
+    if it says in `inFront` that its numbers are still from before. Then Dogear's window has it again, unless you went
+    somewhere else.
+  - Each picture keeps how fast the app ran, as a note does, and the results say it under the picture.
+  - The files are in `<name>.pictures`, and `<name>.json` says which step each is of and what was done last before it. The
+    results name each with its path, and `see_pictures` and `get_files` take them, also in the cloud copy. That has them for 30
+    days. In a shared project everyone gets them.
+  - A click makes one large in the notebook, and it can go to the Recycle Bin from there.
 - A step shows what it takes in the order it happens: the menu, the wait and what you should see. Bogdan chose this on
   2026-12-24, over one row of keys and over stairs. An agent writes each on a line under the step (`Do:`, `Menu:`, `Wait:`,
   `See:`), in the order they happen.
@@ -918,6 +934,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 - Dragging the window by Dogear's name.
 - Claude labelling a whole list of real notes: whether it keeps to a few parts, and whether they're the ones Bogdan would use.
 - Choosing and naming a project in the real app, and adding a finished game beside its editor.
+- P over the real game: whether 1.5 seconds are enough for its frame rate to be right again, and whether the game does anything
+  with the keyboard in that time.
 - Test plans in the real app, beyond what GitHub's Windows machine does: Alt+A over a full-screen game, the game back in
   front after a command is copied, and a plan that an agent writes while Dogear is open.
 - A plan with `Ask:`, `If no:` and `Commit:` from a real AI, and whether it writes them without being told to. The same goes

@@ -81,10 +81,15 @@ pub fn commands(step: &Step) -> impl Iterator<Item = &String> {
     step.parts.iter().filter(|part| part.what == What::Run).flat_map(|part| &part.commands)
 }
 
-/// The step can have had another key when you ran it. If it checks several notes, you ran it for all of them.
 pub(crate) fn ran_at(run: &Run, step: &Step) -> bool {
-    let for_a_note = |name: &String| run.step.strip_prefix(name).is_some_and(|rest| rest.starts_with(" ["));
-    step.is(&run.step) || step.whole.iter().any(|name| *name == run.step || for_a_note(name))
+    was_at(&run.step, step)
+}
+
+/// What you did at the step with this key was at this one. It can have had another key then. If it checks several notes, you
+/// did it for all of them.
+pub(crate) fn was_at(key: &str, step: &Step) -> bool {
+    let for_a_note = |name: &String| key.strip_prefix(name).is_some_and(|rest| rest.starts_with(" ["));
+    step.is(key) || step.whole.iter().any(|name| name == key || for_a_note(name))
 }
 
 /// What became of this command of the step, if you ran it for this build.

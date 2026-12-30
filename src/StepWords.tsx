@@ -8,9 +8,10 @@ import { answerable, isAt, isTaken, placeOf, sectionOf, titleOf } from "./lib/pl
 import { forEachNote } from "./lib/shared";
 import { toRun } from "./lib/runs";
 import { runningFor } from "./lib/version";
+import { afterOf, shotsAt } from "./lib/shots";
 import { isForOther } from "./lib/ways";
 import { NoteCards } from "./NoteCards";
-import type { Plan, Step } from "./planApi";
+import { type Plan, type Step, takePicture } from "./planApi";
 import type { Runs } from "./runApi";
 import { RunsIn } from "./RunsIn";
 import { SaidBy } from "./SaidBy";
@@ -40,7 +41,7 @@ interface Props {
   needs: Needs;
   change: (asked: Promise<void>) => Promise<boolean>;
   onRun: (command: string) => void;
-  /** Space plays the videos, and T takes you to the next place. */
+  /** Space plays the videos, T takes you to the next place, and P takes a picture. */
   keys: boolean;
   onNote: (note: Listed) => void;
   onStep: (key: string) => void;
@@ -54,13 +55,20 @@ export function StepWords(props: Props) {
   const last = plan.before[here.key];
   const words = titleOf(step);
   const cards = made.filter((it) => each.some((one) => isAt(one, it)) && !each.some((one) => one.note === it.id));
-  const numbers = useNumbers(plan.project, numbersOf(plan.project, step, checks, running), useBeen(plan, step));
-  const next = numbers.next;
-  useKeys(props.keys && next ? { t: () => numbers.press(next) } : null);
   const theirs = isForOther(plan, step);
+  const yours = !theirs && !isTaken(plan);
+  const numbered = numbersOf(plan.project, step, checks, running);
+  const camera = {
+    shots: shotsAt(step, numbered, plan.pictures[step.key] ?? []),
+    take: (key: number) => props.change(takePicture(plan, step.key, afterOf(step, numbered, key))),
+  };
+  const numbers = useNumbers(plan.project, numbered, useBeen(plan, step), camera);
+  const next = numbers.next;
+  const keys = { ...(next && { t: () => numbers.press(next) }), ...(yours && step.kind === "step" && { p: numbers.takeNext }) };
+  useKeys(props.keys ? keys : null);
   const runs = theirs ? null : props.runs;
   const place = [placeOf(plan, step), step.kind !== "ask" && section?.name].filter(Boolean).join(", ");
-  const yours = runningFor(plan.project, plan.version, running);
+  const { other, versions } = runningFor(plan.project, plan.version, running);
   return (
     <>
       <div className="where">
@@ -78,9 +86,9 @@ export function StepWords(props: Props) {
       {theirs && !plan.answers[step.key] && <ForOther plan={plan} />}
       {runs?.folder && toRun(step).length > 0 && <RunsIn plan={plan} runs={runs} change={props.change} />}
       {step.parts.length === 0 && <Commands commands={step.commands} from={1} numbers={numbers} />}
-      {step.kind === "step" && !theirs && yours.other && (
+      {step.kind === "step" && !theirs && other && (
         <p className="update-first">
-          This plan is for {plan.version}, and you&apos;re running {yours.versions}.
+          This plan is for {plan.version}, and you&apos;re running {versions}.
         </p>
       )}
       {step.kind === "stop" && <p className="lead">Claude wants to hear from you before you go on.</p>}
@@ -90,7 +98,7 @@ export function StepWords(props: Props) {
           <p>{step.again}</p>
         </section>
       )}
-      <StepParts {...props} runs={runs} here={here} numbers={numbers} />
+      <StepParts {...props} runs={runs} here={here} numbers={numbers} yours={yours} />
       {last && (
         <section>
           <h2>

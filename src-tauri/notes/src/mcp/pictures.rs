@@ -1,4 +1,5 @@
-//! A note's pictures for Claude, only from its own folder, and no larger than Claude looks at them.
+//! A note's pictures for Claude, only from its own folder, and no larger than Claude looks at them. plan_pictures.rs has
+//! those of a test plan.
 
 use std::path::Path;
 
@@ -13,7 +14,7 @@ use crate::store::Listed;
 
 /// Claude makes anything larger smaller itself.
 const LONGEST: u32 = 1568;
-const AT_ONCE: usize = 8;
+pub(super) const AT_ONCE: usize = 8;
 
 /// The pictures a note has, the main one first.
 pub fn names(note: &Note) -> Vec<&str> {
@@ -58,12 +59,12 @@ pub fn see(listed: &Listed, asked: &[String]) -> Result<Vec<(String, Vec<u8>)>> 
 
 /// A picture as Claude looks at it.
 pub fn small(folder: &Path, name: &str) -> Result<Vec<u8>> {
-    let path = inside(folder, name)
-        .ok_or_else(|| Error::said(format!("The picture \"{name}\" isn't in the note's folder.")))?;
+    let path =
+        inside(folder, name).ok_or_else(|| Error::said(format!("The picture \"{name}\" isn't there any more.")))?;
     let reader = ImageReader::open(&path)?.with_guessed_format()?;
     if !reader.format().is_some_and(|format| format.reading_enabled()) {
         return Err(Error::said(format!(
-            "\"{name}\" is a kind of picture that can't be made smaller here. Open it in the note's folder."
+            "\"{name}\" is a kind of picture that can't be made smaller here. Open its file."
         )));
     }
     let picture = reader.decode()?;

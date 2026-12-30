@@ -16,6 +16,7 @@ use crate::fix_files::{inside, is_same_file};
 use crate::note::{Note, Status};
 use crate::plan;
 use crate::plan_answers::Answers;
+use crate::plan_pictures::PICTURES;
 use crate::recycle::bin;
 use crate::store::{Store, read as read_note, write_page, write_whole};
 use crate::turns::Turn;
@@ -95,7 +96,9 @@ impl Store {
                 Some(there.to_string())
             }
             Place::Runs(name) => return self.take_runs(project, name, there),
-            Place::NoteFile(..) | Place::FilmFile(..) => return Err(Error::said("That isn't words.")),
+            Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..) => {
+                return Err(Error::said("That isn't words."));
+            }
         };
         let Some(new) = new else { return Ok(()) };
         fs::create_dir_all(folder)?;
@@ -110,6 +113,9 @@ impl Store {
             }
             write_page(folder, &note)?;
         } else {
+            if let Place::Answers(name) = place {
+                self.find_pictures(project, name, &serde_json::from_str(&new)?)?;
+            }
             // Which plan is the newest, and whether it changed since you answered it, comes from this.
             OpenOptions::new().write(true).open(&file)?.set_modified(at.min(SystemTime::now()))?;
         }
@@ -168,7 +174,7 @@ impl Store {
             self.fixed()?;
         }
         let _turn = self.turn_for(place);
-        if matches!(place, Place::NoteFile(..) | Place::FilmFile(..)) {
+        if matches!(place, Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..)) {
             // A fixed note keeps its files here for a while, and only gives up its room there.
             if !self.has(project, place) && file.is_file() {
                 fs::remove_file(&file)?;
@@ -187,7 +193,7 @@ impl Store {
             Place::Film(_) => bin(folder)?,
             Place::Plan(_) => {
                 bin(&file)?;
-                let beside = ["json", "printed", "earlier"].map(|ending| file.with_extension(ending));
+                let beside = ["json", "printed", "earlier", PICTURES].map(|ending| file.with_extension(ending));
                 beside.iter().filter(|kept| kept.exists()).try_for_each(|kept| bin(kept))?;
             }
             _ => fs::remove_file(&file)?,
@@ -202,7 +208,7 @@ impl Store {
         }
     }
 
-    /// Whether the words of a note or a film name this file.
+    /// Whether the words of a note or a film, or your answers to a plan, name this file.
     fn has(&self, project: &str, place: Place) -> bool {
         match place {
             Place::NoteFile(id, name) => self
@@ -211,6 +217,10 @@ impl Store {
             Place::FilmFile(name, file) => self.film(project, name).is_ok_and(|film| {
                 !film.unreadable.is_empty() || film.film.versions.iter().any(|version| version.file == file)
             }),
+            Place::PlanPicture(name, file) => {
+                let answers = self.place(project, Place::Answers(name));
+                answers.exists() && Answers::read(&answers).map_or(true, |answers| answers.pictures.contains_key(file))
+            }
             _ => false,
         }
     }

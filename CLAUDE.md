@@ -8,7 +8,8 @@ seconds of video, kept as files Claude can read. `docs/plan.md` has the design, 
 - **It works with any app, without changes to that app.** Anything only one project can give (a position in a game, say)
   is an optional add-on, never needed.
 - **It only records apps the user has added.** Never the whole screen, and never an app that isn't on the list, not even
-  one picture. What's recorded stays in memory until a note is made.
+  one picture. What's recorded stays in memory until a note is made. A picture for a test plan's step is only taken when the
+  user asks for it.
 - **What the user typed is saved first,** before the picture and the clip, so a failure there can't lose it.
 - **Notes are plain files** in `%USERPROFILE%\Dogear` (`DOGEAR_HOME` changes it, for trying things). Not in AppData: a
   session of the Claude app sees its own private copy of that.

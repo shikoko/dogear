@@ -12,7 +12,7 @@ use dogear_notes::store::Store;
 
 use super::seen::Seen;
 use crate::Result;
-use crate::what::{Item, What, about, file};
+use crate::what::{Item, What, about, file, note_file};
 
 /// What's changed as one: a note never has a picture's name without the picture.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -30,7 +30,7 @@ impl Whose {
         match place {
             Place::Note(_) | Place::NoteFile(..) => Self::Note(name),
             Place::Plan(_) | Place::Earlier(..) => Self::Plan(name),
-            Place::Answers(_) | Place::Runs(_) => Self::Answers(name),
+            Place::Answers(_) | Place::Runs(_) | Place::PlanPicture(..) => Self::Answers(name),
             Place::Film(_) | Place::FilmFile(..) => Self::Film(name),
         }
     }
@@ -66,8 +66,21 @@ pub(super) fn bundles(store: &Store, project: &str, seen: &Seen) -> Result<(Vec<
         let path = Place::Runs(name).path();
         let runs = store.runs_to_share(project, name, seen.words(&path).as_deref())?;
         let mut items: Vec<_> = runs.map(|runs| Item::words(path, runs)).into_iter().collect();
+        let whose = Whose::Answers(name.clone());
+        let Ok((folder, pictures)) = store.pictures_to_send(&plan) else {
+            unreadable.push(whose);
+            continue;
+        };
+        let mut missing = Vec::new();
+        for picture in &pictures {
+            let path = Place::PlanPicture(name, picture).path();
+            match file(&folder, path.rsplit_once('/').map_or("", |(folder, _)| folder), picture, true) {
+                Some(its) => items.extend(its),
+                None => missing.push(path),
+            }
+        }
         items.extend(place(Place::Answers(name))?.map(|text| Item::words(Place::Answers(name).path(), text)));
-        all.push(Bundle { whose: Whose::Answers(name.clone()), items, missing: Vec::new() });
+        all.push(Bundle { whose, items, missing });
     }
     for listed in store.list().into_iter().filter(|listed| listed.project == project) {
         let (id, whose) = (&listed.id, Whose::Note(listed.id.clone()));
@@ -79,7 +92,7 @@ pub(super) fn bundles(store: &Store, project: &str, seen: &Seen) -> Result<(Vec<
         // The files of a fixed note only take room. Whoever has them keeps them for a while.
         if listed.note.status != Status::Fixed {
             for name in listed.note.files_to_share() {
-                match file(&listed, id, name) {
+                match note_file(&listed, id, name) {
                     Some(its) => items.extend(its),
                     None => missing.push(Place::NoteFile(id, name).path()),
                 }

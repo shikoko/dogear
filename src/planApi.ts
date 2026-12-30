@@ -12,9 +12,9 @@ export interface Need {
 
 /** One of the things a step takes, in the order they happen. */
 export interface Part {
-  /** `run` is a command that Dogear can run, and `there` one that takes you to a place, which is only a button. `commit` is the branch to commit on, `files` what goes in, and `message` its message. `needs` is what has to be so before the commands after it run. */
-  what: "do" | "run" | "needs" | "there" | "menu" | "wait" | "see" | "commit" | "files" | "message";
-  /** Empty for a menu, a command to run, a place, a branch and a message. Commands in the middle of a sentence are between backticks. */
+  /** `run` is a command that Dogear can run, and `there` one that takes you to a place, which is only a button. `picture` is one to take. `commit` is the branch to commit on, `files` what goes in, and `message` its message. `needs` is what has to be so before the commands after it run. */
+  what: "do" | "run" | "needs" | "there" | "picture" | "menu" | "wait" | "see" | "commit" | "files" | "message";
+  /** Empty for a menu, a command to run, a place, a branch, a message, and a picture that says nothing more. Commands in the middle of a sentence are between backticks. */
   text: string;
   /** The way through a menu, from the first one to what to choose. */
   menu: string[];
@@ -115,6 +115,29 @@ export interface Each {
   chosen: Record<string, { person: number; by: number; at: string }>;
 }
 
+/** A picture you added to a step. */
+export interface Picture {
+  name: string;
+  file: string;
+  /** The same one, smaller. */
+  small: string;
+  /** The number of what it was taken after, in the small box. 0 if you did nothing yet. */
+  after: number;
+  /** If that's a command or a place, what it was. */
+  did?: string;
+  /** What it's of, in the plan's words. */
+  words?: string;
+  /** Who took it, by their number in a shared project. */
+  by?: number;
+}
+
+/** What you did last before a picture: `after`, `did` and `words` of the picture it gives. */
+export interface After {
+  number: number;
+  did: string;
+  words: string;
+}
+
 export interface Plan {
   project: string;
   name: string;
@@ -139,6 +162,8 @@ export interface Plan {
   answers: Record<string, Answer>;
   /** What you said last time about steps that have to be tested again. */
   before: Record<string, Answer>;
+  /** The pictures you added, by the steps' keys, the first one first. */
+  pictures: Record<string, Picture[]>;
   /** You've been past its first page, for this version of the app. */
   begun: boolean;
   /** You ended it yourself, and there's nothing new to test in it since. */
@@ -173,6 +198,9 @@ export const answerStep = (plan: Which, steps: Step[], answer: Answer | null, go
   invoke<void>("answer_step", { ...which(plan), keys: steps.map((step) => step.key), answer, goOn });
 /** What's wrong at a step, typed in the notebook: a new note, or more about the note it checks. */
 export const wrongAtStep = (plan: Which, key: string, text: string) => invoke<void>("wrong_at_step", { ...which(plan), key, text });
+/** The app has the keyboard for that, for about two seconds. */
+export const takePicture = (plan: Which, key: string, after: After) => invoke<void>("take_picture", { ...which(plan), key, after });
+export const deletePicture = (plan: Which, picture: string) => invoke<void>("delete_picture", { ...which(plan), picture });
 export const goToStep = (plan: Which, key: string) => invoke<void>("go_to_step", { ...which(plan), key });
 export const planResults = (plan: Which) => invoke<Results>("plan_results", which(plan));
 export const toldResults = (plan: Which, notes: string[]) => invoke<void>("told_results", { ...which(plan), notes });

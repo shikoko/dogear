@@ -152,16 +152,19 @@ export async function copyResults(plan: Plan): Promise<void> {
 /** What to call a step. */
 export const titleOf = (step: Step) => step.title || step.text;
 
-const copied = (parts: Part[]) => parts.filter((part) => part.what !== "run").flatMap((part) => part.commands);
+/** What has a number in a part, for the small box. A picture to take is one, without words. A command that Dogear can run has none. */
+export const numberedIn = (part: Part): string[] => (part.what === "run" ? [] : part.what === "picture" ? [""] : part.commands);
 
-/** Everything there is to copy or to go to in it, in the order it's needed. A command that Dogear can run isn't copied. */
-export const commandsOf = (step: Step): string[] => [...step.commands, ...copied(step.parts)];
+/** Everything there is to copy, to go to or to take a picture of in it, in the order it's needed. */
+export const commandsOf = (step: Step): string[] => [...step.commands, ...step.parts.flatMap(numberedIn)];
 
-/** What goes with the parts before it: the next thing to see, the command to run for something to do, or where to go for it. */
+/** What goes with the parts before it: the next thing to see, the command to run for something to do, where to go for it, or
+ *  a picture of it. */
 const goesWith = (part: Part, first: Part, last: Part) =>
   (part.what === "see" && first.what === "see") ||
   (part.what === "needs" && first.what === "needs") ||
   (part.what === "run" && (first.what === "do" || first.what === "run")) ||
+  (part.what === "picture" && !part.text && first.what === "do") ||
   // After a command, the place is what comes next.
   (part.what === "there" && (last.what === "there" || (last.what === "do" && last.commands.length === 0)));
 
@@ -176,9 +179,9 @@ export function linesOf(step: Step): [Part, ...Part[]][] {
   return lines;
 }
 
-/** The key that copies the first command of this part, from 1. */
+/** The number of the first command of this part, from 1. */
 export const keyAt = (step: Step, part: Part): number =>
-  step.commands.length + copied(step.parts.slice(0, step.parts.indexOf(part))).length + 1;
+  step.commands.length + step.parts.slice(0, step.parts.indexOf(part)).flatMap(numberedIn).length + 1;
 
 /** How long the step takes, if it waits only once. */
 export function onlyWait(step: Step): Part | undefined {
@@ -206,7 +209,7 @@ export function saidIn(id: string): string {
 
 /** One without words goes by its commands. */
 const inCommands = (step: Step) =>
-  [...step.commands, ...step.parts.flatMap((part) => (part.what === "there" ? ["Go there"] : part.commands))].join(", ");
+  [...step.commands, ...step.parts.flatMap(({ what, commands }) => (what === "there" ? ["Go there"] : what === "picture" ? ["Take picture"] : commands))].join(", ");
 
 /** A step in a few words. */
 export const wordsOf = (step: Step): string => titleOf(step).replaceAll("`", "") || inCommands(step);

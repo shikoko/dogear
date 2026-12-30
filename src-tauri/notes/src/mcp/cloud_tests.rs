@@ -340,3 +340,30 @@ fn whats_on_the_computer_is_said_as_dogear_sent_it() {
     }
     assert!(reply.done.is_empty() && reply.wanted.is_empty());
 }
+
+#[test]
+fn a_plans_pictures_have_a_stand_in_too() {
+    let both = Both::new();
+    let plan = "# Rain\nBranch: rain\n\n- Look at the lamps [id: lamps]\n";
+    both.there.add_plan("Town", plan, Local::now()).unwrap();
+    // The server has the files, and here is only what the answers say.
+    let answers = json!({ "on": "", "steps": {}, "pictures": { "one.png": { "step": "lamps", "after": 0 } } });
+    fs::write(both.there.root().join("Town/plans/rain.json"), answers.to_string()).unwrap();
+    let (_, told, _) = both.call("read_results", &json!({ "project": "Town" }));
+    let path = both.there.root().join("Town").join("plans").join("rain.pictures").join("one.png");
+    assert!(told.contains(&format!("Picture: {}", path.display())), "{told}");
+    let (worked, words, _) = both.call("see_pictures", &json!({ "note": path }));
+    assert!(!worked && words.contains("can't be shown yet"), "{words}");
+
+    let ask = |tool: &str| {
+        let with = json!({ "name": tool, "arguments": { "note": path } });
+        let message = json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": with });
+        let there = |name: &str| (format!("Town/plans/rain.pictures/{name}"), 1);
+        let files = BTreeMap::from([there("one.png"), there("one.png.small.jpg")]);
+        let question = Question { message, code: "c0de".into(), fresh: "fresh".into(), files, coming: BTreeMap::new() };
+        super::answer(both.there.root().to_path_buf(), question).unwrap().wanted
+    };
+    let there = |name: &str| format!("Town/plans/rain.pictures/{name}");
+    assert_eq!(ask("see_pictures"), [Wanted::Picture { path: there("one.png.small.jpg") }]);
+    assert_eq!(ask("get_files"), [Wanted::Link { path: there("one.png") }]);
+}

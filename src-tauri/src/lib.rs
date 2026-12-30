@@ -3,8 +3,8 @@
 // The notes themselves, and what an AI can do with them (notes/).
 pub use dogear_notes::{
     edit, error, films, fix_files, fixed, git, marks, mcp, note, on_pc, performance, plan, plan_answers, plan_before,
-    plan_check, plan_order, plan_results, plan_said, plans, printed, run_line, run_words, runs, settings, store, turns,
-    who,
+    plan_check, plan_order, plan_pictures, plan_results, plan_said, plans, printed, run_line, run_words, runs,
+    settings, store, turns, who,
 };
 
 pub mod app;
@@ -49,6 +49,7 @@ mod speech_model;
 mod speech_page;
 mod state;
 mod step_box;
+mod step_pictures;
 mod strip;
 pub mod target;
 mod there;

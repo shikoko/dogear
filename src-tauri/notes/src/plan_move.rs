@@ -1,6 +1,7 @@
 //! Moves steps from one test plan to others, so that a long plan can be split after you've started it. A step takes along
-//! your answer, what you said the times before, how its commands went, and the notes you made there.
+//! your answer, what you said the times before, how its commands went, its pictures, and the notes you made there.
 
+use std::collections::BTreeMap;
 use std::fs;
 
 use crate::error::Result;
@@ -221,11 +222,22 @@ impl Store {
             let keys = |step: &Step| (step.clone(), now_at(&plan, step));
             let steps: Vec<_> = steps.into_iter().map(keys).collect();
             self.copy_runs(old, &plan, &steps)?;
+            let pictures = given.take_pictures(&steps);
+            self.copy_pictures(old, &plan, &pictures)?;
             let said: Vec<Given> = steps.iter().filter_map(|(step, key)| given.take(&step.key, key)).collect();
-            self.write_answers(&plan, |answers| said.into_iter().for_each(|it| answers.give(it)))?;
+            self.write_answers(&plan, |answers| {
+                said.into_iter().for_each(|it| answers.give(it));
+                answers.pictures.extend(pictures);
+            })?;
         }
         let steps: Vec<_> = moves.steps().collect();
-        self.write_answers(old, |answers| steps.iter().for_each(|step| drop(answers.take(&step.key, ""))))?;
+        let mut pictures = BTreeMap::new();
+        self.write_answers(old, |answers| {
+            steps.iter().for_each(|step| drop(answers.take(&step.key, "")));
+            let gone: Vec<_> = steps.iter().map(|step| ((*step).clone(), String::new())).collect();
+            pictures = answers.take_pictures(&gone);
+        })?;
+        self.drop_pictures(old, &pictures);
         self.drop_runs(old, &steps)
     }
 

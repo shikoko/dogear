@@ -17,6 +17,7 @@ use crate::plan_answers::{Answer, Answers, stands};
 use crate::plan_each::{Each, stands as stands_for};
 use crate::plan_end::is_over;
 use crate::plan_order::{Part, part_in, part_of};
+use crate::plan_pictures::{Picture, of_steps};
 use crate::plan_testers::Testers;
 use crate::recycle::bin;
 use crate::store::{Store, folder_name, folders, is_plain, read as read_note, write_whole};
@@ -46,6 +47,8 @@ pub struct ListedPlan {
     pub answers: BTreeMap<String, Answer>,
     /// What you said last time about steps that have to be tested again. They have no answer now.
     pub before: BTreeMap<String, Answer>,
+    /// The pictures you added to steps, by the steps' keys.
+    pub pictures: BTreeMap<String, Vec<Picture>>,
     /// You've been past the page about it, for this version of the app.
     pub begun: bool,
     /// You ended it yourself, and there's nothing new to test in it since.
@@ -191,6 +194,7 @@ impl Store {
             each,
             project,
             name,
+            pictures: of_steps(&plan, &file, &said.pictures),
             file,
             at,
             plan,
@@ -253,10 +257,11 @@ impl Store {
     /// To the Recycle Bin, with your answers.
     pub fn bin_plan(&self, project: &str, name: &str) -> Result<()> {
         let (file, printed) = (self.plan_file(project, name)?, self.printed_folder(project, name)?);
-        let earlier = self.earlier_folder(project, name)?;
+        let (earlier, pictures) = (self.earlier_folder(project, name)?, self.pictures_folder(project, name)?);
         bin(&file)?;
-        // And what its commands printed, and what you said before it changed.
-        for kept in [file.with_extension("json"), printed, earlier].into_iter().filter(|kept| kept.exists()) {
+        // And what its commands printed, what you said before it changed, and your pictures.
+        let all = [file.with_extension("json"), printed, earlier, pictures];
+        for kept in all.into_iter().filter(|kept| kept.exists()) {
             bin(&kept)?;
         }
         Ok(())

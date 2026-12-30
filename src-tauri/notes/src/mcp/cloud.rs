@@ -22,7 +22,7 @@ use super::inputs::{GetFiles, SendFiles};
 use super::{Server, in_words};
 use crate::done::Done;
 use crate::error::{self, Error};
-use crate::store::{Listed, Store, is_plain};
+use crate::store::{Store, is_plain};
 use crate::turns::lock;
 
 /// The folder with what the AI sent, beside the notes'.
@@ -158,27 +158,27 @@ impl Cloud {
         format!("wait-{}", self.fresh)
     }
 
-    /// The names of a note's files, without the small pictures, and how large they are.
-    fn files_of<'a>(&'a self, listed: &Listed) -> impl Iterator<Item = (&'a str, u64)> {
-        let folder = format!("{}/{}/", listed.project, listed.id);
+    /// The names of the files in a folder, without the small pictures, and how large they are.
+    fn files_in<'a>(&'a self, folder: &str) -> impl Iterator<Item = (&'a str, u64)> {
+        let folder = format!("{folder}/");
         let small = small_name("");
         let files = self.files.iter().filter_map(move |(path, size)| Some((path.strip_prefix(&folder)?, *size)));
         files.filter(move |(name, _)| !name.ends_with(&small))
     }
 
     /// The line that stands where the note's folder is said on the person's computer.
-    pub(super) fn files_in_words(&self, listed: &Listed) -> String {
-        let files: Vec<_> = self.files_of(listed).map(|(name, size)| format!("{name} ({})", megabytes(size))).collect();
+    pub(super) fn files_in_words(&self, folder: &str) -> String {
+        let files: Vec<_> = self.files_in(folder).map(|(name, size)| format!("{name} ({})", megabytes(size))).collect();
         match files.is_empty() {
             true => "Files: none are here yet.".into(),
             false => format!("Files for `get_files`: {}", files.join(", ")),
         }
     }
 
-    pub(super) fn pictures(&self, listed: &Listed, names: Vec<String>) -> error::Result<Vec<ContentBlock>> {
+    pub(super) fn pictures(&self, folder: &str, names: &[String]) -> error::Result<Vec<ContentBlock>> {
         let mut shown = Vec::new();
         for name in names {
-            let whole = format!("{}/{}/{name}", listed.project, listed.id);
+            let whole = format!("{folder}/{name}");
             // The moments from the video are small as they are.
             let is_small = |path: &String| path.ends_with(".jpg") && self.files.contains_key(path);
             let path = [small_name(&whole), whole].into_iter().find(is_small).ok_or_else(|| {
@@ -192,20 +192,20 @@ impl Cloud {
         Ok(shown)
     }
 
-    fn links(&self, listed: &Listed, asked: &[String]) -> error::Result<String> {
-        let mut files: Vec<_> = self.files_of(listed).collect();
+    fn links(&self, folder: &str, asked: &[String]) -> error::Result<String> {
+        let mut files: Vec<_> = self.files_in(folder).collect();
         if let Some(missing) = asked.iter().find(|name| !files.iter().any(|(has, _)| has == name)) {
-            return Err(Error::said(format!("There's no file \"{missing}\" here. {}", self.files_in_words(listed))));
+            return Err(Error::said(format!("There's no file \"{missing}\" here. {}", self.files_in_words(folder))));
         }
         files.retain(|(name, _)| asked.is_empty() || asked.iter().any(|it| it == name));
         if files.is_empty() {
-            return Err(Error::said("This note has no files here yet."));
+            return Err(Error::said("There are no files here yet."));
         }
         files.truncate(AT_ONCE);
         let mut words =
             "Download these within 15 minutes, for example with `curl -fo <name> \"<link>\"`:\n".to_string();
         for (name, size) in files {
-            let path = format!("{}/{}/{name}", listed.project, listed.id);
+            let path = format!("{folder}/{name}");
             let _ = write!(words, "\n- `{name}` ({}): {}", megabytes(size), self.stand_in(Wanted::Link { path }));
         }
         Ok(words)
@@ -274,7 +274,9 @@ fn megabytes(size: u64) -> String {
 #[tool_router(router = cloud_tools, vis = "pub(super)")]
 impl Server {
     /// Gives links to download a Dogear note's files: its full-size pictures, its video, the moments from that as
-    /// pictures, and the end of the app's log. `read_note` says which there are. The links work for 15 minutes.
+    /// pictures, and the end of the app's log. `read_note` says which there are. It gives the full-size pictures that the
+    /// person added to a test plan's steps too, if `note` is a picture's path from `read_results`. The links work for 15
+    /// minutes.
     #[tool(annotations(title = "Download a note's files", read_only_hint = true, open_world_hint = false))]
     fn get_files(&self, Parameters(asked): Parameters<GetFiles>) -> Result<String, String> {
         in_words(self.links(&asked))
@@ -301,8 +303,12 @@ impl Server {
     }
 
     fn links(&self, asked: &GetFiles) -> error::Result<String> {
+        if let Some(of_a_plan) = self.of_a_plan(&asked.note, &asked.files) {
+            let asked = of_a_plan?;
+            return self.cloud()?.links(&asked.folder, &asked.names);
+        }
         let (project, id) = self.find(&asked.note)?;
-        self.cloud()?.links(&self.store.one(&project, &id)?, &asked.files)
+        self.cloud()?.links(&format!("{project}/{id}"), &asked.files)
     }
 
     /// Remembers what was done, if it has to be done again on the person's computer.

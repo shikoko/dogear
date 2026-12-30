@@ -16,13 +16,14 @@ mod new_notes;
 mod pages;
 mod pc;
 pub mod pictures;
+mod plan_pictures;
 mod plan_tools;
 mod ready;
 mod rounds;
 mod testing;
 mod waits;
 
-use std::path::{Component, Path};
+use std::path::Path;
 #[cfg(not(target_family = "wasm"))]
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -46,6 +47,7 @@ pub use asked::Asked;
 use cloud::Cloud;
 use cloud_words::{change_tools, in_the_cloud};
 use inputs::{LabelNotes, ListNotes, ReadNote, ReadyToCheck, SeePictures, WaitForPerson};
+use plan_pictures::names_in;
 
 use crate::done::{Done, Seen};
 use crate::error::{self, Error};
@@ -170,7 +172,7 @@ impl Server {
 
     /// Shows pictures from a Dogear note: the window as it was, what the person drew on it, moments from
     /// the video, and earlier pictures of a fix. They're made smaller. The full-size ones are in the note's
-    /// folder.
+    /// folder. It also shows the pictures that the person added to a test plan's steps: `read_results` gives their paths.
     #[tool(annotations(title = "See a note's pictures", read_only_hint = true, open_world_hint = false))]
     fn see_pictures(
         &self,
@@ -274,14 +276,7 @@ impl Server {
         let named = named.trim().trim_matches(['`', '"']);
         let path = Path::new(named);
         let inside = path.strip_prefix(self.store.root()).unwrap_or(path);
-        let parts: Option<Vec<&str>> = inside
-            .components()
-            .map(|part| match part {
-                Component::Normal(name) => name.to_str(),
-                _ => None,
-            })
-            .collect();
-        let found: Vec<(String, String)> = match parts.as_deref() {
+        let found: Vec<(String, String)> = match names_in(inside).as_deref() {
             Some([id]) => {
                 folders(self.store.root()).into_iter().map(|(project, _)| (project, id.to_string())).collect()
             }
@@ -314,15 +309,19 @@ impl Server {
         // It gets the note whether this works or not.
         let _ = waits::has_read_note(&self.store, &listed);
         let parts = self.store.parts(&project);
-        let files = self.cloud.as_ref().map(|cloud| cloud.files_in_words(&listed));
+        let files = self.cloud.as_ref().map(|cloud| cloud.files_in_words(&format!("{project}/{id}")));
         Ok(pages::note(&listed, &self.store.who(&listed.project), &parts, files))
     }
 
     fn pictures(&self, asked: &SeePictures) -> error::Result<Vec<ContentBlock>> {
+        if let Some(of_a_plan) = self.of_a_plan(&asked.note, &asked.pictures) {
+            return self.see(&of_a_plan?);
+        }
         let (project, id) = self.find(&asked.note)?;
         let listed = self.store.one(&project, &id)?;
         if let Some(cloud) = &self.cloud {
-            return cloud.pictures(&listed, pictures::asked_for(&listed.note, &asked.pictures)?);
+            let names = pictures::asked_for(&listed.note, &asked.pictures)?;
+            return cloud.pictures(&format!("{project}/{id}"), &names);
         }
         let mut shown = Vec::new();
         for (name, jpeg) in pictures::see(&listed, &asked.pictures)? {

@@ -11,6 +11,7 @@ import { Places } from "./Places";
 import type { Part, Plan, Step } from "./planApi";
 import type { Runs } from "./runApi";
 import { RunCards } from "./RunCard";
+import { TakeButton, YourShots } from "./Shots";
 import type { Needs } from "./useNeeds";
 import type { Numbers } from "./useNumbers";
 import { Words } from "./Words";
@@ -29,6 +30,8 @@ interface Props {
   onRun: (command: string) => void;
   /** The commands that the app runs, and the places it takes you to. */
   numbers: Numbers;
+  /** It's yours to answer, so its pictures are too. */
+  yours: boolean;
   /** Space plays the videos. */
   keys: boolean;
   onNote: (note: Listed) => void;
@@ -37,14 +40,15 @@ interface Props {
 
 /** What a step takes, in the order it happens: what to do, the wait, what you should see, and your note about it. */
 export function StepParts(props: Props) {
-  const { step, numbers } = props;
-  if (step.parts.length === 0 && !step.note && !step.asks) return null;
+  const { plan, step, numbers, yours, change } = props;
+  if (step.parts.length === 0 && !step.note && !step.asks && !plan.pictures[step.key]) return null;
   return (
     <ol className="step-parts">
       {step.parts.length > 0 && step.commands.length > 0 && <ToCopy commands={step.commands} from={1} numbers={numbers} />}
       {linesOf(step).map((line, index) => (
         <Line key={index} line={line} {...props} />
       ))}
+      <YourShots plan={plan} step={step} change={yours ? change : undefined} />
       {step.note && <NoteAtStep {...props} />}
       {step.asks && (
         <li className="do">
@@ -63,6 +67,7 @@ function Line({ line, ...props }: { line: Part[] } & Props) {
   const toRun = line.filter((part) => part.what === "run").flatMap((part) => part.commands);
   const to = line.filter((part) => part.what === "there");
   const places = to[0] && <Places from={keyAt(props.step, to[0])} count={to.length} numbers={props.numbers} />;
+  const pictures = line.filter((part) => part.what === "picture").map((part) => <TakeButton key={keyAt(props.step, part)} number={keyAt(props.step, part)} numbers={props.numbers} />);
   const own = { commands, from: keyAt(props.step, line[0] as Part), numbers: props.numbers };
   if (what === "menu") {
     return (
@@ -94,7 +99,14 @@ function Line({ line, ...props }: { line: Part[] } & Props) {
   }
   if (what === "do") {
     const cards = toRun.length > 0 && <RunCards commands={toRun} {...props} />;
-    if (!text) return <ToCopy {...own}>{cards}</ToCopy>;
+    if (!text) {
+      return (
+        <ToCopy {...own}>
+          {cards}
+          {pictures}
+        </ToCopy>
+      );
+    }
     const kind = commands.length > 0 || cards ? "run" : places ? "there" : "do";
     return (
       <li className="do">
@@ -105,6 +117,25 @@ function Line({ line, ...props }: { line: Part[] } & Props) {
         <Commands {...own} />
         {places}
         {cards}
+        {pictures}
+      </li>
+    );
+  }
+  if (what === "picture") {
+    if (!text) {
+      return (
+        <Named kind="picture" name="Picture">
+          {pictures}
+        </Named>
+      );
+    }
+    return (
+      <li className="do">
+        <PartDots kind="picture" />
+        <p>
+          <Words text={capital(text)} />
+        </p>
+        {pictures}
       </li>
     );
   }

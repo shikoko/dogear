@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { RunningDots } from "./dots";
 
 interface Props {
   name: string;
-  words?: string;
-  label?: string;
+  words?: ReactNode;
+  /** What it does, if there are no words for it. */
+  label?: string | undefined;
   /** More about what it does, for the pointer. */
   title?: string | undefined;
   /** It was pressed, and what it does takes a moment. */

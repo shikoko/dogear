@@ -3,12 +3,13 @@ import { runInApp } from "./api";
 import { copyText } from "./lib/clipboard";
 import type { Numbered } from "./lib/numbers";
 import { Refused } from "./lib/refused";
+import { toTake } from "./lib/shots";
 import { goThere, says, type Way } from "./lib/there";
-import { backToApp } from "./planApi";
+import { backToApp, type Picture } from "./planApi";
 import type { Been } from "./useBeen";
 
 /** The app is running the command, it ran it, or the command is what you copied last. For a place: you're on the way, or
- * you've been there. */
+ * you've been there. For a picture: it's being taken, or there is one. */
 export type Went = "running" | "worked" | "copied";
 
 /** What a command's button says then. */
@@ -25,8 +26,17 @@ export const THERE: Record<Went, (way: Way) => string> = {
   copied: () => "Copied",
 };
 
+/** The same for a picture. */
+export const TAKE: Record<Went, string> = { running: "Taking picture", worked: "Take picture again", copied: "" };
+
 /** Why the app wouldn't, and that you can do it yourself. */
 const toPaste = (why: string) => `${why}${/[.!?…]$/.test(why) ? "" : "."} The command is copied, so you can paste it.`;
+
+/** The step's pictures, by the numbers they were taken after, and what takes one more. It says whether that worked. */
+export interface Camera {
+  shots: Picture[][];
+  take: (key: number) => Promise<boolean>;
+}
 
 export interface Numbers {
   runs: (key: number) => boolean;
@@ -39,14 +49,24 @@ export interface Numbers {
   next: number | undefined;
   /** `then` is for what's last in a step: once it worked, the small box closes. */
   press: (key: number, then?: () => void) => void;
+  /** It takes a picture. */
+  isPicture: (key: number) => boolean;
+  /** The pictures from after it, and for 0 the ones from before anything. */
+  shots: (key: number) => Picture[];
+  /** What P takes a picture for: one that the plan asks for, or what you did last. */
+  toTake: number;
+  takeNext: () => void;
+  taking: boolean;
 }
 
 /** The commands and places of a step, by their numbers in the small box. The box stays open, so that you can go on with the
  * next. In the notebook you click them. What the app doesn't do is copied, also if it only says so once it's asked: some
  * commands only work typed in its console. Only the small box has `onProblem`. */
-export function useNumbers(project: string, all: Numbered[], been: Been, onProblem?: (why: string) => void): Numbers {
+export function useNumbers(project: string, all: Numbered[], been: Been, camera: Camera, onProblem?: (why: string) => void): Numbers {
   const [ran, setRan] = useState<Record<number, { went: Went | undefined; why: string }>>({});
   const [copied, setCopied] = useState(0);
+  /** What a picture is being taken for. */
+  const [taking, setTaking] = useState<number | null>(null);
   /** They run one after another, however quickly you press. */
   const before = useRef<Promise<void>>(Promise.resolve());
   /** The app wouldn't do one of them, and you can paste it. */
@@ -59,6 +79,7 @@ export function useNumbers(project: string, all: Numbered[], been: Been, onProbl
     try {
       await (way ? goThere(way, !!onProblem && !then) : runInApp(project, text));
       if (way) been.add(key, places);
+      been.did(key);
       say(key, way ? undefined : "worked");
       then?.();
     } catch (reason) {
@@ -77,6 +98,7 @@ export function useNumbers(project: string, all: Numbered[], been: Been, onProbl
       return false;
     }
     setCopied(key);
+    been.did(key);
     refused.current = true;
     return true;
   }
@@ -91,6 +113,7 @@ export function useNumbers(project: string, all: Numbered[], been: Been, onProbl
     try {
       await copyText(text);
       setCopied(key);
+      been.did(key);
       if (way) been.add(key, places);
       if (then) then();
       // Then the app has the keyboard, to paste it there.
@@ -100,24 +123,53 @@ export function useNumbers(project: string, all: Numbered[], been: Been, onProbl
     }
   }
 
+  function inTurn(does: () => Promise<void>) {
+    const turn: Promise<void> = before.current
+      .then(does)
+      .then(() => (onProblem && refused.current && before.current === turn ? pasteRefused() : undefined));
+    before.current = turn;
+  }
+
+  /** The app shows what you did last by the time it's taken, as that goes first. */
+  function take(which?: number) {
+    if (taking !== null) return;
+    onProblem?.("");
+    setTaking(which ?? 0);
+    inTurn(async () => {
+      const key = which ?? toTake(all, been.last(), camera.shots);
+      setTaking(key);
+      try {
+        if ((await camera.take(key)) && key > 0) been.did(key);
+      } catch (reason) {
+        onProblem?.(String(reason));
+      }
+      setTaking(null);
+    });
+  }
+
   function press(key: number, then?: () => void) {
     const command = all[key - 1];
     if (!command || ran[key]?.went === "running") return;
+    if (command.picture) return take(key);
     onProblem?.("");
     if (!command.runs) {
       void copy(key, command, then);
       return;
     }
     say(key, "running");
-    const turn: Promise<void> = before.current
-      .then(() => run(key, command, then))
-      .then(() => (onProblem && refused.current && before.current === turn ? pasteRefused() : undefined));
-    before.current = turn;
+    inTurn(() => run(key, command, then));
+  }
+
+  const isPicture = (key: number) => all[key - 1]?.picture ?? false;
+  const shots = (key: number) => camera.shots[key] ?? [];
+  function went(key: number): Went | undefined {
+    if (isPicture(key)) return taking === key ? "running" : shots(key).length > 0 ? "worked" : undefined;
+    return ran[key]?.went ?? (copied === key ? "copied" : been.has(key) ? "worked" : undefined);
   }
 
   return {
     runs: (key) => all[key - 1]?.runs ?? false,
-    went: (key) => ran[key]?.went ?? (copied === key ? "copied" : been.has(key) ? "worked" : undefined),
+    went,
     why: (key) => {
       const why = ran[key]?.why ?? "";
       return why && copied === key ? toPaste(why) : why;
@@ -125,5 +177,10 @@ export function useNumbers(project: string, all: Numbered[], been: Been, onProbl
     way: (key) => all[key - 1]?.way,
     next: places.find((key) => !been.has(key)) ?? places[0],
     press,
+    isPicture,
+    shots,
+    toTake: toTake(all, been.last(), camera.shots),
+    takeNext: () => take(),
+    taking: taking !== null,
   };
 }

@@ -14,6 +14,7 @@ use crate::note::{Note, Status, nobody, person};
 use crate::plan::{Plan, Step};
 use crate::plan_each::{Chosen, Own};
 use crate::plan_end::Ended;
+use crate::plan_pictures::{Shot, in_their_folder};
 use crate::who::known;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +76,9 @@ pub(crate) struct Answers {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub(crate) went: String,
     pub(crate) steps: BTreeMap<String, Answer>,
+    /// The pictures you added to steps, by their files (plan_pictures.rs).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty", deserialize_with = "in_their_folder")]
+    pub(crate) pictures: BTreeMap<String, Shot>,
     /// Only if you ended the plan yourself.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ended: Option<Ended>,
