@@ -4,7 +4,7 @@
   color: var(--accent);
 }
 
-.note:has(.no-keys) :is(kbd, .switch):not(.no-keys kbd, .switch kbd, [aria-busy="true"]) {
+.note:has(.no-keys, .taking) :is(kbd, .switch):not(.no-keys kbd, .switch kbd, [aria-busy="true"]) {
   opacity: 0.4;
 }
 

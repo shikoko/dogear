@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type { Fixed, Listed, NoteView, Overview, Status } from "../src/api";
 import type { Film, FilmMoment } from "../src/filmApi";
 import type { Mark } from "../src/lib/marks";
-import type { Answer, Plan, Step } from "../src/planApi";
+import type { After, Answer, Plan, Step } from "../src/planApi";
 import type { Runs } from "../src/runApi";
 import type { Info } from "../src-tauri/setup/ui/api";
 
@@ -83,6 +83,12 @@ function standIn(answers: Answers) {
       const after = [...its, ...steps.slice(at + 1)].find(left) ?? steps.find(left);
       if (args.goOn !== false) found.on = after?.key ?? "";
     }
+    if (command === "take_picture" && found) {
+      const { number, did, words } = args.after as After;
+      const name = `${Object.values(found.pictures).flat().length + 1}.png`;
+      (found.pictures[key] ??= []).push({ name, file: `C:\\${name}`, small: `C:\\${name}.small.jpg`, after: number, did, words });
+    }
+    if (command === "delete_picture" && found) for (const [at, all] of Object.entries(found.pictures)) found.pictures[at] = all.filter((it) => it.name !== args.picture);
     if (command === "start_plan" && found) found.held = { number: 1, name: "Bogdan", mine: true, since: Date.now(), last: Date.now(), lost: false };
     if (command === "set_testers" && found) {
       const [who, all] = [String(args.testers), found.sections.flatMap((section) => section.steps).length];
@@ -143,7 +149,7 @@ function standIn(answers: Answers) {
     return null;
   }
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
-  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|go_on|try_again)_in_box|plan_after|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
+  const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|go_on|try_again)_in_box|plan_after|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(take|delete)_picture|(answer|wrong_at|go_to|write_on|back_to)_step)$/;
 
   const FILMS = /^(films|(answer|delete|note_on)_film|keep_film_frame|open_film_folder)$/;
 

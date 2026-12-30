@@ -273,7 +273,7 @@
 }
 
 .note footer.full {
-  column-gap: 10px;
+  column-gap: 6px;
 }
 
 .now ~ .end,

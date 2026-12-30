@@ -5,8 +5,8 @@ use tauri::Manager;
 use crate::state::Dogear;
 use crate::{
     cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, needs, note_box, notes,
-    pc_watch, people_page, place, plan_lock, plan_page, run_page, settings, shortcut, speech_page, step_box, there,
-    told, tray, updates, windows,
+    pc_watch, people_page, place, plan_lock, plan_page, run_page, settings, shortcut, speech_page, step_box,
+    step_pictures, there, told, tray, updates, windows,
 };
 
 pub fn run() {
@@ -109,6 +109,8 @@ pub fn run() {
             plan_page::told_results,
             plan_page::delete_plan,
             plan_page::plan_guide,
+            step_pictures::take_picture,
+            step_pictures::delete_picture,
             run_page::runs,
             needs::look_at_needs,
             run_page::run_command,

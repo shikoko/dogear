@@ -68,6 +68,7 @@ export const plan = {
   on: "7",
   answers: Object.fromEntries(Array.from({ length: 7 }, (_, nth) => [`${nth}`, { verdict: nth === 5 ? "wrong" : "done" }])),
   before: {},
+  pictures: {},
   unreadable: "",
   notReady: "",
 };

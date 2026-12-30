@@ -2,7 +2,7 @@ import { useState } from "react";
 import * as api from "./api";
 import { BoxCommands } from "./BoxCommands";
 import { BoxKey } from "./BoxKey";
-import { PartDots } from "./dots";
+import { ImageDots, PartDots } from "./dots";
 import { ForOther } from "./ForOther";
 import { ItsNotes, NoteArrows, noteKeys } from "./ItsNotes";
 import { address } from "./lib/address";
@@ -13,11 +13,12 @@ import { isElsewhere, nextToRun, toRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
 import { answerable, copyResults, goOnWithout, hasFix, inList, isAgain, isTold, left, onlyWait, placeOf, sectionOf, stepsToSee, titleOf, waitsForOthers } from "./lib/plans";
 import { eachToSee, startOf, tickSays, toTick, wholeOf, wrongSays } from "./lib/shared";
+import { afterOf, shotsAt } from "./lib/shots";
 import { goThere, says, type Way, wayAt } from "./lib/there";
 import { runningFor } from "./lib/version";
 import { isForOther, sayingYes } from "./lib/ways";
 import { NoKeys } from "./NoKeys";
-import { type Answer, answerStep, backToApp, goOnInBox, goToStep, type Plan, writeOnStep } from "./planApi";
+import { type Answer, answerStep, backToApp, goOnInBox, goToStep, type Plan, takePicture, writeOnStep } from "./planApi";
 import { Reply } from "./Reply";
 import { StepBoxParts } from "./StepBoxParts";
 import { useBeen } from "./useBeen";
@@ -75,10 +76,17 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   const file = checks && (checks.note.markedPicture || checks.note.picture);
   const picture = checks && file ? address(checks, file) : "";
   // The way through a menu, what to do beside its command, and several notes take the box's whole width. The picture is small then.
-  const large = picture && step && !theirs && step.of < 2 && !step.parts.some((part) => ["menu", "do", "run", "there"].includes(part.what));
+  const large = picture && step && !theirs && step.of < 2 && !step.parts.some((part) => ["menu", "do", "run", "there", "picture"].includes(part.what));
   const wait = step && onlyWait(step);
   const numbered = step && !theirs ? numbersOf(plan.project, step, checks, running) : [];
-  const numbers = useNumbers(plan.project, numbered, useBeen(plan, step), setProblem);
+  const camera = {
+    shots: step ? shotsAt(step, numbered, plan.pictures[step.key] ?? []) : [],
+    take: async (key: number) => {
+      if (step) await takePicture(plan, step.key, afterOf(step, numbered, key)).then(onChanged);
+      return true;
+    },
+  };
+  const numbers = useNumbers(plan.project, numbered, useBeen(plan, step), camera, setProblem);
   /** The plan to go on with from the end. Until Claude has the results, copying them is what's left to do. */
   const nextPlan = useNext(plan, !step);
   const waits = waitsForOthers(plan);
@@ -110,6 +118,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
       keys.n = () => answer(sayingYes(false));
     } else keys.enter = () => answer({ verdict: "done" });
     keys.w = () => void attempt(writeOnStep());
+    keys.p = numbers.takeNext;
   } else {
     keys.enter = goesOn ? goOn : results;
     if (step) keys.g = () => answer({ verdict: "done" });
@@ -151,6 +160,9 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
   const other = yours.other && `${version ? "This is" : "You're running"} ${yours.versions}, and the plan is for ${plan.version}.`;
   const folder = runs?.problem && step && !theirs && toRun(step).length > 0 && "Commands can't run now. Open the notebook to see why.";
   const alert = problem || needs.refused() || folder || branch || other;
+  // With a place to go to and more to say than Done, Esc has no words, and with several notes P has none either.
+  const full = !!way && step?.kind === "step" && !!(step.asks || step.note);
+  const crowded = full && step.of > 1;
   return (
     <>
       <div className="middle">
@@ -211,9 +223,10 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
           {step?.parts.length === 0 && !theirs && <BoxCommands commands={step.commands} from={1} numbers={numbers} />}
         </div>
       </div>
-      <footer className={way ? "full" : undefined}>
+      <footer className={[way && "full", numbers.taking && "taking"].filter(Boolean).join(" ")}>
         {alert && <span role="alert">{alert}</span>}
-        <NoKeys shortcut={shortcut} />
+        {/* The app has them for the picture, and the box gets them back by itself. */}
+        {!numbers.taking && <NoKeys shortcut={shortcut} />}
         {theirs && <BoxKey name="Enter" words="Go on without it" onClick={keys.enter} />}
         {step?.kind === "step" && !theirs && (
           <>
@@ -226,6 +239,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
               <BoxKey name="Enter" words={here ? tickSays(plan, here, fix, true) : "Done"} onClick={keys.enter} />
             )}
             <BoxKey name="W" words={wrongSays(step, fix, true)} onClick={keys.w} />
+            <BoxKey name="P" words={crowded ? <ImageDots /> : "Picture"} label={crowded ? "Picture" : undefined} title="Take a picture of the app and keep it at this step" busy={numbers.taking} onClick={keys.p} />
           </>
         )}
         {step?.kind === "ask" && <BoxKey name={reply.trim() ? "Enter" : ""} words={reply.trim() ? "Next" : "Skip it"} onClick={said} />}
@@ -234,7 +248,7 @@ export function StepBox({ plan, checks, notes = [], version, shortcut, running, 
         {nextPlan && !goesOn && <BoxKey name="N" words="Next plan" title={nextPlan.title} onClick={goOn} />}
         {step?.kind === "stop" && <BoxKey name="G" words="Go on" onClick={keys.g} />}
         {way && <BoxKey name="T" words={says(way)} busy={going || (next !== undefined && numbers.went(next) === "running")} onClick={keys.t} />}
-        <BoxKey name="Esc" words="Close" onClick={onClose} />
+        <BoxKey name="Esc" words={full ? "" : "Close"} label={full ? "Close" : undefined} onClick={onClose} />
         <span className="end">
           <BoxKey name="←" label="Back" onClick={back && keys.arrowleft} />
           <BoxKey name="→" label="Next step" onClick={step && after !== undefined ? keys.arrowright : undefined} />

@@ -1,5 +1,5 @@
 // Tests Dogear itself on Windows, not only its pages: it adds an app, records its window, makes a
-// note with the shortcut, takes the note from New to Fixed, goes through a test plan and runs its commands. An AI
+// note with the shortcut, takes the note from New to Fixed, goes through a test plan, runs its commands and takes its pictures. An AI
 // answers the note over MCP on the way, and Dogear takes you back to where it was made. The AI also sends a preview film
 // to make a note on. A note is spoken, which downloads what that needs (473 MB). Claude Code is connected and
 // disconnected, if it's installed, and the notes are copied to a stand-in for Cloudflare on this computer. Somebody else
@@ -29,6 +29,7 @@ import { watch } from "./frozen.mjs";
 import { numberSteps } from "./numbers.mjs";
 import { onPcSteps } from "./on-pc.mjs";
 import { peopleSteps } from "./people.mjs";
+import { pictureSteps } from "./pictures.mjs";
 import { end, opensWhereItWas } from "./reopen.mjs";
 import { SAID, talkingSteps } from "./talking.mjs";
 import { thereSteps } from "./there.mjs";
@@ -321,6 +322,7 @@ const steps = {
   ...nextPlanSteps({ app, press, until, project, title: TITLE }),
   ...there.fromStep,
   ...numberSteps({ app, press, front, until, named, project, window: { title: TITLE, pid: recorded.pid } }),
+  ...pictureSteps({ app, ask, press, place, front, until, binary, notes, project, title: TITLE }),
   ...commandSteps({ app, press, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...talkingSteps({ app, ask, press, hold, until, named, notes, title: TITLE }),
   "keeps the whole note when the app closes right after the shortcut": async () => {

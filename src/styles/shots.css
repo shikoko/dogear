@@ -1,0 +1,104 @@
+/* The pictures you add to a test plan's step. */
+.part-picture {
+  color: var(--accent);
+}
+
+/* In the small box, as tall as the button before it. */
+.note .small-shot {
+  flex: none;
+  width: 43px;
+  height: 24px;
+  overflow: hidden;
+  background: var(--bg-raised);
+  border-radius: 4px;
+}
+
+.small-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.note .shot-row .small-shot {
+  width: 71px;
+  height: 40px;
+}
+
+.now .part.shot-row > .dots {
+  margin-top: 14px;
+}
+
+.shot-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A label's picture is teal everywhere, and here it's part of a button. */
+.there .image,
+.note .switch .image {
+  color: inherit;
+}
+
+.note .switch .image {
+  align-self: center;
+}
+
+/* In the notebook. */
+.shots {
+  display: grid;
+  /* Two of them stay beside each other for as long as they can. */
+  grid-template-columns: repeat(auto-fill, minmax(max(min(220px, 100%), min(280px, 50% - 5px)), 1fr));
+  gap: 10px;
+}
+
+.shots figure {
+  overflow: hidden;
+  margin: 0;
+  background: var(--bg-hover);
+  border-radius: 6px;
+}
+
+.shots figure > button {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+
+.shots img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.shots .is-large {
+  grid-column: 1 / -1;
+}
+
+/* All of it, whatever its shape. */
+.shots .is-large img {
+  aspect-ratio: auto;
+}
+
+.shots figcaption {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 37px;
+  padding: 4px 12px 5px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.shots figcaption > span:first-child {
+  margin-right: auto;
+}
+
+.step-parts .commands + .places {
+  margin-top: 8px;
+}

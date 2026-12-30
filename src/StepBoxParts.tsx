@@ -3,12 +3,13 @@ import type { Listed } from "./api";
 import { BoxCommands } from "./BoxCommands";
 import { BoxRuns } from "./BoxRuns";
 import { PartDots } from "./dots";
-import { capital, keyAt, linesOf, onlyWait } from "./lib/plans";
+import { capital, keyAt, linesOf, numberedIn, onlyWait } from "./lib/plans";
 import { runOf, toRun } from "./lib/runs";
 import { MenuPath } from "./MenuPath";
 import { NeedLines } from "./NeedLines";
 import type { Part, Step } from "./planApi";
 import type { Runs } from "./runApi";
+import { ShotRow } from "./Shots";
 import type { Needs } from "./useNeeds";
 import type { Numbers } from "./useNumbers";
 import { Words } from "./Words";
@@ -49,6 +50,7 @@ export function StepBoxParts({ step, checks, picture, numbers, runs, needs, onRu
           <BoxRuns commands={line.filter((part) => part.what === "run").flatMap((part) => part.commands)} step={step} runs={runs} needs={needs} onRun={onRun} />
         </Line>
       ))}
+      <ShotRow pictures={numbers.shots(0)} />
       {step.asks && (
         <div className="part asks">
           <PartDots kind="asks" small />
@@ -80,11 +82,12 @@ interface LineProps {
 }
 
 function Line({ line, from, numbers, needs, children }: LineProps) {
-  const [{ what, menu, commands, new: isNew }] = line;
+  const [first, ...others] = line;
+  const { what, menu, commands, new: isNew } = first;
   const has = (kind: Part["what"]) => line.some((part) => part.what === kind && part.commands.length > 0);
   const kind = what !== "do" ? what : has("do") || has("run") ? "run" : has("there") ? "there" : "do";
-  // A place is only in a line of its own, or in one without a command, so its number is the line's too.
-  const places = line.slice(1).flatMap((part) => (part.what === "there" ? part.commands : []));
+  // They have one number after another, as nothing else in a line has any.
+  const texts = [first, ...others.filter((part) => part.what === "there" || part.what === "picture")].flatMap(numberedIn);
   return (
     <div className={["menu", "wait", "see", "needs"].includes(what) ? "part" : "part run"}>
       <PartDots kind={kind} small />
@@ -104,7 +107,7 @@ function Line({ line, from, numbers, needs, children }: LineProps) {
                 <Words text={capital(part.text)} />
               </p>
             ))}
-          {what !== "run" && <BoxCommands commands={[...commands, ...places]} from={from} numbers={numbers} />}
+          {what !== "run" && <BoxCommands commands={texts} from={from} numbers={numbers} />}
           {children}
         </div>
       )}
