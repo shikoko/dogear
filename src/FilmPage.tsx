@@ -126,9 +126,9 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
     else if (next) onNext();
   }
 
-  /** What needs changes is in your notes, so without any it asks for one first. */
+  /** What needs changes is in your notes, also in one on an older version that isn't fixed. Without any it asks for one first. */
   function answer(it: Answer | null) {
-    if (it === "wrong" && !noted) write({ finishes: true });
+    if (it === "wrong" && !noted && mine.every((it) => it.note.status === "fixed")) write({ finishes: true });
     else void change(answerFilm(film, number, it));
   }
 
