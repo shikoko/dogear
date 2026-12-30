@@ -2,6 +2,7 @@
 //! the projects they turned on, and does here what an AI did there. The server itself is in cloud/, beside src-tauri.
 
 pub mod cloudflare;
+mod done_here;
 mod kept;
 mod key;
 mod problem;

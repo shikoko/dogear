@@ -158,7 +158,7 @@ fn about(film: &ListedFilm, notes: &[Listed], who: &Who) -> String {
         };
         let _ =
             write!(words, "\n\nVersion {number}, sent at {}. {said}\nYou asked: {}", version.at, start(&version.look));
-        words += &film_news::in_lines(&its, who);
+        words += &film_news::in_lines(&its, "At", who);
     }
     words
 }

@@ -288,6 +288,22 @@ test("what needs changes is asked first, if you haven't said it", async ({ page 
   expect(await last(page, "answer_film")).toEqual({ ...DOG, answer: "right" });
 });
 
+test("what you noted on an older version isn't asked again", async ({ page }) => {
+  await openFilm(page, 2);
+  const [needs, first] = ["Needs changes", "1"].map((name) => page.getByRole("button", { name, exact: true }));
+  await first!.click();
+  await page.keyboard.press("w");
+  await page.keyboard.type("The paws slide");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".film-notes")).toContainText("The paws slide");
+  await page.getByRole("button", { name: "2", exact: true }).click();
+  // Enter still says that the newer one looks right, as nothing is wrong with it so far.
+  await expect(page.getByRole("button", { name: "Looks right" })).toContainText("Enter");
+  await needs!.click();
+  await expect(needs!).toHaveAttribute("aria-pressed", "true");
+  expect(await last(page, "answer_film")).toEqual({ ...DOG, version: 2, answer: "wrong" });
+});
+
 test("two versions play side by side, and a note is about the one you draw on", async ({ page }) => {
   await openFilm(page, 2);
   await expect(page.getByText("Is the landing right?")).toBeVisible();

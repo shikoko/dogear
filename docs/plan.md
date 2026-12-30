@@ -474,6 +474,9 @@ drawings.
   `films` folder: each has a folder with its versions (`1.mp4`, `2.mp4`) and a `film.json` (`films.rs`).
 - A film with the same title, or with the name of the older one, is a newer version. The older ones stay, with their notes.
   The same file sent twice is one version.
+- Until 2026-12-30 a film could get versions 1 and 2 again as 3 and 4: the PC did what an AI had done in the cloud copy, the
+  server didn't hear of it, and it was all done again. Now `.done-from-the-cloud.json` remembers what's done until the server
+  knows (`copy/src/done_here.rs`), and such films are put right when Dogear starts (`films_twice.rs`).
 - You play it, stop, go one frame on or back, slow it down to a tenth and play it over and over. Browsers don't say how long a
   frame shows, so that's read from the file (`film_frame.rs`), or measured while it plays (`useFilm.ts`).
 - How loud films are is kept for the next one, and **M** turns the sound off and on (`useVolume.ts`). In a narrow window the
@@ -485,7 +488,8 @@ drawings.
 - When you're through with a film, you say that it **looks right** or that it **needs changes**. Bogdan asked for the second
   one on 2026-12-29, as a film with something wrong in it could never be finished. Making a note says nothing about the film
   by itself, so you can make as many as you like first. **Enter** is on Looks right, and on Needs changes once you made a
-  note. Without a note, Needs changes asks for one first. The film then goes under Finished, and **Ctrl+Z** takes it back.
+  note on that version. Needs changes asks for a note first if there's none on the film, or only fixed ones. The film then
+  goes under Finished, and **Ctrl+Z** takes it back.
 - It's `rightAt` or `wrongAt` in `film.json`. In a shared project two people can each say something else at the same time, and
   then it needs changes. Only you can say either. Your notes on the film stay open.
 - Two versions play side by side, in step. A note on an older version puts that one beside the newer one, at its moment.

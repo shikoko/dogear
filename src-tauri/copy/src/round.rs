@@ -14,6 +14,7 @@ use dogear_notes::store::{Store, is_plain};
 use reqwest::blocking::Body;
 use serde::{Deserialize, Serialize};
 
+use crate::done_here::DoneHere;
 use crate::server::{Change, Changed, LastAsked, News, Server};
 use crate::what::{Item, Parcel, What, parcels};
 use crate::{Problem, Result};
@@ -104,8 +105,13 @@ impl Copying {
         let folder = store.root().join(CAME);
         // Several notes can have the same one.
         let mut fetched = HashSet::new();
+        let mut done_here = DoneHere::load(store.root(), &news.done)?;
         let (mut after, mut is_all) = (0, true);
         for did in &news.done {
+            if done_here.has(did) {
+                after = did.number;
+                continue;
+            }
             let Some(done) = did.done() else {
                 is_all = false;
                 break;
@@ -127,6 +133,7 @@ impl Copying {
                 let names = [fixed.fix_picture, fixed.fix_video].into_iter().filter(|name| !name.is_empty());
                 self.came.extend(names.map(|name| format!("{project}/{}/{name}", note.id)));
             }
+            done_here.add(did)?;
             after = did.number;
         }
         if folder.exists() {

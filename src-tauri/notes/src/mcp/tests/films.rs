@@ -153,7 +153,18 @@ fn a_wait_ends_when_a_film_needs_changes_and_says_what_they_are() {
     let two = wait_with(&agent, asked);
     assert_eq!(how(&agent, &two)["status"], json!("working"));
     agent.store.answer_film("Town", NAME, 3, Some(FilmAnswer::Wrong)).unwrap();
-    has(&words(&how(&agent, &two)), &["version 3, needs changes", "ask them what's wrong"]);
+    let said = words(&how(&agent, &two));
+    has(
+        &said,
+        &["version 3, needs changes. They made no new note", "\n- Version 2, at 1.00 s", "\n- Version 1, at 3.00 s"],
+    );
+    for listed in agent.store.list() {
+        agent.store.close("Town", &listed.id).unwrap();
+    }
+    send(&agent, &[film(&agent, "The dog jumps", "fastest")]);
+    let three = wait_with(&agent, json!({ "project": "Town", "films": [NAME] }));
+    agent.store.answer_film("Town", NAME, 4, Some(FilmAnswer::Wrong)).unwrap();
+    has(&words(&how(&agent, &three)), &["version 4, needs changes", "ask them what's wrong"]);
 }
 
 #[test]

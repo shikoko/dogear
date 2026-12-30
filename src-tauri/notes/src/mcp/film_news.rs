@@ -8,6 +8,7 @@ use super::pages::note_in_a_line;
 use super::waits;
 use crate::error::{Error, Result};
 use crate::films::{FilmAnswer, ListedFilm};
+use crate::note::Status;
 use crate::store::{Listed, Store};
 use crate::who::Who;
 
@@ -58,10 +59,18 @@ pub(super) fn in_words(store: &Store, films: &[ListedFilm], known: &KnownFilms) 
             return format!("{which} looks right.\n\n");
         }
         let its = notes_on(film, version, &notes);
+        let who = store.who(&film.project);
         if its.is_empty() {
-            return format!("{which} needs changes. They have no note on it, so ask them what's wrong.\n\n");
+            let older = older_in_lines(film, &notes, &who);
+            return if older.is_empty() {
+                format!("{which} needs changes. They have no note on it, so ask them what's wrong.\n\n")
+            } else {
+                format!(
+                    "{which} needs changes. They made no new note, so it's what they said about the older ones:{older}\n\n"
+                )
+            };
         }
-        let its = in_lines(&its, &store.who(&film.project));
+        let its = in_lines(&its, "At", &who);
         format!(
             "{which} needs changes. What's wrong, in their notes on it:{its}\n\n`read_note` gives all of one, with the picture.\n\n"
         )
@@ -81,11 +90,21 @@ pub(super) fn notes_on<'a>(film: &ListedFilm, version: usize, notes: &'a [Listed
     its
 }
 
-/// Each with its moment, on a line of its own.
-pub(super) fn in_lines(notes: &[&Listed], who: &Who) -> String {
+/// The notes on the versions before the newest one that aren't fixed, the newest version first.
+fn older_in_lines(film: &ListedFilm, notes: &[Listed], who: &Who) -> String {
+    let of = |version: usize| {
+        let mut its = notes_on(film, version, notes);
+        its.retain(|it| it.note.status != Status::Fixed);
+        in_lines(&its, &format!("Version {version}, at"), who)
+    };
+    (1..film.version()).rev().map(of).collect()
+}
+
+/// Each with its moment, on a line of its own. `at` is what the line begins with.
+pub(super) fn in_lines(notes: &[&Listed], at: &str, who: &Who) -> String {
     let line = |it: &&Listed| {
         let when = it.note.film.as_ref().map(|its| its.when()).unwrap_or_default();
-        format!("\n- At {when}, {}", note_in_a_line(it, who))
+        format!("\n- {at} {when}, {}", note_in_a_line(it, who))
     };
     notes.iter().map(line).collect()
 }
