@@ -192,7 +192,8 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - It can say what the picture is of, in a few words: `Picture: The puddles from above`. Without any, it's called what the `Do:`
     before it says.
   - Only ask for one if you're going to look at it. They can do the step without it, and can add others by themselves, to any step.
-  - The results have the path of each picture, and what was done last before it. `see_pictures` takes that path.
+  - The results have the path of each picture, and what was done last before it. `see_pictures` takes that path. If the app
+    tells Dogear how fast it runs, that's under each picture too.
   - Never write "take a screenshot" or "press P" in a step. The button says that.
 - **`Run:` is one command for a terminal,** all of it on that line and without backticks. Dogear shows it with a **Run**
   button, runs it when they press it, and gives you what it printed, so they never have to copy a build error.
@@ -276,7 +277,8 @@ You can also look for yourself. Dogear keeps the answers beside the plan, in `<n
 - `kept` means that it's in `<name>.earlier` too (below).
 - `was` says what a step was under before you gave it an id, or another note.
 - `pictures` has what they took a picture of: under each file's name are the key of its `step`, and in `did` and `words` what
-  they did last before it. The files are in the folder `<name>.pictures`.
+  they did last before it. `performance` is how fast the app ran, if it told Dogear. The files are in the folder
+  `<name>.pictures`.
 - `on` is the step they're at. It's empty until they start.
 - `ended` is there if they ended the plan themselves, also with steps left. Go on without those. A new step, or `[again: why]`
   on one, brings the plan back, so only add one if they have to test it.

@@ -322,7 +322,7 @@ const steps = {
   ...nextPlanSteps({ app, press, until, project, title: TITLE }),
   ...there.fromStep,
   ...numberSteps({ app, press, front, until, named, project, window: { title: TITLE, pid: recorded.pid } }),
-  ...pictureSteps({ app, ask, press, place, front, until, binary, notes, project, title: TITLE }),
+  ...pictureSteps({ app, ask, press, place, front, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...commandSteps({ app, press, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...talkingSteps({ app, ask, press, hold, until, named, notes, title: TITLE }),
   "keeps the whole note when the app closes right after the shortcut": async () => {

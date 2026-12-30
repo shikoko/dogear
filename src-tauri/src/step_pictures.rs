@@ -3,27 +3,31 @@
 //! the keyboard for a moment first.
 
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use chrono::Local;
 use fast_image_resize::Resizer;
 use image::codecs::png::PngEncoder;
 use image::{ExtendedColorType, ImageEncoder};
 use serde::Deserialize;
+use serde_json::{Map, Value};
 use tauri::{AppHandle, State, WebviewWindow};
 
 use crate::capture::{self, small_jpeg};
 use crate::error::{Error, Result};
 use crate::marks::Still;
+use crate::performance::Performance;
 use crate::plan_pictures::Shot;
 use crate::settings::Settings;
 use crate::state::Dogear;
 use crate::target::{self, Target};
 use crate::turns::lock;
-use crate::{plan_lock, plan_page, windows};
+use crate::{plan_lock, plan_page, told, windows};
 
 /// How long the app has the keyboard before the picture. What it shows about its speed is often of the last second.
 const SETTLES: Duration = Duration::from_millis(1500);
+/// And at most, if the app says that its numbers are still from before.
+const SETTLES_AT_MOST: Duration = Duration::from_millis(3000);
 
 const PAUSED: &str = "Recording is paused, so Dogear can't take a picture.";
 const NOT_LISTED: &str = "This app isn't on Dogear's list, so it can't take a picture of it.";
@@ -59,11 +63,12 @@ pub fn take_picture(
         })?
     };
     plan_lock::hold(&app, &dogear, &project, &name)?;
-    let still = in_front(&window, from.hwnd)?;
+    let (still, performance) = in_front(&window, &from)?;
     let mut png = Vec::new();
     PngEncoder::new(&mut png).write_image(&still.rgba, still.width, still.height, ExtendedColorType::Rgba8)?;
     let small = small_jpeg(&mut Resizer::new(), &still.rgba, still.width, still.height).ok();
-    let shot = Shot { step: key, after: after.number, did: after.did, words: after.words, ..Shot::default() };
+    let shot =
+        Shot { step: key, after: after.number, did: after.did, words: after.words, performance, ..Shot::default() };
     dogear.store.add_picture(&project, &name, shot, (&png, small.as_deref()), Local::now())?;
     plan_page::changed(&app)
 }
@@ -99,18 +104,31 @@ fn open(dogear: &Dogear, settings: &Settings, project: &str) -> Option<Target> {
     })
 }
 
-/// A picture of the app's window while that's in front. The keyboard then comes back to the window of Dogear that asked,
-/// unless you've gone somewhere else meanwhile.
-fn in_front(asked: &WebviewWindow, hwnd: isize) -> Result<Still> {
-    let is_in_front = || target::front().is_some_and(|front| front.hwnd == hwnd);
+/// A picture of the app's window while that's in front, and how fast it says it runs then. The keyboard then comes back to
+/// the window of Dogear that asked, unless you've gone somewhere else meanwhile.
+fn in_front(asked: &WebviewWindow, app: &Target) -> Result<(Still, Performance)> {
+    let is_in_front = || target::front().is_some_and(|front| front.hwnd == app.hwnd);
     if is_in_front() {
-        return capture::still(hwnd);
+        return Ok((capture::still(app.hwnd)?, Performance::of(&said_by(app))));
     }
-    target::bring_up(hwnd);
+    target::bring_up(app.hwnd);
+    let since = Instant::now();
     thread::sleep(SETTLES);
-    let still = capture::still(hwnd);
-    if is_in_front() && asked.is_visible().unwrap_or(false) {
+    while since.elapsed() < SETTLES_AT_MOST && is_in_front() && Performance::is_behind(&said_by(app)) {
+        thread::sleep(Duration::from_millis(100));
+    }
+    let still = capture::still(app.hwnd);
+    let mut said = said_by(app);
+    Performance::came_to_front(&mut said);
+    if !is_in_front() {
+        Performance::was_behind(&mut said);
+    } else if asked.is_visible().unwrap_or(false) {
         windows::give_keys(asked);
     }
-    still
+    Ok((still?, Performance::of(&said)))
+}
+
+/// What the app says about itself now, if it does (told.rs).
+fn said_by(app: &Target) -> Map<String, Value> {
+    told::live_folder().map(|live| told::by(&live, app.pid).place).unwrap_or_default()
 }

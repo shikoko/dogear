@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startAi } from "./ai.mjs";
+import { liveApp } from "./live.mjs";
 
 const PLAN = `# The square
 
@@ -13,8 +14,12 @@ const PLAN = `# The square
   Picture:
 `;
 
-/** `title` is the window that's recorded. `project` is the folder of its notes. */
-export function pictureSteps({ app, ask, press, place, front, until, binary, notes, project, title }) {
+/** `window` is the window that's recorded: its title, and the id of its process. `project` is the folder of its notes. */
+export function pictureSteps({ app, ask, press, place, front, until, binary, notes, project, window }) {
+  const { title } = window;
+  // It measured itself while Dogear had the keys, until it says that it has them.
+  const saying = { gpuMs: 9, longestFrameMs: 330, inFront: false };
+  const live = liveApp(window.pid, saying);
   const plan = join(project, "plans", "square.md");
   const folder = join(project, "plans", "square.pictures");
   const inFolder = (end) => (existsSync(folder) ? readdirSync(folder) : []).filter((name) => name.endsWith(end)).sort();
@@ -30,6 +35,7 @@ export function pictureSteps({ app, ask, press, place, front, until, binary, not
 
   return {
     "takes a picture of the app for a step, from the notebook": async () => {
+      live.start();
       writeFileSync(plan, PLAN);
       await app.goTo(".notebook");
       await app.click(".sidebar button", "The square");
@@ -37,9 +43,12 @@ export function pictureSteps({ app, ask, press, place, front, until, binary, not
       await app.waitFor(".places .there", { text: "Take picture" });
       place("-Front");
       await until("Dogear being in front", () => front() === "Dogear");
-      await take(1, () => app.click(".places .there", "Take picture"), "Dogear");
+      // The other one's words are only "Take picture", without a P after them.
+      await take(1, () => app.click(".places .there[aria-keyshortcuts=P]"), "Dogear");
       await app.waitFor("figcaption", { text: "Make it rain" });
       await until("Showing the picture", () => app.execute("return document.querySelector('figure img').naturalWidth > 100;"));
+      const [{ performance }] = await kept();
+      if (performance.gpuMs !== 9 || performance.inFront !== false) throw new Error(JSON.stringify(performance));
       // It's the whole window, and nothing else.
       const [left, top, right, bottom] = place("-Title", title).split(",").map(Number);
       const png = readFileSync(join(folder, inFolder(".png")[0]));
@@ -49,6 +58,7 @@ export function pictureSteps({ app, ask, press, place, front, until, binary, not
       }
     },
     "takes the next one with P in the small box, and shows both there": async () => {
+      Object.assign(saying, { gpuMs: 12, longestFrameMs: 20, inFront: true });
       press("%a", title);
       await app.goTo(".window-note .now");
       await app.waitFor(".now .command.is-worked", { text: "1 Take picture" });
@@ -65,6 +75,9 @@ export function pictureSteps({ app, ask, press, place, front, until, binary, not
       const said = await ai.use("read_results", { project: "Lantern", plan: "square" });
       const [one, two] = await kept();
       if (![one, two].every(({ file }) => said.includes(file))) throw new Error(said);
+      const speed = "How fast the app ran: GPU 12 ms, longest frame of the last 10 seconds 20 ms.";
+      if (!said.includes(speed) || !said.includes("GPU 9 ms") || said.split("Don't trust these numbers").length !== 2) throw new Error(said);
+      live.stop();
       await ai.stop();
       await app.goTo(".notebook");
       await ask("delete_picture", { project: "Lantern", name: "square", picture: one.name });

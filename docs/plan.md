@@ -413,8 +413,10 @@ steps, the commands, the points to stop at and the questions.
   - A plan can ask for one with `Picture:`. It has a number and the button **Take picture**, and a tick once there is one. P
     takes the next one that's asked for after what you did last, and then adds more. Done works without them.
   - Unreal's editor draws about 3 frames a second while another window has the keyboard ("Use Less CPU when in Background"),
-    so a frame rate in the picture would be wrong. The app gets the keyboard for 1.5 seconds before the picture, and then
-    Dogear's window has it again, unless you went somewhere else.
+    so a frame rate in the picture would be wrong. The app gets the keyboard for 1.5 seconds before the picture, or up to 3
+    if it says in `inFront` that its numbers are still from before. Then Dogear's window has it again, unless you went
+    somewhere else.
+  - Each picture keeps how fast the app ran, as a note does, and the results say it under the picture.
   - The files are in `<name>.pictures`, and `<name>.json` says which step each is of and what was done last before it. The
     results name each with its path, and `see_pictures` and `get_files` take them, also in the cloud copy. That has them for 30
     days. In a shared project everyone gets them.

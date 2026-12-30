@@ -53,6 +53,18 @@ fn numbers_from_behind_another_window_arent_trusted() {
 }
 
 #[test]
+fn an_app_that_just_came_to_the_front_isnt_blamed_for_before() {
+    let after = |said: Value| {
+        let mut said = said.as_object().unwrap().clone();
+        Performance::came_to_front(&mut said);
+        Value::Object(said)
+    };
+    assert_eq!(after(json!({ "framesPerSecond": 60, "longestFrameMs": 330 })), json!({ "framesPerSecond": 60 }));
+    let knows = json!({ "longestFrameMs": 20, "inFront": true });
+    assert_eq!(after(knows.clone()), knows);
+}
+
+#[test]
 fn a_note_keeps_them_in_its_file_whatever_else_is_there() {
     let again = Again { text: "Still slow".into(), performance: Performance::of(&gpu(20.0)), ..Again::default() };
     let note = Note { text: "Slow".into(), still_wrong: vec![again], ..Note::default() };

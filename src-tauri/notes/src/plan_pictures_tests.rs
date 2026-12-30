@@ -105,6 +105,23 @@ fn a_picture_is_kept_with_its_step_and_the_agent_is_told() {
 }
 
 #[test]
+fn a_picture_says_how_fast_the_app_ran() {
+    let town = Town::new();
+    let performance = Performance::of(&[("gpuMs".to_string(), 15.6.into())].into_iter().collect());
+    let shot = Shot { step: "rate".into(), words: "Make it rain".into(), performance, ..Shot::default() };
+    town.store.add_picture("Town", "rain", shot, (b"large", None), Local::now()).unwrap();
+    town.take(1, "rate", 4, "", "The dry street");
+    town.store.answer_step("Town", "rain", "rate", Some((Verdict::Done, "")), true).unwrap();
+    let told = town.results();
+    let line = |start: &str| told.lines().skip_while(|line| !line.contains(start)).nth(1).unwrap().to_string();
+    assert_eq!(line("\"Make it rain\""), "  How fast the app ran: GPU 15.6 ms.", "{told}");
+    assert_eq!(told.matches("How fast").count(), 1, "{told}");
+    // Anything else there doesn't cost the person their pictures.
+    let odd: Shot = serde_json::from_str(r#"{ "step": "rate", "performance": 7 }"#).unwrap();
+    assert!(odd.performance.is_empty() && odd.step == "rate");
+}
+
+#[test]
 fn a_picture_is_only_ever_one_of_the_plans_own() {
     let town = Town::new();
     let own = town.take(1, "rate", 0, "", "");

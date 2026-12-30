@@ -12,7 +12,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 use crate::error::{Error, Result};
 use crate::mcp::cloud::small_name;
 use crate::names::is_plain;
-use crate::note::{nobody, person};
+use crate::note::{nobody, performance, person};
+use crate::performance::Performance;
 use crate::plan::{Plan, Step};
 use crate::plan_answers::Answers;
 use crate::plans::ListedPlan;
@@ -28,7 +29,7 @@ pub(crate) const PICTURES: &str = "pictures";
 const IN_THE_CLOUD: TimeDelta = TimeDelta::days(30);
 
 /// What there is to know about a picture.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Shot {
     /// The key of the step.
@@ -48,10 +49,13 @@ pub struct Shot {
     #[serde(skip_serializing_if = "nobody", deserialize_with = "person")]
     pub by: u32,
     pub at: String,
+    /// How fast the app ran then, if it said so.
+    #[serde(skip_serializing_if = "Performance::is_empty", deserialize_with = "performance")]
+    pub performance: Performance,
 }
 
 /// A picture of a step, and where it is.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Picture {
     pub name: String,
     pub file: PathBuf,
@@ -69,13 +73,16 @@ impl Shot {
 }
 
 impl Picture {
-    /// Which one it is, and where: `Picture "Make it rain", after `weather rain`: C:\…`
+    /// Which one it is, and where: `Picture "Make it rain", after `weather rain`: C:\…`. Then how fast the app ran, if it
+    /// told Dogear.
     fn in_words(&self, who: &Who) -> String {
         let shot = &self.shot;
         let words = if shot.words.is_empty() { String::new() } else { format!(" \"{}\"", shot.words) };
         let after = if shot.did.is_empty() { String::new() } else { format!(", after `{}`", shot.did) };
         let by = who.other(shot.by).map(|name| format!(", by {name}")).unwrap_or_default();
-        format!("Picture{words}{after}{by}: {}", self.file.display())
+        let speed = shot.performance.in_words();
+        let speed = if speed.is_empty() { speed } else { format!("\nHow fast the app ran: {speed}.") };
+        format!("Picture{words}{after}{by}: {}{speed}", self.file.display())
     }
 }
 

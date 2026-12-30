@@ -93,9 +93,9 @@ A game could say:
 
 ## How fast it runs
 
-Dogear saves the numbers from `framesPerSecond` to `gpuMs` with every note, and your AI gets them with the note and with the
-results of a test plan. It can compare two notes that way, so write each as a plain number and leave out what isn't known.
-Never write 0 for it.
+Dogear saves the numbers from `framesPerSecond` to `gpuMs` with every note and every picture of a test plan's step. Your AI
+gets them with the note and with the results of the plan. It can compare two of them that way, so write each as a plain number
+and leave out what isn't known. Never write 0 for it.
 
 An app can slow down while another window has the keyboard. Unreal's editor draws only a few pictures a second then, unless
 **Use Less CPU when in Background** is off in its preferences, under Performance. Dogear's small box takes the keyboard too. So

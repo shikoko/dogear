@@ -229,7 +229,7 @@ fn moment<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Moment>, D::Error
 }
 
 /// The same.
-fn performance<'de, D: Deserializer<'de>>(from: D) -> Result<Performance, D::Error> {
+pub(crate) fn performance<'de, D: Deserializer<'de>>(from: D) -> Result<Performance, D::Error> {
     Ok(Value::deserialize(from)?.as_object().map(Performance::of).unwrap_or_default())
 }
 
