@@ -13,7 +13,8 @@ export function runIfSeen(run: () => void) {
 function isInView(element: Element): boolean {
   const box = element.getBoundingClientRect();
   const edges = [{ top: 0, bottom: window.innerHeight }];
-  for (let around = element.parentElement; around; around = around.parentElement) {
+  // What the page itself cuts off is at the window's edges, and it has no height of its own in the small box.
+  for (let around = element.parentElement; around && around !== document.body; around = around.parentElement) {
     if (getComputedStyle(around).overflowY !== "visible") edges.push(around.getBoundingClientRect());
   }
   // Half a pixel is lost at some screen scales.
