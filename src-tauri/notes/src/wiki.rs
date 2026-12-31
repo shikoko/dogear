@@ -249,6 +249,7 @@ impl Store {
 }
 
 /// What two PCs know about a page, once it's one again: every change that either had, and the rest from the cloud copy.
+#[cfg(not(target_family = "wasm"))]
 pub(crate) fn both(here: &str, there: &str) -> Result<String> {
     let (here, mut both): (Kept, Kept) = (serde_json::from_str(here)?, serde_json::from_str(there)?);
     let new: Vec<_> = here.changes.into_iter().filter(|change| !both.changes.contains(change)).collect();
