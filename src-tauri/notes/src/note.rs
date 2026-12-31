@@ -120,6 +120,9 @@ pub struct Note {
     pub plan: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub step: String,
+    /// The page of the project's wiki that it belongs to, by its name (wiki.rs).
+    #[serde(skip_serializing_if = "String::is_empty", deserialize_with = "text")]
+    pub page: String,
     /// The moment of a preview film that it's about (films.rs). `picture` is that one of the film.
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "moment")]
     pub film: Option<Moment>,
@@ -239,7 +242,7 @@ fn text<'de, D: Deserializer<'de>>(from: D) -> Result<String, D::Error> {
 }
 
 /// Text or a number, as one line.
-pub(crate) fn words(value: Option<&Value>) -> String {
+pub fn words(value: Option<&Value>) -> String {
     let said = match value {
         Some(Value::String(said)) => said.clone(),
         Some(Value::Number(number)) => number.to_string(),

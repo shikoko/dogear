@@ -35,7 +35,7 @@ whether the problem was already fixed in a newer build before changing anything.
 | `version` | The version of the running build, as text in the app's own way of writing it, like `0.4.12` |
 | `commit` | The full hash of the commit the running build was made from, not where the branch is now |
 | `builtAt` | When that build was made, with the time zone, like `2026-12-24T17:40:00+02:00` |
-| `area` | The name of the place you're in, as a person would say it, like `Harbour` |
+| `area` | The name of the place you're in, as a person would say it, like `Harbour`. In the small box, the wiki's pages with that name after `Where:` come first |
 | `level` | The level, map or page that's open |
 | `position` | Where that is, as `x`, `y` and `z` |
 | `goThere` | The command that brings you back here, as you'd type it in the app's own console. One line |
@@ -162,6 +162,9 @@ in the notebook, each is a button. Pressing it copies the command, and you paste
 runs the command, pressing it runs it in the app instead. The small box or the notebook stays where it is, so you can go on
 with the next one. Only you can press one. An AI can't, and there's no MCP tool for it.
 
+A button on a page of the [wiki](wiki.md) can have several commands. Dogear asks the app for one after another, and stops at
+the first that it can't run. It copies none of them.
+
 The app says so with `runsCommands` in its live file: the first word of each command that it runs. With `["day", "shop"]`,
 `day 14:30` and `shop open` run, and everything else is copied. Capital letters make no difference. Leave `runsCommands` out
 while the app can't run any, like before the game has started, and Dogear copies them all. The rest works as with **Go
@@ -174,6 +177,8 @@ there**, with other files:
    ```json
    { "id": "1766662545123", "command": "day 14:30" }
    ```
+   A button in the wiki can ask first whether you're sure, for something that can't be undone. If you said yes, there's also
+   `"sure": true` beside `command`, so the app needn't ask again. An app that never asks can ignore it.
 2. The app looks for that file twice a second, reads it and deletes it. If the file is more than 10 seconds old, it only
    deletes it.
 3. The app runs the command. The small box or the notebook has the keyboard meanwhile, so it has to work while the app

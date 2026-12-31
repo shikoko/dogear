@@ -4,6 +4,7 @@ import type { Film, FilmMoment } from "../src/filmApi";
 import type { Mark } from "../src/lib/marks";
 import type { After, Answer, Plan, Step } from "../src/planApi";
 import type { Runs } from "../src/runApi";
+import type { Page as WikiPage } from "../src/wikiApi";
 import type { Info } from "../src-tauri/setup/ui/api";
 
 /** What the pages are told. A function here would be lost on its way into the page, so it's all data. */
@@ -17,6 +18,7 @@ export interface Answers {
   /** The first one is what the note box shows, if it shows a step. */
   plans?: Plan[];
   films?: Film[];
+  wiki?: WikiPage[];
   /** Files that there are, by their names, as the page can load them. Every other one is a grey picture. */
   files?: Record<string, string>;
   /** How the plans' commands went. */
@@ -128,6 +130,23 @@ function standIn(answers: Answers) {
     return null;
   }
 
+  /** What the app does with a page of the wiki. */
+  function wiki(command: string, args: Record<string, unknown>): unknown {
+    const pages = answers.wiki ?? [];
+    if (command === "pages") return structuredClone(pages);
+    const found = pages.find((it) => it.name === args.name);
+    if (command === "open_page" && found) [found.isNew, found.news] = [false, []];
+    if (command === "test_page") return structuredClone(plans[0]);
+    if (command === "note_on_page") notes.unshift({ ...structuredClone(notes[0]!), id: `on-page-${notes.length}`, note: { ...notes[0]!.note, text: String(args.text), status: "new", page: found?.name ?? "" } });
+    const note = notes.find((it) => it.id === args.id)?.note;
+    if (command === "put_on_page" && note) note.page = String(args.name);
+    if (command === "choose_page" && box) box.choosing = args.choosing === true;
+    if (command === "note_is_about" && box) [box.page, box.pageTitle, box.choosing] = [String(args.name), found?.title ?? "", false];
+    if (/^(turn_page|page_in_notebook)$/.test(command)) return null;
+    tell(command === "choose_page" || command === "note_is_about" ? "note-box" : "changed");
+    return null;
+  }
+
   /** What the app does with a plan's commands. One you run is still running until you stop it. */
   function run(command: string, args: Record<string, unknown>): unknown {
     const runs = answers.runs;
@@ -153,6 +172,7 @@ function standIn(answers: Answers) {
   const RUNS = /^(runs|printed|open_printed|run_in_words|run_command|stop_command|use_folder|choose_folder)$/;
   const PLANS = /^(plans|(add|delete|start)_plan|hand_back|(next|go_on|try_again)_in_box|plan_after|plan_(guide|results)|told_results|end_plan|put_plan_back|set_testers|choose_answer|(take|delete)_picture|(answer|wrong_at|go_to|write_on|back_to)_step|wrong_as_noted)$/;
 
+  const WIKI = /^(pages|(open|delete|turn|choose|test)_page|put_page_back|(note|put)_on_page|page_in_notebook|note_is_about)$/;
   const FILMS = /^(films|(answer|delete|note_on)_film|keep_film_frame|open_film_folder)$/;
 
   function tell(event: string, payload: unknown = null) {
@@ -219,6 +239,7 @@ function standIn(answers: Answers) {
     if (PLANS.test(command)) return plan(command, args);
     if (RUNS.test(command)) return run(command, args);
     if (FILMS.test(command)) return film(command, args);
+    if (WIKI.test(command)) return wiki(command, args);
     if (/^(listen_to_me|write_it_down)$/.test(command)) hear(command, args);
     if (command === "note_box") return structuredClone(box);
     if (command === "switch_about" && box) {

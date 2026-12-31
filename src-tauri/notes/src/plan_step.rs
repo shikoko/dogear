@@ -4,6 +4,7 @@ use crate::plan::{Kind, Step, plain};
 use crate::plan_parts::{Part, What, found_in, is_path, menus, shown_in};
 use crate::plan_there;
 use crate::plan_ways::only_if;
+use crate::wiki_links::page_said;
 
 /// Phrases that mean "wait for me", for a plan that doesn't mark its stops.
 const WAITS: [&str; 6] =
@@ -13,13 +14,15 @@ const WAITS: [&str; 6] =
 /// becomes a stop of its own, and a step that checks several notes becomes one for each.
 pub(crate) fn understood(mut step: Step, asks: bool) -> Vec<Step> {
     // They can be at the end of any line.
-    let (mut notes, mut again, mut id) = (Vec::new(), String::new(), String::new());
+    let (mut notes, mut again, mut id, mut page) = (Vec::new(), String::new(), String::new(), String::new());
     for words in [&mut step.text].into_iter().chain(step.parts.iter_mut().map(|part| &mut part.text)) {
         let (rest, own) = own_id(words);
         let (rest, linked) = linked(&rest);
         let (rest, why) = said_aside(&rest, "again");
+        let (rest, about) = about_page(&rest);
         *words = plain(&rest);
         notes.extend(linked);
+        page = if page.is_empty() { about } else { page };
         again = if again.is_empty() { why } else { again };
         id = if id.is_empty() { plain(&own).split_whitespace().collect::<Vec<_>>().join(" ") } else { id };
     }
@@ -42,13 +45,24 @@ pub(crate) fn understood(mut step: Step, asks: bool) -> Vec<Step> {
     // Fixed or Still wrong is the answer to a step that checks a note.
     let asks = question(&mut step.parts, kind == Kind::Step && notes.is_empty());
     let parts = step.parts.drain(..).map(Part::understood).filter(|part| !part.is_empty()).collect();
-    let mut first = Step { kind, text, commands, parts, asks, when, again: again.clone(), id: id.clone(), ..step };
+    let mut first = Step {
+        kind,
+        text,
+        commands,
+        parts,
+        asks,
+        when,
+        again: again.clone(),
+        id: id.clone(),
+        page: page.clone(),
+        ..step
+    };
     if kind == Kind::Step {
         find_parts(&mut first);
     }
     let (text, commands) = commands_in(stop);
     let lines = first.lines.clone();
-    let stop = Step { kind: Kind::Stop, text, commands, when, again, id, lines, ..Step::default() };
+    let stop = Step { kind: Kind::Stop, text, commands, when, again, id, page, lines, ..Step::default() };
     let is_something = |step: &Step| !(step.text.is_empty() && step.commands.is_empty() && step.parts.is_empty());
     let [first, stop] = [first, stop].map(|step| Some(step).filter(is_something).map(with_places));
     let first = first.map(|step| for_each_note(step, &notes)).unwrap_or_default();
@@ -143,19 +157,33 @@ fn id_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or_default().trim().to_string()
 }
 
+/// "Let the sails go [page: windmill]" is about that page of the wiki. Only between these brackets, as "(page: 7)" can be
+/// something in the app.
+pub(crate) fn about_page(words: &str) -> (String, String) {
+    match taken_out(words, "[page:", ']') {
+        Some((rest, said)) => (rest, page_said(&said)),
+        None => (words.to_string(), String::new()),
+    }
+}
+
+/// A line of a step without what's in brackets for Dogear, but for its id.
+pub(crate) fn without_asides(words: &str) -> String {
+    about_page(&said_aside(&linked(words).0, "again").0).0
+}
+
 /// Takes "[name: something]" out of the words. Empty if it isn't there.
 pub(crate) fn said_aside(words: &str, name: &str) -> (String, String) {
-    let lower = words.to_ascii_lowercase();
-    for (open, close) in [(format!("[{name}:"), ']'), (format!("({name}:"), ')')] {
-        if let Some(from) = lower.find(&open)
-            && let Some(length) = words[from..].find(close)
-        {
-            let said = words[from + open.len()..from + length].trim().to_string();
-            let rest = format!("{} {}", words[..from].trim_end(), words[from + length + 1..].trim_start());
-            return (rest.trim().to_string(), said);
-        }
-    }
-    (words.to_string(), String::new())
+    let found = taken_out(words, &format!("[{name}:"), ']').or_else(|| taken_out(words, &format!("({name}:"), ')'));
+    found.unwrap_or_else(|| (words.to_string(), String::new()))
+}
+
+/// The words without what's from `open` to `close`, and what that is.
+fn taken_out(words: &str, open: &str, close: char) -> Option<(String, String)> {
+    let from = words.to_ascii_lowercase().find(open)?;
+    let length = words[from..].find(close)?;
+    let said = words[from + open.len()..from + length].trim().to_string();
+    let rest = format!("{} {}", words[..from].trim_end(), words[from + length + 1..].trim_start());
+    Some((rest.trim().to_string(), said))
 }
 
 /// Takes "[id: something]" out of the words. A command can have the same in it, and that one stays. The id can be the

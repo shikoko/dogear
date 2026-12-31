@@ -12,6 +12,7 @@ use crate::plan_keys;
 use crate::plan_parts::{Part, What, part};
 use crate::plan_step::understood;
 use crate::plan_ways::{self, Only};
+use crate::wiki_links::page_said;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -51,6 +52,8 @@ pub struct Step {
     pub bare: Vec<String>,
     /// The folder of the note it checks.
     pub note: String,
+    /// The page of the wiki that it's about, if it says one of its own.
+    pub page: String,
     /// A step that checks several notes is one step for each. Which of them this is, from 1, and how many there are. Both
     /// are 0 for any other step.
     pub turn: usize,
@@ -117,6 +120,8 @@ pub struct Plan {
     /// Who tests it, in the agent's words (plan_testers.rs).
     #[serde(skip)]
     pub meant_for: String,
+    /// The page of the wiki that it's about, by its name (wiki.rs).
+    pub page: String,
     pub sections: Vec<Section>,
     /// Where the lines about the plan itself are.
     #[serde(skip)]
@@ -263,6 +268,7 @@ impl Reading {
             About::Round => self.plan.round = value,
             About::Order => self.plan.order = order_in(&value),
             About::For => self.plan.meant_for = value,
+            About::Page => self.plan.page = page_said(&value),
             About::Newer => {
                 let names = value.split(BETWEEN.trim()).map(|name| name.trim().to_string());
                 self.plan.newer = names.filter(|name| !name.is_empty()).collect();

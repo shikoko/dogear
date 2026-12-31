@@ -13,6 +13,7 @@ use crate::page::{what_happened, where_the_fix_is};
 use crate::settings::Settings;
 use crate::store::{Listed, Store};
 use crate::who::Who;
+use crate::wiki_links::page_said;
 
 /// How many notes a list has, and how much of each.
 pub const AT_ONCE: usize = 30;
@@ -63,8 +64,11 @@ pub fn list(store: &Store, notes: &[Listed], settings: &Settings, asked: &ListNo
         return format!("There are no notes for a project called \"{name}\". There are {all}.");
     }
     let part = asked.part.as_deref().map(str::trim).filter(|part| !part.is_empty());
+    let of_page = asked.page.as_deref().map(page_said).filter(|page| !page.is_empty());
     let labelled = |note: &Note| {
-        asked.kind.is_none_or(|kind| note.kind == kind.name()) && part.is_none_or(|part| same_part(&note.part, part))
+        asked.kind.is_none_or(|kind| note.kind == kind.name())
+            && part.is_none_or(|part| same_part(&note.part, part))
+            && of_page.as_ref().is_none_or(|page| note.page == *page)
     };
     // One that can't be read could be any.
     let is_wanted = |note: &Note| show.has(note.status) && labelled(note);
@@ -163,6 +167,8 @@ fn state(listed: &Listed, who: &Who) -> String {
     let also: Vec<_> = note.also.iter().filter_map(|it| who.name(it.by)).collect();
     let also = (!also.is_empty()).then(|| format!("{} saw the same", also.join(" and ")));
     words.extend([&made, &also].into_iter().flatten().map(String::as_str));
+    let page = (!note.page.is_empty()).then(|| format!("on the wiki's page `{}`", note.page));
+    words.extend(page.as_deref());
     let labels: Vec<_> = [&note.kind, &note.part].into_iter().filter(|label| !label.is_empty()).cloned().collect();
     let labels = if labels.is_empty() { "no labels yet".into() } else { format!("labels: {}", labels.join(" and ")) };
     words.push(&labels);

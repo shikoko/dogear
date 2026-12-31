@@ -1,0 +1,57 @@
+/* The test plans about a page of the wiki, and the button that makes one. */
+.page-plans {
+  max-width: 780px;
+}
+
+.page-plans .card {
+  margin: 0;
+  padding: 11px 14px 12px 12px;
+  background: var(--bg-hover);
+}
+
+.page-plans .card + .card {
+  margin-top: 6px;
+}
+
+.page-plans .card:hover:enabled {
+  background: var(--bg-raised);
+}
+
+.page-plans .card > .dots {
+  flex: none;
+  margin-top: 1px;
+}
+
+.page-plans .is-wrong > .dots {
+  color: var(--danger);
+}
+
+.page-plans .is-done > .dots {
+  color: var(--fixed);
+}
+
+.was-wrong {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.was-wrong q {
+  display: block;
+  color: var(--danger-text);
+  quotes: none;
+}
+
+/* On the line of its heading. */
+.wiki-page section:has(> .test-this) {
+  position: relative;
+}
+
+.wiki-page .test-this {
+  position: absolute;
+  top: -11px;
+  right: 0;
+}

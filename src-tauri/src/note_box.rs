@@ -2,29 +2,28 @@
 //! you type in, and what happens on Enter and Escape.
 
 use std::sync::atomic::Ordering;
-use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::thread;
+use std::time::Instant;
 
 use chrono::{DateTime, Local, TimeDelta};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::capture::{self, AFTER, Recorded};
 use crate::error::{Error, Result};
+use crate::keep::{keep, keep_all_but_still, late_still};
 use crate::marks::Mark;
-use crate::pending::{JUST_ADDED, NOT_LISTED, OnStep, PAUSED, Pending, View, cut_short};
+use crate::pending::{JUST_ADDED, NOT_LISTED, OnStep, PAUSED, Pending, View};
 use crate::performance::Performance;
 use crate::plan_lock;
 use crate::plan_said::Wrong;
-use crate::ring::ClipFrame;
 use crate::save::{self, Kept};
-use crate::settings::Settings;
 use crate::speech;
 use crate::state::{CHANGED, Dogear};
 use crate::step_box;
 use crate::strip;
 use crate::target::{self, Target};
-use crate::told::{self, Told};
+use crate::told::Told;
 use crate::turns::lock;
+use crate::wiki_box;
 use crate::windows::{self, Room};
 
 /// Tells the note box that it's about something new.
@@ -41,6 +40,15 @@ pub enum Wanted {
     Video,
     /// The step of the test plan you're on.
     Plan,
+    /// The project's wiki.
+    Wiki,
+}
+
+impl Wanted {
+    /// It shows something to read, and a note only begins from there.
+    pub fn reads(self) -> bool {
+        matches!(self, Self::Plan | Self::Wiki)
+    }
 }
 
 /// A shortcut was pressed. This is the main thread, so only what can't wait happens here:
@@ -74,17 +82,17 @@ fn pressed_in(
     (now, pressed): (Instant, DateTime<Local>),
 ) -> Result<()> {
     let ours = front.as_ref().is_some_and(|front| front.pid == std::process::id());
-    let step_showing = lock(&dogear.pending).as_ref().is_some_and(|pending| pending.reading);
+    let showing = lock(&dogear.pending).as_ref().and_then(Pending::showing);
     // Without the keyboard it's given that instead. Another window of Dogear's can have it.
     let has_keys = front.as_ref().is_some_and(|front| windows::is_note(app, front.hwnd));
-    if step_showing && has_keys && wanted == Wanted::Plan {
+    if showing == Some(wanted) && has_keys {
         discard(app);
         return Ok(());
     }
     let writing = lock(&dogear.pending)
         .as_ref()
-        // From somewhere else it's about what's there now, and a step has nothing typed in it to lose.
-        .filter(|_| !step_showing || ours)
+        // From somewhere else it's about what's there now, and a step has nothing typed in it to lose. Nor has a page.
+        .filter(|_| showing.is_none() || ours)
         .map(|pending| (pending.target.hwnd, pending.pressed, pending.needs()));
     if let Some((hwnd, first, needs)) = writing {
         // Pressed again in the note box, or before it was ready to type in.
@@ -97,18 +105,20 @@ fn pressed_in(
     if ours {
         return Ok(());
     }
-    // The desktop and the taskbar aren't an app, so there's no note about them. You can read a step there.
-    let target = front.filter(|front| wanted == Wanted::Plan || front.exe != "explorer.exe");
-    match target.or_else(|| (wanted == Wanted::Plan).then(Target::none)) {
+    // The desktop and the taskbar aren't an app, so there's no note about them. You can read a step or a page there.
+    let target = front.filter(|front| wanted.reads() || front.exe != "explorer.exe");
+    match target.or_else(|| wanted.reads().then(Target::none)) {
         Some(target) => open(app, dogear, target, wanted, (now, pressed)),
         None => Ok(()),
     }
 }
 
-/// From an image to a video, or back. From a step, to a note about it.
+/// From an image to a video, or back. From a step or a page, to a note about it, or to the other of the two.
 fn switch(app: &AppHandle, dogear: &Dogear, wanted: Wanted) {
     if let Some(pending) = lock(&dogear.pending).as_mut() {
-        if pending.reading && wanted != Wanted::Plan {
+        if pending.reading && wanted.reads() {
+            wiki_box::turn_to(app, dogear, pending, wanted);
+        } else if pending.reading {
             write_on(app, dogear, pending, false);
             pending.video = wanted == Wanted::Video && pending.project.is_some();
         } else {
@@ -121,7 +131,11 @@ fn switch(app: &AppHandle, dogear: &Dogear, wanted: Wanted) {
 /// From the step to a note about it. It's about how the app is now, so if you did something there since the box opened,
 /// what was kept then is too old.
 pub fn write_on(app: &AppHandle, dogear: &Dogear, pending: &mut Pending, wrong: bool) {
-    step_box::write(&dogear.store, pending, wrong);
+    if pending.wiki.is_some() {
+        pending.write_on_page();
+    } else {
+        step_box::write(&dogear.store, pending, wrong);
+    }
     let is_late = std::mem::take(&mut pending.still_to_come);
     if std::mem::take(&mut pending.went_on) && pending.project.is_some() {
         pending.pressed = Local::now();
@@ -171,8 +185,8 @@ pub fn fit_note(app: AppHandle, dogear: State<'_, Dogear>, height: f64) {
     windows::shape_note(&app);
 }
 
-/// Keeps what's needed for either an image or a video, and opens the note box. A step that's showing already stays as it is
-/// and gets the keyboard at once. What's kept is from now.
+/// Keeps what's needed for either an image or a video, and opens the note box. A step or a page that's showing already stays
+/// as it is and gets the keyboard at once. What's kept is from now.
 fn open(
     app: &AppHandle,
     dogear: &Dogear,
@@ -181,12 +195,11 @@ fn open(
     (now, pressed): (Instant, DateTime<Local>),
 ) -> Result<()> {
     let hwnd = target.hwnd;
-    let showing = lock(&dogear.pending).as_mut().filter(|pending| pending.reading).map(|pending| {
+    let showing = lock(&dogear.pending).as_mut().filter(|pending| pending.reading).and_then(|pending| {
         // If you're quicker than this, a note takes what it needs by itself.
         pending.went_on = true;
-        pending.number
+        (pending.showing() == Some(wanted)).then_some(pending.number)
     });
-    let showing = showing.filter(|_| wanted == Wanted::Plan);
     if showing.is_some() {
         windows::show_note(app, target::place(hwnd), Room::Small)?;
     }
@@ -198,13 +211,16 @@ fn open(
         .then(|| step_box::ready_step(&dogear.store, &dogear.ready, project.as_deref()))
         .flatten();
     let is_ready = ready.is_some();
-    let mut step = ready.or_else(|| step_box::step_for(&dogear.store, project.as_deref(), wanted));
+    let wiki = (wanted == Wanted::Wiki).then(|| wiki_box::over(dogear, project.as_deref())).flatten();
+    let step_for = || step_box::step_for(&dogear.store, project.as_deref(), wanted);
+    let mut step = if wanted == Wanted::Wiki { None } else { ready.or_else(step_for) };
     if let Some(step) = step.as_mut().filter(|step| step.is_in(&lock(&dogear.shown))) {
         step.aside = false;
     }
-    if wanted == Wanted::Plan && step.is_none() {
+    if wanted.reads() && step.is_none() && wiki.is_none() {
         return Ok(());
     }
+    let page = wiki_box::page_for(app, dogear, project.as_deref(), step.as_ref());
     let mut pending = Pending {
         number: showing.unwrap_or_else(|| pressed.timestamp_millis()),
         target,
@@ -218,7 +234,10 @@ fn open(
         problem: String::new(),
         drawing: false,
         step,
-        reading: wanted == Wanted::Plan,
+        reading: wanted.reads(),
+        wiki,
+        page,
+        choosing: false,
         went_on: false,
         still_to_come: false,
         offline: false,
@@ -264,69 +283,6 @@ fn open(
     Ok(())
 }
 
-/// The picture for a note about the step, unless you've gone on to a note already, which took its own.
-fn late_still(app: &AppHandle, hwnd: isize, number: i64) {
-    let still = capture::still(hwnd);
-    let dogear = app.state::<Dogear>();
-    if let Some(pending) = lock(&dogear.pending).as_mut().filter(|it| it.number == number && it.still_to_come) {
-        pending.still_to_come = false;
-        pending.has_still(still);
-    }
-}
-
-/// Keeps how the app is now: its picture, its last seconds, and what it says about itself.
-fn keep(app: &AppHandle, dogear: &Dogear, pending: &mut Pending, settings: &Settings, now: Instant) {
-    if keep_all_but_still(app, dogear, pending, settings, now) {
-        pending.take_still();
-    }
-}
-
-/// The same without its picture. False if there can't be one, as recording is paused.
-fn keep_all_but_still(
-    app: &AppHandle,
-    dogear: &Dogear,
-    pending: &mut Pending,
-    settings: &Settings,
-    now: Instant,
-) -> bool {
-    (pending.kept, pending.whole, pending.told) = (Kept::default(), None, Told::default());
-    (pending.no_clip, pending.problem) = (String::new(), String::new());
-    if settings.paused {
-        pending.problem = PAUSED.into();
-        return false;
-    }
-    let (hwnd, pid) = (pending.target.hwnd, pending.target.pid);
-    let told = thread::spawn(move || told::live_folder().map(|live| told::by(&live, pid)));
-    let wanted = Duration::from_secs(settings.seconds);
-    let recorded = dogear.recorder.recorded(hwnd);
-    if let Some(recorded) = &recorded {
-        (pending.kept.frames, pending.kept.length) = recorded.clip(now, wanted);
-    }
-    pending.whole = Some(whole(app.clone(), hwnd, recorded, now, wanted));
-    let recorded = if pending.kept.frames.is_empty() { Duration::ZERO } else { pending.kept.length };
-    pending.no_clip = cut_short(recorded, wanted);
-    pending.told = told.join().ok().flatten().unwrap_or_default();
-    true
-}
-
-/// The clip with the seconds after the shortcut too. What happens next is often the point, and
-/// the app goes on being recorded while you type.
-fn whole(
-    app: AppHandle,
-    hwnd: isize,
-    recorded: Option<Recorded>,
-    pressed: Instant,
-    before: Duration,
-) -> JoinHandle<(Vec<ClipFrame>, Duration)> {
-    thread::spawn(move || {
-        let end = pressed + AFTER;
-        thread::sleep(end.saturating_duration_since(Instant::now()));
-        // The recording may only have started after the shortcut.
-        let recorded = recorded.or_else(|| app.state::<Dogear>().recorder.recorded(hwnd));
-        recorded.map(|recorded| recorded.clip(end, before + AFTER)).unwrap_or_default()
-    })
-}
-
 #[tauri::command(async)]
 pub fn note_box(app: AppHandle, dogear: State<'_, Dogear>) -> Option<View> {
     let settings = dogear.settings();
@@ -337,10 +293,10 @@ pub fn note_box(app: AppHandle, dogear: State<'_, Dogear>) -> Option<View> {
     view.map(|view| with_talk(&app, &dogear, view))
 }
 
-/// Says if you can talk, and gets ready for it, unless it's a step that's showing.
+/// Says if you can talk, and gets ready for it, unless there's something to read.
 fn with_talk(app: &AppHandle, dogear: &Dogear, mut view: View) -> View {
     view.talk = speech::is_on(dogear.store.root());
-    if view.talk && view.plan.is_none() {
+    if view.talk && view.plan.is_none() && view.wiki.is_none() {
         let app = app.clone();
         thread::spawn(move || app.state::<Dogear>().speech.get_ready(&app));
     }

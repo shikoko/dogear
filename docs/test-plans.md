@@ -111,6 +111,11 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
     each of them answers every step. The results say what everyone answered. Where they don't agree, they choose whose answer
     counts, so follow that one.
   - They can choose somebody else themselves, and that counts more.
+- **`Page:` says which page of the project's wiki the plan is about,** by the page's own name: `Page: windmill`. It goes
+  under the title. `list_pages` gives the names. The person can open the page from the plan, and the page shows how the plan
+  went.
+  - A step that's about another page ends with `[page: old-mill]`.
+  - A note they make at a step belongs to the step's page, or else to the plan's.
 - **One to three sentences under that say what the build is about:** what's new in it, and what to look at most. Dogear
   shows them on a page before the first step, large and with a picture from one of their notes. That page counts the steps,
   the questions and the notes by itself, so don't write those down. After a new build, say what's new in that one.

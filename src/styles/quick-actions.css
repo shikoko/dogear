@@ -1,0 +1,77 @@
+/* A page's buttons. In a small window they stay at the bottom of the page. */
+.quick-actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  /* Many of them leave room for the page. */
+  max-height: 32vh;
+  margin: 0;
+  padding: 12px 22px 22px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+}
+
+/* There they need no heading. */
+.quick-actions h2 {
+  display: none;
+}
+
+.quick-actions .pixel {
+  max-width: 100%;
+}
+
+.quick-actions .pixel .caps {
+  overflow: hidden;
+  padding: 5px 0;
+  text-overflow: ellipsis;
+}
+
+.quick-actions .pixel :is(kbd, .dots) {
+  flex: none;
+}
+
+/* As wide as its number. */
+.quick-actions .pixel .dots {
+  margin: 0 3px;
+}
+
+.quick-actions .pixel.is-worked .dots {
+  color: var(--fixed);
+}
+
+.quick-actions p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.quick-actions .asks {
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.quick-actions .why-not {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--danger-text);
+}
+
+/* Beside the page, one under the other. */
+@container (min-width: 620px) {
+  .quick-actions {
+    position: static;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    margin-top: 22px;
+  }
+
+  .quick-actions h2 {
+    display: block;
+    flex: 1 0 100%;
+    margin: 0 0 2px;
+  }
+
+  .quick-actions .pixel[title] {
+    flex: 1 0 100%;
+  }
+}

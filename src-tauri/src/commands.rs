@@ -119,3 +119,9 @@ pub fn set_video_shortcut(app: AppHandle, shortcut: String) -> Result<()> {
 pub fn set_plan_shortcut(app: AppHandle, shortcut: String) -> Result<()> {
     shortcut::change(&app, &shortcut, Which::Plan)
 }
+
+/// The same.
+#[tauri::command(async)]
+pub fn set_wiki_shortcut(app: AppHandle, shortcut: String) -> Result<()> {
+    shortcut::change(&app, &shortcut, Which::Wiki)
+}

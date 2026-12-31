@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   setShortcut: vi.fn(),
   setVideoShortcut: vi.fn(),
   setPlanShortcut: vi.fn(),
+  setWikiShortcut: vi.fn(),
   onShortcut: vi.fn(),
   checkForUpdate: vi.fn(),
   restartToUpdate: vi.fn(),
@@ -32,11 +33,12 @@ vi.mock("./cloudApi", () => ({ cloudCopy, onCloudCopy: async () => () => {} }));
 vi.mock("./speechApi", () => ({ speaking: async () => null, onSpeaking: async () => () => {} }));
 vi.mock("./planApi", () => ({ plans: async () => [], backToStep: vi.fn() }));
 vi.mock("./filmApi", () => ({ films: async () => [] }));
+vi.mock("./wikiApi", () => ({ pages: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("./usePeople");
 
 const NOW: Overview = {
-  settings: { shortcut: "Ctrl+F9", videoShortcut: "", planShortcut: "Alt+A", seconds: 10, paused: false, apps: [{ exe: "lantern.exe", project: "Lantern" }], names: {}, autoUpdate: true, spokenNames: [] },
+  settings: { shortcut: "Ctrl+F9", videoShortcut: "", planShortcut: "Alt+A", wikiShortcut: "Alt+X", seconds: 10, paused: false, apps: [{ exe: "lantern.exe", project: "Lantern" }], names: {}, autoUpdate: true, spokenNames: [] },
   folder: "C:\\Users\\you\\Dogear",
   recording: null,
   waitingFor: null,
@@ -219,7 +221,7 @@ describe("settings", () => {
     expect(api.setVideoShortcut).toHaveBeenLastCalledWith("Alt+W");
   });
 
-  it("changes the test plan shortcut, says why if it can't, and turns it off", async () => {
+  it("changes the shortcuts for the test plan and the wiki, says why if it can't, and turns them off", async () => {
     api.setPlanShortcut.mockRejectedValueOnce("Ctrl+F9 is already the shortcut for a note. Choose another one.");
     await openSettings("Making a note");
     await userEvent.click(screen.getByRole("button", { name: /^Test plan shortcut: Alt\+A/ }));
@@ -227,10 +229,14 @@ describe("settings", () => {
     expect(api.setPlanShortcut).toHaveBeenCalledWith("Ctrl+F9");
     expect((await screen.findByRole("alert")).textContent).toContain("already the shortcut for a note");
     api.overview.mockResolvedValue({ ...NOW, settings: { ...NOW.settings, planShortcut: "" } });
-    await userEvent.click(screen.getByRole("button", { name: "Turn it off" }));
+    const own = within(screen.getByRole("group", { name: "Test plan shortcut" }));
+    await userEvent.click(own.getByRole("button", { name: "Turn it off" }));
     expect(api.setPlanShortcut).toHaveBeenLastCalledWith("");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Turn it off" })).toBeNull();
+    expect(own.queryByRole("button", { name: "Turn it off" })).toBeNull();
+    const wiki = within(screen.getByRole("group", { name: "Wiki shortcut" }));
+    await userEvent.click(wiki.getByRole("button", { name: "Turn it off" }));
+    expect(api.setWikiShortcut).toHaveBeenLastCalledWith("");
   });
 });
 

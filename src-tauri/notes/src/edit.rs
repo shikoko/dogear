@@ -43,6 +43,14 @@ impl Store {
         })
     }
 
+    /// Puts the note on another page of the project's wiki, or on none. Claude has nothing to do again for it.
+    pub fn put_on_page(&self, project: &str, id: &str, page: &str) -> Result<()> {
+        if !page.is_empty() {
+            self.page_file(project, page)?;
+        }
+        self.change_page(project, id, |note| note.page = page.into())
+    }
+
     /// Changes what you added, by its number, or removes it if there's no text.
     pub fn edit_added(&self, project: &str, id: &str, at: usize, text: &str) -> Result<()> {
         self.rewrite(project, id, |note| {
@@ -179,5 +187,17 @@ mod tests {
         fs::write(folder.path().join("Town/plans/rain.md"), "# Rain\n\n- Look at the rain [id: rain]\n").unwrap();
         store.edit("Town", &id, "It snows inside").unwrap();
         assert_eq!(store.plan("Town", "rain").unwrap().answers["rain"].text, "It snows inside");
+    }
+
+    #[test]
+    fn a_note_goes_to_another_page_or_to_none() {
+        let (_folder, store, made) = made("The rope is too short");
+        store.put_page("Town", "# Well\nPage: well\nKind: Places", &[], Local::now()).unwrap();
+        store.put_on_page("Town", &made.id, "well").unwrap();
+        assert_eq!(store.one("Town", &made.id).unwrap().note.page, "well");
+        assert!(fs::read_to_string(made.folder.join("note.md")).unwrap().contains("`../pages/well.md`"));
+        assert!(store.put_on_page("Town", &made.id, "mill").is_err(), "there's no such page");
+        store.put_on_page("Town", &made.id, "").unwrap();
+        assert_eq!(store.one("Town", &made.id).unwrap().note.page, "");
     }
 }

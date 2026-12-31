@@ -21,6 +21,7 @@ pub(super) enum Whose {
     Plan(String),
     Answers(String),
     Film(String),
+    Page(String),
     Note(String),
 }
 
@@ -32,6 +33,7 @@ impl Whose {
             Place::Plan(_) | Place::Earlier(..) => Self::Plan(name),
             Place::Answers(_) | Place::Runs(_) | Place::PlanPicture(..) => Self::Answers(name),
             Place::Film(_) | Place::FilmFile(..) => Self::Film(name),
+            Place::Page(_) | Place::AboutPage(_) | Place::PagePicture(..) => Self::Page(name),
         }
     }
 }
@@ -118,6 +120,26 @@ pub(super) fn bundles(store: &Store, project: &str, seen: &Seen) -> Result<(Vec<
             }
         }
         items.push(Item::words(path("film.json"), text));
+        all.push(Bundle { whose, items, missing });
+    }
+    for page in store.pages_of(project) {
+        let (name, whose) = (&page.page.name, Whose::Page(page.page.name.clone()));
+        let text = words(&store.place(project, Place::Page(name)))?.filter(|_| page.unreadable.is_empty());
+        let (Some(text), Some(about)) = (text, words(&store.place(project, Place::AboutPage(name)))?) else {
+            unreadable.push(whose);
+            continue;
+        };
+        let (mut items, mut missing) = (Vec::new(), Vec::new());
+        for picture in &page.page.pictures {
+            let path = Place::PagePicture(name, &picture.file).path();
+            let at = path.rsplit_once('/').map_or("", |(folder, _)| folder);
+            match file(&page.pictures_in, at, &picture.file, false) {
+                Some(its) => items.extend(its),
+                None => missing.push(path),
+            }
+        }
+        items.push(Item::words(Place::AboutPage(name).path(), about));
+        items.push(Item::words(Place::Page(name).path(), text));
         all.push(Bundle { whose, items, missing });
     }
     // A name that no other PC would take.

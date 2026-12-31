@@ -29,6 +29,8 @@ pub struct Settings {
     pub video_shortcut: String,
     /// What shows the step of the test plan you're on. Empty if you don't want one.
     pub plan_shortcut: String,
+    /// What shows the project's wiki over the app. Empty if you don't want one.
+    pub wiki_shortcut: String,
     pub seconds: u64,
     pub paused: bool,
     pub apps: Vec<AppRule>,
@@ -50,6 +52,7 @@ impl Default for Settings {
             shortcut: "Alt+Q".into(),
             video_shortcut: String::new(),
             plan_shortcut: "Alt+A".into(),
+            wiki_shortcut: "Alt+X".into(),
             seconds: 10,
             paused: false,
             apps: Vec::new(),
@@ -126,9 +129,13 @@ impl Settings {
 
     fn sensible(mut self) -> Self {
         self.seconds = self.seconds.clamp(SHORTEST, LONGEST);
-        // From before there were test plans, when you could have chosen the same keys for something else.
-        if [&self.shortcut, &self.video_shortcut].iter().any(|keys| keys.eq_ignore_ascii_case(&self.plan_shortcut)) {
+        // From before there were test plans, or a wiki, when you could have chosen the same keys for something else.
+        let is_taken = |keys: &String, others: &[&String]| others.iter().any(|other| other.eq_ignore_ascii_case(keys));
+        if is_taken(&self.plan_shortcut, &[&self.shortcut, &self.video_shortcut]) {
             self.plan_shortcut.clear();
+        }
+        if is_taken(&self.wiki_shortcut, &[&self.shortcut, &self.video_shortcut, &self.plan_shortcut]) {
+            self.wiki_shortcut.clear();
         }
         self
     }

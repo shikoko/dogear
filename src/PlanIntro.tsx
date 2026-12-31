@@ -1,15 +1,17 @@
 import type { Listed, Running } from "./api";
 import { BigPicture, hasPicture, NotePicture } from "./BigPicture";
-import { PlanDots, StatusDots, StepDots } from "./dots";
+import { BookDots, PlanDots, StatusDots, StepDots } from "./dots";
 import { InLights } from "./InLights";
 import { lentTo } from "./lib/lent";
 import { checkedAt, introOf, isAgain, stateOf, stepsOf } from "./lib/plans";
 import { forEachNote } from "./lib/shared";
 import { runningFor } from "./lib/version";
 import { neededIn } from "./lib/ways";
+import { PageChip } from "./PageChip";
 import type { Plan } from "./planApi";
 import { Thumbnail } from "./Thumbnail";
 import { Tile } from "./Tile";
+import { useWiki } from "./useWiki";
 import { Wall } from "./Wall";
 import { WhoTests } from "./WhoTests";
 import { Words } from "./Words";
@@ -43,6 +45,7 @@ export function PlanIntro({ plan, others, notes, running, onStart, onTesters }: 
   const shown = checks.find(hasPicture);
   const lent = shown ? undefined : lentTo(plan, others, notes);
   const waits = <Wall shows="plan" draws dog />;
+  const hasPage = useWiki().pages.some((it) => it.project === plan.project && it.name === plan.page);
   const yours = runningFor(plan.project, plan.version, running);
   const sections = plan.sections
     .map((section) => ({ name: section.name, steps: neededIn(plan, section).filter((step) => open.includes(step)) }))
@@ -78,6 +81,11 @@ export function PlanIntro({ plan, others, notes, running, onStart, onTesters }: 
           </ul>
         </Tile>
         <WhoTests plan={plan} onChoose={onTesters} />
+        {hasPage && (
+          <Tile picture={<BookDots />} name="In the wiki">
+            <PageChip project={plan.project} name={plan.page} />
+          </Tile>
+        )}
         {again > 0 && <Tile picture={<StepDots kind="again" />} name="Test again" colour="is-again" count={again} />}
         {checks.length > 0 && (
           <Tile picture={<StatusDots status="check" />} name="Your notes" colour="status-check" count={checks.length}>

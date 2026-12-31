@@ -1,8 +1,10 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import { Chip, Label } from "./Chip";
+import { ChoosePage } from "./ChoosePage";
 import { PencilDots } from "./dots";
 import { capital, KINDS, kindOf, partOf, plain } from "./lib/labels";
+import { PageChip } from "./PageChip";
 import { PixelButton } from "./PixelButton";
 
 interface Props {
@@ -12,7 +14,7 @@ interface Props {
   change: (asked: Promise<void>) => Promise<boolean>;
 }
 
-/** What the open note is about, and a way to say it yourself. */
+/** What the open note is about, with the page of the wiki that it belongs to, and a way to say it yourself. */
 export function Labels({ listed, parts, change }: Props) {
   const [changing, setChanging] = useState(false);
   const { note } = listed;
@@ -25,6 +27,7 @@ export function Labels({ listed, parts, change }: Props) {
     <div className="labels">
       {kind && <Label words={capital(kind)} kind={kind} />}
       {part && <Label words={part} />}
+      <PageChip project={listed.project} name={note.page} />
       {waiting && <span className="wait">Claude adds the labels when it looks at your notes.</span>}
       <button type="button" className="chip quiet" title="Change the labels" onClick={() => setChanging(true)}>
         <PencilDots />
@@ -79,6 +82,7 @@ function Choose({ listed, parts, change, onEnd }: Props & { onEnd: () => void })
           ))}
         </div>
       </section>
+      <ChoosePage listed={listed} change={change} />
       <section aria-label="Part">
         <h2>Part</h2>
         {parts.length > 0 && (

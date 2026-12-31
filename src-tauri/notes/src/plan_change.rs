@@ -254,6 +254,9 @@ pub(crate) fn make(draft: &mut Draft, at: usize, change: &Change) -> std::result
             if new.again.is_empty() && !old.again.is_empty() {
                 marks += &format!(" [again: {}]", old.again);
             }
+            if new.page.is_empty() && !old.page.is_empty() {
+                marks += &format!(" [page: {}]", old.page);
+            }
             draft.put_step(at, old.lines.clone(), old.lines.start, (&change.step, &new), &marks)
         }
         Action::Add => {

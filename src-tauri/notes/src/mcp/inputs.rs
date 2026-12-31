@@ -66,6 +66,8 @@ pub struct ListNotes {
     pub kind: Option<Kind>,
     /// Only notes about this part of the app, as the notes have it.
     pub part: Option<String>,
+    /// Only notes that belong to this page of the project's wiki, by its name as `list_pages` gives it.
+    pub page: Option<String>,
     /// How many to pass over, to see older ones.
     pub skip: usize,
 }
@@ -162,6 +164,10 @@ pub struct SendPlan {
     /// A step that checks several notes is one step for the person. They see all of those notes in it, and one answer says
     /// that they're fixed. They can also say that only one of them is still wrong, so `read_results` has a line for each
     /// note. So when one place shows several fixes, put those notes in one step instead of writing it again for each.
+    ///
+    /// If the project has a wiki (`list_pages`), say which page the plan is about on a line under its title, like `Page:
+    /// windmill`. A step about another page ends with `[page: old-mill]`. The notes they make there belong to that page, and
+    /// it shows how the plan went.
     ///
     /// Whenever they have to commit something, give that a step with `Commit:` and the branch's name under it. `Files:` can
     /// say what goes in, in a few words, and `Message:` the commit's message.

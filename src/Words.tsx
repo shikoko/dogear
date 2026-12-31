@@ -1,6 +1,18 @@
 import { Fragment } from "react";
-import { inParts } from "./lib/plans";
+import { PageLink } from "./PageLink";
+import { bitsOf } from "./lib/links";
 
-/** What Claude wrote, with what it put between backticks as code. */
+/** What Claude wrote, with what it put between backticks as code, and links to pages of the wiki. */
 export const Words = ({ text }: { text: string }) =>
-  inParts(text).map(({ words, code }, index) => (code ? <code key={index}>{words}</code> : <Fragment key={index}>{words}</Fragment>));
+  bitsOf(text).map((bit, index) => {
+    if (bit.is === "code") return <code key={index}>{bit.text}</code>;
+    if (bit.is === "link") return <PageLink key={index} {...bit} />;
+    if (bit.is === "strong") {
+      return (
+        <b key={index}>
+          <Words text={bit.text} />
+        </b>
+      );
+    }
+    return <Fragment key={index}>{bit.text}</Fragment>;
+  });

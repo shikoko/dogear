@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as api from "./api";
 import { type Film, films as readFilms } from "./filmApi";
 import { type Plan, plans as readPlans } from "./planApi";
+import { type Page, pages as readPages } from "./wikiApi";
 
 /** Everything the notebook shows, read again whenever the app says something changed. */
 export function useNotebook() {
@@ -9,6 +10,7 @@ export function useNotebook() {
   const [notes, setNotes] = useState<api.Listed[] | null>(null);
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [films, setFilms] = useState<Film[]>([]);
+  const [pages, setPages] = useState<Page[]>([]);
   const [fixed, setFixed] = useState<api.Fixed[]>([]);
   const [problem, setProblem] = useState("");
   const [uncounted, setUncounted] = useState("");
@@ -21,11 +23,12 @@ export function useNotebook() {
       broken = String(reason);
       return [];
     });
-    const [now, notes, plans, films, fixed] = await Promise.all([api.overview(), api.notes(), readPlans(), readFilms(), counted]);
+    const [now, notes, plans, films, pages, fixed] = await Promise.all([api.overview(), api.notes(), readPlans(), readFilms(), readPages(), counted]);
     setNow(now);
     setNotes(notes);
     setPlans(plans);
     setFilms(films);
+    setPages(pages);
     setFixed(fixed);
     setUncounted(broken);
   }, []);
@@ -51,5 +54,5 @@ export function useNotebook() {
     [load],
   );
 
-  return { now, notes, plans, films, fixed, problem, uncounted, change };
+  return { now, notes, plans, films, pages, fixed, problem, uncounted, change };
 }

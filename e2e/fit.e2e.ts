@@ -111,6 +111,8 @@ test("the box always shows, and has its new size as soon as its new step", async
   });
   await page.keyboard.press("ArrowRight");
   await shows(page, "Walk past a full queue");
+  // It has to be drawn once before the next key.
+  await page.waitForFunction(() => (window as unknown as { seen: string[] }).seen.length > 1);
   // The shortcut again, from the app: it's asked for again, with the same step.
   await page.evaluate(() => (window as unknown as { tell: (event: string) => void }).tell("note-box"));
   await page.keyboard.press("ArrowLeft");

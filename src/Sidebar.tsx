@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Listed, Status } from "./api";
-import { BarsDots, HomeDots, PeopleDots, StatusDots } from "./dots";
+import { BarsDots, BookDots, HomeDots, PeopleDots, StatusDots } from "./dots";
 import type { Film } from "./filmApi";
 import { FilmList } from "./FilmList";
 import { AllIcon, PlusIcon } from "./icons";
@@ -18,6 +18,10 @@ interface Props {
   /** How many are in the project. 0 if it's only yours, and null for all the projects together. */
   people: number | null;
   onOverall: (page: Overall) => void;
+  /** How many of the wiki's pages are new or changed. Null if it has none at all. */
+  wiki: number | null;
+  wikiOn: boolean;
+  onWiki: () => void;
   /** The project's, or everyone's. */
   notes: Listed[];
   /** Which notes are showing: null for all of them, and undefined while something else is. */
@@ -39,7 +43,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function Sidebar({ overall, people, onOverall, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children, ...film }: Props) {
+export function Sidebar({ overall, people, onOverall, wiki, wikiOn, onWiki, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children, ...film }: Props) {
   return (
     <nav className="sidebar" aria-label="Notebook">
       {children}
@@ -52,6 +56,11 @@ export function Sidebar({ overall, people, onOverall, notes, status, onStatus, p
       {people !== null && (
         <Item on={overall === "people"} onClick={() => onOverall("people")}>
           <PeopleDots /> <b>People</b> {people > 0 && <span>{people}</span>}
+        </Item>
+      )}
+      {wiki !== null && (
+        <Item on={wikiOn} onClick={onWiki}>
+          <BookDots /> <b>Wiki</b> {wiki > 0 && <span title="New or changed">{wiki}</span>}
         </Item>
       )}
       <h2>Test plans</h2>

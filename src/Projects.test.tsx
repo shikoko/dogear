@@ -12,6 +12,7 @@ vi.mock("./api", () => api);
 vi.mock("./cloudApi", () => ({ cloudCopy: () => new Promise(() => {}), onCloudCopy: async () => () => {} }));
 vi.mock("./planApi", () => planApi);
 vi.mock("./filmApi", () => ({ films: async () => [] }));
+vi.mock("./wikiApi", () => ({ pages: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
 vi.mock("./usePeople");

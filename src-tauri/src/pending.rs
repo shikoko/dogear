@@ -11,7 +11,7 @@ use crate::capture;
 use crate::clip;
 use crate::error::Result;
 use crate::marks::Still;
-use crate::note::Note;
+use crate::note::{Note, words};
 use crate::note_box::Wanted;
 use crate::performance::Performance;
 use crate::plans::ListedPlan;
@@ -22,7 +22,8 @@ use crate::save::{Kept, LOG};
 use crate::settings::Settings;
 use crate::store::Listed;
 use crate::target::Target;
-use crate::told::Told;
+use crate::told::{self, Told};
+use crate::wiki_box::OnWiki;
 use crate::windows::Room;
 
 pub const PAUSED: &str = "Recording was paused, so there's no image or video.";
@@ -46,6 +47,8 @@ pub struct OnStep {
     pub wrong: bool,
     /// The step was showing before, so Escape goes back to it.
     pub shown: bool,
+    /// The page of the wiki that it's about, or that the plan is about.
+    pub page: String,
 }
 
 /// A note that's being written.
@@ -69,8 +72,14 @@ pub struct Pending {
     pub drawing: bool,
     /// The step you're on, if you're testing a plan.
     pub step: Option<OnStep>,
-    /// The step is what's showing. You aren't typing a note, or not yet.
+    /// The step is what's showing, or the wiki. You aren't typing a note, or not yet.
     pub reading: bool,
+    /// The wiki is what's showing, or what the note began from.
+    pub wiki: Option<OnWiki>,
+    /// The page of a project's wiki that the note belongs to: the project, and the page's name.
+    pub page: Option<(String, String)>,
+    /// You're choosing another page for it.
+    pub choosing: bool,
     /// You did something in the app from the step, so what's kept is from before that.
     pub went_on: bool,
     /// The step showed before the app's picture was there. It comes by itself, or once you write a note.
@@ -82,12 +91,17 @@ pub struct Pending {
 impl OnStep {
     /// Where you are in a plan. Before you've begun it, a note is about something else.
     pub fn of(plan: ListedPlan) -> Self {
-        let (place, aside) = (plan.place_of_note(&plan.on), !plan.begun);
-        Self { place, aside, project: plan.project, plan: plan.name, key: plan.on, ..Self::default() }
+        let (place, aside, page) = (plan.place_of_note(&plan.on), !plan.begun, plan.page_at(&plan.on).to_string());
+        Self { place, aside, page, project: plan.project, plan: plan.name, key: plan.on, ..Self::default() }
     }
 
     pub fn is_in(&self, plan: &(String, String)) -> bool {
         (&self.project, &self.plan) == (&plan.0, &plan.1)
+    }
+
+    /// The page that a note about it belongs to.
+    pub fn its_page(&self) -> Option<(String, String)> {
+        (!self.page.is_empty()).then(|| (self.project.clone(), self.page.clone()))
     }
 
     /// What you're typing is about the step.
@@ -127,8 +141,20 @@ pub struct View {
     aside: bool,
     /// It says what's wrong at that one.
     wrong: bool,
-    /// Escape goes back to the step.
+    /// Escape goes back to the step, or to the wiki.
     back: bool,
+    /// The wiki, while that's what's showing.
+    pub wiki: Option<OnWiki>,
+    /// The page that the note belongs to, by its name, and what it's called. Empty if it has none.
+    pub page: String,
+    pub page_title: String,
+    /// The project whose pages there are to choose from. Empty if it has none.
+    pub pages_of: String,
+    choosing: bool,
+    /// Where you are in the app, as it calls that. Its pages come first.
+    area: String,
+    /// What shows the wiki, and what begins to choose a page while you write. Empty if there's no such shortcut.
+    pub wiki_shortcut: String,
     /// You can hold a key and talk.
     pub talk: bool,
     /// The version of the plan's app, in its own words, if that's in front and says it.
@@ -161,28 +187,54 @@ impl Pending {
             Wanted::Image => false,
             // At a step nobody asks to add the app.
             Wanted::Video => self.project.is_some() || self.step.is_none(),
-            Wanted::Plan => self.video,
+            Wanted::Plan | Wanted::Wiki => self.video,
         };
+        self.choosing = wanted == Wanted::Wiki && !self.reading && !self.choosing;
         // What's wrong at a step is always about it.
         if let Some(step) = self.step.as_mut().filter(|step| wanted == Wanted::Plan && !self.reading && !step.wrong) {
             step.aside = !step.aside && !step.place.is_empty();
+            if !step.aside && self.page.is_none() {
+                self.page = step.its_page();
+            }
         }
     }
 
-    /// From the step to a note about it, on the step you're on now.
-    pub fn write(&mut self, key: String, place: String, wrong: bool) {
+    /// What there is to read in the box. None while you write a note.
+    pub fn showing(&self) -> Option<Wanted> {
+        self.reading.then_some(if self.wiki.is_some() { Wanted::Wiki } else { Wanted::Plan })
+    }
+
+    /// From the wiki to a note, on the page that's open.
+    pub fn write_on_page(&mut self) {
+        let Some(wiki) = &self.wiki else { return };
+        (self.reading, self.video, self.step) = (false, false, None);
+        self.page = (!wiki.page.is_empty()).then(|| (wiki.project.clone(), wiki.page.clone()));
+    }
+
+    /// The page that the note belongs to. The one that your test plan is about has nothing to do with another app.
+    pub fn its_page(&self) -> Option<&(String, String)> {
+        let own = self.project.as_ref().filter(|_| self.step.as_ref().is_some_and(|step| step.aside));
+        self.page.as_ref().filter(|(project, _)| own.is_none_or(|own| own == project))
+    }
+
+    /// From the step to a note about it.
+    pub fn write(&mut self, wrong: bool) {
         self.reading = false;
         self.video = false;
         if let Some(step) = self.step.as_mut() {
-            (step.key, step.place, step.wrong, step.shown, step.aside) = (key, place, wrong, true, false);
+            (step.wrong, step.shown, step.aside) = (wrong, true, false);
+            self.page = step.its_page();
         }
     }
 
-    /// The project the note goes to: the plan's, at a step. One about something else goes to the project of its app.
+    /// The project the note goes to: the one of its page, or the plan's at a step. One about something else goes to the
+    /// project of its app.
     pub fn goes_to(&self) -> Option<&str> {
         let own = self.project.as_deref();
+        let page = self.its_page().map(|(project, _)| project.as_str());
         let step = self.step.as_ref().filter(|step| !step.aside || own.is_none());
-        step.map(|step| step.project.as_str()).or(own)
+        let wiki = || self.wiki.as_ref().map(|wiki| wiki.project.as_str());
+        page.or(step.map(|step| step.project.as_str())).or(own).or_else(wiki)
     }
 
     pub fn view(&self, settings: &Settings) -> View {
@@ -209,7 +261,14 @@ impl Pending {
             step: self.step.as_ref().map(|step| step.place.clone()).unwrap_or_default(),
             aside: self.step.as_ref().is_some_and(|step| step.aside),
             wrong: self.step.as_ref().is_some_and(|step| step.wrong),
-            back: self.step.as_ref().is_some_and(|step| step.shown),
+            back: self.wiki.is_some() || self.step.as_ref().is_some_and(|step| step.shown),
+            wiki: self.wiki.clone().filter(|_| self.reading),
+            page: self.its_page().map(|(_, page)| page.clone()).unwrap_or_default(),
+            page_title: String::new(),
+            pages_of: self.goes_to().unwrap_or_default().to_string(),
+            choosing: self.choosing,
+            area: words(self.told.place.get(told::AREA)),
+            wiki_shortcut: String::new(),
             talk: false,
             version: String::new(),
             plan_shortcut: if can_be_about_it { settings.plan_shortcut.clone() } else { String::new() },
@@ -246,6 +305,7 @@ impl Pending {
             place: self.told.place.clone(),
             plan: step.map(|step| step.plan.clone()).unwrap_or_default(),
             step: step.filter(|step| step.is_about_it()).map(|step| step.key.clone()).unwrap_or_default(),
+            page: self.its_page().map(|(_, page)| page.clone()).unwrap_or_default(),
             ..Note::default()
         }
     }
@@ -307,132 +367,5 @@ pub fn cut_short(recorded: Duration, wanted: Duration) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::thread;
-
-    fn pending(video: bool, no_clip: &str) -> Pending {
-        Pending {
-            number: 1,
-            target: Target { hwnd: 0, pid: 0, exe: "a.exe".into(), title: "A".into() },
-            pressed: Local::now(),
-            project: Some("A".into()),
-            video,
-            kept: Kept { length: Duration::from_secs(10), ..Kept::default() },
-            whole: None,
-            told: Told::default(),
-            no_clip: no_clip.into(),
-            problem: "The picture failed.".into(),
-            drawing: false,
-            step: None,
-            reading: false,
-            went_on: false,
-            still_to_come: false,
-            offline: false,
-        }
-    }
-
-    #[test]
-    fn an_image_says_nothing_about_a_clip() {
-        let note = pending(false, TOO_SOON).note("Hi");
-        assert_eq!((note.clip_seconds, note.problem.as_str()), (0.0, "The picture failed."));
-    }
-
-    #[test]
-    fn one_shortcut_switches_and_two_choose() {
-        let after = |start: bool, wanted: Wanted| {
-            let mut pending = pending(start, "");
-            pending.want(wanted);
-            pending.video
-        };
-        assert!(after(false, Wanted::Either) && !after(true, Wanted::Either));
-        assert!(after(false, Wanted::Video) && after(true, Wanted::Video));
-        assert!(!after(false, Wanted::Image) && !after(true, Wanted::Image));
-        let mut unknown = Pending { project: None, ..pending(false, "") };
-        unknown.want(Wanted::Either);
-        assert!(!unknown.video);
-    }
-
-    #[test]
-    fn a_note_at_a_step_goes_to_the_plans_project() {
-        let on = OnStep { project: "Town".into(), plan: "rain".into(), ..OnStep::default() };
-        let mut pending = Pending { project: None, step: Some(on), reading: true, ..pending(false, "") };
-        pending.write("look".into(), "Step 2 of 5".into(), true);
-        pending.want(Wanted::Video);
-        let view = pending.view(&Settings::default());
-        assert!(!pending.video && !pending.reading && view.back);
-        assert_eq!((view.project.as_deref(), view.step.as_str()), (Some("Town"), "Step 2 of 5"));
-        let named = Settings { names: [("Town".into(), "Lantern Town".into())].into(), ..Settings::default() };
-        assert_eq!((pending.view(&named).project.as_deref(), pending.goes_to()), (Some("Lantern Town"), Some("Town")));
-        let note = pending.note("Dry");
-        assert_eq!((note.plan.as_str(), note.step.as_str()), ("rain", "look"));
-        pending.want(Wanted::Plan);
-        assert!(!pending.view(&Settings::default()).aside, "what's wrong at a step is about it");
-    }
-
-    #[test]
-    fn a_note_can_be_about_something_else_than_the_step() {
-        let on = OnStep { project: "Town".into(), plan: "rain".into(), key: "look".into(), ..OnStep::default() };
-        let on = OnStep { place: "Step 2 of 5".into(), ..on };
-        let mut pending = Pending { project: Some("Town".into()), step: Some(on), ..pending(false, "") };
-        let about = |pending: &Pending| {
-            let note = pending.note("Dry");
-            (pending.goes_to().unwrap().to_string(), note.plan, note.step)
-        };
-        assert_eq!(about(&pending), ("Town".into(), "rain".into(), "look".into()));
-        pending.want(Wanted::Plan);
-        assert_eq!(about(&pending), ("Town".into(), "rain".into(), String::new()));
-        let view = pending.view(&Settings::default());
-        assert!(view.aside && view.step == "Step 2 of 5" && !view.wrong);
-        // Over another app it's that one's.
-        pending.project = Some("Paint".into());
-        assert_eq!(about(&pending), ("Paint".into(), String::new(), String::new()));
-        pending.want(Wanted::Plan);
-        assert_eq!(about(&pending), ("Town".into(), "rain".into(), "look".into()));
-    }
-
-    #[test]
-    fn the_note_box_names_the_shortcut_that_switches() {
-        let shown = |video: bool, settings: &Settings| {
-            let view = pending(video, "").view(settings);
-            (view.shortcut, view.again)
-        };
-        let one = Settings::default();
-        assert_eq!((shown(false, &one), shown(true, &one)), (("Alt+Q".into(), true), ("Alt+Q".into(), true)));
-        let two = Settings { video_shortcut: "Alt+W".into(), ..one };
-        assert_eq!((shown(false, &two), shown(true, &two)), (("Alt+W".into(), false), ("Alt+Q".into(), false)));
-    }
-
-    #[test]
-    fn a_video_goes_on_after_the_shortcut() {
-        let after = |seconds| {
-            let mut pending = pending(true, "");
-            pending.whole = Some(thread::spawn(move || (Vec::new(), Duration::from_secs(seconds))));
-            let kept = pending.finished();
-            (kept.length.as_secs(), kept.after.as_secs())
-        };
-        assert_eq!(after(13), (13, 3));
-        assert_eq!(after(0), (10, 0));
-    }
-
-    #[test]
-    fn what_is_said_about_a_fix_has_how_fast_the_app_ran_too() {
-        let place = [("gpuMs".to_string(), 15.6.into()), ("level".to_string(), "Town".into())].into_iter().collect();
-        let mut pending = Pending { told: Told { place, ..Told::default() }, ..pending(false, "") };
-        assert_eq!(pending.so_far().performance.in_words(), "GPU 15.6 ms");
-        assert_eq!(pending.note("Slow").place.len(), 2);
-    }
-
-    #[test]
-    fn a_short_video_says_why() {
-        let after = |ms| cut_short(Duration::from_millis(ms), Duration::from_secs(10));
-        assert_eq!((after(10_000).as_str(), after(9_200).as_str(), after(300).as_str()), ("", "", TOO_SOON));
-        assert!(after(2_080).contains("for 2 seconds,") && after(1_000).contains("for 1 second,"));
-    }
-
-    #[test]
-    fn a_video_says_why_it_has_no_clip() {
-        assert_eq!(pending(true, "").note("Hi").clip_seconds, 10.0);
-        assert_eq!(pending(true, TOO_SOON).note("Hi").problem, format!("{TOO_SOON} The picture failed."));
-    }
-}
+#[path = "pending_tests.rs"]
+mod tests;

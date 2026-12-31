@@ -1,6 +1,8 @@
 import { CopyDots, PlayDots, StepDots } from "./dots";
 import { RunDots } from "./RunState";
 import { type Numbers, SAID } from "./useNumbers";
+import "./styles/open-note.css";
+import "./styles/plan.css";
 import "./styles/in-app.css";
 
 interface Props {

@@ -18,6 +18,8 @@ export interface Settings {
   videoShortcut: string;
   /** Shows the step of the test plan you're on. Empty if you don't want one. */
   planShortcut: string;
+  /** Shows the project's wiki over the app. Empty if you don't want one. */
+  wikiShortcut: string;
   seconds: number;
   paused: boolean;
   apps: AppRule[];
@@ -72,6 +74,15 @@ export interface Update {
   problem: string;
 }
 
+/** Where you are in a wiki, in the small box (wiki_box.rs). */
+export interface OnWiki {
+  project: string;
+  /** The page that's open, by its name. Empty if it's the list. */
+  page: string;
+  /** Where you are in the app, as it calls that. Its pages come first. */
+  area: string;
+}
+
 export interface NoteView {
   number: number;
   exe: string;
@@ -98,8 +109,21 @@ export interface NoteView {
   aside: boolean;
   /** It says what's wrong at that one. */
   wrong: boolean;
-  /** Escape goes back to the step. */
+  /** Escape goes back to the step, or to the wiki. */
   back: boolean;
+  /** Where you are in the wiki, while that's showing. Then nothing is typed yet. */
+  wiki: OnWiki | null;
+  /** The page that the note belongs to, by its name, and what it's called. Empty if there's none. */
+  page: string;
+  pageTitle: string;
+  /** The project whose pages it can belong to. Empty if there are none. */
+  pagesOf: string;
+  /** You're choosing its page. */
+  choosing: boolean;
+  /** Where you are in the app, as it calls that. Its pages come first. */
+  area: string;
+  /** Shows the wiki from any app, and chooses the page of a note. Empty if there's no such shortcut. */
+  wikiShortcut: string;
   /** You can hold Tab and talk. */
   talk: boolean;
   /** The version of the plan's app, in its own words, if that's in front and says it. */
@@ -236,6 +260,8 @@ export interface Listed {
     /** The test plan you were on, and the key of its step. */
     plan?: string;
     step?: string;
+    /** The name of the page of the wiki that it's about. */
+    page?: string;
     /** The moment of a preview film that it's about. Its picture is that one of the film. */
     film?: FilmMoment;
     /** What you drew on the picture. */
@@ -274,8 +300,10 @@ export const takeMeThere = (note: Which, stays: boolean) =>
 /** The same, to a place that a test plan's step has. */
 export const takeMeTo = (project: string, command: string, stays: boolean) =>
   unlessRefused(invoke<string | null>("take_me_to", { project, command, stays }));
-/** Has the app run a command of a test plan's step. It fails in the same way. */
-export const runInApp = (project: string, command: string) => unlessRefused(invoke<string | null>("run_in_app", { project, command }));
+/** Has the app run a command of a test plan's step or of a page of the wiki. It fails in the same way. With `sure`, you said
+ * yes when you were asked about it, and the app is told so. */
+export const runInApp = (project: string, command: string, sure = false) =>
+  unlessRefused(invoke<string | null>("run_in_app", { project, command, sure }));
 export const openNoteFolder = (note: Which) => invoke<void>("open_note_folder", which(note));
 
 export const overview = () => invoke<Overview>("overview");
@@ -294,6 +322,8 @@ export const setShortcut = (shortcut: string) => invoke<void>("set_shortcut", { 
 export const setVideoShortcut = (shortcut: string) => invoke<void>("set_video_shortcut", { shortcut });
 /** Empty for none. */
 export const setPlanShortcut = (shortcut: string) => invoke<void>("set_plan_shortcut", { shortcut });
+/** The same. */
+export const setWikiShortcut = (shortcut: string) => invoke<void>("set_wiki_shortcut", { shortcut });
 
 /** Whether an AI can use Dogear by itself (connect.rs). */
 export interface Connection {

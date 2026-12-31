@@ -1,0 +1,93 @@
+/* What an AI wrote on a page of the wiki. */
+.wiki-text {
+  display: grid;
+  gap: 10px;
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+  color: #e5e9f2;
+}
+
+.wiki-text > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.wiki-text h3 {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.wiki-text :is(ul, ol) {
+  display: grid;
+  gap: 5px;
+  padding-left: 20px;
+}
+
+/* A light, as in everything else here. */
+.wiki-text ul {
+  list-style: none;
+}
+
+.wiki-text ul li {
+  position: relative;
+}
+
+.wiki-text ul li::before {
+  position: absolute;
+  top: calc(0.5lh - 2.5px);
+  left: -16px;
+  width: 5px;
+  height: 5px;
+  content: "";
+  background: var(--accent);
+  border-radius: 1px;
+}
+
+.wiki-text li.deep {
+  margin-left: 20px;
+}
+
+.wiki-text ul li.deep::before {
+  background: var(--text-faint);
+}
+
+.wiki-text li::marker {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.wiki-text code,
+.wiki-text pre {
+  font: 500 0.88em/1.5 var(--mono);
+}
+
+.wiki-text pre {
+  padding: 10px 14px;
+  overflow-x: auto;
+  background: var(--bg-hover);
+  border-radius: 4px;
+}
+
+.wiki-text table {
+  display: block;
+  overflow-x: auto;
+  border-spacing: 0;
+}
+
+.wiki-text :is(th, td) {
+  padding: 6px 18px 6px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.wiki-text th {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.wiki-text td {
+  border-top: 1px solid var(--bg-raised);
+}

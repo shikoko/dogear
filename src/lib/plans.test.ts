@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed } from "../api";
 import { part, plan, step } from "../testPlan";
 import {
-  alongWith, canTest, commandsOf, copyResults, inParts, isAt, isWaiting, keyAt, kindOf, left, linesOf, nameOf, nextPart, notedAt, onlyWait, placeOf, SAID, saidIn, stepsOf, tally, titleOf, whyWrong, wordsOf,
+  alongWith, canTest, commandsOf, copyResults, isAt, isWaiting, keyAt, kindOf, left, linesOf, nameOf, nextPart, notedAt, onlyWait, placeOf, SAID, saidIn, stepsOf, tally, titleOf, whyWrong, wordsOf,
 } from "./plans";
 
 const api = vi.hoisted(() => ({ planResults: vi.fn(), toldResults: vi.fn() }));
@@ -85,15 +85,6 @@ describe("a plan", () => {
 
   it("calls a step by its title, if it has one", () => {
     expect([titleOf(step("Walk")), titleOf(step("Run A > B", { title: "Run B" }))]).toEqual(["Walk", "Run B"]);
-  });
-
-  it("has commands in the middle of its words", () => {
-    expect(inParts("Type `weather rain` twice")).toEqual([
-      { words: "Type ", code: false },
-      { words: "weather rain", code: true },
-      { words: " twice", code: false },
-    ]);
-    expect(inParts("It's 5` long")).toEqual([{ words: "It's 5` long", code: false }]);
   });
 });
 

@@ -15,7 +15,7 @@ use crate::settings::Settings;
 use crate::state::Dogear;
 use crate::store::Store;
 use crate::turns::lock;
-use crate::{plan_lock, plan_page, running, target, windows};
+use crate::{plan_lock, plan_page, running, target, wiki_box, windows};
 
 /// The step to show for each project that has a plan to test. It's known before you press the shortcut, as reading all the
 /// plans takes a moment.
@@ -24,20 +24,25 @@ pub struct Ready {
     /// How the plans were then.
     stamp: Option<u64>,
     steps: Vec<OnStep>,
+    /// There was a wiki, which has a shortcut of its own.
+    wiki: bool,
 }
 
-/// Reads the plans for the shortcut. False if there's none to test.
-pub fn get_ready(dogear: &Dogear) -> bool {
+/// Reads the plans for the shortcut, and looks whether there's a wiki. Says whether there's a plan to test, and whether
+/// there's a page to read.
+pub fn get_ready(dogear: &Dogear) -> (bool, bool) {
     let stamp = Some(dogear.store.plans_stamp());
     let steps: Vec<_> = dogear.store.live_plans().into_iter().map(OnStep::of).collect();
-    let is_any = !steps.is_empty();
-    *lock(&dogear.ready) = Ready { stamp, steps };
-    is_any
+    let (is_any, wiki) = (!steps.is_empty(), !dogear.store.wikis().is_empty());
+    *lock(&dogear.ready) = Ready { stamp, steps, wiki };
+    (is_any, wiki)
 }
 
-/// No plan changed since they were read.
+/// No plan changed since they were read, and the first page didn't come, or the last one go.
 pub fn is_ready(dogear: &Dogear) -> bool {
-    lock(&dogear.ready).stamp == Some(dogear.store.plans_stamp())
+    let (stamp, wiki) = (dogear.store.plans_stamp(), !dogear.store.wikis().is_empty());
+    let ready = lock(&dogear.ready);
+    ready.stamp == Some(stamp) && ready.wiki == wiki
 }
 
 /// The step of the plan that was the one to show when they were read. None if nothing is left to do in it since.
@@ -82,9 +87,10 @@ pub fn step_for(store: &Store, project: Option<&str>, wanted: Wanted) -> Option<
 /// From the step to a note. You may have gone to another step since the box opened.
 pub fn write(store: &Store, pending: &mut Pending, wrong: bool) {
     let Some(step) = &pending.step else { return };
-    let now = store.plan(&step.project, &step.plan).map(|plan| (plan.place_of_note(&plan.on), plan.on));
-    let (place, key) = now.unwrap_or_else(|_| (step.place.clone(), step.key.clone()));
-    pending.write(key, place, wrong);
+    if let Ok(plan) = store.plan(&step.project, &step.plan) {
+        pending.step = Some(OnStep::of(plan));
+    }
+    pending.write(wrong);
 }
 
 /// What the box shows. The plan is read again every time: your agent may have changed it.
@@ -94,7 +100,8 @@ pub fn view(store: &Store, pending: &Pending, settings: &Settings) -> View {
         let all = settings.projects(store.root());
         view.projects = all.iter().map(|project| settings.name_of(project).to_string()).collect();
     }
-    if let Some(step) = pending.step.as_ref().filter(|_| pending.reading) {
+    wiki_box::tell(store, &mut view, settings);
+    if let Some(step) = pending.step.as_ref().filter(|_| pending.showing() == Some(Wanted::Plan)) {
         view.plan = store.plan(&step.project, &step.plan).ok();
         if pending.project.as_deref() == Some(&step.project) {
             view.version = note::version_of(&pending.told.place);
@@ -214,6 +221,9 @@ mod tests {
             drawing: false,
             step: step_for(store, project, Wanted::Plan),
             reading: true,
+            wiki: None,
+            page: None,
+            choosing: false,
             went_on: false,
             still_to_come: false,
             offline: false,
@@ -283,12 +293,12 @@ mod tests {
         let dogear = Dogear::open(folder.path().to_path_buf());
         let store = &dogear.store;
         let ready = |project| ready_step(store, &dogear.ready, project).map(|step| (step.project, step.key));
-        assert!(!get_ready(&dogear) && is_ready(&dogear));
+        assert!(!get_ready(&dogear).0 && is_ready(&dogear));
         assert_eq!(ready(Some("Town")), None);
         let town = store.add_plan("Town", "- One\n- Two", Local::now()).unwrap();
         store.add_plan("Paint", "- Red", Local::now()).unwrap();
         assert!(!is_ready(&dogear));
-        assert!(get_ready(&dogear) && is_ready(&dogear));
+        assert!(get_ready(&dogear).0 && is_ready(&dogear));
         assert_eq!(ready(Some("Town")), Some(("Town".into(), "one".into())));
         assert_eq!(ready(Some("Paint")), Some(("Paint".into(), "red".into())));
         for project in [Some("Lantern"), None] {

@@ -246,9 +246,3 @@ export function kindOf(plan: Plan, step: Step): keyof typeof SAID {
 }
 
 export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
-
-/** A step's words, with what's between backticks apart. */
-export const inParts = (text: string) =>
-  text.split("`").length % 2 === 1
-    ? text.split("`").map((words, index) => ({ words, code: index % 2 === 1 }))
-    : [{ words: text, code: false }];

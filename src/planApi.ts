@@ -52,6 +52,8 @@ export interface Step {
   git: boolean;
   /** It's only for one answer to another step's question. */
   only: { step: string; yes: boolean } | null;
+  /** The name of the page of the wiki that it's about. */
+  page?: string;
 }
 
 export interface Section {
@@ -151,6 +153,8 @@ export interface Plan {
   notReady: string;
   /** The round of testing it belongs to, or empty. */
   round: string;
+  /** The name of the page of the wiki that it's about. */
+  page?: string;
   /** The names of the plans that replace it. */
   newer: string[];
   /** Its place in its round, or which part its title says it is. */

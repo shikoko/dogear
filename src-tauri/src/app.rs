@@ -6,7 +6,7 @@ use crate::state::Dogear;
 use crate::{
     cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, needs, note_box, notes,
     pc_watch, people_page, place, plan_lock, plan_page, run_page, settings, shortcut, speech_page, step_box,
-    step_pictures, there, told, tray, updates, windows,
+    step_pictures, there, told, tray, updates, wiki_box, wiki_page, windows,
 };
 
 pub fn run() {
@@ -34,6 +34,7 @@ pub fn run() {
             commands::set_shortcut,
             commands::set_video_shortcut,
             commands::set_plan_shortcut,
+            commands::set_wiki_shortcut,
             connect::connection,
             connect::connect_claude,
             connect::disconnect_claude,
@@ -80,6 +81,17 @@ pub fn run() {
             there::take_me_there,
             there::take_me_to,
             in_app::run_in_app,
+            wiki_page::pages,
+            wiki_page::open_page,
+            wiki_page::put_page_back,
+            wiki_page::delete_page,
+            wiki_page::note_on_page,
+            wiki_page::put_on_page,
+            wiki_page::test_page,
+            wiki_box::turn_page,
+            wiki_box::page_in_notebook,
+            wiki_box::choose_page,
+            wiki_box::note_is_about,
             note_box::note_box,
             note_box::add_and_note,
             note_box::switch_note,

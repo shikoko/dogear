@@ -71,7 +71,8 @@ pub fn wrong_at_step(
     plan_lock::hold(&app, &dogear, &project, &name)?;
     let now = Local::now();
     let problem = "You wrote this in the notebook, so there's no image or video.";
-    let note = Note { text: text.into(), at: now.to_rfc3339(), problem: problem.into(), ..Note::default() };
+    let page = dogear.store.plan(&project, &name)?.page_at(&key).to_string();
+    let note = Note { text: text.into(), at: now.to_rfc3339(), page, problem: problem.into(), ..Note::default() };
     dogear.store.wrong_at(&project, &name, &key, &note, now)?;
     changed(&app)
 }

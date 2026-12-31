@@ -268,6 +268,16 @@ export const BarsDots = () => (
   <Dots rows={["......#", "......#", "...#..#", "...#..#", "#..#..#", "#..#..#", "#..#..#"]} size={18 / 7} />
 );
 
+const BOOK = ["##...##", "#.#.#.#", "#..#..#", "#..#..#", "#..#..#", "##.#.##", "..###.."];
+
+/** An open book, for the wiki. */
+export const BookDots = ({ small = false }: { small?: boolean }) => <Dots rows={small ? litOnly(BOOK) : BOOK} size={(small ? 13 : 18) / 7} />;
+
+/** A looking glass, to find a page. */
+export const FindDots = () => (
+  <Dots rows={[" ###   ", "#   #  ", "#   #  ", "#   #  ", " ####  ", "    ## ", "     ##"]} size={13 / 7} />
+);
+
 /** A piece of film, for the ones that Claude sends. */
 export const FilmDots = () => (
   <Dots rows={["#.#.#.#", "#######", "#.....#", "#.....#", "#.....#", "#######", "#.#.#.#"]} size={18 / 7} />

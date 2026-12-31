@@ -105,6 +105,9 @@ impl NewNotes {
                 words += ", which came back: it's still wrong";
             }
             words += &place(&plans, listed);
+            if !note.page.is_empty() {
+                let _ = write!(words, ", on the wiki's page `{}`", note.page);
+            }
             let by = note.still_wrong.last().map_or(note.by, |it| it.by);
             if let Some(name) = store.who(&listed.project).other(by) {
                 let _ = write!(words, ", from {name}");

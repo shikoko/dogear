@@ -6,7 +6,7 @@ use std::ops::Range;
 use crate::plan::{Line, Plan, Step, line, plain};
 use crate::plan_check::Mistake;
 use crate::plan_parts::{What, part};
-use crate::plan_step::{linked, own_id, said_aside};
+use crate::plan_step::{own_id, without_asides};
 
 /// What the words before a button's name or its key are about.
 const PRESS: [&str; 16] = [
@@ -246,7 +246,7 @@ fn to_do(raw: &str) -> Option<String> {
         Some(_) => return None,
         None => words,
     };
-    Some(plain(&said_aside(&linked(&own_id(words).0).0, "again").0))
+    Some(plain(&without_asides(&own_id(words).0)))
 }
 
 #[cfg(test)]

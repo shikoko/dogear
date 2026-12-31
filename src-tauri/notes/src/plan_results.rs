@@ -80,6 +80,9 @@ fn results(plan: &ListedPlan, notes: &[Listed], who: &Who, runs: &BTreeMap<Strin
     if let Some(part) = plan.part.filter(|_| !plan.plan.round.is_empty()) {
         text += &format!("It's number {} in the round \"{}\".\n", part.number, plan.plan.round);
     }
+    if !plan.plan.page.is_empty() {
+        text += &format!("It's about the wiki's page `{}`.\n", plan.plan.page);
+    }
     text += &if plan.each.is_some() { plan_each_words::tested_by(plan) } else { tested_by(plan, who) };
     if plan.ended && !finished {
         text += "I ended this plan before its last step. Go on without what says \"not yet\".\n";
@@ -180,12 +183,15 @@ pub(crate) fn page_of(folder: &Path) -> String {
     folder.join("note.md").display().to_string()
 }
 
-/// What stands under a note in the results: its file, and how fast the app ran when the person said this, if it told Dogear.
+/// What stands under a note in the results: its file, how fast the app ran when the person said this, if it told Dogear, and
+/// the page of the wiki that it belongs to.
 /// `next` is what each new line begins with.
 pub(crate) fn about(it: &Listed, said: &str, next: &str) -> String {
     let speed = it.note.performance_at(said).in_words();
     let speed = if speed.is_empty() { speed } else { format!("{next}How fast the app ran: {speed}.") };
-    page_of(&it.folder) + &speed
+    let page = &it.note.page;
+    let page = if page.is_empty() { String::new() } else { format!("{next}It belongs to the wiki's page `{page}`.") };
+    page_of(&it.folder) + &speed + &page
 }
 
 fn sentence(text: &str) -> String {

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NoteView } from "./api";
 import { NoteBox } from "./NoteBox";
 import type { Told } from "./speechApi";
+import { NO_WIKI } from "./testWiki";
 
 const api = vi.hoisted(() => ({
   noteBox: vi.fn(),
@@ -40,6 +41,7 @@ const NOTE: NoteView = {
   talk: true,
   version: "",
   planShortcut: "Alt+A",
+  ...NO_WIKI,
   plan: null,
   checks: null,
   notes: [],

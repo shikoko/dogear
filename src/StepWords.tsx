@@ -11,6 +11,7 @@ import { runningFor } from "./lib/version";
 import { afterOf, shotsAt } from "./lib/shots";
 import { isForOther } from "./lib/ways";
 import { NoteCards } from "./NoteCards";
+import { PageChip } from "./PageChip";
 import { type Plan, type Step, takePicture } from "./planApi";
 import type { Runs } from "./runApi";
 import { RunsIn } from "./RunsIn";
@@ -77,6 +78,7 @@ export function StepWords(props: Props) {
         {step.kind === "ask" && <Label kind="ask" words="Claude asks" />}
         {step.kind === "step" && last && !(checks && answerable(checks)) && <Label kind="again" words="Test again" />}
         <small>{place}</small>
+        <PageChip project={plan.project} name={step.page || plan.page} />
       </div>
       {words && (
         <h1 className={words.length > 90 ? "long" : undefined}>
