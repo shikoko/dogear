@@ -100,6 +100,13 @@ went.
 A step can also have a command that Dogear runs for you, like the one that builds your app. You see all of it first, and it
 only runs when you press **Run**. Claude gets what it printed with your results, so you never have to copy a build error.
 
+### Look up how your app works
+
+Your app can have a wiki: pages about what's in it and how it works, which Claude writes with their pictures. Each has
+buttons to try it as often as you like, if your app [can do that](docs/telling-dogear.md#running-a-command): one press takes
+you there and sets everything up. **Alt+X** shows the wiki over your app, and you type to find a page. A page says what changed
+since you read it last. It has its notes, and **Test this** makes a test plan of its steps. [How to write a page](docs/wiki.md).
+
 ### See how it's going
 
 <p align="center">

@@ -18,7 +18,8 @@ seconds of video, kept as files Claude can read. `docs/plan.md` has the design, 
   one in a plan, but can never start it, and there's no MCP tool for that. Only the user chooses the folder it runs in.
 - **A command for the app's own console runs in the app only when the user presses it,** by its number in the small box or its
   button in the notebook, and only if the app names that command in its live file. Dogear copies any other, and one that the
-  app refuses. The app runs it with its own code, and never as text.
+  app refuses. A button of the wiki has several commands, so it copies nothing: it stops there and says why. The app runs a
+  command with its own code, and never as text.
 - **The user never sees a command that goes somewhere, only Go there.** An agent writes it after `There:` in a plan, and
   Dogear refuses a plan with a `go` command anywhere else.
 - **An AI can use the notes by itself, over MCP** (`dogear.exe mcp`). It runs on the user's PC and has no AI and no key of its

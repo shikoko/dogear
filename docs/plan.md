@@ -544,6 +544,40 @@ drawings.
 - Two versions play side by side, in step. A note on an older version puts that one beside the newer one, at its moment.
 - A film stays until you delete it. Its notes stay then, with their pictures.
 
+**A project can have a wiki:** pages about how its app works, with buttons to try it. Bogdan asked for it on 2026-12-31. A test
+plan is for checking one build, once, and a page stays. `docs/wiki.md` says how one is written.
+
+- An AI writes the pages (`send_pages`, `change_page`). Each is `pages/<name>.md` in the project's folder, as it was sent.
+  `<name>.json` beside it has when it came and what changed, and `<name>.pictures` its pictures (`wiki.rs`). A page's name never
+  changes, as links, notes and test plans go by it.
+- "How it goes" is read with the code of a test plan's steps (`wiki_form.rs`). Other headings are shown as they come.
+- **All that Dogear remembers about reading is which change of a page you saw last.** That's in `.seen.json`, which stays on
+  this PC, so in a shared project everyone has their own. Only a `Changed:` line in other words is a change. The page lists
+  all the ones since you were there, and not only the last.
+- In the notebook the pictures and the buttons are beside the text and stay there while it scrolls. Bogdan picked that from
+  two drawings on 2026-12-31. In a small window the page looks like an open note, with the buttons at the bottom.
+- Until you open a page, the wiki shows what's new or changed. The search looks in the titles first, then in all of the text
+  (`lib/wiki.ts`). **Dead ends** shows only the pages without "Leads to".
+- **A button does its lines in order** (`useActions.ts`). It waits for the app's answer to each, and stops at the first that
+  the app can't do. Nothing is copied then, unlike in a test plan, as a button has several commands and the first ones ran.
+  It shows for a moment that it worked, and nothing is kept. A page has nine buttons at most, as each has a number.
+- A button with `Sure:` asks that first. After Yes, its commands go to the app with `"sure": true` (`ask.rs`).
+- **The small box shows it too** (`wiki_box.rs`), with a shortcut of its own, **Alt+X**. That's only taken while a project has
+  a page. Alt+W wasn't free, as it's the suggested one for videos, and W is held to walk in many games.
+  - It opens at the page you read last. If the app says that you're in another `area` since, and the page isn't about that
+    one, it opens the list, with the pages about where you are first.
+  - While a step shows, Alt+X turns to the step's page in the same box, and the plan's shortcut turns back.
+  - The box shows at once, and the pages are read after that (`useBoxPages.ts`).
+- **A note belongs to the page it was made at:** the one that shows in the small box, or that the step or its plan is about,
+  or that's open in the notebook. `page` in `note.json` is all that says so. In the note box Alt+X chooses another page or none,
+  and in the notebook the same panel as for the labels does.
+- **Test this** makes a test plan of "How it goes" for the version that's running (`wiki_test.rs`). If there's one already with
+  the same version and steps that isn't finished, it opens that one. Each version keeps its own, so the page can say how each
+  went.
+- A plan or a step can be about a page (`Page:`, `[page: …]`), and then a note made there belongs to the page.
+- The cloud copy has the pages' words and not their pictures. A Dogear from before the wiki stops copying at the first page
+  that an AI sends in the cloud, until it's updated (`done.rs`).
+
 **An AI can use Dogear by itself,** over MCP. Bogdan asked for it on 2026-12-24, to stop copying things between Dogear and
 Claude. It's connected once, in the settings. After that, "check Dogear" is enough.
 
@@ -555,7 +589,8 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
   there.
 - It has tools for the notes (`list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check`), for the test
   plans (`send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results`), for preview films (`send_films`
-  and `read_films`), and `read_pc` for what's on this PC. None of them can mark a note as fixed, or say that a film looks
+  and `read_films`), for the wiki (`send_pages`, `change_page`, `list_pages`, `read_page` and `remove_page`), and `read_pc` for
+  what's on this PC. None of them can mark a note as fixed, or say that a film looks
   right.
 - `read_note` moves a new note to With Claude, as copying it does.
 - `ready_to_check` takes as many notes as the AI has fixed, because one round had 57. Each is saved or refused by itself, and
@@ -903,6 +938,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   stand-in for Claude itself: it asked nothing while it waited, and went on by itself 4 seconds after the stop.
 - `read_pc` on Bogdan's PC and through the real cloud copy: whether it finds the game's folder, how long git takes in a project
   that large, and whether the game notices. On GitHub's Windows machine it reads small folders, with a made-up app.
+- The wiki on Bogdan's PC: 150 pages from a real Claude, Alt+X over the game in full screen, and the game's side of `area` and
+  `sure`. On GitHub's Windows machine it's one small page, over a small window that plays the game.
 - A preview film from a real Claude, on Bogdan's PC. In Chromium, and in the real app on GitHub's Windows machine, a note had
   exactly the frame that showed.
 - Another AI tool than Claude Code, with the settings copied from Dogear.

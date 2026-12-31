@@ -35,6 +35,7 @@ import { end, opensWhereItWas } from "./reopen.mjs";
 import { SAID, talkingSteps } from "./talking.mjs";
 import { thereSteps } from "./there.mjs";
 import { startSession } from "./webdriver.mjs";
+import { wikiSteps } from "./wiki.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
@@ -324,6 +325,7 @@ const steps = {
   ...nextPlanSteps({ app, press, until, project, title: TITLE }),
   ...there.fromStep,
   ...numberSteps({ app, press, front, until, named, project, window: { title: TITLE, pid: recorded.pid } }),
+  ...wikiSteps({ app, ask, press, until, named, binary, notes, project, picture: join(root, "src-tauri", "icons", "icon.png"), window: { title: TITLE, pid: recorded.pid } }),
   ...pictureSteps({ app, ask, press, place, front, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...commandSteps({ app, press, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...talkingSteps({ app, ask, press, hold, until, named, notes, title: TITLE }),
