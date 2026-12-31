@@ -64,6 +64,8 @@ export function wikiSteps({ app, ask, press, until, named, binary, notes, projec
     },
     "finds the page over the app, and does its button there": async () => {
       saying.area = "New Bridge";
+      // The app only says so in a moment, and it stands still while a key is pressed.
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       press("%x", window.title);
       await app.goTo(".window-note .on-wiki");
       // You've gone somewhere else since you read it, so it's the list.
@@ -93,7 +95,7 @@ export function wikiSteps({ app, ask, press, until, named, binary, notes, projec
       if (plan?.sections[0]?.steps[0]?.key !== "loaf") throw new Error(JSON.stringify(plan, null, 2));
       live.stop();
       rmSync(join(project, "plans", `${plan.name}.md`));
-      rmSync(join(project, "pages"), { recursive: true });
+      rmSync(join(project, "pages"), { recursive: true, maxRetries: 10, retryDelay: 300 });
     },
   };
 }
