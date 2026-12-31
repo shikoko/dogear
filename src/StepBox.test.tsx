@@ -5,6 +5,7 @@ import type { Listed, NoteView } from "./api";
 import { NoteBox } from "./NoteBox";
 import type { Plan } from "./planApi";
 import { menu, part, plan, sentAnswers, step } from "./testPlan";
+import { NO_WIKI } from "./testWiki";
 
 const notes = vi.hoisted(() => ({ noteBox: vi.fn(), discardNote: vi.fn(), fitNote: vi.fn(), saveNote: vi.fn(), onNoteBox: vi.fn(), takeMeThere: vi.fn() }));
 vi.mock("./api", () => notes);
@@ -56,6 +57,7 @@ async function open(rest: Partial<Plan> = {}, box: Partial<NoteView> = {}) {
   talk: false,
     version: "",
     planShortcut: "Alt+A",
+    ...NO_WIKI,
     plan: plan(rest),
     checks: null,
     notes: [],

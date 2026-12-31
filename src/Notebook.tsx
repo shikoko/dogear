@@ -18,9 +18,11 @@ import { type Filter, forClaude, keyOf, shown } from "./lib/notes";
 import { canTest, keyOf as planKey, nextPart } from "./lib/plans";
 import { projectsOf, suggestedName } from "./lib/projects";
 import { replacing, type Round, roundOf } from "./lib/rounds";
+import { isNews, keyOf as pageKey } from "./lib/wiki";
 import { NoneFit, NoNotes } from "./NoNotes";
 import { NoteList } from "./NoteList";
 import { OpenNote } from "./OpenNote";
+import { LinksToPages } from "./PageChip";
 import { notNow, seenOut } from "./peopleApi";
 import { PeoplePage } from "./PeoplePage";
 import { goToStep, type Plan } from "./planApi";
@@ -35,14 +37,15 @@ import { useArranged } from "./useArranged";
 import { useNotebook } from "./useNotebook";
 import { usePeople } from "./usePeople";
 import { useProject } from "./useProject";
+import { Wiki } from "./Wiki";
 import { YouAreIn } from "./YouAreIn";
 import "./styles/notebook.css";
 
-type Page = Overall | "notes" | "settings" | "plan" | "round" | "film" | "joined";
+type Page = Overall | "notes" | "settings" | "plan" | "round" | "film" | "wiki" | "joined";
 
 /** The notebook window: Home, the notes, a plan or a round of them, the statistics or the settings, beside the sidebar. */
 export function Notebook() {
-  const { now, notes, plans, films, fixed, problem, uncounted, change } = useNotebook();
+  const { now, notes, plans, films, pages, fixed, problem, uncounted, change } = useNotebook();
   const people = usePeople();
   const { invitation } = people;
   const [page, setShowing] = useState<Page | null>(null);
@@ -58,7 +61,9 @@ export function Notebook() {
   const [planned, setPlanned] = useState({ project: "", name: "" });
   /** The key of the film that's showing, and of the note you came from. */
   const [seen, setSeen] = useState({ film: "", from: "" });
-  const projects = now && notes && plans ? projectsOf(now.settings, notes, plans, people.now.projects) : [];
+  /** The key of the page of the wiki that's open. */
+  const [read, setRead] = useState("");
+  const projects = now && notes && plans ? projectsOf(now.settings, notes, plans, [...people.now.projects, ...pages]) : [];
   const [project, chooseProject] = useProject(projects);
   const arranged = useArranged();
 
@@ -100,6 +105,7 @@ export function Notebook() {
   const showsPlan = showing === "plan" || (showing === "round" && !round);
   const planOn = showsPlan || showsRound ? (plan ? planKey(plan) : "") : null;
   const nextFilm = nextToSee(film, ofChosen(films), notes);
+  const wiki = ofChosen(pages);
   const problems = [problem, uncounted, now.settingsProblem, now.shortcutProblem, now.recordingProblem].filter(Boolean);
 
   /** An invitation that you go away from is put away. Its link still works. */
@@ -141,6 +147,12 @@ export function Notebook() {
     setPage("film");
   }
 
+  /** At a page, by its key, or before you choose one. */
+  function openWiki(key: string) {
+    setRead(key);
+    setPage("wiki");
+  }
+
   function openOverall(page: Overall) {
     setCopied(null);
     setPage(page);
@@ -176,7 +188,7 @@ export function Notebook() {
   }
 
   return (
-    <Known names={now.settings.names} shared={people.now.projects}>
+    <Known names={now.settings.names} shared={people.now.projects} pages={pages} onPage={(it) => openWiki(pageKey(it))}>
       <TopBar
         now={now}
         onPause={(paused) => void change(api.setPaused(paused))}
@@ -205,6 +217,9 @@ export function Notebook() {
             overall={overall}
             people={project ? together : null}
             onOverall={openOverall}
+            wiki={wiki.length > 0 ? wiki.filter((it) => !it.archived && isNews(it)).length : null}
+            wikiOn={showing === "wiki"}
+            onWiki={() => openWiki(showing === "wiki" ? "" : read)}
             notes={ofChosen(notes)}
             status={showing === "notes" ? status : undefined}
             onStatus={show}
@@ -224,8 +239,8 @@ export function Notebook() {
                 onChoose={(folder) => {
                   // Another project has its own parts.
                   arranged.onWanted({});
-                  // Home and the statistics are about any project.
-                  if (!overall) show(null);
+                  // Home, the statistics and the wiki are about any project.
+                  if (!overall && showing !== "wiki") show(null);
                   chooseProject(folder);
                 }}
                 suggested={project ? suggestedName(project, notes) : ""}
@@ -279,21 +294,22 @@ export function Notebook() {
         {showing === "statistics" && <Statistics fixed={ofChosen(fixed)} notes={notes} onNote={openNote} />}
         {showsRound && <RoundPage round={round} onPlan={(it, step) => void goOn(it, step)} />}
         {showsPlan && plan && (
-          <PlanPage
-            key={planKey(plan)}
-            plan={plan}
-            others={inUse.filter((it) => it !== plan)}
-            newer={plan.archived ? replacing(plan, ofProject) : []}
-            round={round}
-            onRound={showRound}
-            next={nextPlan}
-            onNext={() => (nextPlan ? void goOn(nextPlan) : openOverall("home"))}
-            notes={notes}
-            running={now.running}
-            change={change}
-            onPlan={(it) => void goOn(it)}
-            onNote={openNote}
-          />
+          <LinksToPages key={planKey(plan)} project={plan.project}>
+            <PlanPage
+              plan={plan}
+              others={inUse.filter((it) => it !== plan)}
+              newer={plan.archived ? replacing(plan, ofProject) : []}
+              round={round}
+              onRound={showRound}
+              next={nextPlan}
+              onNext={() => (nextPlan ? void goOn(nextPlan) : openOverall("home"))}
+              notes={notes}
+              running={now.running}
+              change={change}
+              onPlan={(it) => void goOn(it)}
+              onNote={openNote}
+            />
+          </LinksToPages>
         )}
         {showsPlan && !plan && (
           <AddPlan
@@ -304,6 +320,20 @@ export function Notebook() {
               if (project && project.folder !== added.project) chooseProject(added.project);
               showPlan(added.project, added.name);
             }}
+          />
+        )}
+        {showing === "wiki" && (
+          <Wiki
+            pages={wiki}
+            open={read}
+            mixed={!project}
+            running={now.running}
+            change={change}
+            onOpen={setRead}
+            notes={notes}
+            plans={plans}
+            onNote={openNote}
+            onPlan={(it) => void goOn(it)}
           />
         )}
         {showing === "film" && film && (

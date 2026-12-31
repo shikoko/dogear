@@ -4,7 +4,7 @@
 pub use dogear_notes::{
     edit, error, films, fix_files, fixed, git, marks, mcp, note, on_pc, performance, plan, plan_answers, plan_before,
     plan_check, plan_order, plan_pictures, plan_results, plan_said, plans, printed, run_line, run_words, runs,
-    settings, store, turns, who,
+    settings, store, turns, who, wiki,
 };
 
 pub mod app;
@@ -24,6 +24,7 @@ mod gpu;
 mod icon;
 mod in_app;
 mod invitation;
+mod keep;
 mod needs;
 mod note_box;
 mod notes;
@@ -57,4 +58,6 @@ mod together;
 mod told;
 mod tray;
 mod updates;
+mod wiki_box;
+mod wiki_page;
 mod windows;

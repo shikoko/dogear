@@ -2,6 +2,10 @@ import { RunningDots, StepDots, ThereDots } from "./dots";
 import { says, tells, type Way } from "./lib/there";
 import { THERE, type Went } from "./useNumbers";
 import "./styles/pixel-button.css";
+// There's less in the rows of these when there's a button like this, so its styles come after theirs.
+import "./styles/open-note.css";
+import "./styles/checking.css";
+import "./styles/plan.css";
 import "./styles/there.css";
 
 interface Props {

@@ -106,6 +106,7 @@ export const overview = {
     shortcut: "Alt+Q",
     videoShortcut: "",
     planShortcut: "Alt+A",
+    wikiShortcut: "Alt+X",
     seconds: 10,
     paused: false,
     autoUpdate: true,
@@ -161,6 +162,13 @@ export const noteBox = {
   aside: false,
   wrong: false,
   planShortcut: "",
+  wiki: null,
+  page: "",
+  pageTitle: "",
+  pagesOf: "",
+  choosing: false,
+  area: "",
+  wikiShortcut: "",
 };
 
 /** The note box for an app that isn't on the list. */

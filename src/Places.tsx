@@ -7,10 +7,12 @@ interface Props {
   from: number;
   count: number;
   numbers: Numbers;
+  /** T goes to the next of them. On a page of the wiki it goes to the page's own place. */
+  keys?: boolean;
 }
 
 /** Where to go for a line of a step. T does it for the next one, wherever that is in the step. */
-export function Places({ from, count, numbers }: Props) {
+export function Places({ from, count, numbers, keys = true }: Props) {
   const all = Array.from({ length: count }, (_, index) => from + index);
   const problems = new Set(all.map(numbers.why).filter(Boolean));
   return (
@@ -18,7 +20,7 @@ export function Places({ from, count, numbers }: Props) {
       <div className="places">
         {all.map((key) => {
           const way = numbers.way(key);
-          return way && <ThereButton key={key} way={way} went={numbers.went(key)} isT={key === numbers.next} onClick={() => numbers.press(key)} />;
+          return way && <ThereButton key={key} way={way} went={numbers.went(key)} isT={keys && key === numbers.next} onClick={() => numbers.press(key)} />;
         })}
       </div>
       {[...problems].map((why) => (

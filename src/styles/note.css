@@ -30,7 +30,11 @@ body.window-note {
   border-bottom-left-radius: 4px;
 }
 
-.note .middle {
+.note .middle[hidden] {
+  display: none;
+}
+
+.note .middle:not([hidden]) {
   display: flex;
   flex: 1;
   min-height: 0;
@@ -84,6 +88,32 @@ body.window-note {
   flex: none;
   line-height: inherit;
   color: inherit;
+}
+
+/* The page the note belongs to. A long title gives way. */
+.note .about .switch:has(.its-page) {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.note .about .its-page {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--accent);
+}
+
+.note .about .its-page .dots {
+  flex: none;
+}
+
+.note .about .its-page span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .note .about strong {

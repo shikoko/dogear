@@ -37,10 +37,14 @@ pub struct Kind {
     wants: &'static str,
     /// Where the live file says how it went.
     answer: &'static str,
+    /// You said yes to what it asked you first, and the file says so, too.
+    sure: bool,
 }
 
-pub const GO: Kind = Kind { file: "go", wants: "place", answer: told::WENT };
-pub const RUN: Kind = Kind { file: "run", wants: "command", answer: told::RAN };
+pub const GO: Kind = Kind { file: "go", wants: "place", answer: told::WENT, sure: false };
+pub const RUN: Kind = Kind { file: "run", wants: "command", answer: told::RAN, sure: false };
+/// A command that can't be undone. An app that doesn't know what `sure` is runs it like any other.
+pub const SURE: Kind = Kind { sure: true, ..RUN };
 
 /// What went wrong, without the app's name.
 #[derive(Debug, PartialEq, Eq)]
@@ -87,6 +91,9 @@ fn wait_for(
     let file = live.join(format!("{pid}.{}.json", kind.file));
     let mut asks = Map::from_iter([("id".to_string(), Value::from(id))]);
     asks.insert(kind.wants.into(), wants);
+    if kind.sure {
+        asks.insert("sure".into(), true.into());
+    }
     write_whole(&file, &serde_json::to_vec_pretty(&json!(asks))?)?;
     let end = Instant::now() + wait;
     let answer = loop {
@@ -147,6 +154,7 @@ mod tests {
         for (kind, wants, asks) in [
             (GO, place.clone(), json!({ "id": "7", "place": place })),
             (RUN, "day 14:30".into(), json!({ "id": "7", "command": "day 14:30" })),
+            (SURE, "mill reset".into(), json!({ "id": "7", "command": "mill reset", "sure": true })),
         ] {
             let live = tempfile::tempdir().unwrap();
             let app = app(live.path(), &kind, |id| json!({ "id": id }));

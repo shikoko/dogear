@@ -12,7 +12,7 @@ const onPlan = vi.fn();
 const onRound = vi.fn();
 const onFilm = vi.fn();
 const sidebar = (plans: Plan[], planOn: string | null = null, films: Film[] = []) => (
-  <Sidebar overall="home" people={null} onOverall={vi.fn()} notes={[]} status={undefined} onStatus={vi.fn()} plans={plans} planOn={planOn} onPlan={onPlan} onRound={onRound} onAddPlan={vi.fn()} films={films} filmOn={null} onFilm={onFilm}>
+  <Sidebar overall="home" people={null} onOverall={vi.fn()} wiki={null} wikiOn={false} onWiki={vi.fn()} notes={[]} status={undefined} onStatus={vi.fn()} plans={plans} planOn={planOn} onPlan={onPlan} onRound={onRound} onAddPlan={vi.fn()} films={films} filmOn={null} onFilm={onFilm}>
     {null}
   </Sidebar>
 );

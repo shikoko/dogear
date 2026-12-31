@@ -1,0 +1,33 @@
+/* The notes about a page of the wiki, at its end. */
+.page-notes > div + div {
+  margin-top: 14px;
+}
+
+.page-notes h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.page-notes .its-fixed {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  margin: 0 0 6px -11px;
+  padding: 0 11px;
+  font-size: 14px;
+}
+
+.page-notes .words-box {
+  margin-top: 12px;
+}
+
+.page-notes h2 + .add-more {
+  margin-top: 0;
+}

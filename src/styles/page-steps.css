@@ -1,0 +1,78 @@
+/* "How it goes" on a page of the wiki: numbered, as there's nothing to tick. */
+.page-steps {
+  margin: 0;
+}
+
+.page-steps > li,
+.page-steps > li:last-child {
+  padding-bottom: 20px;
+}
+
+.page-steps > li:last-child {
+  padding-bottom: 0;
+}
+
+.part-of-page + .part-of-page {
+  margin-top: 18px;
+}
+
+.part-of-page h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.part-of-page > p {
+  margin-bottom: 12px;
+}
+
+/* In the place of a part's picture, and as wide. */
+.page-steps .nth {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 18px;
+  font: 600 15px/22px var(--font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--accent);
+}
+
+.body .page-steps .do > p {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.page-steps .line {
+  position: relative;
+  margin-top: 7px;
+  padding-left: 23px;
+}
+
+.page-steps .line.bare {
+  margin-top: 9px;
+  padding-left: 0;
+}
+
+.page-steps .line > .dots {
+  position: absolute;
+  top: 4px;
+  left: 0;
+}
+
+.body .page-steps .line p {
+  font-size: 15px;
+  line-height: 21px;
+  color: #e5e9f2;
+}
+
+.page-steps .line .places,
+.page-steps .line.bare .places {
+  margin-top: 0;
+}
+
+.page-steps .to-copy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

@@ -7,7 +7,7 @@ use std::path::Path;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::note::version_of;
+use crate::note::{version_of, words};
 use crate::settings::Settings;
 use crate::{target, told};
 
@@ -39,6 +39,13 @@ pub fn now(settings: &Settings) -> Vec<Running> {
     all.sort();
     all.dedup();
     all
+}
+
+/// Where you are in an app of this project, as the app calls that. Empty if it doesn't say.
+pub fn area(settings: &Settings, project: &str) -> String {
+    let all = told::live_folder().map(|live| listed(&live, settings, target::program)).unwrap_or_default();
+    let its = all.iter().filter(|(_, of, _)| of == project).map(|(_, _, said)| words(said.get(told::AREA)));
+    its.into_iter().find(|area| !area.is_empty()).unwrap_or_default()
 }
 
 /// The ones on the list, by their process ids.

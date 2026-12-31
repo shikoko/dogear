@@ -1,5 +1,5 @@
-//! The shortcuts, from any app: for a note, which can be two, one for an image and one for a video, and for the step of
-//! your test plan.
+//! The shortcuts, from any app: for a note, which can be two, one for an image and one for a video, for the step of your test
+//! plan, and for the project's wiki.
 
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
@@ -21,9 +21,10 @@ pub enum Which {
     Note,
     Video,
     Plan,
+    Wiki,
 }
 
-const ALL: [Which; 3] = [Which::Note, Which::Video, Which::Plan];
+const ALL: [Which; 4] = [Which::Note, Which::Video, Which::Plan, Which::Wiki];
 
 impl Which {
     /// Empty if there's none.
@@ -32,6 +33,7 @@ impl Which {
             Self::Note => &settings.shortcut,
             Self::Video => &settings.video_shortcut,
             Self::Plan => &settings.plan_shortcut,
+            Self::Wiki => &settings.wiki_shortcut,
         }
     }
 
@@ -40,6 +42,7 @@ impl Which {
             Self::Note => &mut settings.shortcut,
             Self::Video => &mut settings.video_shortcut,
             Self::Plan => &mut settings.plan_shortcut,
+            Self::Wiki => &mut settings.wiki_shortcut,
         };
         *place = keys.to_string();
     }
@@ -50,22 +53,28 @@ impl Which {
             Self::Note => "a note",
             Self::Video => "a video",
             Self::Plan => "the test plan",
+            Self::Wiki => "the wiki",
         }
     }
 }
 
-/// Turns on the shortcuts from the settings. The test plan's is only on while there's a plan to test, so that its keys
-/// are yours the rest of the time. If one can't be turned on, the notebook says why.
+/// Turns on the shortcuts from the settings. The test plan's is only on while there's a plan to test, and the wiki's while
+/// there's a page to read, so that their keys are yours the rest of the time. If one can't be turned on, the notebook says why.
 pub fn settle(app: &AppHandle) {
     let dogear = app.state::<Dogear>();
     let _one = lock(&dogear.settling);
     let settings = dogear.settings();
-    let testing = step_box::get_ready(&dogear);
+    let (testing, wiki) = step_box::get_ready(&dogear);
     let mut problems = Vec::new();
     for which in ALL {
         let keys = which.keys(&settings);
         let on = is_on(app, keys);
-        if keys.is_empty() || on == (which != Which::Plan || testing) {
+        let wanted = match which {
+            Which::Note | Which::Video => true,
+            Which::Plan => testing,
+            Which::Wiki => wiki,
+        };
+        if keys.is_empty() || on == wanted {
             continue;
         }
         if on {
@@ -140,6 +149,8 @@ fn wanted(settings: &Settings, pressed: &Shortcut) -> Wanted {
     let is = |which: Which| parse(which.keys(settings)).is_ok_and(|keys| keys == *pressed);
     if is(Which::Plan) {
         Wanted::Plan
+    } else if is(Which::Wiki) {
+        Wanted::Wiki
     } else if !settings.two_shortcuts() {
         Wanted::Either
     } else if is(Which::Video) {
@@ -159,6 +170,7 @@ fn register(app: &AppHandle, keys: &str) -> Result<()> {
         if windows::notebook_in_front(app) {
             let keys = match wanted {
                 Wanted::Plan => settings.plan_shortcut,
+                Wanted::Wiki => settings.wiki_shortcut,
                 Wanted::Video => settings.video_shortcut,
                 Wanted::Either | Wanted::Image => settings.shortcut,
             };
@@ -208,10 +220,11 @@ mod tests {
 
     #[test]
     fn each_asks_for_its_own() {
-        let [q, w, a] = ["Alt+Q", "Alt+W", "Alt+A"].map(|keys| parse(keys).unwrap());
+        let [q, w, a, x] = ["Alt+Q", "Alt+W", "Alt+A", "Alt+X"].map(|keys| parse(keys).unwrap());
         let one = Settings::default();
         let two = Settings { video_shortcut: "Alt+W".into(), ..Settings::default() };
         assert_eq!((wanted(&one, &q), wanted(&one, &a)), (Wanted::Either, Wanted::Plan));
+        assert_eq!((wanted(&one, &x), wanted(&two, &x)), (Wanted::Wiki, Wanted::Wiki));
         assert_eq!(
             (wanted(&two, &q), wanted(&two, &w), wanted(&two, &a)),
             (Wanted::Image, Wanted::Video, Wanted::Plan)

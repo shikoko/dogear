@@ -1,5 +1,6 @@
 import * as api from "./api";
-import { PlanShortcut } from "./PlanShortcut";
+import { BookDots, PlanDots } from "./dots";
+import { OwnShortcut } from "./OwnShortcut";
 import { Shortcuts } from "./Shortcuts";
 import { Talking } from "./Talking";
 
@@ -15,7 +16,12 @@ export function MakingNotes({ now, change }: Props) {
   return (
     <div className="cards">
       <Shortcuts settings={settings} change={change} />
-      <PlanShortcut shortcut={settings.planShortcut} change={change} />
+      <OwnShortcut name="Test plan shortcut" dots={<PlanDots small />} shortcut={settings.planShortcut} set={api.setPlanShortcut} change={change}>
+        Shows the step you&apos;re on, over the app. These keys do this only while there&apos;s a plan to test.
+      </OwnShortcut>
+      <OwnShortcut name="Wiki shortcut" dots={<BookDots small />} shortcut={settings.wikiShortcut} set={api.setWikiShortcut} change={change}>
+        Shows the project&apos;s wiki, over the app. These keys do this only while there&apos;s a page to read.
+      </OwnShortcut>
       <label className="choice">
         <span>Length of a video</span>
         <select value={settings.seconds} onChange={(event) => void change(api.setSeconds(Number(event.target.value)))}>

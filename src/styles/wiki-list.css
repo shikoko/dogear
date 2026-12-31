@@ -1,0 +1,122 @@
+/* The pages of the wiki. There can be many, so each has one line. */
+.wiki-list .find {
+  position: sticky;
+  z-index: 1;
+  top: -4px;
+  display: grid;
+  gap: 10px;
+  margin: -4px 0 0;
+  padding: 4px 0 10px;
+  background: var(--bg);
+}
+
+.wiki-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 13px;
+  color: var(--text-muted);
+  background: var(--bg-raised);
+  cursor: text;
+}
+
+.wiki-list label:focus-within {
+  color: var(--accent);
+  background: var(--bg-raised-hover);
+}
+
+.wiki-list input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  /* The looking glass lights up, and the caret shows it's ready. */
+  outline: none;
+}
+
+.wiki-list input::placeholder {
+  color: var(--text-muted);
+}
+
+.wiki-list .kept {
+  margin: 0 2px;
+}
+
+.wiki-list section:first-of-type h2 {
+  margin-top: 6px;
+}
+
+.page-row,
+.archive > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 9px;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  margin-bottom: 1px;
+  padding: 7px 11px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.page-row:hover:enabled,
+.archive > button:hover:enabled {
+  background: var(--bg-panel);
+}
+
+.page-row[aria-current="true"],
+.page-row[aria-current="true"]:hover:enabled {
+  font-weight: 500;
+  color: var(--text);
+  background: var(--bg-raised);
+}
+
+.page-row b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: inherit;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-row small {
+  flex: 1 0 100%;
+  font: 400 13px/18px var(--font);
+  color: var(--text-faint);
+}
+
+.page-row .around {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-row mark {
+  color: var(--accent);
+  background: transparent;
+}
+
+/* It isn't one of the notes' numbers. */
+.to-see {
+  flex: none;
+  font: 500 13px/20px var(--font);
+  color: var(--accent);
+}
+
+.archive {
+  margin-top: 18px;
+}
+
+.archive > button > span:last-child {
+  margin-left: auto;
+  color: var(--text-faint);
+}

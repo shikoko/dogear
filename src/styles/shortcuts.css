@@ -49,7 +49,7 @@
 }
 
 /* Beside the other choices, and with a name like theirs. */
-.plan-shortcut > span {
+.own-shortcut > span {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -58,13 +58,20 @@
   margin-bottom: 1px;
 }
 
-.plan-shortcut > div {
+.own-shortcut > div {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   width: 100%;
 }
 
-.plan-shortcut > div button.quiet {
+/* With long keys, the button that turns it off goes under them. */
+.own-shortcut .shortcut {
+  flex: 1 0 auto;
+  width: auto;
+}
+
+.own-shortcut > div button.quiet {
   flex: none;
   padding-top: 1.5px;
 }

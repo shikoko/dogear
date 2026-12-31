@@ -1,5 +1,6 @@
 //! What the running app holds on to.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
@@ -26,6 +27,7 @@ use crate::strip::Strip;
 use crate::target::Target;
 use crate::turns::lock;
 use crate::updates::Updates;
+use crate::wiki_box::OnWiki;
 
 /// Sent to the windows when the settings, or what's being recorded, changed.
 pub const CHANGED: &str = "changed";
@@ -72,6 +74,10 @@ pub struct Dogear {
     pub ready: Mutex<Ready>,
     /// The project and the name of the plan that the small box showed last. You know its step, even if you haven't begun.
     pub shown: Mutex<(String, String)>,
+    /// The page of each project's wiki that you read last, by the project, and where you were in the app then.
+    pub read: Mutex<BTreeMap<String, OnWiki>>,
+    /// The page that the notebook shows: the project and the page's name.
+    pub page_in_notebook: Mutex<Option<(String, String)>>,
     /// How the notes were when the notebook was last told that they changed.
     pub seen: Mutex<Option<u64>>,
     /// The apps that are running and tell Dogear about themselves.
@@ -111,6 +117,8 @@ impl Dogear {
             strip: Strip::default(),
             ready: Mutex::new(Ready::default()),
             shown: Mutex::default(),
+            read: Mutex::default(),
+            page_in_notebook: Mutex::default(),
             seen: Mutex::new(None),
             running: Mutex::new(Vec::new()),
             speech: Speech::default(),

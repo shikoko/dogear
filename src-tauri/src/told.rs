@@ -25,6 +25,8 @@ pub const WENT: &str = "went";
 pub const RUNS: &str = "runsCommands";
 /// How the last one went.
 pub const RAN: &str = "ran";
+/// The name of the place you're at in the app, as the wiki has it after `Where:`.
+pub const AREA: &str = "area";
 
 /// What was so when the shortcut was pressed.
 #[derive(Clone, Debug, Default, PartialEq)]
