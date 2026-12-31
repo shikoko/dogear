@@ -147,3 +147,15 @@ fn a_plan_says_which_round_it_belongs_to() {
     assert_eq!(outline(&plan), ["Buy: Order: 3 loaves | Round: The table"]);
     assert_eq!(plan.sections[0].about, "Round: they walk around the table.");
 }
+
+#[test]
+fn a_plan_and_its_steps_can_be_about_pages_of_the_wiki() {
+    let plan = read(
+        "# Oil\nVersion: 1.2\nPage: [[Lamp Oil]]\n\nIt burns longer.\n\n- Fill it [id: a] [Page: old-mill]\n- Look (page: 7)",
+    );
+    assert_eq!((plan.page.as_str(), plan.sections[0].about.as_str()), ("lamp-oil", "It burns longer."));
+    let steps: Vec<_> = plan.steps().map(|step| (step.key.as_str(), step.text.as_str(), step.page.as_str())).collect();
+    assert_eq!(steps, [("a", "Fill it", "old-mill"), ("look (page: 7)", "Look (page: 7)", "")]);
+    let plan = read("# Book\n## Read\n- Open it\n  Page: 7");
+    assert_eq!((plan.page.as_str(), plan.steps().count()), ("", 1));
+}

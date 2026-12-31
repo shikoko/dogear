@@ -1,6 +1,6 @@
-//! What goes to the cloud copy: the open notes, the test plans with their pictures, what there is to know of the preview films, and what's on
-//! this computer (on_pc.rs), for the projects that are turned on. Each note is sent as a whole, its files before its words,
-//! so that an AI never reads about a picture that isn't there.
+//! What goes to the cloud copy: the open notes, the test plans with their pictures, the words of the wiki's pages, what there
+//! is to know of the preview films, and what's on this computer (on_pc.rs), for the projects that are turned on. Each note is
+//! sent as a whole, its files before its words, so that an AI never reads about a picture that isn't there.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -14,6 +14,8 @@ use dogear_notes::mcp::pictures;
 use dogear_notes::note::Status;
 use dogear_notes::on_pc;
 use dogear_notes::settings::Settings;
+use dogear_notes::shared::place::Place;
+use dogear_notes::shared::words;
 use dogear_notes::store::{Listed, Store};
 use serde_json::json;
 
@@ -90,6 +92,7 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
             plan_pictures.push(Parcel { is_note: false, items: items.collect() });
         }
     }
+    words.extend(projects.iter().filter(|project| is_sent(project)).flat_map(|project| pages(store, project)));
     // Only what they're called and what you said. The films themselves are big, and an AI has made them itself.
     let films = store.films().into_iter().filter(|film| is_sent(&film.project) && film.unreadable.is_empty());
     let films = films.filter_map(|film| {
@@ -102,6 +105,17 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
     // An AI hears when you're through with a film, and what your notes say is wrong with it. So those go first.
     let words = Parcel { is_note: false, items: words };
     plan_pictures.into_iter().chain([words]).chain(notes).chain([films]).collect()
+}
+
+/// The words of a project's wiki. An AI has made the pictures itself, so those only stay here.
+fn pages(store: &Store, project: &str) -> Vec<Item> {
+    let its = |name: &str| {
+        let places = [Place::AboutPage(name), Place::Page(name)];
+        places.map(|place| {
+            Some(Item::words(format!("{project}/{}", place.path()), words(&store.place(project, place)).ok()??))
+        })
+    };
+    store.pages_of(project).iter().flat_map(|page| its(&page.page.name)).flatten().collect()
 }
 
 /// How much each project would take, whether it's turned on or not.

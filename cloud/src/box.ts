@@ -32,6 +32,11 @@ export interface News {
   version: string;
 }
 
+/** The pictures of a wiki's page, as `send_files` named them. Dogear's code reads the page itself (wiki_form.rs). */
+const PICTURE = /^\W*(?:picture:)?\W*([\w-]+\.(?:png|jpe?g|webp))/gim;
+
+const picturesIn = (text: unknown) => (typeof text === "string" ? [...text.matchAll(PICTURE)].map(([, name]) => name) : []);
+
 /** What an AI gives a tool that's about files it sent. */
 interface WithFiles {
   after_picture?: unknown;
@@ -39,11 +44,18 @@ interface WithFiles {
   video?: unknown;
 }
 
+interface Given {
+  notes?: WithFiles[];
+  films?: WithFiles[];
+  pages?: unknown;
+  pictures?: unknown;
+}
+
 interface Message {
   jsonrpc?: string;
   id?: unknown;
   method?: string;
-  params?: { taskId?: unknown; name?: string; arguments?: { notes?: WithFiles[]; films?: WithFiles[] } };
+  params?: { taskId?: unknown; name?: string; arguments?: Given };
 }
 
 export class Box extends DurableObject<Env> {
@@ -147,7 +159,7 @@ export class Box extends DurableObject<Env> {
   }
 
   /**
-   * The files an AI sent that it now has an answer or a film with. For one that hasn't come, `coming` has when its link stops
+   * The files an AI sent that it now has an answer, a film or a page with. For one that hasn't come, `coming` has when its link stops
    * working. Dogear's code says what's wrong with each.
    */
   private async lookAtSent(message: Message): Promise<{ sent: Map<string, Pieces>; coming: Record<string, number> }> {
@@ -157,7 +169,10 @@ export class Box extends DurableObject<Env> {
     const all = tool === "ready_to_check" ? said?.notes : tool === "send_films" ? said?.films : [];
     const named = (Array.isArray(all) ? all : []).flatMap((it) => [it?.after_picture, it?.after_video, it?.video]);
     const texts = named.filter((it) => typeof it === "string").map((it) => it.trim().replace(/^[`"]+|[`"]+$/g, ""));
-    const names = [...new Set(texts)];
+    // A page has the pictures from before too, and those aren't looked for.
+    const pages = tool === "send_pages" ? said?.pages : tool === "change_page" ? said?.pictures : [];
+    const pictures = (Array.isArray(pages) ? pages : []).flatMap(picturesIn).filter((name) => this.shelf.promised(SENT + name));
+    const names = [...new Set([...texts, ...pictures])];
     if (names.length > MOST_AT_ONCE) {
       throw new Refused(`One call can have ${MOST_AT_ONCE} pictures and videos. Nothing is saved: give fewer at once.`);
     }

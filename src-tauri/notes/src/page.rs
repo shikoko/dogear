@@ -112,6 +112,13 @@ pub fn what_happened(note: &Note, who: &Who) -> String {
         };
         page += &format!("- **Test plan:** they were testing `../plans/{}.md`, {step}\n", note.plan);
     }
+    if !note.page.is_empty() {
+        page += &format!(
+            "- **Page of the project's wiki that it belongs to:** `../pages/{0}.md`. `read_page` gives `{0}`, too. If the fix \
+             changes how that works, change the page as well.\n",
+            note.page
+        );
+    }
     page += &build(&note.place);
     let performance = Performance::of(&note.place);
     if !performance.is_empty() {

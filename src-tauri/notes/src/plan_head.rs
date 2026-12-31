@@ -6,6 +6,7 @@ use std::ops::Range;
 
 use crate::plan::{Line, Plan, line, plain};
 use crate::plan_check::Mistake;
+use crate::wiki_links::{page_said, wrong_name};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum About {
@@ -21,6 +22,8 @@ pub(crate) enum About {
     Newer,
     /// Who tests it in a shared project: someone's name, or everyone (plan_testers.rs).
     For,
+    /// The page of the wiki that it's about.
+    Page,
 }
 
 /// Between the names of plans, as no file can have this in its name. A comma can be in one.
@@ -62,6 +65,7 @@ impl About {
             Self::Order => format!("Order: {value}"),
             Self::Newer => format!("Replaced by: {value}"),
             Self::For => format!("For: {value}"),
+            Self::Page => format!("Page: {value}"),
         }
     }
 
@@ -75,15 +79,25 @@ impl About {
             Self::Order => plan.order.map(|order| order.to_string()).unwrap_or_default(),
             Self::Newer => plan.newer.join(BETWEEN),
             Self::For => plan.meant_for.clone(),
+            Self::Page => plan.page.clone(),
         }
     }
 
-    pub(crate) const ALL: [Self; 8] =
-        [Self::Title, Self::Branch, Self::Version, Self::NotReady, Self::Round, Self::Order, Self::Newer, Self::For];
+    pub(crate) const ALL: [Self; 9] = [
+        Self::Title,
+        Self::Branch,
+        Self::Version,
+        Self::NotReady,
+        Self::Round,
+        Self::Order,
+        Self::Newer,
+        Self::For,
+        Self::Page,
+    ];
 
     /// Only right under the title, as a plan can have a step or a section that says such a thing.
     pub(crate) fn is_under_the_title(self) -> bool {
-        matches!(self, Self::Round | Self::Order | Self::Newer | Self::For)
+        matches!(self, Self::Round | Self::Order | Self::Newer | Self::For | Self::Page)
     }
 }
 
@@ -99,12 +113,14 @@ pub(crate) fn said(words: &str) -> Option<(About, String)> {
         "order" => About::Order,
         "replaced by" => About::Newer,
         "for" => About::For,
+        "page" => About::Page,
         _ => return None,
     };
     let value = value.trim();
     let fits = match about {
         About::Round | About::NotReady | About::Newer | About::For => true,
         About::Order => order_in(value).is_some(),
+        About::Page => wrong_name(&page_said(value)).is_none(),
         _ => !value.contains(char::is_whitespace),
     };
     (!value.is_empty() && fits).then(|| (about, value.to_string()))
@@ -126,6 +142,9 @@ pub(crate) fn mistakes(plan: &Plan, text: &str) -> Vec<Mistake> {
             ("order", value) if order_in(value).is_none() => {
                 Some("Write only a number from 1 after \"Order:\": the plan's place in its round.")
             }
+            ("page", value) if wrong_name(&page_said(value)).is_some() => Some(
+                "Write only the wiki page's own name after \"Page:\", as `list_pages` gives it, or leave the line out.",
+            ),
             _ => None,
         }
     };

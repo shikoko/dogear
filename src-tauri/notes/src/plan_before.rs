@@ -8,7 +8,7 @@ use crate::on_pc::CheckedOut;
 use crate::plan::{Plan, Step};
 use crate::plan_check::Mistake;
 use crate::plan_parts::{Part, What};
-use crate::plan_step::{linked, said_aside};
+use crate::plan_step::without_asides;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -135,7 +135,7 @@ const HOW: &str = "Dogear can look at three things. Write one of them after \"Ne
 /// What's wrong with what comes after `Needs:`, for whoever wrote it. A note or a reason to test again on its line is about
 /// the step.
 pub(crate) fn mistake(said: &str) -> Option<String> {
-    let said = said_aside(&linked(said).0, "again").0;
+    let said = without_asides(said);
     (!said.is_empty() && need_in(&said).is_none()).then(|| HOW.to_string())
 }
 

@@ -1,4 +1,4 @@
-//! Sends what's different here: each note, plan and film as a whole, so that nobody reads about a picture that isn't there.
+//! Sends what's different here: each note, plan, film and page as a whole, so that nobody reads about a picture that isn't there.
 
 use std::collections::BTreeMap;
 
@@ -115,7 +115,7 @@ impl One<'_> {
             let is_deleted = |place| is_deleted(&self.store.place(&self.project.here, place));
             let is_gone = match place {
                 // Its words don't name it any more, or they're gone too.
-                Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..) => {
+                Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..) | Place::PagePicture(..) => {
                     let known = bundle.is_some() || is_deleted(place.words());
                     known && !is_here(path) && !made_from(path).is_some_and(is_here)
                 }

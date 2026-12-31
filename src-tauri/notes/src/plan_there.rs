@@ -5,7 +5,7 @@
 use crate::plan::{Line, Step, line};
 use crate::plan_check::Mistake;
 use crate::plan_parts::{Part, What, part};
-use crate::plan_step::{linked, said_aside};
+use crate::plan_step::without_asides;
 
 /// What comes after "go" in a command of the Go language, for a terminal.
 const OF_THE_LANGUAGE: [&str; 20] = [
@@ -32,7 +32,7 @@ const OF_THE_LANGUAGE: [&str; 20] = [
 ];
 
 /// "go 120 40 8" and "go baker" take you somewhere.
-fn goes(command: &str) -> bool {
+pub(crate) fn goes(command: &str) -> bool {
     let to = command.strip_prefix("go ").and_then(|rest| rest.split_whitespace().next());
     to.is_some_and(|to| !OF_THE_LANGUAGE.contains(&to)) && !command.contains(char::is_control)
 }
@@ -55,7 +55,7 @@ pub(crate) fn place_in(words: &str) -> Option<String> {
 
 /// The same with a note or a reason to test again on its line, which is about the step.
 pub(crate) fn is_place(words: &str) -> bool {
-    place_in(&said_aside(&linked(words).0, "again").0).is_some()
+    place_in(&without_asides(words)).is_some()
 }
 
 /// Takes the places out of a step's commands. Each becomes a part of its own, between the same ones as before.

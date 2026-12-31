@@ -21,6 +21,7 @@ mod pictures;
 mod plans;
 mod rounds;
 mod waits;
+mod wiki;
 
 struct Agent {
     folder: tempfile::TempDir,
@@ -106,17 +107,22 @@ fn an_agent_of_either_kind_is_told_what_dogear_is() {
     assert_eq!(
         names,
         [
+            "change_page",
             "change_plan",
             "change_round",
             "label_notes",
             "list_notes",
+            "list_pages",
             "read_films",
             "read_note",
+            "read_page",
             "read_pc",
             "read_results",
             "ready_to_check",
+            "remove_page",
             "see_pictures",
             "send_films",
+            "send_pages",
             "send_plan",
             "wait_for_person"
         ]

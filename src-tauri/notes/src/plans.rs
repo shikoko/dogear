@@ -89,6 +89,11 @@ impl ListedPlan {
         now.or_else(|| find(&|step| step.whole.iter().any(|whole| whole == key)))
     }
 
+    /// The page of the wiki that a step is about, or else the one that the whole plan is about.
+    pub fn page_at(&self, key: &str) -> &str {
+        self.step(key).map(|step| step.page.as_str()).filter(|page| !page.is_empty()).unwrap_or(&self.plan.page)
+    }
+
     /// There's something left to do, or to tell the agent.
     pub fn is_live(&self) -> bool {
         !self.archived && !self.ended && (!self.is_finished() || self.all_answers().any(|answer| !answer.told))
@@ -244,22 +249,34 @@ impl Store {
             return Err(Error::said("There are no steps in that. Paste a plan with a list in it."));
         }
         let project = folder_name(project);
-        let folder = self.plans_folder(&project);
-        fs::create_dir_all(&folder)?;
         let old = self.replaced_by(&project, &new);
+        self.put_plan(&project, text, &new, old, now)
+    }
+
+    /// Writes the plan, in the place of this old one if there is one.
+    pub(crate) fn put_plan(
+        &self,
+        project: &str,
+        text: &str,
+        new: &Plan,
+        old: Option<ListedPlan>,
+        now: DateTime<Local>,
+    ) -> Result<ListedPlan> {
+        let folder = self.plans_folder(project);
+        fs::create_dir_all(&folder)?;
         // The old plan still says which step an answer is for.
         old.as_ref().map_or(Ok(()), |old| self.settle(old))?;
         let is_new = old.is_none();
-        let name = old.map_or_else(|| free_name(&folder, &new, now), |old| old.name);
+        let name = old.map_or_else(|| free_name(&folder, new, now), |old| old.name);
         {
             // It's written beside the answers, by way of a file with the same name as theirs.
             let _turn = self.turn_to_answer();
             if !is_new {
-                self.keep_earlier(&project, &name, &new, now)?;
+                self.keep_earlier(project, &name, new, now)?;
             }
             write_whole(&folder.join(format!("{name}.md")), text.as_bytes())?;
         }
-        self.plan(&project, &name)
+        self.plan(project, &name)
     }
 
     /// To the Recycle Bin, with your answers.

@@ -16,6 +16,8 @@ use crate::plan;
 use crate::plan_answers::Verdict;
 use crate::plan_change::Change;
 use crate::store::{Store, change_in, read, to_claude, write_page};
+use crate::wiki::NewPicture;
+use crate::wiki_change::PageChange;
 
 /// A note, and what it said when the AI had it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,6 +67,13 @@ pub enum Done {
     Told { project: String, plan: String, notes: Vec<Seen>, answers: BTreeMap<String, (Verdict, String)> },
     /// It sent a preview film, or a newer version of one. `name` is the one it got there. The video is a file it sent.
     Film { project: String, name: String, film: NewFilm, at: DateTime<Local> },
+    /// It sent a page of the wiki, or a newer one with the same name. `pictures` are the files it sent for it. Its text has
+    /// them by the same names.
+    Page { project: String, text: String, pictures: Vec<String>, at: DateTime<Local> },
+    /// It changed single things in one. They're made in the page that's here.
+    PageChanged { project: String, page: String, change: PageChange, pictures: Vec<String>, at: DateTime<Local> },
+    /// It took one out of the wiki, into the archive.
+    PageRemoved { project: String, page: String, at: DateTime<Local> },
 }
 
 /// What this Dogear knows of what's written as before and means more now. An older one would do such a thing wrongly or not
@@ -106,14 +115,14 @@ fn said(note: &Note) -> String {
 
 /// The same for any text. It only tells whether it's another one, and nobody has a reason to fake one (FNV-1a).
 pub fn stand_in<'a>(texts: impl IntoIterator<Item = &'a str>) -> String {
-    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-    for text in texts {
-        // No text has the byte 255 in it, so it keeps them apart.
-        for byte in text.bytes().chain([255]) {
-            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
-        }
-    }
-    format!("{hash:016x}")
+    // No text has the byte 255 in it, so it keeps them apart.
+    stand_in_of(texts.into_iter().flat_map(|text| text.bytes().chain([255])))
+}
+
+/// The same for what's in a file.
+pub(crate) fn stand_in_of(bytes: impl IntoIterator<Item = u8>) -> String {
+    let mix = |hash: u64, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+    format!("{:016x}", bytes.into_iter().fold(0xcbf2_9ce4_8422_2325, mix))
 }
 
 impl Done {
@@ -122,9 +131,26 @@ impl Done {
         match self {
             Self::Ready { answer, .. } => vec![&answer.picture, &answer.video],
             Self::Film { film, .. } => vec![&film.video],
+            Self::Page { pictures, .. } | Self::PageChanged { pictures, .. } => {
+                pictures.iter().map(String::as_str).collect()
+            }
             _ => Vec::new(),
         }
     }
+}
+
+/// It was right there, so what's wrong here is that you've done something since.
+fn was_right<T>(done: Result<T>) -> Result<()> {
+    match done {
+        Ok(_) | Err(Error::Said(_)) => Ok(()),
+        Err(problem) => Err(problem),
+    }
+}
+
+/// The pictures for a page, where they are now. One that's gone can't come any more, and the page does without it.
+fn sent_in(folder: &Path, names: &[String]) -> Vec<NewPicture> {
+    let there = names.iter().map(|name| NewPicture { name: name.clone(), file: folder.join(name) });
+    there.filter(|it| it.file.is_file()).collect()
 }
 
 impl Store {
@@ -168,6 +194,16 @@ impl Store {
                     Err(problem) => return Err(problem),
                 }
             }
+            Done::Page { project, text, pictures, at } => {
+                was_right(self.put_page(project, text, &sent_in(sent, pictures), *at))?;
+            }
+            Done::PageChanged { project, page, change, pictures, at } => {
+                let Ok(text) = self.page_text(project, page) else { return Ok(false) };
+                if let Ok(text) = change.made_in(&text) {
+                    was_right(self.put_page(project, &text, &sent_in(sent, pictures), *at))?;
+                }
+            }
+            Done::PageRemoved { project, page, at } => was_right(self.archive_page(project, page, Some(*at)))?,
         }
         Ok(false)
     }

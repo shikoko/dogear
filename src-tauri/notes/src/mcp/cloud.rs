@@ -217,7 +217,7 @@ impl Cloud {
         }
         let mut words = format!(
             "Send each file as it is, within 15 minutes. Then give the name after \"as\" to `ready_to_check`, for every note \
-             it's about, or to `send_films`. The files stay here until {} UTC.\n",
+             it's about, to `send_films`, or on a `Picture:` line in `send_pages`. The files stay here until {} UTC.\n",
             (Utc::now() + KEPT).format("%Y-%m-%d %H:%M")
         );
         for (number, file) in asked.files.iter().enumerate() {
@@ -252,7 +252,7 @@ fn missing(name: &str, until: Option<i64>) -> String {
     let Some(until) = until.and_then(DateTime::from_timestamp_millis) else {
         return format!(
             "There's no file called \"{name}\" here. Give the name that `send_files` gave after \"as\". What you send stays for \
-             a day, or until the notes that have it are fixed. After that, send it again."
+             a day, and for as long as a note or a page has it. After that, send it again."
         );
     };
     let at = until.format("%H:%M");
@@ -283,8 +283,9 @@ impl Server {
     }
 
     /// Gives links to send pictures and videos of your fixes to, one for each file, before you call `ready_to_check`
-    /// with them, or films before you call `send_films`. The links work for 15 minutes, for a file of exactly the size you say. What you sent stays for a day,
-    /// and any number of notes can have it, so send each file once. One call of `ready_to_check` can have 300 files.
+    /// with them, films before you call `send_films`, or pictures of a wiki's pages before you call `send_pages`. The links
+    /// work for 15 minutes, for a file of exactly the size you say. What you sent stays for a day, and for as long as a note
+    /// or a page has it. Any number of them can, so send each file once. One call can have 300 of these files.
     #[tool(annotations(
         title = "Send pictures and videos of a fix",
         read_only_hint = false,

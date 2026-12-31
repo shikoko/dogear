@@ -70,7 +70,7 @@ fn an_agent_starts_there_as_anywhere_and_is_told_what_is_different() {
     );
     let answer = both.ask("tools/list", &json!({})).answer.unwrap();
     let tools = answer["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 15);
+    assert_eq!(tools.len(), 20);
     assert!(!answer.to_string().contains("full path"), "{answer:#}");
     // Something that isn't a question has no answer.
     let message = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
@@ -381,4 +381,34 @@ fn a_plans_pictures_have_a_stand_in_too() {
     let there = |name: &str| format!("Town/plans/rain.pictures/{name}");
     assert_eq!(ask("see_pictures"), [Wanted::Picture { path: there("one.png.small.jpg") }]);
     assert_eq!(ask("get_files"), [Wanted::Link { path: there("one.png") }]);
+}
+
+#[test]
+fn a_page_of_the_wiki_comes_over_with_its_picture() {
+    let both = Both::new();
+    let page = |more: &str| format!("# The well\nPage: well\nKind: Places\n{more}\n## Leads to\n- [[ana]]\n");
+    let send = |text: &str| both.call("send_pages", &json!({ "project": "Town", "pages": [text] }));
+    let text = page("Picture: fresh-0-well.png: By day\n");
+    let (worked, words, _) = send(&text);
+    assert!(!worked && words.contains("Line 4: There's no file called") && words.contains("`send_files`"), "{words}");
+    let sent = both.folder.path().join("cloud/sent");
+    fs::create_dir_all(&sent).unwrap();
+    fs::write(sent.join("fresh-0-well.png"), PNG).unwrap();
+    fs::write(sent.join("fresh-1-words.png"), "words").unwrap();
+    let (worked, words, reply) = send(&text);
+    assert!(worked && words.contains("- New: `well`"), "{words}");
+    assert_eq!(reply.done[0].files(), ["fresh-0-well.png"]);
+    both.catch_up(&reply);
+    assert_eq!(both.pc.page_text("Town", "well").unwrap(), text);
+    assert_eq!(fs::read(both.pc.wiki_picture("Town", "well", "fresh-0-well.png").unwrap()).unwrap(), PNG);
+    let (worked, words, _) = send(&page("Picture: fresh-1-words.png\n"));
+    assert!(!worked && words.contains("\"fresh-1-words.png\" isn't a PNG"), "{words}");
+    let change = json!({ "project": "Town", "page": "well", "version": "0.5", "pictures": [] });
+    let (worked, words, reply) = both.call("change_page", &change);
+    assert!(worked, "{words}");
+    both.catch_up(&reply);
+    assert_eq!(both.pc.page("Town", "well").unwrap().page.version, "0.5");
+    assert!(both.pc.wiki_picture("Town", "well", "fresh-0-well.png").is_none());
+    both.catch_up(&both.call("remove_page", &json!({ "project": "Town", "page": "well" })).2);
+    assert!(both.pc.page("Town", "well").unwrap().archived);
 }

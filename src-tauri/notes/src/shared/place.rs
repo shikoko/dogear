@@ -7,6 +7,7 @@ use crate::names::is_safe;
 use crate::plan_pictures::PICTURES;
 use crate::plans::GUIDE;
 use crate::runs::RUNS;
+use crate::wiki::{self, FOLDER};
 
 const FILES: [&str; 9] = ["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "txt", "log"];
 /// The pictures from a video are in a folder of their own in the note's.
@@ -27,6 +28,10 @@ pub enum Place<'a> {
     /// What there is to know about a preview film, and each of its versions.
     Film(&'a str),
     FilmFile(&'a str, &'a str),
+    /// A page of the wiki as its agent wrote it, what Dogear knows about it, and its pictures.
+    Page(&'a str),
+    AboutPage(&'a str),
+    PagePicture(&'a str, &'a str),
 }
 
 impl<'a> Place<'a> {
@@ -57,6 +62,15 @@ impl<'a> Place<'a> {
             },
             ["films", name, "film.json"] => Self::Film(name),
             ["films", name, file] if is_file(file) => Self::FilmFile(name, file),
+            [FOLDER, file] => match file.rsplit_once('.')? {
+                (name, "md") => Self::Page(name),
+                (name, "json") => Self::AboutPage(name),
+                _ => return None,
+            },
+            [FOLDER, folder, file] if is_file(file) => match folder.rsplit_once('.')? {
+                (name, wiki::PICTURES) => Self::PagePicture(name, file),
+                _ => return None,
+            },
             [id, "note.json"] if !is_taken(id) => Self::Note(id),
             [id, file] if !is_taken(id) && is_file(file) => Self::NoteFile(id, file),
             [id, FRAMES, file] if !is_taken(id) && is_file(file) => Self::NoteFile(id, &path[id.len() + 1..]),
@@ -74,6 +88,7 @@ impl<'a> Place<'a> {
             Self::FilmFile(name, _) => Self::Film(name),
             Self::Runs(name) => Self::Plan(name),
             Self::PlanPicture(name, _) => Self::Answers(name),
+            Self::PagePicture(name, _) => Self::Page(name),
             other => other,
         }
     }
@@ -90,22 +105,26 @@ impl<'a> Place<'a> {
             Self::PlanPicture(name, file) => format!("plans/{name}.{PICTURES}/{file}"),
             Self::Film(name) => format!("films/{name}/film.json"),
             Self::FilmFile(name, file) => format!("films/{name}/{file}"),
+            Self::Page(name) => format!("{FOLDER}/{name}.md"),
+            Self::AboutPage(name) => format!("{FOLDER}/{name}.json"),
+            Self::PagePicture(name, file) => format!("{FOLDER}/{name}.{}/{file}", wiki::PICTURES),
         }
     }
 
-    /// The note's, the plan's or the film's.
+    /// The note's, the plan's, the film's or the page's.
     pub fn name(&self) -> &'a str {
         match self {
             Self::Note(name) | Self::NoteFile(name, _) | Self::Film(name) | Self::FilmFile(name, _) => name,
             Self::Plan(name) | Self::Answers(name) | Self::Runs(name) => name,
             Self::Earlier(name, _) | Self::PlanPicture(name, _) => name,
+            Self::Page(name) | Self::AboutPage(name) | Self::PagePicture(name, _) => name,
         }
     }
 }
 
 /// For Windows, "Plans" is the same folder as "plans".
 fn is_taken(id: &str) -> bool {
-    ["plans", "films"].iter().any(|name| id.eq_ignore_ascii_case(name))
+    ["plans", "films", FOLDER].iter().any(|name| id.eq_ignore_ascii_case(name))
 }
 
 /// A picture, a video or a log, and nothing that could run.
@@ -132,6 +151,9 @@ mod tests {
             ("plans/v1.2.pictures/a.png".into(), Place::PlanPicture("v1.2", "a.png")),
             ("films/the-dog/film.json".into(), Place::Film("the-dog")),
             ("films/the-dog/2.mp4".into(), Place::FilmFile("the-dog", "2.mp4")),
+            ("pages/old-mill.md".into(), Place::Page("old-mill")),
+            ("pages/old-mill.json".into(), Place::AboutPage("old-mill")),
+            ("pages/old-mill.pictures/a.png".into(), Place::PagePicture("old-mill", "a.png")),
         ] {
             assert_eq!(Place::of(&path), Some(place), "{path}");
             assert_eq!(place.path(), path);
@@ -163,6 +185,10 @@ mod tests {
             "plans/.md",
             "plans/con.md",
             "films/a.json",
+            "pages/.seen.json",
+            "pages/a.png",
+            "pages/a.pictures/x.exe",
+            "Pages/note.json",
             ".shared/note.json",
             r"a\..\b/note.json",
             "/a/note.json",

@@ -20,6 +20,7 @@ use crate::plan_pictures::PICTURES;
 use crate::recycle::bin;
 use crate::store::{Store, read as read_note, write_page, write_whole};
 use crate::turns::Turn;
+use crate::wiki;
 
 /// The words in a file here. None if there's no such file: anything else that's wrong with it mustn't look like that.
 pub fn words(file: &Path) -> Result<Option<String>> {
@@ -80,6 +81,9 @@ impl Store {
                 serde_json::from_str::<Film>(there)?;
                 now(here, before, there, |before, here| merge::films(before, here, there))?
             }
+            Place::AboutPage(_) => now(here, before, there, |_, here| wiki::both(here, there))?,
+            // An agent writes a page as a whole, so two that came at once aren't mixed.
+            Place::Page(_) => now(here, before, there, |_, _| Ok(there.into()))?,
             Place::Plan(_) => {
                 let both = |here: &str| lines::merged(before.unwrap_or_default(), here, there);
                 let is_plan = |text: &String| plan::read(text).steps().next().is_some();
@@ -96,7 +100,7 @@ impl Store {
                 Some(there.to_string())
             }
             Place::Runs(name) => return self.take_runs(project, name, there),
-            Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..) => {
+            Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..) | Place::PagePicture(..) => {
                 return Err(Error::said("That isn't words."));
             }
         };
@@ -174,7 +178,8 @@ impl Store {
             self.fixed()?;
         }
         let _turn = self.turn_for(place);
-        if matches!(place, Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..)) {
+        if matches!(place, Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..) | Place::PagePicture(..))
+        {
             // A fixed note keeps its files here for a while, and only gives up its room there.
             if !self.has(project, place) && file.is_file() {
                 fs::remove_file(&file)?;
@@ -182,7 +187,9 @@ impl Store {
             return Ok(true);
         }
         let Some(here) = words(&file)? else { return Ok(true) };
-        if matches!(place, Place::Note(_) | Place::Film(_) | Place::Plan(_)) && Some(here.as_str()) != before {
+        if matches!(place, Place::Note(_) | Place::Film(_) | Place::Plan(_) | Place::Page(_))
+            && Some(here.as_str()) != before
+        {
             return Ok(false);
         }
         match place {
@@ -196,6 +203,10 @@ impl Store {
                 let beside = ["json", "printed", "earlier", PICTURES].map(|ending| file.with_extension(ending));
                 beside.iter().filter(|kept| kept.exists()).try_for_each(|kept| bin(kept))?;
             }
+            Place::Page(name) => {
+                bin(&file)?;
+                self.forget_page(project, name, bin)?;
+            }
             _ => fs::remove_file(&file)?,
         }
         Ok(true)
@@ -204,11 +215,12 @@ impl Store {
     fn turn_for(&self, place: Place) -> Turn<'_> {
         match place {
             Place::Note(_) | Place::NoteFile(..) | Place::Film(_) | Place::FilmFile(..) => self.turn(),
+            Place::Page(_) | Place::AboutPage(_) | Place::PagePicture(..) => self.turn(),
             _ => self.turn_to_answer(),
         }
     }
 
-    /// Whether the words of a note or a film, or your answers to a plan, name this file.
+    /// Whether the words of a note, a film or a page, or your answers to a plan, name this file.
     fn has(&self, project: &str, place: Place) -> bool {
         match place {
             Place::NoteFile(id, name) => self
@@ -221,6 +233,9 @@ impl Store {
                 let answers = self.place(project, Place::Answers(name));
                 answers.exists() && Answers::read(&answers).map_or(true, |answers| answers.pictures.contains_key(file))
             }
+            Place::PagePicture(name, file) => self.page(project, name).is_ok_and(|it| {
+                !it.unreadable.is_empty() || it.page.pictures.iter().any(|picture| picture.file == file)
+            }),
             _ => false,
         }
     }

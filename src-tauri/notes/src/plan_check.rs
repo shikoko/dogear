@@ -17,6 +17,7 @@ use crate::plan_there;
 use crate::plan_ways;
 use crate::run_line;
 use crate::store::{Store, folder_name};
+use crate::wiki_links::wrong_name;
 
 /// What's wrong in a plan, in plain words, and in which line, from 1.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -282,6 +283,11 @@ fn in_words(words: &str) -> Vec<String> {
         && plan_step::linked(words).1.is_empty()
     {
         found.push("Write the name of the note's folder after \"note:\", and close the bracket.".into());
+    }
+    if lower.contains("[page:") && wrong_name(&plan_step::about_page(words).1).is_some() {
+        found.push(
+            "Write the wiki page's own name after \"page:\", as `list_pages` gives it, and close the bracket.".into(),
+        );
     }
     found
 }

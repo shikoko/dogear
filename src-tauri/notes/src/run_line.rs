@@ -33,7 +33,7 @@ pub(crate) fn mistakes(said: &str) -> Vec<String> {
     };
     let mut found = Vec::new();
     let lower = command.to_lowercase();
-    if ["[again:", "[again]", "[id:", "[note:", "[notes:"].iter().any(|it| lower.contains(it)) {
+    if ["[again:", "[again]", "[id:", "[note:", "[notes:", "[page:"].iter().any(|it| lower.contains(it)) {
         found.push("Only the command goes after \"Run:\". Put what's in brackets at the end of the step.".into());
     }
     if command.contains('`') {
