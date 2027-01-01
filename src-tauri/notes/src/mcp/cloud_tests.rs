@@ -70,7 +70,7 @@ fn an_agent_starts_there_as_anywhere_and_is_told_what_is_different() {
     );
     let answer = both.ask("tools/list", &json!({})).answer.unwrap();
     let tools = answer["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 20);
+    assert_eq!(tools.len(), 26);
     assert!(!answer.to_string().contains("full path"), "{answer:#}");
     // Something that isn't a question has no answer.
     let message = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
@@ -411,4 +411,36 @@ fn a_page_of_the_wiki_comes_over_with_its_picture() {
     assert!(both.pc.wiki_picture("Town", "well", "fresh-0-well.png").is_none());
     both.catch_up(&both.call("remove_page", &json!({ "project": "Town", "page": "well" })).2);
     assert!(both.pc.page("Town", "well").unwrap().archived);
+}
+
+#[test]
+fn test_cases_come_over_with_what_was_said_about_them() {
+    let both = Both::new();
+    let did = |tool: &str, with: Value| {
+        let (worked, words, reply) = both.call(tool, &with);
+        assert!(worked, "{words}");
+        both.catch_up(&reply);
+        // The server may not hear that it was done.
+        both.catch_up(&reply);
+        both.pc.case("Town", "well").unwrap()
+    };
+    let plan = "# Well\nVersion: 0.4\n- Go to the well [id: go]\n- Drink [id: drink]\n";
+    for store in [&both.pc, &both.there] {
+        let plan = store.add_plan("Town", plan, "2026-12-31T10:00:00Z".parse().unwrap()).unwrap().name;
+        for key in ["go", "drink"] {
+            store.answer_step("Town", &plan, key, Some((Verdict::Done, "")), true).unwrap();
+        }
+    }
+    let plan = both.pc.plans().remove(0).name;
+    let text = "# The well\nCase: well\nType: Look\nPart: Streets";
+    let case = did(
+        "send_cases",
+        json!({ "project": "Town", "cases": [{ "text": text, "from_plan": plan }], "new_types": ["Look"], "new_parts": ["Streets"] }),
+    );
+    assert_eq!((case.steps.len(), case.results.len(), case.worked.unwrap().version.as_str()), (2, 1, "0.4"));
+    let case = did("label_cases", json!({ "project": "Town", "cases": [{ "case": "well", "about": "Ana" }] }));
+    assert_eq!(case.about.who, "Ana");
+    let case = did("test_again", json!({ "project": "Town", "cases": ["well"], "why": "It's deeper" }));
+    assert_eq!(case.why, "It's deeper");
+    assert!(did("remove_case", json!({ "project": "Town", "case": "well" })).archived);
 }

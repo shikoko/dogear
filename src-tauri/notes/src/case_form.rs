@@ -8,7 +8,6 @@ use std::ops::Range;
 use serde::{Deserialize, Serialize};
 
 use crate::plan::{self, Line, Step, line, plain};
-use crate::plan_keys::normal;
 use crate::plan_parts::{What, part};
 use crate::plan_step::own_id;
 use crate::wiki_form::{alone, fenced, lines_of};
@@ -155,11 +154,6 @@ pub(crate) fn labelled(text: &str, about: &About) -> String {
 }
 
 impl Case {
-    /// What one of its steps goes by in a test plan.
-    pub(crate) fn key_in_a_plan(&self, step: &Step) -> String {
-        normal(&format!("{}/{}", self.name, step.key))
-    }
-
     /// It as a part of a test plan. Each step says which page it's about, and is known there by the case's name and its own.
     pub(crate) fn as_section(&self, text: &str, about: &About) -> String {
         let lines = lines_of(text);

@@ -22,7 +22,7 @@ impl Server {
         for asked in asked.notes {
             let labelled = self.find(&asked.note).and_then(|(project, id)| {
                 let known = parts.entry(project.clone()).or_insert_with(|| self.store.parts(&project));
-                let (kind, part) = (asked.kind.name(), known_part(known, &new, &asked.part)?);
+                let (kind, part) = (asked.kind.name(), known_word(known, &new, &asked.part, "parts")?);
                 if self.store.label_for_you(&project, &id, kind, &part)? {
                     done.entry(project).or_default().push(Labels { id, kind: kind.into(), part });
                 } else {
@@ -56,21 +56,21 @@ impl Server {
     }
 }
 
-/// The project's word for it. A new one is only taken if it was asked for.
-fn known_part(known: &mut Vec<String>, new: &[String], part: &str) -> Result<String> {
-    let part = tidy(part)?;
-    if let Some(its) = known.iter().find(|it| same(it, &part)) {
+/// The project's word for it. A new one is only taken if it was asked for. `several` is what they're called.
+pub(super) fn known_word(known: &mut Vec<String>, new: &[String], said: &str, several: &str) -> Result<String> {
+    let word = tidy(said)?;
+    if let Some(its) = known.iter().find(|it| same(it, &word)) {
         return Ok(its.clone());
     }
     let has = if known.is_empty() { "none yet".into() } else { known.join(", ") };
-    let Some(new) = new.iter().find(|it| !it.is_empty() && same(it, &part)) else {
+    let Some(new) = new.iter().find(|it| !it.is_empty() && same(it, &word)) else {
         return Err(Error::said(format!(
-            "\"{part}\" isn't one of the project's parts, which are: {has}. Take one of those. If none fits, add it with \
-             `new_parts`."
+            "\"{word}\" isn't one of the project's {several}, which are: {has}. Take one of those. If none fits, add it with \
+             `new_{several}`."
         )));
     };
     if known.len() >= MOST {
-        return Err(Error::said(format!("The project has {MOST} parts, and that's the most. Take one of: {has}.")));
+        return Err(Error::said(format!("The project has {MOST} {several}, and that's the most. Take one of: {has}.")));
     }
     known.push(new.clone());
     Ok(new.clone())

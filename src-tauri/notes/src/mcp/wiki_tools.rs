@@ -47,8 +47,8 @@ impl Server {
     ///   name again replaces the page.
     /// - `Kind:` is the heading it's under in the list, so use the same words for the same kind.
     /// - `Where:` has the names of its places as the app gives them in `area`, with commas. Those pages come first there.
-    /// - `Changed:` says what's different in the app. In other words than before, it marks the page as changed. Leave it as
-    ///   it was to mend something quietly. `Picture:` can be there several times.
+    /// - `Changed:` says what's different in the app. In other words than before, it marks the page as changed, and this
+    ///   lists the page's test cases. Leave it as it was to mend something quietly. `Picture:` can be there several times.
     /// - "How it goes" has steps as in `send_plan`.
     /// - "Quick actions" has up to 9 buttons. Each does its lines in order: `There:` goes to a place, and `Do:` runs the
     ///   app's own command between backticks. `Sure:` is a yes or no question to ask first, for what can't be undone.
@@ -91,7 +91,7 @@ impl Server {
     }
 
     /// Lists the pages of a project's wiki in Dogear by their kinds, with each one's name, title, version and how many
-    /// notes it has to do. At the end are the links to pages that aren't there yet, and the dead ends: the pages with nothing under "Leads to".
+    /// notes it has to do and test cases. At the end are the pages without a test case, the links to pages that aren't there yet, and the dead ends: the pages with nothing under "Leads to".
     #[tool(annotations(title = "List the wiki's pages", read_only_hint = true, open_world_hint = false))]
     fn list_pages(
         &self,
@@ -102,8 +102,8 @@ impl Server {
         in_words(wiki_words::list(&self.store, &asked))
     }
 
-    /// Gives the whole text of a page in a project's wiki in Dogear as it was sent, which pages link to it, its notes, and the test
-    /// plans about it with what was wrong in each.
+    /// Gives the whole text of a page in a project's wiki in Dogear as it was sent, which pages link to it, its notes, its
+    /// test cases, and the test plans about it with what was wrong in each.
     #[tool(annotations(title = "Read a page of the wiki", read_only_hint = true, open_world_hint = false))]
     fn read_page(
         &self,

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use super::case_words::in_a_line;
 use super::pages::{note_in_a_line, start};
 use crate::note::Status;
 use crate::plan_answers::Verdict;
@@ -46,6 +47,14 @@ pub(super) fn plans(page: &ListedPage, notes: &[Listed], store: &Store) -> Strin
     let its = all.iter().filter(|plan| plan.project == page.project && plan.unreadable.is_empty());
     let words: String = its.filter_map(|plan| in_words(plan, &page.page.name, notes)).collect();
     if words.is_empty() { words } else { format!("\n\nThe test plans about it:{words}") }
+}
+
+/// Its test cases, each with how it stands. Nothing if there are none.
+pub(super) fn cases(page: &ListedPage, store: &Store) -> String {
+    let its = store.cases_of(&page.project).into_iter();
+    let its = its.filter(|it| !it.archived && it.about.pages.contains(&page.page.name));
+    let words: String = its.map(|it| in_a_line(&it)).collect();
+    if words.is_empty() { words } else { format!("\n\nIts test cases:{words}") }
 }
 
 /// None if none of its steps are about the page.

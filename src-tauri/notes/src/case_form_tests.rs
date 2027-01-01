@@ -32,7 +32,7 @@ fn its_steps_say_whose_they_are_in_a_plan() {
     let (theirs, own): (Vec<_>, Vec<_>) = (plan.steps().collect(), case.steps.iter().collect());
     assert_eq!(theirs.len(), own.len());
     for (its, own) in theirs.into_iter().zip(own) {
-        assert_eq!((&its.key, &its.text), (&case.key_in_a_plan(own), &own.text));
+        assert_eq!((&its.key, &its.text), (&format!("buy-a-loaf/{}", own.key), &own.text));
         assert_eq!((&its.parts, &its.commands), (&own.parts, &own.commands));
     }
 }

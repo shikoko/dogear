@@ -208,6 +208,8 @@ fn in_words(
     runs: &BTreeMap<String, String>,
 ) -> String {
     let name = if section.name.is_empty() { "Steps" } else { &section.name };
+    let case = section.is_of_a_case().then(|| format!("{name} (test case `{}`)", section.case));
+    let name = case.as_deref().unwrap_or(name);
     let steps = plan.steps_in(section);
     let count = plan.count_in(section);
     let s = if count == 1 { "" } else { "s" };
