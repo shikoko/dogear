@@ -65,6 +65,9 @@ export function caseSteps({ app, until, binary, notes, project, window }) {
       await app.click(".answer .actions button");
       const [result] = await until("Keeping how it went", kept);
       if (!result.passed || result.version !== VERSION) throw new Error(JSON.stringify(result, null, 2));
+      // It goes back to the one that was open, and from there to all of them.
+      await app.click(".sidebar button", "Test cases");
+      await app.waitFor(".case-page .status", { text: "Passed" });
       await app.click(".sidebar button", "Test cases");
       await app.waitFor(".case-table section", { text: "Passed" });
     },
