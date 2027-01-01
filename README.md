@@ -107,6 +107,13 @@ buttons to try it as often as you like, if your app [can do that](docs/telling-d
 you there and sets everything up. **Alt+X** shows the wiki over your app, and you type to find a page. A page says what changed
 since you read it last. It has its notes, and **Test this** makes a test plan of its steps. [How to write a page](docs/wiki.md).
 
+### Test what has to keep working
+
+A test plan is for what was just built. A test case stays, for what has to work in every version, like each quest of a game. They're
+in a table with how each one stands and the version it last worked in. For a new version, choose the ones to test and press
+**Test these**. When Claude changes something that one of them covers, it marks it to be tested again and says why.
+[How to write a test case](docs/test-cases.md).
+
 ### See how it's going
 
 <p align="center">

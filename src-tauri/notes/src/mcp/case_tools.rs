@@ -30,6 +30,7 @@ impl Server {
     /// - Buy a loaf [id: buy]
     ///   Do: Make it morning: `day 09:00`
     ///   See: Ana wraps it and says what it costs
+    ///   Check: `bag count bread`: 1
     /// ```
     ///
     /// - `Case:` is its own name, and never changes. The same name again replaces it, and its history stays.
@@ -39,6 +40,8 @@ impl Server {
     /// - `Page:` has the pages of the wiki that say how it should work. It's needed once the project has a wiki.
     /// - The steps are as in `send_plan`, without `Stop:`, questions, notes or git. Start from nothing: say how to get there
     ///   and how to set things up, so that it can be done in any version, by itself, and any number of times.
+    /// - Where the app can say it itself, add a `Check:`: a command that only asks, and the answer it should give. The person
+    ///   sees right or wrong, and still decides whether it passed.
     /// - One test case is one thing that works or doesn't. Several short ones say more than a long one.
     #[tool(annotations(
         title = "Send test cases",

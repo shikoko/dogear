@@ -42,7 +42,7 @@ whether the problem was already fixed in a newer build before changing anything.
 | `takesYouThere` | `true` if the app can take you back by itself, as described below |
 | `went` | How that went the last time |
 | `runsCommands` | The first words of the commands that the app runs for you, like `["day", "shop"]`, as described below |
-| `ran` | How the last one went |
+| `ran` | How the last one went, and what it said |
 | `lookingAt` | What you're looking at. Dogear shows its `name`, like `Street lamp` |
 | `weather` | In a word, like `rain` |
 | `timeOfDay` | The time in the game, like `18:40` |
@@ -195,6 +195,21 @@ there**, with other files:
 
 Dogear waits 5 seconds for the answer. Then it deletes its file, and says that the app didn't answer. So answer as soon as the
 command has started, and don't wait until all of its work is done. Dogear asks for one command at a time.
+
+**If a command says something, give that to Dogear too,** in `said`. A step of a test plan or a test case can have a `Check:`: a
+command, and what it should say. Dogear compares the two, and shows whether it's right:
+
+```json
+"ran": { "id": "1766662545123", "problem": "", "said": "3" }
+```
+
+- `said` is what you'd read in the console, up to 2,000 characters. It can be a text, a number, or `true` or `false`.
+- Give only the answer: `3`, and not `You have 3 loaves`. A `Check:` has to have the same words.
+- Put it in at the same moment as `id`, so wait for the answer before you write that the command ran. It has to be there within
+  the 5 seconds.
+- Leave it out for a command that says nothing. If a `Check:` has one like that, Dogear says that it didn't say what came of it.
+- A few commands that only ask are worth adding for this, like how many of a thing you have, where a quest is, or whether a shop
+  is open. They should change nothing.
 
 **Only run commands from a list of your own.** Any program on the computer can write that file. So never give its text to the
 engine's console, a terminal or anything else that runs whatever it's given. Split it into words and look the first one up in

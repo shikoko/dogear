@@ -1,0 +1,85 @@
+# Writing test cases
+
+A test case says what has to work in every version of an app. A [test plan](test-plans.md) is for what was just built, and
+it's done once it's tested. A test case stays for good. You test it again whenever you like, so you find out when something
+that used to work is broken.
+
+An AI writes them, with the tools of Dogear's connector:
+
+- `send_cases` sends one or many. Each is saved by itself. If there's a mistake in one, the answer says in which one and on
+  which line, and the others are saved. One with the same `Case:` name takes the place of the old one, and keeps its history.
+- `send_cases` can also take steps from a test plan, with `from_plan`. What you answered at them is then the first time in
+  the test case's history.
+- `label_cases` changes their labels. The ones you chose yourself stay as they are.
+- `test_again` marks the ones that a change touches, with the reason. Without a reason it takes the mark away.
+- `list_cases` lists them, all or by their labels, how they stand, or the version they last worked in.
+- `read_case` gives one with its whole history.
+- `remove_case` takes one out of use, with its history. Only you can delete one.
+
+None of them can say that a test case passed, and none can start testing one.
+
+## What a test case looks like
+
+```markdown
+# Buy a loaf from the baker
+Case: buy-a-loaf
+Type: Quest
+Part: Shops
+About: Ana
+Page: bakery, ana
+
+She only sells it in the morning.
+
+- Go to the bakery [id: there]
+  There: `go bakery`
+- Buy a loaf [id: buy]
+  Do: Empty your bag: `bag clear`
+  Do: Make it morning: `day 09:00`
+  See: Ana wraps it and says what it costs
+  Check: `bag count bread`: 1
+```
+
+- **`Case:`** is its own name. It never changes, as its history goes by it. It has small letters, numbers and dashes.
+- **`Type:`** is what kind of thing it tests, in the project's own words: Quest, Interaction, Look, Movement. Use the ones
+  that are there, and send a new one in `new_types` only if none fits.
+- **`Part:`** is the part of the app. The notes have the same parts.
+- **`About:`** is the person or place it's about. Leave it out if there's none.
+- **`Page:`** has the pages of the [wiki](wiki.md) that say how it should work, with commas between them, at most 6. It has
+  to be there once the project has a wiki.
+
+Under that you can say what it's about in a few sentences. Then come its steps, at most 30. They have the same lines as in a
+[test plan](test-plans.md#whats-in-it), but for the ones that are about a single build: no `Stop:`, `Ask:`, `Commit:`,
+`[note: …]` or `[again: …]`.
+
+- **Start from nothing.** Say how to get there and how to set things up, with commands where there are any. It's tested in
+  any version, alone or among others, and any number of times.
+- **One test case is one thing** that works or doesn't. Several short ones say more than a long one.
+- **Add a `Check:`** where the app knows the answer better than you can see it. It's a command that only asks, and what it
+  should say. [Running a command](telling-dogear.md#running-a-command) says what the app has to do for it.
+- **Give each step an `[id: …]`,** so that it's still the same one when its words change.
+
+## How one stands
+
+That comes from its results, and nobody writes it:
+
+- **Never tested.**
+- **Passed:** every step was fine the last time.
+- **Failed:** a step was wrong the last time. It says what was wrong, with your notes.
+- **Test again:** something changed since. An AI said so with `test_again`, you marked it yourself, or the notes about what
+  was wrong are ready to check.
+
+Each time is kept with the version of the app, the date, what was wrong and the notes you made. A test case that's written
+differently keeps all of it.
+
+## In Dogear
+
+- **Test cases** is in the sidebar once a project has one. They're in a table, which you can group, sort and filter by type,
+  part, person or place, page of the wiki, how they stand, and the version they last worked in.
+- **Test these** makes a test plan of the ones in the table, or of the ones you ticked. So for a new version, choose the type
+  Quest and press it. From there on it's like any other plan: the small box, the commands, the pictures and the notes.
+- Open one to see its steps, its labels and its history. You can change each label there, and the AI then leaves that one
+  alone.
+- **Mark to test again** is there too, if you changed something yourself.
+- Its pages of the wiki are beside it, so you can read how it should work. A page shows its test cases under the text, and
+  can start them.
+- Group them by **Wiki page** to see which pages have no test cases.

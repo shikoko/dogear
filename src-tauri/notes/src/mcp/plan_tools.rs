@@ -13,8 +13,8 @@ use crate::error;
 
 #[tool_router(router = plan_tools, vis = "pub(super)")]
 impl Server {
-    /// Gives the person a test plan in Dogear: what to try in what you built. If something's wrong, this says where, and
-    /// saves nothing.
+    /// Gives the person a test plan in Dogear: what to try in what you built. A mistake in it saves nothing, and this says
+    /// where.
     ///
     /// ```markdown
     /// # Rainy evenings
@@ -34,32 +34,33 @@ impl Server {
     /// - Stop: Tell me it's done
     ///
     /// ## The old well
-    /// - Draw water from the well [id: well] [note: 2026-12-24 184210 the-bucket-is-empty]
+    /// - Draw water [id: well] [note: 2026-12-24 184210 the-bucket-is-empty]
     ///   There: `go 120 40 8`
-    ///   Menu: Tools > Well > Lower the Bucket
-    ///   Wait: a minute
+    ///   Menu: Tools > Lower the Bucket
     ///   See: It comes up full
+    ///   Check: `well depth`: 4
     ///
     /// ## Questions
     /// - Is the rain too heavy?
     /// ```
     ///
     /// - Under the title, say what's new and what to look at.
-    /// - Each list item is a step: one thing to test, briefly. What it takes goes under it, in order: `Do:` is one action,
+    /// - Each list item is a step: one thing to test, briefly. Under it, in order: `Do:` is one action,
     ///   `Menu:` the way through a menu, `Wait:` how long, `See:` one thing to see, and `Picture:` a picture you need.
-    /// - A command goes between backticks at the end of the step or the `Do:` it's for.
-    /// - `There:` is the command to a place. It's a button, so don't write "press T". `go` anywhere else is refused.
-    /// - `Run:` is a command for a terminal in the project's folder, without backticks. It must end by itself. They run it,
-    ///   and `read_results` has its errors. `Needs:` above it must be true first.
+    /// - A command goes between backticks at the end of the step or the `Do:` it's for. `Check:` is one that answers, with what
+    ///   it should say. Dogear compares them.
+    /// - `There:` is the command to a place. It's a button, so never say "press T". `go` is refused anywhere else.
+    /// - `Run:` is for a terminal in the project's folder, without backticks. It must end by itself. They run it, and
+    ///   `read_results` has the errors. `Needs:` above it must be true first.
     /// - `Ask:` is a yes or no question. A step with `If yes:` or `If no:` is only for that answer.
     /// - `Commit:` is the branch to commit on, with `new` before one to make.
     /// - `Stop:` is where they report back before going on. Questions has what you want to know.
-    /// - `[note: …]` shows their note at the step that checks it. Give every note this build fixes a step. One can check
-    ///   several, with commas. Call `ready_to_check` first.
+    /// - `[note: …]` shows their note at the step that checks it. Every note this build fixes needs one. Use commas for
+    ///   several. Call `ready_to_check` first.
     ///
     /// Small plans can make a round: see `plan`. After a new build, use `change_plan`, or send it again with the same
     /// `Branch:`. End every step with an `[id: …]` of its own: it keeps its answer when its words or notes change.
-    /// `[again: what changed]` at the end has it tested again.
+    /// `[again: what changed]` has it tested again.
     #[tool(annotations(
         title = "Send a test plan",
         read_only_hint = false,

@@ -63,7 +63,8 @@ Only the title, `Page:` and `Kind:` have to be there.
 - **`Where:`** has the places it's about, with commas between them. If the app says where you are with `area` in its
   [live file](telling-dogear.md#whats-in-it), the small box shows the pages with that name first.
 - **`Changed:`** says what's different now. Only other words than before mark the page as changed, so a typo can be mended
-  quietly.
+  quietly. The answer then lists the page's [test cases](test-cases.md), for the AI to mark the ones that the change touches with
+  `test_again`. Dogear marks none by itself.
 - **`Picture:`** is the name of a picture and, after a colon, what it shows. `send_files` gives the names. A page can have
   up to 12.
 
@@ -87,5 +88,7 @@ the link says "not written yet".
 - A page that's new, or has changed since you opened it, says so in the list, and at its top. Opening it takes that away.
 - A note you make with a page open belongs to it. You can choose another page for it, or none: with **Alt+X** in the note
   box, or with **Change** in the notebook.
+- A page shows its [test cases](test-cases.md) under its text, with how each one stands and the version it last worked in. You can
+  test them from there. **No test cases** in the list shows the pages that have none.
 - A test plan can be about a page too, with `Page: lamp-oil` under its title, and so can one step, with `[page: lamp-oil]`. The
   page lists its test plans, with the version each was tested on and what was wrong.

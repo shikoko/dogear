@@ -578,6 +578,39 @@ plan is for checking one build, once, and a page stays. `docs/wiki.md` says how 
 - The cloud copy has the pages' words and not their pictures. A Dogear from before the wiki stops copying at the first page
   that an AI sends in the cloud, until it's updated (`done.rs`).
 
+**A project can have test cases:** what has to work in every version, tested again and again. Bogdan asked for them on
+2027-01-01, to catch what used to work and broke. A test plan is for one build and is done once it's tested. A test case stays.
+`docs/test-cases.md` says how one is written.
+
+- An AI writes them (`send_cases`), also out of a plan's steps. Each is `cases/<name>.md` in the project's folder, as it was sent,
+  and `<name>.json` beside it has its history, the labels you chose, and why it has to be tested again (`cases.rs`). Its name never
+  changes, so a new text keeps all of that.
+- **Testing some of them makes one test plan, with a part for each** (`case_sets.rs`). So the small box, the commands, the notes,
+  the pictures and the lock in a shared project are the ones that are there already. If there's a plan already with the same
+  ones for the same version that isn't finished, that one opens.
+- **How one stands comes from its results** (`case_results.rs`), and no tool can say that it passed. Each time is kept: the
+  version, the date, the notes, and who tested it. It's wrong as soon as one step is, and fine once all of them are.
+- A failed one shows as "Test again" once every note about what was wrong is ready to check or fixed.
+- Its labels are a type, a part of the app, a person or place, and pages of the wiki. The parts are the ones that the notes have.
+  A label that you chose yourself is kept apart (`yours`), and what an AI says later doesn't change it (`case_labels.rs`).
+- The page is a table over the whole width. Bogdan picked that from two drawings on 2027-01-01. It's grouped, filtered and sorted
+  by all of the labels, by how they stand and by the version they last worked in (`lib/cases.ts`, `useCaseList.ts`).
+- **A page of the wiki shows its test cases under its text,** and can start them. Bogdan picked that place from a drawing, too. The
+  wiki's list can show only the pages without any.
+- When an AI changes what a page says in `Changed:`, the answer names the page's test cases, so that it can mark the right ones
+  with `test_again`. Nothing is marked by itself, as most changes of a page are only better words.
+- A Dogear from before the test cases stops copying at the first one that an AI sends in the cloud, until it's updated
+  (`done.rs`).
+
+**A step can check what the app says** (`Check:`): a command, and the answer it should give. Bogdan asked for it on 2027-01-01.
+
+- You press it like any other command. The app gives its answer in `said` (`docs/telling-dogear.md`), and Dogear compares the two
+  (`plan_compare.rs`). Right or wrong is under it, and both answers if it's wrong.
+- It decides nothing. Whether the step is fine is yours to say, and the AI gets both with the results.
+- What it said is kept with the step's answers, until the step has to be tested again. On a page of the wiki and at a test case
+  that isn't being tested, nothing is kept.
+- If the app runs the command and gives no answer, Dogear says so, and doesn't call it wrong.
+
 **An AI can use Dogear by itself,** over MCP. Bogdan asked for it on 2026-12-24, to stop copying things between Dogear and
 Claude. It's connected once, in the settings. After that, "check Dogear" is enough.
 
@@ -589,9 +622,9 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
   there.
 - It has tools for the notes (`list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check`), for the test
   plans (`send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results`), for preview films (`send_films`
-  and `read_films`), for the wiki (`send_pages`, `change_page`, `list_pages`, `read_page` and `remove_page`), and `read_pc` for
-  what's on this PC. None of them can mark a note as fixed, or say that a film looks
-  right.
+  and `read_films`), for the wiki (`send_pages`, `change_page`, `list_pages`, `read_page` and `remove_page`), for the
+  test cases (`send_cases`, `label_cases`, `test_again`, `list_cases`, `read_case` and `remove_case`), and `read_pc` for what's on
+  this PC. None of them can mark a note as fixed, or say that a film looks right or that a test case passed.
 - `read_note` moves a new note to With Claude, as copying it does.
 - `ready_to_check` takes as many notes as the AI has fixed, because one round had 57. Each is saved or refused by itself, and
   the AI is told which weren't saved and why.
@@ -940,6 +973,9 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   that large, and whether the game notices. On GitHub's Windows machine it reads small folders, with a made-up app.
 - The wiki on Bogdan's PC: 150 pages from a real Claude, Alt+X over the game in full screen, and the game's side of `area` and
   `sure`. On GitHub's Windows machine it's one small page, over a small window that plays the game.
+- Test cases from a real Claude: whether each can be tested by itself in any version, and whether it marks the right ones after a
+  change. Also a table with hundreds of them on Bogdan's PC.
+- `Check:` with Feast of the Forgotten, which doesn't give `said` yet. On GitHub's Windows machine the test itself plays the app.
 - A preview film from a real Claude, on Bogdan's PC. In Chromium, and in the real app on GitHub's Windows machine, a note had
   exactly the frame that showed.
 - Another AI tool than Claude Code, with the settings copied from Dogear.
