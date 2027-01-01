@@ -11,6 +11,7 @@ import { Places } from "./Places";
 import type { Part, Plan, Step } from "./planApi";
 import type { Runs } from "./runApi";
 import { RunCards } from "./RunCard";
+import { Should } from "./Should";
 import { TakeButton, YourShots } from "./Shots";
 import type { Needs } from "./useNeeds";
 import type { Numbers } from "./useNumbers";
@@ -144,6 +145,14 @@ function Line({ line, ...props }: { line: Part[] } & Props) {
     return (
       <Named kind="message" name="What to write">
         <Commands {...own} />
+      </Named>
+    );
+  }
+  if (what === "check") {
+    return (
+      <Named kind="check" name="Check">
+        <Commands {...own} />
+        <Should check={props.numbers.check(own.from)} />
       </Named>
     );
   }

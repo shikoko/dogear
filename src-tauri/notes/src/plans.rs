@@ -14,6 +14,7 @@ use crate::error::{Error, Result};
 use crate::note::Note;
 use crate::plan::{self, Plan, Step};
 use crate::plan_answers::{Answer, Answers, stands};
+use crate::plan_compare::{self, Checked};
 use crate::plan_each::{Each, stands as stands_for};
 use crate::plan_end::is_over;
 use crate::plan_order::{Part, part_in, part_of};
@@ -49,6 +50,9 @@ pub struct ListedPlan {
     pub before: BTreeMap<String, Answer>,
     /// The pictures you added to steps, by the steps' keys.
     pub pictures: BTreeMap<String, Vec<Picture>>,
+    /// What the app said to the steps' `Check:` lines, by the steps' keys.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub checked: BTreeMap<String, Vec<Checked>>,
     /// The notes you made at each step for the answer it has, or for the next one (plan_noted.rs).
     pub noted: BTreeMap<String, Vec<String>>,
     /// You've been past the page about it, for this version of the app.
@@ -207,6 +211,7 @@ impl Store {
             project,
             name,
             pictures: of_steps(&plan, &file, &said.pictures),
+            checked: plan_compare::of_steps(&plan, &said.checked),
             file,
             at,
             plan,

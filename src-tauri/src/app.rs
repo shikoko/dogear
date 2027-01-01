@@ -81,6 +81,7 @@ pub fn run() {
             there::take_me_there,
             there::take_me_to,
             in_app::run_in_app,
+            in_app::check_in_app,
             wiki_page::pages,
             wiki_page::open_page,
             wiki_page::put_page_back,

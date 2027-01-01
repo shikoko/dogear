@@ -7,6 +7,7 @@ use crate::plan::{self, Kind, Line, Step, line};
 use crate::plan_before;
 use crate::plan_buttons;
 use crate::plan_commit::{self, branch_in};
+use crate::plan_compare::check_in;
 use crate::plan_head;
 use crate::plan_keys::{by_words, normal};
 use crate::plan_parts::{What, part};
@@ -104,6 +105,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
             Some(What::Run) => "Run:",
             Some(What::There) => "There:",
             Some(What::Needs) => "Needs:",
+            Some(What::Check) => "Check:",
             _ => "",
         };
         let (rest, id) = if run { (raw.to_string(), String::new()) } else { plan_step::own_id(raw) };
@@ -145,10 +147,13 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
                         add(at, "This step asks two things, and it can have one `Ask:`. Split it.".into());
                     }
                 }
-                if what == Some(What::Picture) && under_a_step {
+                if let Some((name, _)) = [("Picture", What::Picture), ("Check", What::Check)]
+                    .into_iter()
+                    .find(|(_, it)| what == Some(*it) && under_a_step)
+                {
                     let about = plan.steps().find(|step| step.lines.contains(&(at - 1)));
                     if about.is_some_and(|step| step.kind != Kind::Step) {
-                        add(at, "Only a step with something to do can have a `Picture:`.".into());
+                        add(at, format!("Only a step with something to do can have a `{name}:`."));
                     }
                 }
                 let before = commands;
@@ -168,7 +173,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
             Line::Words(words) => {
                 heading = None;
                 if !after.is_empty() {
-                    let all = if after == "Needs:" { "All of it" } else { "The whole command" };
+                    let all = if ["Needs:", "Check:"].contains(&after) { "All of it" } else { "The whole command" };
                     add(at, format!("{all} goes on the line with \"{after}\". This line isn't part of it."));
                 }
                 for (name, what) in [("Branch:", "the git branch"), ("Version:", "the app's version")] {
@@ -197,7 +202,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
 /// How many keys its line takes. A place, a picture, a branch and a commit's message have one, too.
 fn commands_of(words: &str) -> usize {
     match part(words) {
-        Some((What::There | What::Picture | What::Commit | What::Message, _)) => 1,
+        Some((What::There | What::Picture | What::Check | What::Commit | What::Message, _)) => 1,
         Some((What::Needs, _)) => 0,
         _ => words.matches('`').count() / 2,
     }
@@ -242,6 +247,11 @@ fn in_part(words: &str, under_a_step: bool) -> Vec<String> {
     } else if which == What::Commit && branch_in(said).is_none() {
         found.push(format!(
             "Write only the branch's name after \"{name}:\", with \"new\" before it if they have to make the branch."
+        ));
+    } else if which == What::Check && check_in(said).is_none() {
+        found.push(format!(
+            "Write a command of the app's own console between backticks after \"{name}:\", then a colon and the answer it \
+             should give, like {name}: `bag count bread`: 3. What the person has to look at goes in a `See:`."
         ));
     } else if which == What::Needs {
         found.extend(plan_before::mistake(said));

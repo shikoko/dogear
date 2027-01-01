@@ -304,6 +304,15 @@ export const takeMeTo = (project: string, command: string, stays: boolean) =>
  * yes when you were asked about it, and the app is told so. */
 export const runInApp = (project: string, command: string, sure = false) =>
   unlessRefused(invoke<string | null>("run_in_app", { project, command, sure }));
+/** How a step's check went. */
+export type Compared = { refused: string | null; said: string; right: boolean };
+/** Has the app run the command of a check, and compares what it says with what it should say. It's kept at the plan's step, if
+ *  it's one of those. It fails as `runInApp` does. */
+export async function checkInApp(project: string, command: string, should: string, at?: { plan: string; step: string }): Promise<Compared> {
+  const compared = await invoke<Compared>("check_in_app", { project, command, should, at: at ?? null });
+  await unlessRefused(Promise.resolve(compared.refused));
+  return compared;
+}
 export const openNoteFolder = (note: Which) => invoke<void>("open_note_folder", which(note));
 
 export const overview = () => invoke<Overview>("overview");

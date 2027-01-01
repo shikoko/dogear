@@ -224,10 +224,12 @@ impl Store {
             self.copy_runs(old, &plan, &steps)?;
             let pictures = given.take_pictures(&steps);
             self.copy_pictures(old, &plan, &pictures)?;
+            let checked = given.take_checked(&steps);
             let said: Vec<Given> = steps.iter().filter_map(|(step, key)| given.take(&step.key, key)).collect();
             self.write_answers(&plan, |answers| {
                 said.into_iter().for_each(|it| answers.give(it));
                 answers.pictures.extend(pictures);
+                answers.checked.extend(checked);
             })?;
         }
         let steps: Vec<_> = moves.steps().collect();
@@ -236,6 +238,7 @@ impl Store {
             steps.iter().for_each(|step| drop(answers.take(&step.key, "")));
             let gone: Vec<_> = steps.iter().map(|step| ((*step).clone(), String::new())).collect();
             pictures = answers.take_pictures(&gone);
+            answers.take_checked(&gone);
         })?;
         self.drop_pictures(old, &pictures);
         self.drop_runs(old, &steps)

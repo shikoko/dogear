@@ -58,7 +58,7 @@ export function Cases({ cases, pages, open, onOpen, look, onLook, change, onPlan
   const onTick = (it: Case) => onLook({ ticked: look.ticked.includes(keyOf(it)) ? look.ticked.filter((key) => key !== keyOf(it)) : [...look.ticked, keyOf(it)] });
   const button = together && (
     <button type="button" className="pixel accent" title="Make a test plan of them, for the version you're running" onClick={() => void test(toTest)}>
-      <PlanDots small /> <span className="caps">{ticked.length > 0 ? `Test the ${ticked.length} you ticked` : toTest.length === 1 ? "Test this one" : `Test these ${toTest.length}`}</span>
+      <PlanDots small /> <span className="caps">{ticked.length > 0 ? `Test the ${ticked.length === 1 ? "one" : ticked.length} you ticked` : toTest.length === 1 ? "Test this one" : `Test these ${toTest.length}`}</span>
     </button>
   );
   const find = <FindField asks="Find a test case" said={look.said} onSay={(said) => onLook({ said })} onEnter={() => list.listed[0] && onOpen(keyOf(list.listed[0]))} />;

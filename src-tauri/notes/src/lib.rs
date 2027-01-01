@@ -41,6 +41,7 @@ mod plan_buttons;
 pub mod plan_change;
 pub mod plan_check;
 mod plan_commit;
+pub mod plan_compare;
 mod plan_draft;
 pub mod plan_each;
 mod plan_each_words;

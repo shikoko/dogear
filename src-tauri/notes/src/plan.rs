@@ -313,7 +313,12 @@ impl Reading {
         let (in_part, at) = (self.in_part, self.at);
         let Some(step) = self.last_step() else { return };
         step.lines.end = at + 1;
-        if in_part && step.parts.last().is_some_and(|part| matches!(part.what, What::Run | What::There | What::Needs)) {
+        if in_part
+            && step
+                .parts
+                .last()
+                .is_some_and(|part| matches!(part.what, What::Run | What::There | What::Needs | What::Check))
+        {
             step.parts.push(Part::default());
         }
         let line = step.parts.last_mut().filter(|_| in_part).map_or(&mut step.text, |part| &mut part.text);

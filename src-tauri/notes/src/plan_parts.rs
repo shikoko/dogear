@@ -1,11 +1,12 @@
 //! The parts of a step, in the order they happen: what to do, the way through a menu, how long it takes, when to take a
-//! picture, and what you should see. An agent writes each on a line of its own under the step. If it didn't, some are still found in the step's
+//! picture, what you should see, and what Dogear checks. An agent writes each on a line of its own under the step. If it didn't, some are still found in the step's
 //! words.
 
 use serde::Serialize;
 
 use crate::plan_before::{Need, need_in};
 use crate::plan_commit::branch_in;
+use crate::plan_compare::check_in;
 use crate::plan_step::{capital, commands_in};
 use crate::plan_there::place_in;
 use crate::run_line;
@@ -26,6 +27,8 @@ pub enum What {
     Menu,
     Wait,
     See,
+    /// A command for the app's console and, as its words, the answer that it should give (plan_compare.rs).
+    Check,
     /// The branch to commit on, what goes in, and the commit's message (plan_commit.rs).
     Commit,
     Files,
@@ -79,6 +82,11 @@ impl Part {
                 Some(need) => Part { text: String::new(), need: Some(need), ..self },
                 None => self,
             },
+            What::Check => match check_in(&self.text) {
+                Some((command, should)) => Part { text: should, commands: vec![command], ..self },
+                // It's something for you to look at.
+                None => Part { what: What::See, ..self },
+            },
             What::Message if !self.text.is_empty() => Part { commands: vec![self.text], text: String::new(), ..self },
             What::Run | What::Picture | What::Wait | What::See | What::Files | What::Message | What::Ask => self,
         }
@@ -90,7 +98,7 @@ impl Part {
     }
 }
 
-const NAMES: [(&str, What); 12] = [
+const NAMES: [(&str, What); 13] = [
     ("do:", What::Do),
     ("run:", What::Run),
     ("needs:", What::Needs),
@@ -99,6 +107,7 @@ const NAMES: [(&str, What); 12] = [
     ("menu:", What::Menu),
     ("wait:", What::Wait),
     ("see:", What::See),
+    ("check:", What::Check),
     ("commit:", What::Commit),
     ("files:", What::Files),
     ("message:", What::Message),

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Fixed, Listed, NoteView, Overview, Status } from "../src/api";
+import type { Compared } from "../src/api";
 import type { Case } from "../src/caseApi";
 import type { Film, FilmMoment } from "../src/filmApi";
 import type { Mark } from "../src/lib/marks";
@@ -23,6 +24,8 @@ export interface Answers {
   cases?: Case[];
   /** Files that there are, by their names, as the page can load them. Every other one is a grey picture. */
   files?: Record<string, string>;
+  /** What the app says to a step's check, by its command. */
+  says?: Record<string, string>;
   /** How the plans' commands went. */
   runs?: Runs;
   /** Every line a command printed. */
@@ -164,6 +167,17 @@ function standIn(answers: Answers) {
     return null;
   }
 
+  /** What the app does with a step's check. */
+  function compare({ command, should, at }: { command?: string; should?: string; at?: { plan: string; step: string } }): Compared {
+    const said = answers.says?.[String(command)];
+    if (said === undefined) return { refused: "Lantern couldn't run it: You're in the main menu.", said: "", right: false };
+    const right = said === should;
+    const plan = plans.find((it) => it.name === at?.plan);
+    if (plan && at) plan.checked = { ...plan.checked, [at.step]: [{ command: String(command), should: String(should), said, right }] };
+    changed();
+    return { refused: null, said, right };
+  }
+
   /** What the app does with a plan's commands. One you run is still running until you stop it. */
   function run(command: string, args: Record<string, unknown>): unknown {
     const runs = answers.runs;
@@ -260,6 +274,7 @@ function standIn(answers: Answers) {
     if (WIKI.test(command)) return wiki(command, args);
     if (CASES.test(command)) return testCase(command, args);
     if (/^(listen_to_me|write_it_down)$/.test(command)) hear(command, args);
+    if (command === "check_in_app") return compare(args);
     if (command === "note_box") return structuredClone(box);
     if (command === "switch_about" && box) {
       box.aside = !box.aside;

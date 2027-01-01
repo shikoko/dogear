@@ -35,6 +35,8 @@ export function Commands({ commands, from, numbers }: Props) {
 /** You stay in the notebook, so that you can go on with the next. */
 function Command({ text, number, numbers }: { text: string; number: number; numbers: Numbers }) {
   const [runs, went] = [numbers.runs(number), numbers.went(number)];
+  // What it said is under it, and can be wrong.
+  const isCompared = numbers.check(number)?.said !== undefined;
   const does = runs ? `Run ${text} in the app` : `Copy ${text}`;
   return (
     <button
@@ -45,7 +47,7 @@ function Command({ text, number, numbers }: { text: string; number: number; numb
       aria-busy={went === "running"}
       onClick={() => numbers.press(number)}
     >
-      {went === "running" || went === "worked" ? (
+      {went === "running" || (went === "worked" && !isCompared) ? (
         <RunDots state={went} />
       ) : went === "copied" ? (
         <StepDots kind="done" />
