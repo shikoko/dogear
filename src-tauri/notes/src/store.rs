@@ -244,6 +244,7 @@ impl Store {
         self.plans_stamp().hash(&mut hasher);
         self.hash_films(&mut hasher);
         self.hash_pages(&mut hasher);
+        self.hash_cases(&mut hasher);
         hasher.finish()
     }
 

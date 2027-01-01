@@ -10,6 +10,7 @@ use chrono::Local;
 
 use super::place::Place;
 use super::{lines, merge};
+use crate::cases;
 use crate::error::{Error, Result};
 use crate::films::Film;
 use crate::fix_files::{inside, is_same_file};
@@ -82,8 +83,9 @@ impl Store {
                 now(here, before, there, |before, here| merge::films(before, here, there))?
             }
             Place::AboutPage(_) => now(here, before, there, |_, here| wiki::both(here, there))?,
-            // An agent writes a page as a whole, so two that came at once aren't mixed.
-            Place::Page(_) => now(here, before, there, |_, _| Ok(there.into()))?,
+            Place::AboutCase(_) => now(here, before, there, |before, here| cases::both(before, here, there))?,
+            // An agent writes one as a whole, so two that came at once aren't mixed.
+            Place::Page(_) | Place::Case(_) => now(here, before, there, |_, _| Ok(there.into()))?,
             Place::Plan(_) => {
                 let both = |here: &str| lines::merged(before.unwrap_or_default(), here, there);
                 let is_plan = |text: &String| plan::read(text).steps().next().is_some();
@@ -187,7 +189,7 @@ impl Store {
             return Ok(true);
         }
         let Some(here) = words(&file)? else { return Ok(true) };
-        if matches!(place, Place::Note(_) | Place::Film(_) | Place::Plan(_) | Place::Page(_))
+        if matches!(place, Place::Note(_) | Place::Film(_) | Place::Plan(_) | Place::Page(_) | Place::Case(_))
             && Some(here.as_str()) != before
         {
             return Ok(false);
@@ -206,6 +208,10 @@ impl Store {
             Place::Page(name) => {
                 bin(&file)?;
                 self.forget_page(project, name, bin)?;
+            }
+            Place::Case(_) => {
+                bin(&file)?;
+                Some(file.with_extension("json")).filter(|about| about.exists()).map_or(Ok(()), |about| bin(&about))?;
             }
             _ => fs::remove_file(&file)?,
         }

@@ -3,6 +3,12 @@
 
 mod after;
 mod answer;
+mod case_check;
+pub mod case_form;
+pub mod case_labels;
+pub mod case_results;
+pub mod case_sets;
+pub mod cases;
 pub mod done;
 mod draft;
 pub mod edit;

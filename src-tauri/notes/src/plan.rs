@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use serde::Serialize;
 
+use crate::case_form::Top;
 use crate::plan_buttons;
 use crate::plan_commit;
 use crate::plan_head::{About, BETWEEN, Head, order_in, said};
@@ -12,7 +13,7 @@ use crate::plan_keys;
 use crate::plan_parts::{Part, What, part};
 use crate::plan_step::understood;
 use crate::plan_ways::{self, Only};
-use crate::wiki_links::page_said;
+use crate::wiki_links::{page_name, page_said};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -91,6 +92,8 @@ impl Step {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Section {
     pub name: String,
+    /// The name of the test case that it is, if Dogear made it of one (case_sets.rs).
+    pub case: String,
     /// Sentences that aren't steps.
     pub about: String,
     pub steps: Vec<Step>,
@@ -277,9 +280,19 @@ impl Reading {
         true
     }
 
+    /// "Case: buy-a-loaf", right under a heading.
+    fn is_a_case(&mut self, words: &str) -> bool {
+        let Some((Top::Case, name)) = Top::said(words) else { return false };
+        let is_under = |section: &&mut Section| {
+            !section.name.is_empty() && section.case.is_empty() && section.is_empty() && !name.is_empty()
+        };
+        let section = self.plan.sections.last_mut().filter(is_under);
+        section.map(|section| section.case = page_name(name)).is_some()
+    }
+
     fn words(&mut self, words: &str, indented: bool, after: &[&str]) {
         let goes_on = self.joined || indented;
-        if self.is_about_the_plan(words, false) {
+        if self.is_about_the_plan(words, false) || self.is_a_case(words) {
             self.joined = false;
         } else if goes_on && self.last_step().is_some() {
             self.go_on(words);

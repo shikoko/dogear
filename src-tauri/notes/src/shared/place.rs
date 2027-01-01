@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use crate::cases;
 use crate::names::is_safe;
 use crate::plan_pictures::PICTURES;
 use crate::plans::GUIDE;
@@ -32,6 +33,9 @@ pub enum Place<'a> {
     Page(&'a str),
     AboutPage(&'a str),
     PagePicture(&'a str, &'a str),
+    /// A test case as its agent wrote it, and what Dogear knows about it.
+    Case(&'a str),
+    AboutCase(&'a str),
 }
 
 impl<'a> Place<'a> {
@@ -71,6 +75,11 @@ impl<'a> Place<'a> {
                 (name, wiki::PICTURES) => Self::PagePicture(name, file),
                 _ => return None,
             },
+            [cases::FOLDER, file] => match file.rsplit_once('.')? {
+                (name, "md") => Self::Case(name),
+                (name, "json") => Self::AboutCase(name),
+                _ => return None,
+            },
             [id, "note.json"] if !is_taken(id) => Self::Note(id),
             [id, file] if !is_taken(id) && is_file(file) => Self::NoteFile(id, file),
             [id, FRAMES, file] if !is_taken(id) && is_file(file) => Self::NoteFile(id, &path[id.len() + 1..]),
@@ -108,23 +117,26 @@ impl<'a> Place<'a> {
             Self::Page(name) => format!("{FOLDER}/{name}.md"),
             Self::AboutPage(name) => format!("{FOLDER}/{name}.json"),
             Self::PagePicture(name, file) => format!("{FOLDER}/{name}.{}/{file}", wiki::PICTURES),
+            Self::Case(name) => format!("{}/{name}.md", cases::FOLDER),
+            Self::AboutCase(name) => format!("{}/{name}.json", cases::FOLDER),
         }
     }
 
-    /// The note's, the plan's, the film's or the page's.
+    /// The note's, the plan's, the film's, the page's or the test case's.
     pub fn name(&self) -> &'a str {
         match self {
             Self::Note(name) | Self::NoteFile(name, _) | Self::Film(name) | Self::FilmFile(name, _) => name,
             Self::Plan(name) | Self::Answers(name) | Self::Runs(name) => name,
             Self::Earlier(name, _) | Self::PlanPicture(name, _) => name,
             Self::Page(name) | Self::AboutPage(name) | Self::PagePicture(name, _) => name,
+            Self::Case(name) | Self::AboutCase(name) => name,
         }
     }
 }
 
 /// For Windows, "Plans" is the same folder as "plans".
 fn is_taken(id: &str) -> bool {
-    ["plans", "films", FOLDER].iter().any(|name| id.eq_ignore_ascii_case(name))
+    ["plans", "films", FOLDER, cases::FOLDER].iter().any(|name| id.eq_ignore_ascii_case(name))
 }
 
 /// A picture, a video or a log, and nothing that could run.
@@ -154,6 +166,8 @@ mod tests {
             ("pages/old-mill.md".into(), Place::Page("old-mill")),
             ("pages/old-mill.json".into(), Place::AboutPage("old-mill")),
             ("pages/old-mill.pictures/a.png".into(), Place::PagePicture("old-mill", "a.png")),
+            ("cases/buy-a-loaf.md".into(), Place::Case("buy-a-loaf")),
+            ("cases/buy-a-loaf.json".into(), Place::AboutCase("buy-a-loaf")),
         ] {
             assert_eq!(Place::of(&path), Some(place), "{path}");
             assert_eq!(place.path(), path);
@@ -189,6 +203,8 @@ mod tests {
             "pages/a.png",
             "pages/a.pictures/x.exe",
             "Pages/note.json",
+            "Cases/note.json",
+            "cases/a.png",
             ".shared/note.json",
             r"a\..\b/note.json",
             "/a/note.json",

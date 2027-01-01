@@ -46,14 +46,15 @@ pub fn parts_in(notes: impl Iterator<Item = String>) -> Vec<String> {
 }
 
 impl Store {
-    /// The parts that a project's notes have, the most used first.
+    /// The parts that a project's notes and its test cases have, the most used first.
     pub fn parts(&self, project: &str) -> Vec<String> {
         let notes = folders(&self.root().join(project)).into_iter().filter_map(|(_, folder)| read(&folder).ok());
-        parts_in(notes.map(|note| note.part))
+        let cases = self.cases_of(project).into_iter().map(|case| case.about.part);
+        parts_in(notes.map(|note| note.part).chain(cases))
     }
 
     /// The word the project already has for this part, or this one.
-    fn known_part(&self, project: &str, part: &str) -> Result<String> {
+    pub(crate) fn known_part(&self, project: &str, part: &str) -> Result<String> {
         let part = tidy(part)?;
         Ok(self.parts(project).into_iter().find(|it| same(it, &part)).unwrap_or(part))
     }
@@ -83,7 +84,7 @@ impl Store {
         Ok(!yours)
     }
 
-    /// Calls a part something else in every note of the project. With the name of another part, they become one.
+    /// Calls a part something else in every note and test case of the project. With the name of another part, they become one.
     pub fn rename_part(&self, project: &str, from: &str, to: &str) -> Result<()> {
         let to = tidy(to)?;
         if to.is_empty() {
@@ -96,7 +97,7 @@ impl Store {
                 self.change(project, &id, |note| note.part.clone_from(&to))?;
             }
         }
-        Ok(())
+        self.rename_part_of_cases(project, from, &to)
     }
 }
 
