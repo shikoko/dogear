@@ -6,18 +6,18 @@ import { startAi } from "./ai.mjs";
 import { liveApp } from "./live.mjs";
 
 const VERSION = "0.4.12";
-const PAGE = "# The bakery\nPage: bakery\nKind: Places\n\nBread is cheaper here in the evening.\n";
+const PAGE = "# The baker\nPage: baker\nKind: People\n\nAna sells bread until the evening.\n";
 const LOAF = `# Buy a loaf
 Case: loaf
 Type: Quest
 Part: Shops
-Page: bakery
+Page: baker
 
 - Buy one [id: buy]
   See: Ana waves
   Check: \`bag count bread\`: 1
 `;
-const OVEN = "# Light the oven\nCase: oven\nType: Look\nPart: Shops\nPage: bakery\n\n- Light it [id: light]\n";
+const OVEN = "# Light the oven\nCase: oven\nType: Look\nPart: Shops\nPage: baker\n\n- Light it [id: light]\n";
 
 /** `window` is the window that's recorded: its title, and the id of its process. `project` is the folder of its notes. */
 export function caseSteps({ app, until, binary, notes, project, window }) {
@@ -42,7 +42,7 @@ export function caseSteps({ app, until, binary, notes, project, window }) {
       live.start();
       await app.goTo(".notebook");
       await app.click(".sidebar button", "Wiki");
-      await app.click(".page-cards .card", "The bakery");
+      await app.click(".page-cards .card", "The baker");
       await app.waitFor(".page-cases .card", { text: "Light the oven" });
       await app.click(".page-cases .card", "Buy a loaf");
       await app.waitFor(".case-page .should", { text: "It should say 1" });
