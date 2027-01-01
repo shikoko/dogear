@@ -103,7 +103,11 @@ impl Store {
     /// Its file, making sure it is one: these names come from the window, and from an AI.
     pub(crate) fn case_file(&self, project: &str, name: &str) -> Result<PathBuf> {
         let file = self.cases_folder(project).join(format!("{name}.md"));
-        if is_plain(project) && wrong_name(name).is_none() && file.is_file() { Ok(file) } else { Err(Error::said(GONE)) }
+        if is_plain(project) && wrong_name(name).is_none() && file.is_file() {
+            Ok(file)
+        } else {
+            Err(Error::said(GONE))
+        }
     }
 
     /// Every test case of every project, by their titles. The ones in the archive too.
@@ -278,7 +282,8 @@ pub(crate) fn both(before: &str, here: &str, there: &str) -> Result<String> {
     }
     both.results.sort_by(|one, other| by_when(&one.at, &other.at));
     if here.again != before.again {
-        let is_newer = both.again.as_ref().zip(here.again.as_ref()).is_none_or(|(its, mine)| by_when(&mine.at, &its.at).is_gt());
+        let is_newer =
+            both.again.as_ref().zip(here.again.as_ref()).is_none_or(|(its, mine)| by_when(&mine.at, &its.at).is_gt());
         if both.again == before.again || is_newer {
             both.again = here.again;
         }

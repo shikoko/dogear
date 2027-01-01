@@ -97,9 +97,10 @@ impl Store {
         let sort = word(&labels.sort, &|| self.case_types(project))?;
         let part = word(&labels.part, &|| self.parts(project))?;
         let who = word(&labels.who, &|| self.case_people(project))?;
-        if let Some(name) = [("type", &sort), ("part", &part)].iter().find_map(|(name, said)| {
-            said.as_ref().is_some_and(String::is_empty).then_some(*name)
-        }) {
+        if let Some(name) = [("type", &sort), ("part", &part)]
+            .iter()
+            .find_map(|(name, said)| said.as_ref().is_some_and(String::is_empty).then_some(*name))
+        {
             return Err(Error::said(format!("A test case always has a {name}.")));
         }
         {

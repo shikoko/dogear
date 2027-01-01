@@ -79,7 +79,8 @@ impl Store {
     pub(crate) fn renew_sets(&self, project: &str, name: &str, now: DateTime<Local>) -> Result<()> {
         let it = self.case(project, name)?;
         let section = self.section_of(&it)?;
-        let plans = self.plans().into_iter().filter(|plan| plan.project == project && !plan.archived && !plan.is_done());
+        let plans =
+            self.plans().into_iter().filter(|plan| plan.project == project && !plan.archived && !plan.is_done());
         for plan in plans {
             let text = fs::read_to_string(&plan.file)?;
             let Some(new) = with_section(&plan, &text, name, &section).filter(|new| *new != text) else { continue };
@@ -95,7 +96,9 @@ impl Store {
     pub(crate) fn begun_with(&self, project: &str, name: &str) -> Vec<ListedPlan> {
         let is_it = |plan: &ListedPlan| {
             let mut sections = plan.plan.sections.iter().filter(|section| section.case == name);
-            sections.any(|section| has_begun(plan, section) && plan.steps_in(section).iter().any(|it| !plan.is_answered(it)))
+            sections.any(|section| {
+                has_begun(plan, section) && plan.steps_in(section).iter().any(|it| !plan.is_answered(it))
+            })
         };
         let open = self.plans().into_iter().filter(|plan| plan.project == project && !plan.archived && !plan.is_done());
         open.filter(is_it).collect()

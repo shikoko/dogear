@@ -12,7 +12,10 @@ fn a_test_case_keeps_its_history_when_its_written_again() {
     let new = BREAD.replace("# Buy a loaf", "# Buy bread").replace("Type: Quest", "Type: Errand");
     assert!(!store.put_case("Town", &new, None, Local::now()).unwrap());
     let case = store.case("Town", "buy-a-loaf").unwrap();
-    assert_eq!((case.title.as_str(), case.about.sort.as_str(), case.state), ("Buy bread from the baker", "Errand", State::Passed));
+    assert_eq!(
+        (case.title.as_str(), case.about.sort.as_str(), case.state),
+        ("Buy bread from the baker", "Errand", State::Passed)
+    );
     assert_eq!(case.worked.unwrap().version, "0.5.1");
     assert_eq!(case.results.len(), 1);
 }
@@ -78,8 +81,11 @@ fn a_name_is_only_a_name() {
 fn a_later_dogear_can_keep_more_about_it() {
     let (_folder, store) = store();
     let about = store.cases_folder("Town").join("buy-a-loaf.json");
-    fs::write(&about, r#"{"at":"","runs":[1],"results":[{"passed":true,"version":"0.4","at":"2026-12-01T10:00:00+00:00"}]}"#)
-        .unwrap();
+    fs::write(
+        &about,
+        r#"{"at":"","runs":[1],"results":[{"passed":true,"version":"0.4","at":"2026-12-01T10:00:00+00:00"}]}"#,
+    )
+    .unwrap();
     store.test_case_again("Town", "buy-a-loaf", "New", Local::now()).unwrap();
     let text = fs::read_to_string(&about).unwrap();
     assert!(text.contains("\"runs\"") && text.contains("\"again\""), "{text}");

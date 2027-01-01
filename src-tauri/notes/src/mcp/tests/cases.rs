@@ -42,7 +42,13 @@ fn an_agent_sends_them_and_the_bad_ones_dont_hold_up_the_others() {
     let agent = agent();
     let (fine, words) = send(&agent, &[BREAD, "# A\nCase: a\n\n- Look"], &[], &[]);
     assert!(!fine);
-    for part in ["None of the 2", "`buy-a-loaf`:", "\"Quest\" isn't one of the project's types", "`new_types`", "Say its \"Type:\""] {
+    for part in [
+        "None of the 2",
+        "`buy-a-loaf`:",
+        "\"Quest\" isn't one of the project's types",
+        "`new_types`",
+        "Say its \"Type:\"",
+    ] {
         assert!(words.contains(part), "{part}\n{words}");
     }
     // Without a wiki there's nothing that its page could be.
@@ -92,7 +98,10 @@ fn it_lists_them_by_their_labels_and_how_they_stand() {
         (json!({ "type": "Quest", "state": "never_tested" }), "lamp"),
     ] {
         let words = list(with.clone()).1;
-        assert!(words.contains("1 of the 2 test cases of Town fit") && words.contains(&format!("- `{name}`:")), "{with}\n{words}");
+        assert!(
+            words.contains("1 of the 2 test cases of Town fit") && words.contains(&format!("- `{name}`:")),
+            "{with}\n{words}"
+        );
     }
 }
 
@@ -100,9 +109,8 @@ fn it_lists_them_by_their_labels_and_how_they_stand() {
 fn a_mark_to_test_again_has_a_reason_and_goes_when_its_tested() {
     let agent = with_two();
     say(&agent, Verdict::Done);
-    let mark = |why: &str| {
-        agent.call("test_again", json!({ "project": "Town", "cases": ["buy-a-loaf", "lamp"], "why": why }))
-    };
+    let mark =
+        |why: &str| agent.call("test_again", json!({ "project": "Town", "cases": ["buy-a-loaf", "lamp"], "why": why }));
     let (fine, words) = mark("The prices are new");
     assert!(fine && words.contains("test again: \"The prices are new\", last worked in 0.5.1"), "{words}");
     assert!(words.contains("never tested, and marked"), "{words}");
@@ -136,7 +144,8 @@ fn labels_that_the_person_chose_stay() {
         json!(["Errand"]),
     );
     assert!(fine, "{words}");
-    for part in ["1 test case is labelled.", "- `buy-a-loaf`: part", "- `lamp`: The wiki has no page called `nowhere`"] {
+    for part in ["1 test case is labelled.", "- `buy-a-loaf`: part", "- `lamp`: The wiki has no page called `nowhere`"]
+    {
         assert!(words.contains(part), "{part}\n{words}");
     }
     let about = agent.store.case("Town", "buy-a-loaf").unwrap().about;
@@ -170,7 +179,9 @@ fn steps_of_a_plan_become_one_with_what_the_person_said() {
     assert_eq!(case.state, State::Never, "one of them has no answer");
     let text = agent.store.case_text("Town", "lamp-is-lit").unwrap();
     assert!(
-        text.ends_with("Page: lamp\n\n- Go to the lamp [id: go]\n  There: `go lamp`\n- It's lit [id: lit]\n  See: Light\n"),
+        text.ends_with(
+            "Page: lamp\n\n- Go to the lamp [id: go]\n  There: `go lamp`\n- It's lit [id: lit]\n  See: Light\n"
+        ),
         "{text}"
     );
     let (fine, words) = keep(top, json!(["go"]));
@@ -183,7 +194,8 @@ fn steps_of_a_plan_become_one_with_what_the_person_said() {
 fn a_page_that_changed_says_which_ones_it_has() {
     let agent = with_two();
     let change = |changed: &str| {
-        agent.call("change_page", json!({ "project": "Town", "page": "bakery", "changed": changed, "version": "0.5.2" }))
+        agent
+            .call("change_page", json!({ "project": "Town", "page": "bakery", "changed": changed, "version": "0.5.2" }))
     };
     let (fine, words) = change("Bread costs more");
     assert!(fine, "{words}");
@@ -196,7 +208,10 @@ fn a_page_that_changed_says_which_ones_it_has() {
     let (_, words) = agent.call("send_pages", json!({ "project": "Town", "pages": [page] }));
     assert!(words.contains("- `buy-a-loaf`: Buy a loaf"), "{words}");
     let (_, words) = agent.call("list_pages", json!({ "project": "Town" }));
-    assert!(words.contains("- `bakery`: The bakery, 1 test case") && words.contains("without a test case: `well`"), "{words}");
+    assert!(
+        words.contains("- `bakery`: The bakery, 1 test case") && words.contains("without a test case: `well`"),
+        "{words}"
+    );
     let (_, words) = agent.call("read_page", json!({ "project": "Town", "page": "bakery" }));
     assert!(words.contains("Its test cases:\n- `buy-a-loaf`"), "{words}");
 }

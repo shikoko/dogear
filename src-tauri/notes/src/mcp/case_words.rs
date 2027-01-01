@@ -62,7 +62,8 @@ pub(super) fn list(store: &Store, asked: &ListCases) -> Result<String> {
     let pages = without_any(store, &project, &all);
     if all.is_empty() {
         let parts = store.parts(&project);
-        let parts = if parts.is_empty() { String::new() } else { format!(" The project's parts: {}.", parts.join(", ")) };
+        let parts =
+            if parts.is_empty() { String::new() } else { format!(" The project's parts: {}.", parts.join(", ")) };
         return Ok(format!("{project} has no test cases yet. `send_cases` puts some in.{parts}{pages}"));
     }
     let has = |said: &Option<String>, its: &str| {
@@ -85,8 +86,12 @@ pub(super) fn list(store: &Store, asked: &ListCases) -> Result<String> {
         (count, fit) => format!("{fit} of the {count} test cases of {project} fit."),
     };
     let count = |state: State| wanted.iter().filter(|it| it.state == state).count();
-    let all_states =
-        [(State::Again, "to test again"), (State::Failed, "failed"), (State::Never, "never tested"), (State::Passed, "passed")];
+    let all_states = [
+        (State::Again, "to test again"),
+        (State::Failed, "failed"),
+        (State::Never, "never tested"),
+        (State::Passed, "passed"),
+    ];
     let counts = all_states.into_iter().map(|(state, name)| (count(state), name)).filter(|(count, _)| *count > 0);
     let counts: Vec<_> = counts.map(|(count, name)| format!("{count} {name}")).collect();
     if !counts.is_empty() {

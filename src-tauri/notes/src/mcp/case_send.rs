@@ -131,7 +131,8 @@ impl Server {
             }
         }
         if !begun.is_empty() {
-            let _ = write!(words, "\n\nThe person is testing these now, and goes on with the steps from before:{begun}");
+            let _ =
+                write!(words, "\n\nThe person is testing these now, and goes on with the steps from before:{begun}");
         }
         words += "\n\nThe person starts them when they like. If a change in the app touches what one covers, call `test_again`.";
         Ok(words)
@@ -150,7 +151,9 @@ impl Server {
         let case = read(&text);
         let mut about = case.about.clone();
         // What's wrong with a word that's missing is said already.
-        for (said, its, is_type) in [(&case.about.sort, &mut about.sort, true), (&case.about.part, &mut about.part, false)] {
+        for (said, its, is_type) in
+            [(&case.about.sort, &mut about.sort, true), (&case.about.part, &mut about.part, false)]
+        {
             if !said.is_empty() {
                 let word = if is_type { words_of.sort(said) } else { words_of.part(said) };
                 word.map_or_else(|problem| found += &wrong(&problem), |word| *its = word);
@@ -179,7 +182,9 @@ impl Server {
             return Err(Error::said("With `from_plan` the steps come from there, so leave them out of `text`."));
         }
         let plan = self.store.plan(project, from).map_err(|_| {
-            Error::said(format!("There's no test plan called \"{from}\" in {project}. `read_results` gives their names."))
+            Error::said(format!(
+                "There's no test plan called \"{from}\" in {project}. `read_results` gives their names."
+            ))
         })?;
         let draft = Draft::new(&fs::read_to_string(&plan.file)?);
         let steps = match asked.steps.is_empty() {
@@ -276,7 +281,8 @@ impl Server {
         let now: Went<String> = all.iter().map(|name| Ok(in_a_line(&self.store.case(&project, name)?))).collect();
         let (why, project_too) = (asked.why.clone(), project.clone());
         self.did(|| Done::TestAgain { project: project_too, cases: all, why, at });
-        let what = if asked.why.trim().is_empty() { "The mark is gone:" } else { "The person sees these as \"test again\":" };
+        let what =
+            if asked.why.trim().is_empty() { "The mark is gone:" } else { "The person sees these as \"test again\":" };
         Ok(format!("{what}{}", now?))
     }
 

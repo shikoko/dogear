@@ -35,7 +35,10 @@ pub(crate) fn mistakes(text: &str, pages: &BTreeSet<String>) -> Vec<Mistake> {
     }
     for (number, (raw, is_code)) in lines.iter().zip(fenced(&lines)).enumerate().skip(case.head) {
         if !is_code && matches!(line(raw), Line::Heading(..)) {
-            found.push(at(number, "A test case has no headings but its title. Make several of it, or leave this one out."));
+            found.push(at(
+                number,
+                "A test case has no headings but its title. Make several of it, or leave this one out.",
+            ));
         }
     }
     if case.steps.is_empty() {

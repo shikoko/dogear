@@ -6,7 +6,8 @@ pub(crate) const BREAD: &str = "# Buy a loaf from the baker\nCase: buy-a-loaf\nT
                                 Page: bakery, ana\n\nShe sells one a day.\n\n- Go to the bakery [id: there]\n  \
                                 There: `go bakery`\n- Buy a loaf\n  Do: Make it morning: `day 09:00`\n  \
                                 See: Ana wraps it\n";
-const LAMP: &str = "# Light the lamp\nCase: lamp\nType: quest\nPart: Lamps\n\n- Light it [id: light]\n- Look [page: old-lamp]\n";
+const LAMP: &str =
+    "# Light the lamp\nCase: lamp\nType: quest\nPart: Lamps\n\n- Light it [id: light]\n- Look [page: old-lamp]\n";
 
 pub(crate) fn store() -> (tempfile::TempDir, Store) {
     let folder = tempfile::tempdir().unwrap();
@@ -27,12 +28,14 @@ fn a_set_is_a_plan_with_a_part_for_each() {
     let (_folder, store) = store();
     let set = test(&store, &["buy-a-loaf", "lamp"], "0.5.1");
     assert_eq!((set.plan.title.as_str(), set.plan.version.as_str()), ("Quest: 2 test cases", "0.5.1"));
-    let parts: Vec<_> = set.plan.sections.iter().map(|it| (it.name.as_str(), it.case.as_str(), it.about.as_str())).collect();
+    let parts: Vec<_> =
+        set.plan.sections.iter().map(|it| (it.name.as_str(), it.case.as_str(), it.about.as_str())).collect();
     assert_eq!(
         parts,
         [("Buy a loaf from the baker", "buy-a-loaf", "She sells one a day."), ("Light the lamp", "lamp", "")]
     );
-    let steps: Vec<_> = set.plan.steps().map(|step| (step.key.as_str(), step.page.as_str(), step.parts.len())).collect();
+    let steps: Vec<_> =
+        set.plan.steps().map(|step| (step.key.as_str(), step.page.as_str(), step.parts.len())).collect();
     assert_eq!(
         steps,
         [

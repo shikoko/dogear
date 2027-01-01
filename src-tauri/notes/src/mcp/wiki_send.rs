@@ -198,7 +198,8 @@ impl Server {
         let mark =
             if sent.is_news { "The person sees it marked as changed." } else { "The person sees no mark for it." };
         let back = if it.archived { " It's out of the archive again." } else { "" };
-        let cases = if sent.is_news { of_pages(&self.store, &it.project, &[name.clone()]) } else { String::new() };
+        let cases =
+            if sent.is_news { of_pages(&self.store, &it.project, std::slice::from_ref(&name)) } else { String::new() };
         Ok(format!("The page `{name}` is changed. {mark}{back}{cases}{}", self.still_to_write(&it.project)))
     }
 
