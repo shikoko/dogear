@@ -87,7 +87,7 @@ pub(crate) fn by_when(one: &str, other: &str) -> Ordering {
 
 impl Kept {
     /// Why it has to be tested again, if nobody has since.
-    fn asked_again(&self) -> Option<&Again> {
+    pub(crate) fn asked_again(&self) -> Option<&Again> {
         let last = self.results.last();
         self.again.as_ref().filter(|again| last.is_none_or(|last| by_when(&again.at, &last.at).is_gt()))
     }

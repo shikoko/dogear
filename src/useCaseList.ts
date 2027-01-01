@@ -34,11 +34,13 @@ export interface CaseList {
   by: CaseField;
   wanted: Wanted;
   groups: CaseGroup[];
-  /** What's in the groups, each once. */
+  /** What's in the groups, each once, from top to bottom. */
   listed: Case[];
   /** What a button that tests them is for: the ticked ones, or else all that are listed. */
   toTest: Case[];
   ticked: Case[];
+  /** The ones that an AI took out. */
+  out: Case[];
 }
 
 /** The test cases as they're listed. */
@@ -53,9 +55,11 @@ export function caseList(cases: Case[], pages: Page[], look: CaseLook): CaseList
     const says = [it.title, it.text, ...fields.flatMap((field) => field.of(it))].join("\n").toLowerCase();
     return words.every((word) => says.includes(word));
   });
-  const listed = sorted(fitting(found, wanted, fields), look.order, fields);
+  const groups = grouped(sorted(fitting(found, wanted, fields), look.order, fields), by);
+  // From top to bottom, as they're tested then, too.
+  const listed = [...new Set(groups.flatMap((it) => it.cases))];
   // Also the ones that a filter hides now, so that you can tick some of several kinds.
-  const ticked = all.filter((it) => look.ticked.includes(keyOf(it)));
+  const ticked = [...new Set([...listed, ...all])].filter((it) => look.ticked.includes(keyOf(it)));
   const ready = (ticked.length > 0 ? ticked : listed).filter((it) => !it.unreadable);
-  return { all, fields, by, wanted, listed, groups: grouped(listed, by), ticked, toTest: ready };
+  return { all, fields, by, wanted, listed, groups, ticked, toTest: ready, out: cases.filter((it) => it.archived) };
 }

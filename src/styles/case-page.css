@@ -74,3 +74,15 @@ button.its-time:hover:enabled {
   margin: 8px 0 0 23px;
   max-width: calc(100% - 23px);
 }
+
+/* Its words begin where the reason does. */
+.case-page .what-changed .quiet {
+  height: 32px;
+  margin: 4px 0 -4px -11px;
+  padding: 0 11px;
+  font-size: 14px;
+}
+
+.case-page .body .choose section {
+  margin-top: 0;
+}

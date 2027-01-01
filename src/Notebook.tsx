@@ -14,6 +14,7 @@ import { keyOf as caseKey } from "./lib/cases";
 import { fitting, type Group, grouped, groupsBy, stillThere } from "./lib/arrange";
 import { fieldsOf } from "./lib/facts";
 import { filmOf, keyOf as filmKey, nextToSee } from "./lib/films";
+import { wordsOf } from "./lib/caseWords";
 import { partsOf } from "./lib/labels";
 import { testedIn } from "./lib/locks";
 import { type Filter, forClaude, keyOf, shown } from "./lib/notes";
@@ -422,7 +423,7 @@ export function Notebook() {
                 key={keyOf(open)}
                 listed={open}
                 testing={testedIn(plans, open)}
-                parts={partsOf(notes.filter((it) => it.project === open.project))}
+                parts={wordsOf(cases.filter((it) => it.project === open.project), partsOf(notes.filter((it) => it.project === open.project))).part}
                 change={change}
                 running={now.running}
                 onFilm={films.some((it) => filmKey(it) === filmOf(open)) ? () => showFilm(filmOf(open), keyOf(open)) : undefined}

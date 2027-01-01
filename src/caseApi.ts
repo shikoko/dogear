@@ -43,6 +43,8 @@ export interface Case {
   state: CaseState;
   /** Why it has to be tested again. */
   why: string;
+  /** You or Claude said that it has to be. Otherwise it's because what was wrong is fixed. */
+  marked: boolean;
   /** The last time it was fine. Null if it never was. */
   worked: { version: string; at: string } | null;
   /** Every time it was tested, the newest first. */

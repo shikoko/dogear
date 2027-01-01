@@ -3,15 +3,20 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed, Running } from "./api";
+import type { Case } from "./caseApi";
+import { passed, testCase } from "./testCases";
 import { plan, step } from "./testPlan";
 import { action, page, section } from "./testWiki";
 import { Wiki } from "./Wiki";
+import type { Only } from "./WikiList";
 import type { Page } from "./wikiApi";
 
 const app = vi.hoisted(() => ({ runInApp: vi.fn(), takeMeTo: vi.fn() }));
 vi.mock("./api", () => app);
 const api = vi.hoisted(() => ({ openPage: vi.fn(), noteOnPage: vi.fn(), testPage: vi.fn(), putPageBack: vi.fn(), deletePage: vi.fn(), pageInNotebook: vi.fn() }));
 vi.mock("./wikiApi", () => api);
+const startCases = vi.hoisted(() => vi.fn());
+vi.mock("./caseApi", () => ({ startCases }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
 
 const MILL = page("mill", {
@@ -35,11 +40,13 @@ const change = async (asked: Promise<void>) => {
 };
 const onPlan = vi.fn();
 const onNote = vi.fn();
+const onCase = vi.fn();
 
-function show({ open = "", pages = [ANA, MILL, OLD], running = [], notes = [] }: { open?: string; pages?: Page[]; running?: Running[]; notes?: Listed[] } = {}) {
+function show({ open = "", pages = [ANA, MILL, OLD], running = [], notes = [], cases = [] }: { open?: string; pages?: Page[]; running?: Running[]; notes?: Listed[]; cases?: Case[] } = {}) {
   function Shown() {
     const [on, setOn] = useState(open);
-    return <Wiki pages={pages} open={on} mixed={false} running={running} change={change} onOpen={setOn} notes={notes} plans={[]} onNote={onNote} onPlan={onPlan} />;
+    const [only, setOnly] = useState<Only | null>(null);
+    return <Wiki pages={pages} open={on} mixed={false} running={running} change={change} onOpen={setOn} notes={notes} plans={[]} onNote={onNote} onPlan={onPlan} cases={cases} onCase={onCase} only={only} onOnly={setOnly} />;
   }
   render(<Shown />);
   return userEvent.setup();
@@ -137,5 +144,25 @@ describe("a page", () => {
     await user.keyboard("w");
     await user.type(screen.getByPlaceholderText("What's wrong?"), "It squeaks{Enter}");
     expect(api.noteOnPage.mock.calls[0]?.slice(1)).toEqual(["It squeaks"]);
+  });
+
+  it("shows a page's test cases, tests them, and finds the pages without any", async () => {
+    const lamp = testCase("lamp", { title: "Light the mill", pages: ["mill"], results: [passed("0.4.9", "1")] });
+    const sack = testCase("sack", { title: "Carry a sack", pages: ["mill"], state: "again", why: "The stairs are new." });
+    const made = plan();
+    startCases.mockResolvedValue(made);
+    const user = show({ open: "Lantern/mill", cases: [lamp, sack] });
+    const its = within(screen.getByRole("heading", { name: "Test cases" }).closest("section")!);
+    expect(its.getAllByRole("button").map((it) => it.textContent?.trim())).toEqual(["Test these 2", "Carry a sackThe stairs are new.Never worked yet", "Light the millLast worked in 0.4.9"]);
+    await user.click(its.getByRole("button", { name: "Test these 2" }));
+    expect(startCases).toHaveBeenCalledWith("Lantern", ["sack", "lamp"]);
+    expect(onPlan).toHaveBeenCalledWith(made);
+    await user.click(its.getByRole("button", { name: /^Light the mill/ }));
+    expect(onCase).toHaveBeenCalledWith(lamp);
+    await user.click(screen.getByRole("button", { name: /^No test cases/ }));
+    expect(list().getByTitle("Ana")).toBeTruthy();
+    expect(list().queryByTitle("The mill")).toBeNull();
+    await user.click(list().getByTitle("Ana"));
+    expect(screen.getByText("None yet. Claude writes them when you ask.")).toBeTruthy();
   });
 });

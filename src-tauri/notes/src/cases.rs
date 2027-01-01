@@ -74,6 +74,8 @@ pub struct ListedCase {
     pub state: State,
     /// Why it has to be tested again.
     pub why: String,
+    /// You or an AI said so. Otherwise it's because what was wrong is fixed.
+    pub marked: bool,
     pub worked: Option<Worked>,
     /// The newest first.
     pub results: Vec<Tested>,
@@ -160,6 +162,7 @@ impl Store {
             steps: case.steps,
             state,
             why,
+            marked: kept.asked_again().is_some(),
             worked: kept.worked(),
             yours: kept.yours.names(),
             results: kept.results.into_iter().rev().collect(),
