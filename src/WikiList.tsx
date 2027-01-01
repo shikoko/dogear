@@ -14,38 +14,44 @@ interface Props {
   /** They're from more than one project, so each says which. */
   mixed: boolean;
   onOpen: (page: Page) => void;
+  /** The ones without a test case. */
+  bare: Page[];
+  only: Only | null;
+  onOnly: (only: Only | null) => void;
 }
 
-/** Only some of the pages: the ones that you haven't seen, or the ones that lead nowhere. */
-type Only = "news" | "ends";
+/** Only some of the pages: the ones that you haven't seen, the ones that lead nowhere, or the ones without a test case. */
+export type Only = "news" | "ends" | "bare";
 
 /** The wiki's pages by their kinds, and what finds one while you type. */
-export function WikiList({ pages, open, mixed, onOpen }: Props) {
+export function WikiList({ pages, open, mixed, onOpen, bare, only, onOnly }: Props) {
   const [said, setSaid] = useState("");
-  const [only, setOnly] = useState<Only | null>(null);
 
   const inUse = pages.filter((it) => !it.archived);
   const [news, ends] = [inUse.filter(isNews).length, inUse.filter((it) => it.deadEnd).length];
   // The one you're reading stays, though you've seen it now.
-  const shown = inUse.filter((it) => (only === "news" ? isNews(it) || keyOf(it) === open : only !== "ends" || it.deadEnd));
+  const fits = (it: Page) => (only === "news" ? isNews(it) || keyOf(it) === open : only === "ends" ? it.deadEnd : only !== "bare" || bare.includes(it));
+  const shown = inUse.filter(fits);
   const looking = said.trim() !== "";
   const found = useMemo(() => (looking ? find(pages.filter((it) => !it.archived), said) : []), [pages, said, looking]);
   const hits = found.filter((it) => shown.includes(it.page));
   const row = (page: Page, hit?: Found) => <PageRow key={keyOf(page)} page={page} hit={hit} on={keyOf(page) === open} mixed={mixed} onOpen={onOpen} />;
 
   const chip = (which: Only, words: string, count: number) =>
-    (count > 0 || only === which) && <Chip words={words} count={count} on={only === which} onClick={() => setOnly(only === which ? null : which)} />;
+    (count > 0 || only === which) && <Chip words={words} count={count} on={only === which} onClick={() => onOnly(only === which ? null : which)} />;
   return (
     <nav className="list wiki-list" aria-label="Pages">
       <div className="find">
         <FindField asks="Find a page" said={said} onSay={setSaid} onEnter={() => hits[0] && onOpen(hits[0].page)} />
-        {(news > 0 || ends > 0 || only) && (
+        {(news > 0 || ends > 0 || bare.length > 0 || only) && (
           <div className="chips">
             {chip("news", "New or changed", news)}
             {chip("ends", "Dead ends", ends)}
+            {chip("bare", "No test cases", bare.length)}
           </div>
         )}
         {only === "ends" && <p className="kept">Nothing in these says what they lead to.</p>}
+        {only === "bare" && <p className="kept">No test case belongs to these yet.</p>}
       </div>
       {looking && hits.map((hit) => row(hit.page, hit))}
       {looking && hits.length === 0 && <p className="kept">No page has that.</p>}

@@ -10,6 +10,7 @@ import { Home } from "./Home";
 import { Invitation } from "./Invitation";
 import { Known } from "./Known";
 import { copyText } from "./lib/clipboard";
+import { keyOf as caseKey } from "./lib/cases";
 import { fitting, type Group, grouped, groupsBy, stillThere } from "./lib/arrange";
 import { fieldsOf } from "./lib/facts";
 import { filmOf, keyOf as filmKey, nextToSee } from "./lib/films";
@@ -40,6 +41,7 @@ import { useNotebook } from "./useNotebook";
 import { usePeople } from "./usePeople";
 import { useProject } from "./useProject";
 import { Wiki } from "./Wiki";
+import type { Only } from "./WikiList";
 import { YouAreIn } from "./YouAreIn";
 import "./styles/notebook.css";
 
@@ -65,6 +67,7 @@ export function Notebook() {
   const [seen, setSeen] = useState({ film: "", from: "" });
   /** The key of the page of the wiki that's open. */
   const [read, setRead] = useState("");
+  const [onlyPages, setOnlyPages] = useState<Only | null>(null);
   /** The key of the test case that's open. */
   const [testCase, setTestCase] = useState("");
   const [look, onLook] = useCaseLook();
@@ -340,6 +343,10 @@ export function Notebook() {
           <Wiki
             pages={wiki}
             open={read}
+            only={onlyPages}
+            onOnly={setOnlyPages}
+            cases={ofChosen(cases)}
+            onCase={(it) => openCase(caseKey(it))}
             mixed={!project}
             running={now.running}
             change={change}
@@ -356,6 +363,10 @@ export function Notebook() {
             pages={wiki}
             open={testCase}
             onOpen={setTestCase}
+            onBare={() => {
+              setOnlyPages("bare");
+              openWiki("");
+            }}
             look={look}
             onLook={onLook}
             running={now.running}

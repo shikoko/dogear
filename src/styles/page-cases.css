@@ -1,0 +1,36 @@
+/* The test cases of a page of the wiki: a line for each, with the version it last worked in at its end. */
+.page-cases .card {
+  align-items: center;
+}
+
+.page-cases .card > .case-dots {
+  flex: none;
+}
+
+.page-cases .card > .words {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-cases .its-why {
+  color: var(--accent);
+}
+
+.page-cases .its-version {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.page-cases .kept {
+  margin: 0;
+}
+
+/* Beside the page's kind. It goes to the test cases further down. */
+.where .its-cases {
+  margin-left: auto;
+}
+
+/* The button on its line is taller than the heading. */
+.wiki-page .body .page-cases:has(.test-this) h2 {
+  margin-bottom: 20px;
+}

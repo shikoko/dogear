@@ -98,6 +98,10 @@ export function grouped(cases: Case[], field: CaseField): CaseGroup[] {
   return [...groups.values()].sort((a, b) => compare(field, a.key && a.name, b.key && b.name));
 }
 
+/** The pages that no test case belongs to, in the projects that have any. */
+export const bareOf = (pages: Page[], cases: Case[]): Page[] =>
+  pages.filter((it) => !it.archived && cases.some((one) => one.project === it.project && !one.archived) && casesOf(it, cases).length === 0);
+
 /** How a list is ordered: by a field's key, or "title". */
 export interface Order {
   by: string;

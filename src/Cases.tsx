@@ -1,18 +1,16 @@
 import type { Listed, Running } from "./api";
 import { CaseArticle } from "./CaseArticle";
 import { type Case, startCases } from "./caseApi";
-import { CaseRows } from "./CaseRows";
 import { CaseTable } from "./CaseTable";
 import { CaseTools } from "./CaseTools";
-import { PlanDots } from "./dots";
+import { BookDots, PlanDots } from "./dots";
 import { FindField } from "./FindField";
-import { keyOf } from "./lib/cases";
+import { bareOf, keyOf } from "./lib/cases";
 import type { Plan } from "./planApi";
 import { type CaseLook, caseList } from "./useCaseList";
 import type { Page } from "./wikiApi";
 import "./styles/page-top.css";
 import "./styles/pixel-button.css";
-import "./styles/wiki-list.css";
 import "./styles/cases.css";
 
 interface Props {
@@ -30,14 +28,17 @@ interface Props {
   plans: Plan[];
   onPlan: (plan: Plan) => void;
   onNote: (note: Listed) => void;
+  /** To the pages of the wiki that no test case belongs to. */
+  onBare: () => void;
 }
 
 /** What's tested again and again, in a table, or the one that's open. */
-export function Cases({ cases, pages, open, onOpen, look, onLook, change, onPlan, ...its }: Props) {
+export function Cases({ cases, pages, open, onOpen, look, onLook, change, onPlan, onBare, ...its }: Props) {
   const list = caseList(cases, pages, look);
   const one = cases.find((it) => keyOf(it) === open);
   if (!list) return null;
   const { toTest, ticked } = list;
+  const bare = bareOf(pages, list.all).length;
 
   async function test(some: Case[]) {
     const [first] = some;
@@ -53,22 +54,7 @@ export function Cases({ cases, pages, open, onOpen, look, onLook, change, onPlan
     </button>
   );
   const find = <FindField asks="Find a test case" said={look.said} onSay={(said) => onLook({ said })} onEnter={() => list.listed[0] && onOpen(keyOf(list.listed[0]))} />;
-  const beside = document.documentElement.dataset.cases === "A";
-  const article = (it: Case, onBack?: () => void) => <CaseArticle key={keyOf(it)} it={it} onPlan={onPlan} onTest={() => void test([it])} onBack={onBack} {...its} />;
-  if (beside) {
-    return (
-      <>
-        <nav className="list wiki-list" aria-label="Test cases">
-          <div className="find">{find}</div>
-          <CaseTools list={list} look={look} onLook={onLook} />
-          {button}
-          <CaseRows list={list} look={look} open={open} onTick={onTick} onOpen={(it) => onOpen(keyOf(it))} />
-        </nav>
-        {(one ?? list.listed[0]) && article((one ?? list.listed[0]) as Case)}
-      </>
-    );
-  }
-  if (one) return article(one, () => onOpen(""));
+  if (one) return <CaseArticle key={keyOf(one)} it={one} onPlan={onPlan} onTest={() => void test([one])} onBack={() => onOpen("")} {...its} />;
   return (
     <main className="cases-page">
       <header className="page-top">
@@ -80,6 +66,11 @@ export function Cases({ cases, pages, open, onOpen, look, onLook, change, onPlan
         <CaseTools list={list} look={look} onLook={onLook} />
       </div>
       <CaseTable list={list} look={look} onLook={onLook} onTick={onTick} onOpen={(it) => onOpen(keyOf(it))} />
+      {list.by.key === "page" && bare > 0 && (
+        <button type="button" className="quiet no-cases" onClick={onBare}>
+          <BookDots /> <span className="caps">{bare === 1 ? "1 page has no test cases" : `${bare} pages have no test cases`}</span>
+        </button>
+      )}
     </main>
   );
 }
