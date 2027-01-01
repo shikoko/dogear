@@ -24,6 +24,7 @@ mod plan_pictures;
 mod plan_tools;
 mod ready;
 mod rounds;
+mod run_tools;
 mod testing;
 mod waits;
 mod wiki_inputs;
@@ -117,7 +118,8 @@ impl Server {
 
     /// The ones that are the same on the person's computer and in the cloud copy.
     fn all_tools() -> ToolRouter<Self> {
-        let others = Self::film_tools() + Self::wiki_tools() + Self::case_tools() + Self::pc_tools();
+        let others =
+            Self::film_tools() + Self::wiki_tools() + Self::case_tools() + Self::run_tools() + Self::pc_tools();
         Self::tool_router() + Self::plan_tools() + others
     }
 
@@ -222,8 +224,8 @@ impl Server {
     /// Waits until the person needs you while they go through your test plans in Dogear, so that they don't have to tell you
     /// in the chat. Call it right after `send_plan`, and again each time it ends, as long as they've something left to do.
     ///
-    /// It ends when they come to a `Stop:`, when a `Run:` command of theirs fails, and when they've finished or ended a plan.
-    /// It then gives the plan, the step and the error. That can take minutes or days: it goes on in the background, so finish
+    /// It ends when they come to a `Stop:`, when a `Run:` command of theirs fails, when a test run has ended (`read_run`), and
+    /// when they've finished or ended a plan. It then gives the plan, the step and the error. That can take minutes or days: it goes on in the background, so finish
     /// your turn meanwhile, and don't ask how it is. One wait can have several plans, and you need only one at a time.
     ///
     /// With `notes` it also ends when they've made a note in the project, with or without a plan. It gives the note's name,

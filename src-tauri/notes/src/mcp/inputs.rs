@@ -115,10 +115,11 @@ pub struct SeePictures {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct GetFiles {
-    /// The note's name as `list_notes` gives it, or the path that `read_results` gives of a note or a picture.
+    /// The note's name as `list_notes` gives it, or the path that `read_results` gives of a note or a picture, or `read_run`
+    /// of a film or a log.
     pub note: String,
-    /// The names of the files, as `read_note` or `read_results` gives them. Leave it out for all of a note's, or for the
-    /// picture in `note`.
+    /// The names of the files, as `read_note`, `read_results` or `read_run` gives them. Leave it out for all of a note's, or
+    /// for the file in `note`.
     #[serde(default)]
     pub files: Vec<String>,
 }
@@ -209,6 +210,19 @@ pub struct ReadResults {
     /// ticked, answered and noted then. It's the number of one that the results list at their end.
     #[serde(default)]
     pub earlier: Option<u32>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ReadRun {
+    /// The project's name in Dogear, as `list_notes` gives it before the note's own name.
+    pub project: String,
+    /// The name of the test plan that was run. Leave it out for the last run there was in the project.
+    #[serde(default)]
+    pub plan: String,
+    /// The number of one of its steps, as this gives it without `step`.
+    #[serde(default)]
+    pub step: Option<usize>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

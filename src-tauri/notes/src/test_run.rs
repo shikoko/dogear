@@ -2,11 +2,10 @@
 //! one. Only the last run of a plan is kept, in `plans/<name>.run`: `run.json` for what happened, and its films, pictures
 //! and what the app wrote in its log. It isn't with your answers, as it never is one: it only shows what happened.
 
-use std::cmp::Reverse;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Local, TimeDelta};
+use chrono::{DateTime, FixedOffset, Local, TimeDelta};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
@@ -147,6 +146,10 @@ impl TestRun {
         self.ended.is_empty()
     }
 
+    pub(crate) fn began(&self) -> Option<DateTime<FixedOffset>> {
+        DateTime::parse_from_rfc3339(&self.at).ok()
+    }
+
     pub(crate) fn has(&self, file: &str) -> bool {
         self.steps.iter().flat_map(RanStep::files).any(|name| name == file)
     }
@@ -168,11 +171,11 @@ impl TestRun {
 }
 
 /// Two PCs have another run of the same plan: the newer one, or the one that knows more of the same.
+#[cfg(not(target_family = "wasm"))]
 pub(crate) fn both(here: &str, there: &str) -> Result<String> {
     let how_new = |text: &str| -> Result<_> {
         let run: TestRun = serde_json::from_str(text.trim_start_matches('\u{feff}'))?;
-        let at = DateTime::parse_from_rfc3339(&run.at).ok();
-        Ok((at, run.steps.len(), run.cut != Some(Cut::Quit), Reverse(run.is_going())))
+        Ok((run.began(), run.steps.len(), run.cut != Some(Cut::Quit), !run.is_going()))
     };
     Ok(if how_new(here)? > how_new(there)? { here } else { there }.to_string())
 }
@@ -269,7 +272,7 @@ impl Store {
     /// The names of the files of a plan's last run that go to the cloud copy. They're in the run's folder.
     pub fn run_files_to_send(&self, plan: &ListedPlan) -> Vec<String> {
         let since = Local::now() - IN_THE_CLOUD;
-        let is_new = |run: &&TestRun| DateTime::parse_from_rfc3339(&run.at).is_ok_and(|at| at > since);
+        let is_new = |run: &&TestRun| run.began().is_some_and(|at| at > since);
         let steps = plan.run.iter().filter(is_new).flat_map(|run| &run.steps);
         steps.flat_map(RanStep::files).cloned().collect()
     }
