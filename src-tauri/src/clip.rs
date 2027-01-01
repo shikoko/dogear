@@ -19,6 +19,8 @@ use crate::ring::ClipFrame;
 /// How many pictures Claude gets from before the shortcut. After it, there's one a second.
 const PICTURES: usize = 8;
 
+pub const OF_A_NOTE: u32 = 8_000_000;
+
 /// How long the video shows one picture.
 const ONE: Duration = Duration::from_nanos(1_000_000_000 / RATE as u64);
 
@@ -113,15 +115,14 @@ fn for_encoder(picture: &RgbImage) -> Vec<u8> {
     picture.rows().rev().flat_map(|row| row.flat_map(|pixel| [pixel[2], pixel[1], pixel[0], 255])).collect()
 }
 
-pub fn write(frames: &[ClipFrame], length: Duration, path: &Path) -> Result<()> {
+/// `bitrate` is how much of it there can be a second, in bits. `OF_A_NOTE` keeps small text sharp.
+pub fn write(frames: &[ClipFrame], length: Duration, path: &Path, bitrate: u32) -> Result<()> {
     let failed = |problem: String| Error::Clip(problem);
     let Some(last) = frames.last() else { return Err(failed("nothing was recorded".into())) };
     let size = image::load_from_memory(&last.jpeg)?;
     let (width, height) = (size.width(), size.height());
-    let video = VideoSettingsBuilder::new(width, height)
-        .sub_type(VideoSettingsSubType::H264)
-        .bitrate(8_000_000)
-        .frame_rate(RATE);
+    let video =
+        VideoSettingsBuilder::new(width, height).sub_type(VideoSettingsSubType::H264).bitrate(bitrate).frame_rate(RATE);
     let mut encoder = VideoEncoder::new(
         video,
         AudioSettingsBuilder::default().disabled(true),

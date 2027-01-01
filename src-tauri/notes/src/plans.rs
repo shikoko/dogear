@@ -22,6 +22,7 @@ use crate::plan_pictures::{Picture, of_steps};
 use crate::plan_testers::Testers;
 use crate::recycle::bin;
 use crate::store::{Store, folder_name, folders, is_plain, read as read_note, write_whole};
+use crate::test_run::{ABOUT, RUN, TestRun, of_plan};
 use crate::who::{Held, Somebody, known};
 
 /// The folder in a project's folder.
@@ -53,6 +54,9 @@ pub struct ListedPlan {
     /// What the app said to the steps' `Check:` lines, by the steps' keys.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub checked: BTreeMap<String, Vec<Checked>>,
+    /// The last time that Dogear did its steps by itself (test_run.rs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub run: Option<TestRun>,
     /// The notes you made at each step for the answer it has, or for the next one (plan_noted.rs).
     pub noted: BTreeMap<String, Vec<String>>,
     /// You've been past the page about it, for this version of the app.
@@ -212,6 +216,7 @@ impl Store {
             name,
             pictures: of_steps(&plan, &file, &said.pictures),
             checked: plan_compare::of_steps(&plan, &said.checked),
+            run: of_plan(&plan, &file),
             file,
             at,
             plan,
@@ -289,8 +294,8 @@ impl Store {
         let (file, printed) = (self.plan_file(project, name)?, self.printed_folder(project, name)?);
         let (earlier, pictures) = (self.earlier_folder(project, name)?, self.pictures_folder(project, name)?);
         bin(&file)?;
-        // And what its commands printed, what you said before it changed, and your pictures.
-        let all = [file.with_extension("json"), printed, earlier, pictures];
+        // And what its commands printed, what you said before it changed, your pictures, and the films of a test run.
+        let all = [file.with_extension("json"), printed, earlier, pictures, file.with_extension(RUN)];
         for kept in all.into_iter().filter(|kept| kept.exists()) {
             bin(&kept)?;
         }
@@ -304,13 +309,13 @@ impl Store {
         write_guide(&folder)
     }
 
-    /// Changes when any plan, or an answer to one, does.
+    /// Changes when any plan, an answer to one, or a test run does.
     pub fn plans_stamp(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
         for (_, folder) in folders(self.root()) {
             for file in plan_files(&folder.join(PLANS)) {
-                let answers = file.with_extension("json");
-                (modified(&file), modified(&answers), file).hash(&mut hasher);
+                let (answers, run) = (file.with_extension("json"), file.with_extension(RUN).join(ABOUT));
+                (modified(&file), modified(&answers), modified(&run), file).hash(&mut hasher);
             }
         }
         hasher.finish()

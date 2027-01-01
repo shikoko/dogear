@@ -69,7 +69,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     still(hwnd, &folder.join("after.png"))?;
 
     let began = Instant::now();
-    clip::write(&frames, length, &folder.join("clip.mp4"))?;
+    clip::write(&frames, length, &folder.join("clip.mp4"), clip::OF_A_NOTE)?;
     println!("clip made in {:?}", began.elapsed());
     for (number, (_, jpeg)) in clip::pictures(&frames, length, Duration::ZERO).iter().enumerate() {
         std::fs::write(folder.join(format!("{number}.jpg")), jpeg)?;

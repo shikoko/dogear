@@ -98,6 +98,24 @@ pub fn answer(live: &Path, pid: u32, kind: &Kind, wants: Value, name: &str, coul
     }
 }
 
+/// The same for a test run, which has more time than you do. `goes_on` says whether to wait any longer, and is told for how
+/// long it has been waiting. None if the app said nothing until then.
+pub fn patiently(
+    live: &Path,
+    pid: u32,
+    (kind, wants): (&Kind, Value),
+    (name, couldnt): (&str, &str),
+    goes_on: impl FnMut(Duration) -> bool,
+) -> Result<Option<Answer>> {
+    let _turn = lock(&ASKING);
+    let id = Local::now().timestamp_millis().to_string();
+    Ok(match wait_while(live, pid, kind, &id, wants, goes_on)? {
+        Ok(said) => Some(Answer::Did(said)),
+        Err(Problem::Said(why)) => Some(Answer::No(format!("{name} couldn't {couldnt}: {why}"))),
+        Err(Problem::NoAnswer) => None,
+    })
+}
+
 fn wait_for(
     live: &Path,
     pid: u32,
@@ -106,6 +124,17 @@ fn wait_for(
     wants: Value,
     wait: Duration,
 ) -> Result<std::result::Result<Option<String>, Problem>> {
+    wait_while(live, pid, kind, id, wants, |since| since < wait)
+}
+
+fn wait_while(
+    live: &Path,
+    pid: u32,
+    kind: &Kind,
+    id: &str,
+    wants: Value,
+    mut goes_on: impl FnMut(Duration) -> bool,
+) -> Result<std::result::Result<Option<String>, Problem>> {
     let file = live.join(format!("{pid}.{}.json", kind.file));
     let mut asks = Map::from_iter([("id".to_string(), Value::from(id))]);
     asks.insert(kind.wants.into(), wants);
@@ -113,12 +142,12 @@ fn wait_for(
         asks.insert("sure".into(), true.into());
     }
     write_whole(&file, &serde_json::to_vec_pretty(&json!(asks))?)?;
-    let end = Instant::now() + wait;
+    let since = Instant::now();
     let answer = loop {
         if let Some(answer) = told::now(live, pid).and_then(|said| answer_to(kind, id, &said)) {
             break answer;
         }
-        if Instant::now() >= end {
+        if !goes_on(since.elapsed()) {
             break Err(Problem::NoAnswer);
         }
         thread::sleep(LOOK_EVERY);

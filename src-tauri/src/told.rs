@@ -64,6 +64,11 @@ pub fn now(live: &Path, pid: u32) -> Option<Map<String, Value>> {
     said(&live.join(format!("{pid}.json"))).ok().flatten()
 }
 
+/// Where the app with this process id says that its log is.
+pub fn log_of(live: &Path, pid: u32) -> Option<PathBuf> {
+    now(live, pid)?.get("log")?.as_str().map(PathBuf::from).filter(|log| log.is_absolute())
+}
+
 /// The folder each running app says it's made in.
 pub fn folders(live: &Path) -> Vec<(u32, PathBuf)> {
     let folder = |said: &Map<String, Value>| Some(PathBuf::from(said.get("folder")?.as_str()?));

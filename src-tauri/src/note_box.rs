@@ -54,6 +54,9 @@ impl Wanted {
 /// A shortcut was pressed. This is the main thread, so only what can't wait happens here:
 /// which window, and when.
 pub fn press(app: &AppHandle, wanted: Wanted) {
+    if wanted == Wanted::Plan && app.state::<Dogear>().alone.stop() {
+        return;
+    }
     let (now, pressed) = (Instant::now(), Local::now());
     let front = target::front();
     let app = app.clone();

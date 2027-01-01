@@ -105,6 +105,11 @@ pub fn start(app: AppHandle) {
 impl Follower {
     fn look(&mut self, app: &AppHandle) {
         let dogear = app.state::<Dogear>();
+        if dogear.alone.is_on() {
+            // It films its own app, whatever is in front.
+            (self.away, self.trying) = (None, None);
+            return;
+        }
         let settings = dogear.settings();
         let window = target::front();
         let front = match &window {

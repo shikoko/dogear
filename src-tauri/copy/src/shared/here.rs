@@ -20,6 +20,7 @@ pub(super) enum Whose {
     /// A plan's text, which can still change while someone's on it.
     Plan(String),
     Answers(String),
+    Run(String),
     Film(String),
     Page(String),
     Case(String),
@@ -33,6 +34,7 @@ impl Whose {
             Place::Note(_) | Place::NoteFile(..) => Self::Note(name),
             Place::Plan(_) | Place::Earlier(..) => Self::Plan(name),
             Place::Answers(_) | Place::Runs(_) | Place::PlanPicture(..) => Self::Answers(name),
+            Place::TestRun(_) | Place::RunFile(..) => Self::Run(name),
             Place::Film(_) | Place::FilmFile(..) => Self::Film(name),
             Place::Page(_) | Place::AboutPage(_) | Place::PagePicture(..) => Self::Page(name),
             Place::Case(_) | Place::AboutCase(_) => Self::Case(name),
@@ -85,6 +87,26 @@ pub(super) fn bundles(store: &Store, project: &str, seen: &Seen) -> Result<(Vec<
         }
         items.extend(place(Place::Answers(name))?.map(|text| Item::words(Place::Answers(name).path(), text)));
         all.push(Bundle { whose, items, missing });
+        let (run, whose) = (place(Place::TestRun(name))?, Whose::Run(name.clone()));
+        match (run, &plan.run) {
+            (None, _) => {}
+            (Some(_), None) => unreadable.push(whose),
+            (Some(text), Some(run)) => {
+                let path = |file: &str| Place::RunFile(name, file).path();
+                let (mut items, mut missing) = (Vec::new(), Vec::new());
+                for film in store.run_files_to_send(&plan) {
+                    match about(&run.folder.join(&film)) {
+                        Some((size, stamp)) => {
+                            let what = What::File(run.folder.join(&film));
+                            items.push(Item { path: path(&film), stamp, size, what });
+                        }
+                        None => missing.push(path(&film)),
+                    }
+                }
+                items.push(Item::words(Place::TestRun(name).path(), text));
+                all.push(Bundle { whose, items, missing });
+            }
+        }
     }
     for listed in store.list().into_iter().filter(|listed| listed.project == project) {
         let (id, whose) = (&listed.id, Whose::Note(listed.id.clone()));

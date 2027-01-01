@@ -15,6 +15,7 @@ use crate::marks::Still;
 use crate::note_box::Wanted;
 use crate::pending::Pending;
 use crate::place::Place;
+use crate::run_alone::Alone;
 use crate::run_now::Now;
 use crate::running::Running;
 use crate::saving::Saving;
@@ -68,6 +69,8 @@ pub struct Dogear {
     pub updates: Updates,
     /// The command of a test plan that's running, if there is one.
     pub command: Now,
+    /// The test run that's going on, if there is one.
+    pub alone: Alone,
     /// How the last one ended, while the line that says it is over your app.
     pub strip: Strip,
     /// What the test plan's shortcut shows.
@@ -114,6 +117,7 @@ impl Dogear {
             placed: Mutex::new(None),
             updates: Updates::default(),
             command: Now::default(),
+            alone: Alone::default(),
             strip: Strip::default(),
             ready: Mutex::new(Ready::default()),
             shown: Mutex::default(),

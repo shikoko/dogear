@@ -62,12 +62,13 @@ pub fn set_paused(app: &AppHandle, paused: bool) -> crate::error::Result<()> {
 }
 
 /// Quits once a note that's being saved has its picture and clip, and installs a new version
-/// if there's one waiting. A test plan's command that's still running is stopped.
+/// if there's one waiting. A test plan's command that's still running is stopped, and so is a test run.
 fn save_and_quit(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         let dogear = app.state::<Dogear>();
         dogear.command.stop_and_wait();
+        dogear.alone.stop_and_wait();
         let _saved = dogear.saving.all_saved();
         place::keep(&app);
         dogear.speech.stop();

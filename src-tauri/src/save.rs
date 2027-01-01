@@ -68,7 +68,7 @@ pub fn clip(store: &Store, made: &Listed, kept: &Kept) -> Result<()> {
         return Ok(());
     }
     let mut problems = Vec::new();
-    match clip::write(&kept.frames, kept.length, &made.folder.join("clip.mp4")) {
+    match clip::write(&kept.frames, kept.length, &made.folder.join("clip.mp4"), clip::OF_A_NOTE) {
         Ok(()) => drop(store.change(&made.project, &made.id, |note| {
             note.clip = "clip.mp4".into();
             note.clip_seconds_after = kept.after.as_secs_f64();
@@ -122,7 +122,7 @@ pub fn again_clip(store: &Store, project: &str, id: &str, kept: &Kept, number: u
     }
     let name = format!("{STILL_WRONG}{number}.mp4");
     let path = store.folder(project, id)?.join(&name);
-    let written = clip::write(&kept.frames, kept.length, &path);
+    let written = clip::write(&kept.frames, kept.length, &path, clip::OF_A_NOTE);
     if written.is_err() {
         let _ = fs::remove_file(&path);
     }

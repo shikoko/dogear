@@ -79,6 +79,8 @@ pub mod settings;
 #[cfg(not(target_family = "wasm"))]
 pub mod shared;
 pub mod store;
+pub mod test_run;
+pub mod test_run_steps;
 pub mod turns;
 pub mod who;
 pub mod wiki;

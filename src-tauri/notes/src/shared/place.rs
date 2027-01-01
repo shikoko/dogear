@@ -8,6 +8,7 @@ use crate::names::is_safe;
 use crate::plan_pictures::PICTURES;
 use crate::plans::GUIDE;
 use crate::runs::RUNS;
+use crate::test_run::{ABOUT, RUN};
 use crate::wiki::{self, FOLDER};
 
 const FILES: [&str; 9] = ["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "txt", "log"];
@@ -26,6 +27,9 @@ pub enum Place<'a> {
     Earlier(&'a str, u32),
     /// A picture you added to one of its steps.
     PlanPicture(&'a str, &'a str),
+    /// What happened when Dogear did its steps by itself, and each film, picture and log of that.
+    TestRun(&'a str),
+    RunFile(&'a str, &'a str),
     /// What there is to know about a preview film, and each of its versions.
     Film(&'a str),
     FilmFile(&'a str, &'a str),
@@ -62,6 +66,8 @@ impl<'a> Place<'a> {
                     Self::Earlier(name, number)
                 }
                 (name, PICTURES) if is_file(file) => Self::PlanPicture(name, file),
+                (name, RUN) if file == ABOUT => Self::TestRun(name),
+                (name, RUN) if is_file(file) => Self::RunFile(name, file),
                 _ => return None,
             },
             ["films", name, "film.json"] => Self::Film(name),
@@ -85,8 +91,7 @@ impl<'a> Place<'a> {
             [id, FRAMES, file] if !is_taken(id) && is_file(file) => Self::NoteFile(id, &path[id.len() + 1..]),
             _ => return None,
         };
-        let is_guide =
-            matches!(place, Self::Plan(GUIDE) | Self::Answers(GUIDE) | Self::Runs(GUIDE) | Self::PlanPicture(GUIDE, _));
+        let is_guide = path.starts_with("plans/") && place.name() == GUIDE;
         (!is_guide && is_safe(place.name())).then_some(place)
     }
 
@@ -97,9 +102,18 @@ impl<'a> Place<'a> {
             Self::FilmFile(name, _) => Self::Film(name),
             Self::Runs(name) => Self::Plan(name),
             Self::PlanPicture(name, _) => Self::Answers(name),
+            Self::RunFile(name, _) => Self::TestRun(name),
             Self::PagePicture(name, _) => Self::Page(name),
             other => other,
         }
+    }
+
+    /// It's a picture, a video or a log, and not words that Dogear reads.
+    pub fn is_file(self) -> bool {
+        matches!(
+            self,
+            Self::NoteFile(..) | Self::PlanPicture(..) | Self::RunFile(..) | Self::FilmFile(..) | Self::PagePicture(..)
+        )
     }
 
     /// The path that it's from.
@@ -112,6 +126,8 @@ impl<'a> Place<'a> {
             Self::Runs(name) => format!("plans/{name}.printed/{RUNS}"),
             Self::Earlier(name, number) => format!("plans/{name}.earlier/{number}.md"),
             Self::PlanPicture(name, file) => format!("plans/{name}.{PICTURES}/{file}"),
+            Self::TestRun(name) => format!("plans/{name}.{RUN}/{ABOUT}"),
+            Self::RunFile(name, file) => format!("plans/{name}.{RUN}/{file}"),
             Self::Film(name) => format!("films/{name}/film.json"),
             Self::FilmFile(name, file) => format!("films/{name}/{file}"),
             Self::Page(name) => format!("{FOLDER}/{name}.md"),
@@ -128,6 +144,7 @@ impl<'a> Place<'a> {
             Self::Note(name) | Self::NoteFile(name, _) | Self::Film(name) | Self::FilmFile(name, _) => name,
             Self::Plan(name) | Self::Answers(name) | Self::Runs(name) => name,
             Self::Earlier(name, _) | Self::PlanPicture(name, _) => name,
+            Self::TestRun(name) | Self::RunFile(name, _) => name,
             Self::Page(name) | Self::AboutPage(name) | Self::PagePicture(name, _) => name,
             Self::Case(name) | Self::AboutCase(name) => name,
         }
@@ -161,6 +178,8 @@ mod tests {
             ("plans/v1.2.printed/runs.json".into(), Place::Runs("v1.2")),
             ("plans/v1.2.earlier/12.md".into(), Place::Earlier("v1.2", 12)),
             ("plans/v1.2.pictures/a.png".into(), Place::PlanPicture("v1.2", "a.png")),
+            ("plans/v1.2.run/run.json".into(), Place::TestRun("v1.2")),
+            ("plans/v1.2.run/a.mp4".into(), Place::RunFile("v1.2", "a.mp4")),
             ("films/the-dog/film.json".into(), Place::Film("the-dog")),
             ("films/the-dog/2.mp4".into(), Place::FilmFile("the-dog", "2.mp4")),
             ("pages/old-mill.md".into(), Place::Page("old-mill")),
@@ -195,6 +214,8 @@ mod tests {
             "plans/a.earlier/x.md",
             "plans/a.pictures/x.exe",
             "plans/how-to-write-one.pictures/x.png",
+            "plans/how-to-write-one.run/run.json",
+            "plans/a.run/x.json",
             "plans/a..md",
             "plans/.md",
             "plans/con.md",
