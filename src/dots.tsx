@@ -140,7 +140,12 @@ export const ThenDots = () => <Dots rows={["#  ", " # ", "  #", " # ", "#  "]} s
 
 export const PLAN_LIGHTS = ["#.#####", ".......", "#.#####", ".......", "#.###..", ".......", "#.#####"];
 
-export const PlanDots = ({ small = false }: { small?: boolean }) => <Dots rows={PLAN_LIGHTS} size={small ? 13 / 7 : 18 / 7} />;
+export const PlanDots = ({ small = false }: { small?: boolean }) => <Dots rows={small ? litOnly(PLAN_LIGHTS) : PLAN_LIGHTS} size={(small ? 13 : 18) / 7} />;
+
+/** What's tested again and again: a tick that stays. */
+const CASES = ["......#", ".....##", "#...##.", "##.##..", ".###...", ".......", "#######"];
+
+export const CasesDots = ({ small = false }: { small?: boolean }) => <Dots rows={small ? litOnly(CASES) : CASES} size={(small ? 13 : 18) / 7} />;
 
 /** The tick without its unlit lights, which would be a dark square on a coloured button. */
 export const TickDots = () => <Dots rows={litOnly(STATUS.fixed)} size={18 / 7} />;

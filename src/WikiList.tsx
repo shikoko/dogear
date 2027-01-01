@@ -1,9 +1,8 @@
-import { type KeyboardEvent, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Chip } from "./Chip";
-import { FindDots } from "./dots";
+import { FindField } from "./FindField";
 import { Folded } from "./Folded";
 import { byKind, find, type Found, isNews, keyOf, markOf } from "./lib/wiki";
-import { useKeys } from "./useKeys";
 import { useNameOf } from "./useNameOf";
 import type { Page } from "./wikiApi";
 import "./styles/wiki-list.css";
@@ -24,12 +23,6 @@ type Only = "news" | "ends";
 export function WikiList({ pages, open, mixed, onOpen }: Props) {
   const [said, setSaid] = useState("");
   const [only, setOnly] = useState<Only | null>(null);
-  const box = useRef<HTMLInputElement>(null);
-  function look() {
-    box.current?.focus();
-    box.current?.select();
-  }
-  useKeys({ "ctrl+f": look, "/": look });
 
   const inUse = pages.filter((it) => !it.archived);
   const [news, ends] = [inUse.filter(isNews).length, inUse.filter((it) => it.deadEnd).length];
@@ -40,20 +33,12 @@ export function WikiList({ pages, open, mixed, onOpen }: Props) {
   const hits = found.filter((it) => shown.includes(it.page));
   const row = (page: Page, hit?: Found) => <PageRow key={keyOf(page)} page={page} hit={hit} on={keyOf(page) === open} mixed={mixed} onOpen={onOpen} />;
 
-  function onKey(event: KeyboardEvent) {
-    const [first] = hits;
-    if (event.key === "Enter" && !event.nativeEvent.isComposing && first) onOpen(first.page);
-    if (event.key === "Escape") setSaid("");
-  }
   const chip = (which: Only, words: string, count: number) =>
     (count > 0 || only === which) && <Chip words={words} count={count} on={only === which} onClick={() => setOnly(only === which ? null : which)} />;
   return (
     <nav className="list wiki-list" aria-label="Pages">
       <div className="find">
-        <label>
-          <FindDots />
-          <input ref={box} type="text" value={said} placeholder="Find a page" aria-label="Find a page" spellCheck={false} onChange={(event) => setSaid(event.target.value)} onKeyDown={onKey} />
-        </label>
+        <FindField asks="Find a page" said={said} onSay={setSaid} onEnter={() => hits[0] && onOpen(hits[0].page)} />
         {(news > 0 || ends > 0 || only) && (
           <div className="chips">
             {chip("news", "New or changed", news)}
