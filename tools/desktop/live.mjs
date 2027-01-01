@@ -22,13 +22,14 @@ const KEEP_NEW = `
   }, 1000);
 `;
 
-/** `pid` is the process of the window. `does` is what the app does when it's asked, unless it says that there's a problem. */
+/** `pid` is the process of the window. `does` is what the app does when it's asked, unless it says that there's a problem.
+ * `said` is what a command says then. */
 export function liveApp(pid, saying, does = () => {}) {
   // Apps always say things about themselves here, wherever the notes are.
   const live = join(homedir(), "Dogear", ".live");
   const says = join(live, `${pid}.json`);
   const files = Object.entries(ASKS).map(([kind, answer]) => [join(live, `${pid}.${kind}.json`), answer]);
-  const app = { asked: [], problem: "", start, stop };
+  const app = { asked: [], problem: "", said: "", start, stop };
   let timer, keeping;
 
   function tick() {
@@ -38,7 +39,7 @@ export function liveApp(pid, saying, does = () => {}) {
       rmSync(file);
       app.asked.push(what);
       if (!app.problem) does(what);
-      saying[answer] = { id, problem: app.problem };
+      saying[answer] = { id, problem: app.problem, ...(app.said && { said: app.said }) };
     }
     writeFileSync(`${says}.new`, JSON.stringify(saying));
     try {
