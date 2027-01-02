@@ -117,7 +117,7 @@ pub(super) fn bundles(store: &Store, project: &str, seen: &Seen) -> Result<(Vec<
         let (mut items, mut missing) = (Vec::new(), Vec::new());
         // The files of a fixed note only take room. Whoever has them keeps them for a while.
         if listed.note.status != Status::Fixed {
-            for name in listed.note.files_to_share() {
+            for name in listed.note.files_to_send() {
                 match note_file(&listed, id, name) {
                     Some(its) => items.extend(its),
                     None => missing.push(Place::NoteFile(id, name).path()),

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { Listed } from "./api";
 import { BeforeAfter } from "./BeforeAfter";
+import { FirstThere } from "./FirstThere";
 import { HideDrawing } from "./HideDrawing";
-import { address } from "./lib/address";
+import { address, addresses } from "./lib/address";
 import { PlaySign } from "./PlaySign";
 import type { Shot } from "./useShot";
 
@@ -13,14 +14,14 @@ export function Pictures({ listed, shot: { playing, frame, onPlay, onFrame } }: 
   const [clean, setClean] = useState(false);
   const large = frames.includes(frame);
   const fixed = !!fixPicture || !!fixVideo;
-  const still = large ? frame : (!clean && markedPicture) || picture || frames.at(-1);
+  const stills = addresses(listed, large ? [frame] : [clean ? "" : markedPicture, picture, frames.at(-1)]);
 
-  if (!still && !clip && !fixed) return null;
+  if (stills.length === 0 && !clip && !fixed) return null;
   if (fixed && !large) return <BeforeAfter listed={listed} />;
   return (
     <div className="shot">
       {playing && clip && <video src={address(listed, clip)} autoPlay controls loop onError={() => setBroken(true)} />}
-      {!playing && still && <img src={address(listed, still)} alt="The window when you made this note" decoding="async" />}
+      {!playing && <FirstThere from={stills} alt="The window when you made this note" decoding="async" />}
       {fixed && (
         <button type="button" className="both" onClick={() => onFrame("")}>
           Before and after

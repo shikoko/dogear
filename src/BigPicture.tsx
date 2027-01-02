@@ -1,7 +1,8 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { Listed } from "./api";
 import { NumberDots } from "./dots";
-import { address } from "./lib/address";
+import { FirstThere } from "./FirstThere";
+import { addresses } from "./lib/address";
 
 interface Props {
   /** A note's picture, or a wall of lights. */
@@ -42,7 +43,5 @@ export const hasPicture = ({ note }: Listed) => !!(note.fixPicture || note.marke
 /** The note as it is once it's fixed, if Claude showed that, or else as you saw it. */
 export function NotePicture({ listed }: { listed: Listed }) {
   const { fixPicture, markedPicture, picture } = listed.note;
-  const [failed, setFailed] = useState<string[]>([]);
-  const file = [fixPicture, markedPicture, picture].find((it) => it && !failed.includes(it));
-  return file ? <img src={address(listed, file)} alt="" decoding="async" onError={() => setFailed([...failed, file])} /> : null;
+  return <FirstThere from={addresses(listed, [fixPicture, markedPicture, picture])} alt="" decoding="async" />;
 }

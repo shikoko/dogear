@@ -149,7 +149,7 @@ pub fn amounts(store: &Store) -> BTreeMap<String, Amount> {
         amount.notes += 1;
         amount.size += listed
             .note
-            .files()
+            .files_to_send()
             .iter()
             .filter_map(|name| about(&inside(&listed.folder, name)?))
             .map(|it| it.0)
@@ -198,7 +198,7 @@ fn note(listed: &Listed) -> Option<Vec<Item>> {
     let folder = format!("{}/{}", listed.project, listed.id);
     let words = fs::read_to_string(listed.folder.join("note.json")).ok()?;
     let mut items: Vec<_> =
-        listed.note.files().iter().filter_map(|name| note_file(listed, &folder, name)).flatten().collect();
+        listed.note.files_to_send().iter().filter_map(|name| note_file(listed, &folder, name)).flatten().collect();
     items.push(Item::words(format!("{folder}/note.json"), words.trim_start_matches('\u{feff}').into()));
     Some(items)
 }

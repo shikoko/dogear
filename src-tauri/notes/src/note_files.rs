@@ -5,7 +5,7 @@ use crate::mcp::pictures;
 use crate::note::Note;
 
 impl Note {
-    /// Its pictures, its videos, and the end of the app's log.
+    /// What an AI can look at: its pictures, its videos, and the end of the app's log.
     pub fn files(&self) -> Vec<&str> {
         let tries = self.still_wrong.iter().flat_map(|again| [&again.fix_video, &again.picture, &again.clip]);
         let mut all = pictures::names(self);
@@ -13,8 +13,9 @@ impl Note {
         tidy(all)
     }
 
-    /// The same with the small picture for the list of notes, which only a Dogear needs.
-    pub fn files_to_share(&self) -> Vec<&str> {
+    /// The same with the small picture for the list of notes, which only a Dogear needs: yours, the one of somebody you
+    /// share with, and the page on an iPhone.
+    pub fn files_to_send(&self) -> Vec<&str> {
         let mut all = self.files();
         all.push(&self.thumbnail);
         tidy(all)
