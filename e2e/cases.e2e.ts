@@ -3,6 +3,7 @@ import { failed, passed, testCase } from "../src/testCases";
 import { part } from "../src/testPlan";
 import { page as pageOf } from "../src/testWiki";
 import { goTo } from "./going";
+import { underLights } from "./lights";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -44,6 +45,25 @@ for (const width of [900, 1100, 1240]) {
     expect(await cutOff(page)).toEqual([]);
   });
 }
+
+test("the lights go around a column's name, and the arrow has room", async ({ page }) => {
+  for (const width of [900, 1100]) {
+    await page.setViewportSize({ width, height: 700 });
+    if (width === 900) await openPage(page, book());
+    await goTo(page, "Test cases");
+    await page.evaluate(() => document.fonts.ready);
+    const names = page.locator(".case-table header button:visible");
+    for (let at = 0; at < (await names.count()); at++) {
+      await names.nth(at).click();
+      const { shows, left, right } = await underLights(names.nth(at));
+      expect(shows).toBe(true);
+      expect([left, right].map(Math.round)).toEqual([10, 10]);
+      const [own, next] = [await names.nth(at).boundingBox(), await names.nth(at + 1).locator("span").boundingBox({ timeout: 100 }).catch(() => null)];
+      if (next) expect(own!.x + own!.width).toBeLessThanOrEqual(next.x);
+      expect(await cutOff(page)).toEqual([]);
+    }
+  }
+});
 
 test("one is ticked and tested, opened, and marked to be tested again", async ({ page }) => {
   await openPage(page, book());
