@@ -46,6 +46,30 @@
   white-space: nowrap;
 }
 
+.told.is-running > .dots {
+  color: var(--accent);
+}
+
+.told b {
+  flex: none;
+  font-weight: 600;
+}
+
+.told .says > .its-title {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.told small {
+  flex: none;
+  margin-left: -4px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
 .told kbd {
   flex: none;
   margin-left: 6px;

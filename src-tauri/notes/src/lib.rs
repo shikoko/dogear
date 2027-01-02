@@ -74,7 +74,7 @@ pub mod run_line;
 pub mod run_words;
 pub mod runs;
 mod runs_elsewhere;
-mod says_error;
+pub mod says_error;
 pub mod settings;
 #[cfg(not(target_family = "wasm"))]
 pub mod shared;

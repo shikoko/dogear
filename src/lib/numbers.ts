@@ -1,5 +1,6 @@
 import type { Listed, Running } from "../api";
 import type { Checked, Part, Plan, Step } from "../planApi";
+import type { RanCommand } from "../testRunApi";
 import { runsIn } from "./inApp";
 import { numberedIn } from "./plans";
 import { type Way, wayTo } from "./there";
@@ -15,6 +16,8 @@ export interface Numbered {
   picture?: boolean;
   /** What it should say, and what it said the last time. */
   check?: Check;
+  /** What came of it in a test run. */
+  ran?: RanCommand;
 }
 
 export interface Check {

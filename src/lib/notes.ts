@@ -48,7 +48,7 @@ function seenIn({ note }: Listed): string {
 }
 
 /** Windows' kind of path if the folder has one. */
-export function inFolder({ folder }: Listed, file: string): string {
+export function inFolder({ folder }: Pick<Listed, "folder">, file: string): string {
   const slash = folder.includes("\\") ? "\\" : "/";
   return [folder, ...file.split("/")].join(slash);
 }

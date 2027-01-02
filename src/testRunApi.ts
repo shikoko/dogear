@@ -1,0 +1,62 @@
+// What the windows ask the app about a test run: Dogear does the steps of a test plan by itself, and films each. The shapes
+// match test_run.rs.
+import { invoke } from "@tauri-apps/api/core";
+import type { Plan } from "./planApi";
+import type { Line } from "./runApi";
+
+/** A command that the run gave to the app, or a place it went to, and what came of it. */
+export interface RanCommand {
+  command: string;
+  /** It's a place, so nobody reads the command. */
+  place?: boolean;
+  /** Why the app didn't do it. */
+  refused?: string;
+  said?: string;
+  /** For a check: what it should say, and whether it did. */
+  should?: string;
+  right?: boolean;
+}
+
+/** The files are by their names, in the run's folder. */
+export interface RanStep {
+  /** The key of the step. */
+  step: string;
+  /** Empty if there's none. */
+  film: string;
+  seconds: number;
+  /** How the step ended. */
+  picture: string;
+  /** Why there's no film. */
+  unfilmed?: string;
+  commands: RanCommand[];
+  /** How much the app wrote in its log meanwhile. */
+  lines: number;
+  /** How many of those lines say error, and the first ones. */
+  wrong: number;
+  errors: Line[];
+}
+
+export interface TestRun {
+  at: string;
+  /** Empty while it goes on. */
+  ended: string;
+  version: string;
+  /** The step it's at, or the last one it was at. */
+  on: string;
+  steps: RanStep[];
+  /** Why it ended before its last step. The app closed, or didn't answer any more, or you stopped it or closed Dogear. */
+  cut?: "closed" | "hung" | "stopped" | "quit";
+  /** Who started it, by their number in a shared project. */
+  by?: number;
+  folder: string;
+}
+
+type Which = Pick<Plan, "project" | "name">;
+const which = ({ project, name }: Which) => ({ project, name });
+
+/** Goes through its steps in the app, and films them. Only for when you press the button. `seen` is every command and place
+ *  that's on the page, so nothing else can run. */
+export const startTestRun = (plan: Which, seen: string[]) => invoke<void>("start_test_run", { ...which(plan), seen });
+export const stopTestRun = () => invoke<void>("stop_test_run");
+/** What the app wrote in its log at a step: up to 2,000 lines, from a few before the first error. */
+export const printedInRun = (plan: Which, step: string) => invoke<Line[]>("printed_in_run", { ...which(plan), step });

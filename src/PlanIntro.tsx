@@ -1,6 +1,6 @@
 import type { Listed, Running } from "./api";
 import { BigPicture, hasPicture, NotePicture } from "./BigPicture";
-import { BookDots, PlanDots, StatusDots, StepDots } from "./dots";
+import { BookDots, FilmDots, PlanDots, StatusDots, StepDots } from "./dots";
 import { InLights } from "./InLights";
 import { lentTo } from "./lib/lent";
 import { checkedAt, introOf, isAgain, stateOf, stepsOf } from "./lib/plans";
@@ -28,12 +28,14 @@ interface Props {
   /** The versions of the apps that are running. */
   running: Running[];
   onStart: () => void;
+  /** To the films of its test run. */
+  onRunPage?: (() => void) | undefined;
   /** Says who tests it. */
   onTesters: (testers: string) => void;
 }
 
 /** What a plan is about and what's in it, before its first step. Its title is over it, in the bar. */
-export function PlanIntro({ plan, others, notes, running, onStart, onTesters }: Props) {
+export function PlanIntro({ plan, others, notes, running, onStart, onRunPage, onTesters }: Props) {
   const open = stepsOf(plan).filter((step) => stateOf(plan, step) === "open");
   const count = (kind: "ask" | "stop") => open.filter((step) => step.kind === kind).length;
   const checks = open
@@ -84,6 +86,13 @@ export function PlanIntro({ plan, others, notes, running, onStart, onTesters }: 
         {hasPage && (
           <Tile picture={<BookDots />} name="In the wiki">
             <PageChip project={plan.project} name={plan.page} />
+          </Tile>
+        )}
+        {plan.run && (
+          <Tile picture={<FilmDots />} name="Filmed in the run" count={plan.run.steps.length}>
+            <button type="button" className="quiet" onClick={onRunPage}>
+              <span className="caps">See the films</span>
+            </button>
           </Tile>
         )}
         {again > 0 && <Tile picture={<StepDots kind="again" />} name="Test again" colour="is-again" count={again} />}

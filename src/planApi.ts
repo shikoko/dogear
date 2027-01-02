@@ -1,5 +1,6 @@
 // What the windows ask the app about test plans. The shapes match plan.rs, plan_parts.rs, plan_before.rs, plan_compare.rs, plans.rs, who.rs and plan_page.rs.
 import { invoke } from "@tauri-apps/api/core";
+import type { TestRun } from "./testRunApi";
 
 /** Something that has to be so before a command runs. Dogear only looks at it. */
 export interface Need {
@@ -178,6 +179,8 @@ export interface Plan {
   pictures: Record<string, Picture[]>;
   /** What the app said at each step that checks something, by the steps' keys. Not there if it said nothing. */
   checked?: Record<string, Checked[]>;
+  /** How Dogear went through it by itself, the last time. */
+  run?: TestRun;
   /** The ids of the notes you made at each step while you were testing it, the oldest first. */
   noted: Record<string, string[]>;
   /** You've been past its first page, for this version of the app. */

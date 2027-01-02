@@ -12,7 +12,8 @@ export type Spot =
   | { is: Start | "add" }
   /** `among` is the page of the notes that it was opened from, so you can go on to the next one there. */
   | { is: "note"; key: string; among?: Status }
-  | { is: "plan" | "round" | "page" | "case"; key: string }
+  /** A run is of a test plan, and has its key. */
+  | { is: "plan" | "run" | "round" | "page" | "case"; key: string }
   /** `from` is the note that it was opened from. */
   | { is: "film"; key: string; from?: string };
 

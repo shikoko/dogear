@@ -1,0 +1,46 @@
+/* What a test run filmed at a step, over what the step says. */
+.step-film {
+  margin-top: 18px;
+}
+
+.body .step-film h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 9px;
+}
+
+/* Its words end where the film does. */
+.step-film h2 .quiet {
+  margin: 0 -13px 0 auto;
+}
+
+.step-film .shot {
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.body .step-film .shot :is(img, video) {
+  width: 100%;
+  max-width: none;
+  max-height: 42vh;
+  margin: 0;
+}
+
+.step-film .printed.numbered {
+  height: auto;
+  max-height: 268px;
+  margin-top: 10px;
+  border-top: 0;
+  background: var(--bg);
+  border-radius: 6px;
+}
+
+.step-film .in-log {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}

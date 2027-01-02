@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
 import { took } from "./lib/runs";
-import { type Told, toldRun } from "./runApi";
+import { onTold, type Told, toldRun } from "./runApi";
 import { RunDots } from "./RunState";
 import "./styles/strip.css";
 
-/** The line over the app you're in when a command ends. It's only there for a few seconds, and can't be clicked. */
+/** The line over the app you're in when a command ends, for a few seconds, and as long as a test run goes on. It can't be clicked. */
 export function Strip() {
   const [told, setTold] = useState<Told | null>(null);
   useEffect(() => {
-    void toldRun().then(setTold);
+    const read = () => void toldRun().then(setTold);
+    read();
+    const stop = onTold(read);
+    return () => void stop.then((it) => it());
   }, []);
   if (!told) return null;
+  if (told.step) return <InRun {...told.step} shortcut={told.shortcut} />;
   return (
     <main className={`told is-${told.state}`} role="status">
       <RunDots state={told.state} small />
@@ -19,6 +23,26 @@ export function Strip() {
         <span>{told.state === "failed" ? `failed after ${took(told.seconds)}` : `worked, in ${took(told.seconds)}`}</span>
       </span>
       {told.shortcut && <kbd>{told.shortcut}</kbd>}
+    </main>
+  );
+}
+
+/** Where a test run is. */
+function InRun({ at, of, title, shortcut }: NonNullable<Told["step"]> & Pick<Told, "shortcut">) {
+  const state = at === 0 ? "worked" : "running";
+  return (
+    <main className={`told is-${state}`} role="status">
+      <RunDots state={state} small />
+      <span className="says">
+        <b>{at === 0 ? "The test run is over" : `Step ${at} of ${of}`}</b>
+        <span className="its-title">{at === 0 ? "Dogear has the films" : title}</span>
+      </span>
+      {at > 0 && shortcut && (
+        <>
+          <kbd>{shortcut}</kbd>
+          <small>stops it</small>
+        </>
+      )}
     </main>
   );
 }

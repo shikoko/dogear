@@ -29,6 +29,7 @@ const change = async (asked: Promise<void>) => {
   return true;
 };
 const onPlan = vi.fn();
+const onRun = vi.fn();
 const onBare = vi.fn();
 const onPage = vi.fn();
 
@@ -39,7 +40,7 @@ function show(cases: Case[] = [LAMP, LOAF, WELL, OLD], open = "") {
     return (
       <Known names={{}} shared={[]} pages={PAGES} onPage={onPage}>
         <WayBack value={on ? { to: "Test cases", onBack: () => setOn("") } : null}>
-          <Cases cases={cases} pages={PAGES} one={cases.find((it) => keyOf(it) === on)} onOpen={(it) => setOn(keyOf(it))} look={look} onLook={onLook} running={[]} change={change} notes={[]} plans={[]} onPlan={onPlan} onNote={vi.fn()} onBare={onBare} />
+          <Cases cases={cases} pages={PAGES} one={cases.find((it) => keyOf(it) === on)} onOpen={(it) => setOn(keyOf(it))} look={look} onLook={onLook} running={[]} change={change} notes={[]} plans={[]} onPlan={onPlan} onRun={onRun} onNote={vi.fn()} onBare={onBare} />
         </WayBack>
       </Known>
     );
@@ -52,7 +53,7 @@ const titles = () => [...document.querySelectorAll(".case-table li b")].map((it)
 const groups = () => [...document.querySelectorAll(".case-table h2")].map((it) => it.textContent);
 
 beforeEach(() => {
-  for (const command of [...Object.values(api), onPlan, onBare, onPage]) command.mockReset().mockResolvedValue(undefined);
+  for (const command of [...Object.values(api), onPlan, onRun, onBare, onPage]) command.mockReset().mockResolvedValue(undefined);
   api.startCases.mockResolvedValue(PLAN);
   localStorage.clear();
   Element.prototype.scrollIntoView = vi.fn(async () => {});

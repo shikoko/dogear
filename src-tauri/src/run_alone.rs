@@ -14,9 +14,11 @@ use crate::ask;
 use crate::error::{Error, Result};
 use crate::plan::Step;
 use crate::plan_lock;
+use crate::printed::{Line, lines_of};
 use crate::run_in_app::InApp;
 use crate::run_line::hidden;
 use crate::running::{self, Running};
+use crate::says_error::says_error;
 use crate::state::Dogear;
 use crate::target::{self, Target};
 use crate::test_run_steps::{Task, tasks};
@@ -26,6 +28,9 @@ use crate::turns::lock;
 const LOOK_EVERY: Duration = Duration::from_millis(50);
 /// How long Dogear waits for it to end when you quit.
 const QUITTING: Duration = Duration::from_secs(3);
+/// How many lines of the log you get at once, and how many of them are before the first error.
+const PAGE: usize = 2000;
+const BEFORE_AN_ERROR: usize = 200;
 
 /// The run that's going on, if there is one.
 #[derive(Default)]
@@ -133,13 +138,15 @@ pub fn stop_test_run(dogear: State<'_, Dogear>) {
     dogear.alone.stop();
 }
 
-/// What the app wrote in its log during a step of the last run.
+/// What the app wrote in its log during a step of the last run: up to 2,000 lines, from a few before the first error.
 #[tauri::command(async)]
-pub fn printed_in_run(dogear: State<'_, Dogear>, project: String, name: String, step: String) -> Result<String> {
-    let run = dogear.store.plan(&project, &name)?.run;
-    let ran = run.and_then(|run| Some(run.folder.join(&run.steps.iter().find(|ran| ran.step == step)?.printed)));
-    let file = ran.ok_or_else(|| Error::said("That isn't there any more."))?;
-    Ok(std::fs::read_to_string(file)?)
+pub fn printed_in_run(dogear: State<'_, Dogear>, project: String, name: String, step: String) -> Result<Vec<Line>> {
+    let run = dogear.store.plan(&project, &name)?.run.unwrap_or_default();
+    let ran = run.steps.iter().find(|ran| ran.step == step && !ran.printed.is_empty());
+    let ran = ran.ok_or_else(|| Error::said("That isn't there any more."))?;
+    let from = ran.errors.first().map_or(1, |error| error.number.saturating_sub(BEFORE_AN_ERROR).max(1));
+    let lines = lines_of(&run.folder.join(&ran.printed), from, PAGE)?.into_iter().enumerate();
+    Ok(lines.map(|(at, text)| Line { number: from + at, error: says_error(&text), text }).collect())
 }
 
 fn todo(steps: &[&Step], seen: &[String]) -> Result<Vec<Todo>> {

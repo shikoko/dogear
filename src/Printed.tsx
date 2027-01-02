@@ -92,7 +92,7 @@ export function Printed({ plan, run, change }: Props) {
 }
 
 /** `target` is the number of the line to go to. Without one that's the end. */
-function Lines({ lines, kind, target }: { lines: Line[]; kind: "live" | "numbered" | "end-of" | ""; target?: number | undefined }) {
+export function Lines({ lines, kind, target }: { lines: Line[]; kind: "live" | "numbered" | "end-of" | ""; target?: number | undefined }) {
   const box = useRef<HTMLPreElement>(null);
   const first = lines[0]?.number;
   useEffect(() => {
