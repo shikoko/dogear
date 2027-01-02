@@ -219,6 +219,10 @@ pub struct ReadResults {
     /// round that the person did something in last.
     #[serde(default)]
     pub plan: String,
+    /// Gives only this step, by its `[id: …]`, or by its words if it has none: all its lines, and how it went. Use it when the
+    /// person asks about one step. Nothing counts as read by you then.
+    #[serde(default)]
+    pub step: String,
     /// Gives the ids of the plan's steps instead of its whole text. That's enough for `change_plan`.
     #[serde(default)]
     pub without_text: bool,

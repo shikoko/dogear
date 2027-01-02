@@ -56,6 +56,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `plan_earlier.rs` | What you said about a plan before it changed, for an agent to look up |
 | `plan_shared.rs`, `src/lib/shared.ts`, `src/ItsNotes.tsx` | A step that checks several notes, as one step with all of them |
 | `plan_noted.rs`, `src/MadeHere.tsx` | The notes you make at a step while you test it, and marking it wrong with them |
+| `plan_one_step.rs` | One step for the AI, when you ask about it: what it says and how it went |
 | `plan_result_notes.rs` | The notes in the results: what's wrong at each step, and apart from them what you noted on the way |
 | `plan_keys.rs`, `plan_answers.rs` | Which step an answer belongs to, also after the agent wrote the step in another way |
 | `run_line.rs`, `runner.rs`, `run_now.rs`, `run_page.rs`, `src/RunCard.tsx`, `src/BoxRuns.tsx` | Runs a step's command when you press Run: what a `Run:` line may say, starting and stopping it, and its card |
@@ -724,6 +725,11 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - `read_results` counts as copying the results: the new notes in it are with Claude then. It ends with the plan's text, as
   the next plan is made from it. With `without_text` it only gives the ids of the steps, which is enough for `change_plan`.
   With `earlier` it gives what you said before the plan changed.
+- **Copy for Claude on a step, a plan and a test case** copies which one it is, and your question goes under it
+  (`lib/asking.ts`). Bogdan asked for it on 2027-01-02, to ask the game's agent about one of them. It's in a plan's "…", and
+  beside each step of a test case. Copying it doesn't count as telling the AI anything.
+  - With `step`, `read_results` gives only that step: all its lines, how it went, its notes and its film (`plan_one_step.rs`).
+    That changes nothing either, as you can be in the middle of the plan.
 - **`wait_for_person` tells the AI by itself when you need it.** Bogdan asked for it on 2026-12-27, and chose this over Dogear
   writing in the AI's chat and over the AI looking every few minutes.
   - It ends when you're at a `Stop:`, also one that an answer led to, when a command failed, or when you've finished or ended

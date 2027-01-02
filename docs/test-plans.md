@@ -362,6 +362,9 @@ You can also look for yourself. Dogear keeps the answers beside the plan, in `<n
 
 Never write in that file: it's theirs.
 
+**If they ask you about one step,** they've copied which one it is from Dogear. `read_results` with its `step` gives that one,
+with all its lines and how it went. Answer the question first. Only change the plan or the app if they ask for that.
+
 When the plan gets a new version, or a step they've answered is changed, taken out or opened again, what they said until then
 is kept as words in the folder `<name>.earlier`, in `1.md`, `2.md` and so on. `read_results` gives one of them with `earlier`.
 **Look there before you ask them something again.** Dogear can only do that when the plan is changed with its tools or pasted. If

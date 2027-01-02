@@ -23,10 +23,12 @@ interface Props {
   /** The parts of "How it goes". */
   parts: Section[];
   running: Running[];
+  /** What to paste to Claude to ask about a step. Without it there's nothing to copy. */
+  forClaude?: (step: Step, number: number) => string;
 }
 
 /** How something goes, with the lines of a test plan's steps, and nothing to tick. */
-export function PageSteps({ project, parts, running }: Props) {
+export function PageSteps({ project, parts, running, forClaude }: Props) {
   const before = parts.map((_, at) => parts.slice(0, at).reduce((sum, part) => sum + part.steps.length, 0));
   return parts.map((part, at) => (
     <section className="part-of-page" key={at}>
@@ -37,26 +39,43 @@ export function PageSteps({ project, parts, running }: Props) {
         </p>
       )}
       <ol className="step-parts page-steps">
-        {part.steps.map((step, index) => (
-          <PageStep key={step.key} number={(before[at] ?? 0) + index + 1} project={project} step={step} running={running} />
-        ))}
+        {part.steps.map((step, index) => {
+          const number = (before[at] ?? 0) + index + 1;
+          return <PageStep key={step.key} number={number} project={project} step={step} running={running} text={forClaude?.(step, number)} />;
+        })}
       </ol>
     </section>
   ));
 }
 
-function PageStep({ number, project, step: asked, running }: { number: number; project: string; step: Step; running: Running[] }) {
+interface StepProps {
+  number: number;
+  project: string;
+  step: Step;
+  running: Running[];
+  /** What to paste to Claude to ask about it. */
+  text: string | undefined;
+}
+
+function PageStep({ number, project, step: asked, running, text }: StepProps) {
   const step = { ...asked, parts: asked.parts.filter((part) => part.what !== "picture") };
   const numbers = useNumbers(project, numbersOf(project, step, null, running), NOTHING_YET, NO_CAMERA);
   const words = titleOf(step);
   const own = { numbers, from: 1 };
+  const title = (
+    <p>
+      <Words text={words} />
+    </p>
+  );
   return (
     <li className="do">
       <b className="nth">{number}</b>
-      {words && (
-        <p>
-          <Words text={words} />
-        </p>
+      {text ? (
+        <div className="said">
+          {title} <CopyButton text={text} what="this step for Claude" />
+        </div>
+      ) : (
+        words && title
       )}
       {step.commands.length > 0 && <Commands commands={step.commands} {...own} />}
       {linesOf(step).map((line, index) => (

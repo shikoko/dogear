@@ -248,6 +248,11 @@
   gap: 7px 9px;
 }
 
+/* The line stays as tall as the tags, so that the title under it keeps its place. */
+.where .chip.quiet {
+  margin: -2px 0;
+}
+
 /* As close to the tags as they are to each other. */
 .where .status:has(+ .tags) {
   margin-right: -4px;

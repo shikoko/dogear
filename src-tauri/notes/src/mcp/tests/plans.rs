@@ -267,3 +267,52 @@ fn an_agent_can_say_that_a_plan_isnt_ready_and_later_that_it_is() {
     let said = send(&plan.replace("Not ready: a fix is being merged\n", ""));
     assert!(said.contains("It was marked as not ready. This one has no `Not ready:` line"), "{said}");
 }
+
+#[test]
+fn a_question_about_one_step_gets_only_that_step_and_changes_nothing() {
+    let mut agent = Agent::new();
+    let [bench, well] = ["The bench", "The well"].map(|text| {
+        let name = agent.note("Town", text, 0.0);
+        name.strip_prefix("Town/").unwrap().to_string()
+    });
+    let plan = format!(
+        "# Rain\nBranch: rain\nVersion: 0.4\n\n## Walk\n- The lamps come on [id: lamps]\n  Do: Wait for the evening\n  \
+         See: Light\n- Look up\n- Look around [id: around] [note: {bench}, {well}]\n"
+    );
+    assert!(agent.call("send_plan", json!({ "project": "Town", "plan": plan })).0);
+    let store = &agent.store;
+    store.answer_step("Town", "rain", "look up", Some((Verdict::Done, "")), true).unwrap();
+    let made =
+        |text: &str, step: &str| Note { text: text.into(), step: step.into(), plan: "rain".into(), ..Note::default() };
+    store.wrong_at("Town", "rain", "lamps", &made("They stay dark", "lamps"), Local::now()).unwrap();
+    store.create("Town", &made("The dog is gone", "lamps"), Local::now()).unwrap();
+    store.create("Town", &made("The sky is red", "look up"), Local::now()).unwrap();
+    let before = store.list();
+
+    let ask = |step: &str| agent.call("read_results", json!({ "project": "Town", "plan": "rain", "step": step }));
+    let (worked, said) = ask("lamps");
+    assert!(
+        worked
+            && said.starts_with(
+                "This step is in the test plan \"Rain\" (`rain`) for 0.4, under \"Walk\":\n\n- The lamps come on [id: lamps]\n  \
+                 Do: Wait for the evening\n  See: Light\n\nHow it went, in the person's words:\n\n- Wrong: The lamps come on\n  \
+                 \"They stay dark\"\n"
+            )
+            && said.contains("don't say that it's wrong:\n- \"The dog is gone\", made at \"The lamps come on\"\n"),
+        "{said}"
+    );
+    assert!(!said.contains("Look up") && !said.contains("The sky"), "{said}");
+    assert!(ask("Look Up").1.contains("\n- Done: Look up\n"));
+    // One that checks several notes, by what the app copies.
+    for name in ["around", &format!("around [{bench}]")] {
+        let (_, said) = ask(name);
+        assert!(said.contains(&format!("- Not yet: Look around [note: {bench}]\n- Not yet: Look around")), "{said}");
+    }
+    let (worked, why) = ask("the moon");
+    assert!(!worked && why.contains("- Walk: [id: lamps] [id: look up] [id: around]"), "{why}");
+
+    // You didn't give it the results, so nothing is the agent's.
+    let statuses = |all: &[crate::store::Listed]| all.iter().map(|it| it.note.status).collect::<Vec<_>>();
+    assert_eq!(statuses(&agent.store.list()), statuses(&before));
+    assert!(agent.store.plans()[0].answers.values().all(|answer| !answer.told));
+}

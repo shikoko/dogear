@@ -2,8 +2,10 @@ import type { Listed, Running } from "./api";
 import { AloneHere } from "./AloneHere";
 import { ByYou } from "./By";
 import { Commands } from "./Command";
+import { CopyForClaude } from "./CopyForClaude";
 import { StepDots } from "./dots";
 import { ForOther } from "./ForOther";
+import { aboutStep } from "./lib/asking";
 import { numbersOf } from "./lib/numbers";
 import { answerable, isAt, isTaken, placeOf, sectionOf, titleOf, whyWrong } from "./lib/plans";
 import { forEachNote } from "./lib/shared";
@@ -90,6 +92,7 @@ export function StepWords(props: Props) {
         {step.kind === "step" && last && !(checks && answerable(checks)) && <Label kind="again" words="Test again" />}
         <small>{place}</small>
         <PageChip project={plan.project} name={step.page || plan.page} />
+        <CopyForClaude text={aboutStep(plan, step, place)} what="step" change={props.change} />
       </div>
       {words && (
         <h1 className={words.length > 90 ? "long" : undefined}>

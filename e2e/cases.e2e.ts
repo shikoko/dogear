@@ -82,6 +82,20 @@ test("one is ticked and tested, opened, and marked to be tested again", async ({
   expect(await last(page, "test_case_again")).toEqual({ project: "Lantern", name: "loaf", why: "The oven is new" });
 });
 
+test("you copy which test case it is, or which of its steps", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+  await openPage(page, book());
+  await goTo(page, "Test cases");
+  await row(page, /^Buy a loaf/).click();
+  await page.getByRole("button", { name: "Copy for Claude" }).click();
+  await expect(page.getByRole("button", { name: "Copied. Paste it to Claude" })).toBeVisible();
+  expect(await copied()).toContain('the test case "Buy a loaf"');
+  await page.getByRole("button", { name: "Copy this step for Claude" }).click();
+  await expect(page.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
+  expect(await copied()).toContain('"Buy a loaf in the morning"\nStep 1 of 1, in "Buy a loaf"');
+});
+
 test("a check at a step says what the app said, in the test case and in the small box", async ({ page }) => {
   await openPage(page, book());
   await goTo(page, "Test cases");

@@ -55,6 +55,7 @@ mod plan_move;
 mod plan_named;
 mod plan_needs;
 mod plan_noted;
+mod plan_one_step;
 pub mod plan_order;
 mod plan_parts;
 pub mod plan_pictures;

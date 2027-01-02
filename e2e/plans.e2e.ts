@@ -16,6 +16,26 @@ async function open(page: Page, answers: Parameters<typeof openPage>[1] = notebo
   await openPlan(page);
 }
 
+test("you copy which step or plan it is, to ask Claude about it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 760, height: 480 });
+  await open(page);
+  const words = await title(page).boundingBox();
+  await page.getByRole("button", { name: "Copy for Claude" }).click();
+  await expect(page.getByRole("button", { name: "Copied. Paste it to Claude" })).toBeVisible();
+  expect(await copied(page)).toContain('"Pull and build. If it fails, stop and copy the error"\nStep 1 of 5, Build, in "Rainy evenings"');
+  expect(await cutOff(page)).toEqual([]);
+  // Another step isn't copied yet, and its title is where this one's was.
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("button", { name: "Copy for Claude" })).toBeVisible();
+  expect((await title(page).boundingBox())!.y).toBe(words!.y);
+  await more(page, "Copy the plan for Claude");
+  await expect(page.getByRole("button", { name: "Copied. Paste it to Claude" })).toBeVisible();
+  expect(await copied(page)).toContain(`project \`Lantern\` and plan \`${PLAN.name}\``);
+  // Nothing was told to Claude.
+  expect(await last(page, "told_results")).toBeUndefined();
+});
+
 test("a plan is tested from the first step to the results", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page);

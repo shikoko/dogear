@@ -208,6 +208,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, onRunPage, 
         onStep={go}
         onSteps={wrong || atTaken ? undefined : () => setListing(true)}
         onCopy={() => void copy()}
+        change={change}
         onDelete={taken ? undefined : () => void change(deletePlan(plan))}
       />
       {waiting && <NotReady plan={plan} others={others} next={next} onNext={onNext} />}
