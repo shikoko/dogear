@@ -32,6 +32,9 @@ export function took(seconds: number): string {
   return minutes > 0 ? `${minutes} min ${seconds % 60} s` : `${seconds % 60} s`;
 }
 
+/** The same without the seconds if there are none: "2 min". */
+export const lasted = (seconds: number) => took(Math.round(seconds)).replace("min 0 s", "min");
+
 /** How long ago this was, in whole seconds. */
 export const since = (at: string, now: number) => Math.max(0, Math.floor((now - Date.parse(at)) / 1000));
 

@@ -3,16 +3,18 @@ import type { Running } from "./api";
 import { BeforeRun } from "./BeforeRun";
 import { Crumb } from "./Crumb";
 import { FilmDots, PlanDots, PlayDots, RunningDots, StepDots, StopDots } from "./dots";
-import { allOf, commandsAt, doesIn, isGoing, isOpen, ofRun, onceIn, partedIn, wrongIn } from "./lib/testRun";
+import { allOf, commandsAt, doesIn, isGoing, isOpen, ofRun, onceIn, partedIn, questionsOf, wrongIn } from "./lib/testRun";
 import { isTaken, stateOf, stepsToSee, titleOf } from "./lib/plans";
 import { startOf } from "./lib/shared";
 import type { Plan, Step } from "./planApi";
 import { RanTile } from "./RanTile";
+import { SureButtons, SureToRun } from "./SureToRun";
 import { startTestRun, stopTestRun, type TestRun } from "./testRunApi";
 import { NotRun } from "./ToRunRow";
 import { useBack } from "./useBack";
 import { useKeys } from "./useKeys";
 import { useNameOf } from "./useNameOf";
+import { useSure } from "./useSure";
 import { Words } from "./Words";
 import "./styles/list-page.css";
 import "./styles/panels.css";
@@ -48,18 +50,20 @@ export function TestRunPage({ plan, running, change, onStep }: Props) {
   const start = async () => {
     if (await change(startTestRun(plan, allOf(runs, does)))) setAgain(false);
   };
+  const { press, asking } = useSure(canStart ? questionsOf(runs, does) : [], () => void start());
   /** The first one that you haven't said anything about. */
   function goThrough() {
     const first = steps.find((step) => stateOf(plan, step) === "open") ?? steps[0];
     if (first) onStep(startOf(plan, first));
   }
-  useKeys(canStart ? { enter: () => void start() } : run && !isOn ? { enter: goThrough } : null);
+  useKeys(asking ? null : canStart ? { enter: press } : run && !isOn ? { enter: goThrough } : null);
   const back = again && !run ? { to: "The films", onBack: () => setAgain(false) } : at > 0 && way ? { ...way, to: `Step ${at}` } : undefined;
   return (
     <>
       <Crumb back={back} title={<h1>{!run ? "Run the whole plan without you" : isOn ? "The run goes on" : "The run is over"}</h1>}>
-        {offers && (
-          <button type="button" className={whole.length > 0 ? "pixel accent" : "pixel"} aria-keyshortcuts="Enter" disabled={!canStart} onClick={() => void start()}>
+        {asking && <SureButtons asking={asking} />}
+        {offers && !asking && (
+          <button type="button" className={whole.length > 0 ? "pixel accent" : "pixel"} aria-keyshortcuts="Enter" disabled={!canStart} onClick={press}>
             <PlayDots /> <span className="caps">Start the run</span> <kbd aria-hidden="true">Enter</kbd>
           </button>
         )}
@@ -80,6 +84,12 @@ export function TestRunPage({ plan, running, change, onStep }: Props) {
         )}
       </Crumb>
       <main className="list-page test-run">
+        {asking && (
+          <section className="panel" role="alert">
+            <h2>Before it starts</h2>
+            <SureToRun asking={asking} />
+          </section>
+        )}
         {run ? <Films plan={plan} run={run} app={app} onStep={onStep} /> : <BeforeRun {...{ plan, app, running, does, at, yours }} />}
       </main>
     </>

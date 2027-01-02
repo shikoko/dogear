@@ -77,3 +77,56 @@ fn what_the_app_said_is_kept_and_told() {
     store.add_plan("Town", &PLAN.replace(": 3", ": 4"), now()).unwrap();
     assert!(store.plan("Town", &name).unwrap().checked.is_empty());
 }
+
+#[test]
+fn an_answer_can_be_the_least_the_most_or_one_of_several() {
+    for (should, said) in [
+        ("at least 3", "3"),
+        ("At least 3.", "12.50"),
+        ("at most 0.5", "-1"),
+        ("one of rain, snow, 3", "Snow."),
+        ("one of rain, snow, 3", "3.0"),
+        // The app can say these words itself.
+        ("at least 3", "at least 3"),
+        ("one of us", "One of us"),
+        ("", "anything"),
+    ] {
+        assert!(is_right(should, said), "{should} {said}");
+    }
+    for (should, said) in [
+        ("at least 3", "2.9"),
+        ("at least 3", "3 loaves"),
+        ("at least three", "4"),
+        ("at most 5", "6"),
+        ("at most 5", ""),
+        ("one of rain, snow", "fog"),
+        ("one of rain, snow", ""),
+        ("one of us", "us"),
+    ] {
+        assert!(!is_right(should, said), "{should} {said}");
+    }
+    assert_eq!(check_in("`weather kind`: one of `rain`, `snow`").unwrap().1, "one of rain, snow");
+    let wrong = |should: &str| mistakes(&format!("- Look\n  Check: `bag`: {should}\n")).len();
+    assert_eq!(["at least 3", "at most 5", "one of a, b"].map(wrong), [0; 3]);
+    assert_eq!(["at least three", "at most `bag`", "one of a", "one of us,"].map(wrong), [1; 4]);
+}
+
+#[test]
+fn what_is_only_written_down_is_never_wrong() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::new(root.path().into());
+    let text = "# Bread\n\n- Buy a loaf [id: loaf]\n  Check: `bag`: at least 1\n  Check: `bag`: at most 2\n  Write down: `bag`\n";
+    let name = store.add_plan("Town", text, now()).unwrap().name;
+    for (seconds, should) in [(1, "at least 1"), (2, "at most 2"), (3, "")] {
+        let now = now() + TimeDelta::seconds(seconds);
+        store.keep_checked("Town", &name, ("loaf", "bag", should), "3", now).unwrap();
+    }
+    let words = store.results("Town", Some(&name)).unwrap().text;
+    for said in [
+        "Checked: `bag` said 3, which is right.",
+        "Checked: `bag` said 3, and it should say at most 2. That's wrong.",
+        "Written down: `bag` said 3.",
+    ] {
+        assert!(words.contains(said), "{words}");
+    }
+}

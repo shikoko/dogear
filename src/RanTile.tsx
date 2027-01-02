@@ -1,6 +1,6 @@
-import { RunningDots, StepDots, VideoDots } from "./dots";
+import { PencilDots, RunningDots, StepDots, VideoDots } from "./dots";
 import { titleOf } from "./lib/plans";
-import { fileOf, isGoing, ranAt, wrongIn } from "./lib/testRun";
+import { fileOf, isGoing, ranAt, speedIn, wrongIn } from "./lib/testRun";
 import type { Step } from "./planApi";
 import type { TestRun } from "./testRunApi";
 import { Words } from "./Words";
@@ -21,6 +21,7 @@ export function RanTile({ step, run, onOpen }: Props) {
   const cut = step.key === run.on ? run.cut : undefined;
   const wrong = ran ? wrongIn(ran) : [];
   const right = ran?.commands.filter((it) => it.right).length ?? 0;
+  const written = ran?.commands.filter((it) => it.written && !it.refused) ?? [];
   const errors = ran?.wrong ?? 0;
   return (
     <button type="button" className="ran-step" disabled={!over && !ran} title="Open the step" onClick={onOpen}>
@@ -38,17 +39,27 @@ export function RanTile({ step, run, onOpen }: Props) {
       <strong>
         <Words text={titleOf(step)} />
       </strong>
+      {ran?.speed && <small>{speedIn(ran.speed)}</small>}
       {cut && (
         <small className="is-wrong">
           <StepDots kind="stop" small /> {CUT[cut]}
         </small>
       )}
-      {wrong.map(({ command, place, refused, said, should }, index) => (
+      {written.map(({ command, said }, index) => (
+        <small key={index}>
+          <PencilDots />
+          <span>
+            <code>{command}</code>: {said || "nothing"}
+          </span>
+        </small>
+      ))}
+      {wrong.map(({ command, place, refused, said, should, times }, index) => (
         <small className="is-wrong" key={index}>
           <StepDots kind="wrong" small />
           {refused ? (
             <span>
-              {place ? "It couldn't go there" : <code>{command}</code>}: {refused}
+              {place ? "It couldn't go there" : <code>{command}</code>}: {times ? `it worked ${times === 1 ? "once" : `${times} times`}, and then: ` : ""}
+              {refused}
             </span>
           ) : (
             <span>{`It said ${said || "nothing"}, and should say ${should}`}</span>

@@ -94,7 +94,7 @@ function Line({ line, step, numbers }: { line: [Part, ...Part[]]; step: Step; nu
           </p>
         ))}
       <Commands commands={own} from={keyAt(step, first)} numbers={numbers} />
-      {first.what === "check" && <Should check={numbers.check(keyAt(step, first))} />}
+      <Should part={first} check={numbers.check(keyAt(step, first))} />
       {place && <Places from={keyAt(step, place)} count={places.length} numbers={numbers} keys={false} />}
       {toRun.map((command) => (
         <p className="to-copy" key={command}>

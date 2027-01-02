@@ -70,17 +70,31 @@ pub(crate) fn in_short(plan: &ListedPlan, run: &TestRun) -> String {
 
 fn command(ran: &RanCommand) -> String {
     let RanCommand { command, refused, said, should, .. } = ran;
-    let what = match (should.is_empty(), ran.place) {
-        (false, _) => format!("Checked `{command}`"),
-        (_, true) => format!("Went to `{command}`"),
+    if let Some(waited) = ran.waited {
+        let what = format!("Waited until `{command}` says yes");
+        return match refused.is_empty() {
+            true => format!("{what}: that took {}.", took(waited.into())),
+            false => format!("{what}, for {}, and that didn't work: {refused}", took(waited.into())),
+        };
+    }
+    let times = ran.times.filter(|times| *times > 0);
+    let what = match (should.is_empty(), ran.place, times) {
+        (false, ..) => format!("Checked `{command}`"),
+        (_, true, _) => format!("Went to `{command}`"),
+        (.., Some(times)) if times != 1 => format!("Gave it `{command}` {times} times"),
+        _ if ran.written => format!("Wrote down `{command}`"),
         _ => format!("Gave it `{command}`"),
     };
+    if times.is_some() && !refused.is_empty() {
+        return format!("{what}, and then it didn't work any more: {refused}");
+    }
     match (ran.right, refused.is_empty(), said.is_empty()) {
         (_, false, _) => format!("{what}, and that didn't work: {refused}"),
         (Some(true), ..) => format!("{what}: it said {said}, which is right."),
         (Some(false), ..) => format!("{what}: it said {said}, and it should say {should}. That's wrong."),
         (None, _, true) if !should.is_empty() => format!("{what}, and there was no answer. It should say {should}."),
         (None, _, true) => format!("{what}."),
+        (None, _, false) if times.is_some() => format!("{what}: it said {said} the last time."),
         (None, _, false) => format!("{what}: it said {said}."),
     }
 }
@@ -122,6 +136,9 @@ pub(crate) fn step(plan: &ListedPlan, run: &TestRun, number: usize, ran: &RanSte
         if ran.wrong > ran.errors.len() {
             let _ = write!(words, "\n     and {} more", ran.wrong - ran.errors.len());
         }
+    }
+    if let Some(speed) = ran.speed {
+        let _ = write!(words, "\n   - {}", speed.in_words());
     }
     words += &if ran.film.is_empty() {
         format!("\n   - There's no film. {}", ran.unfilmed)

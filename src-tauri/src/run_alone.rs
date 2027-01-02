@@ -15,7 +15,7 @@ use crate::error::{Error, Result};
 use crate::plan::Step;
 use crate::plan_lock;
 use crate::printed::{Line, lines_of};
-use crate::run_in_app::InApp;
+use crate::run_in_app::{AtStep, InApp};
 use crate::run_line::hidden;
 use crate::running::{self, Running};
 use crate::says_error::says_error;
@@ -80,6 +80,8 @@ pub struct Todo {
     pub tasks: Vec<Task>,
     /// The commands that the app doesn't run.
     pub left: Vec<String>,
+    /// The question that you said yes to. Empty if it has none.
+    pub sure: String,
 }
 
 /// The app does this by itself. lib/testRun.ts says the same, so that you see it before you start.
@@ -89,7 +91,8 @@ pub fn does(app: &Running, task: &Task) -> bool {
 }
 
 /// You pressed the button, for the whole plan or for one step. `seen` is every command and place that was on the page
-/// then, in order: a plan that changed since has to be looked at again, and so has an app that runs something else.
+/// then, in order, and before the ones of a step the question that you said yes to. A plan that changed since has to be
+/// looked at again, and so has an app that runs something else.
 #[tauri::command(async)]
 pub fn start_test_run(
     app: AppHandle,
@@ -128,7 +131,8 @@ pub fn start_test_run(
     let starts = Starts { of, part: step.is_some(), version: running::version(&settings, &going.project) };
     match dogear.store.begin_test_run(&going.project, &going.name, starts, Local::now()) {
         Ok(folder) => {
-            let run = InApp { app: app.clone(), going, name: its_name, live, pid, window, folder };
+            let run =
+                InApp { app: app.clone(), going, name: its_name, live, pid, window, folder, at: AtStep::default() };
             thread::spawn(move || run.go(&steps));
             Ok(())
         }
@@ -159,9 +163,11 @@ fn todo(steps: &[&Step], does: impl Fn(&Task) -> bool, seen: &[String]) -> Resul
     let title = |step: &Step| Some(step.title.clone()).filter(|it| !it.is_empty()).unwrap_or(step.in_words(", "));
     let todo = |step: &&Step| {
         let (tasks, left) = done_by(tasks(step), &does);
-        Todo { key: step.key.clone(), title: title(step).replace('`', ""), tasks, left }
+        Todo { key: step.key.clone(), title: title(step).replace('`', ""), tasks, left, sure: step.sure.clone() }
     };
     let all: Vec<_> = steps.iter().map(todo).filter(|step| !step.tasks.is_empty()).collect();
+    let question = |step: &Todo| Some(step.sure.clone()).filter(|it| !it.is_empty());
+    let shown = all.iter().flat_map(|step| question(step).into_iter().chain(step.tasks.iter().filter_map(Task::seen)));
     let commands: Vec<_> = all.iter().flat_map(|step| &step.tasks).filter_map(Task::command).collect();
     if commands.is_empty() {
         return Err(Error::said("There's nothing in these steps that Dogear can do by itself."));
@@ -170,7 +176,7 @@ fn todo(steps: &[&Step], does: impl Fn(&Task) -> bool, seen: &[String]) -> Resul
         let words = format!("A command has a character that can't be seen (U+{:04X}), so none are run.", u32::from(it));
         return Err(Error::said(words));
     }
-    if !commands.into_iter().eq(seen) {
+    if !shown.eq(seen.iter().cloned()) {
         return Err(Error::said("What the run would do has changed. Look at it again before you start it."));
     }
     Ok(all)
@@ -206,6 +212,21 @@ mod tests {
         let odd = read("# Rain\n\n- Rain\n  Do: `weather\u{200b} rain`\n");
         let steps: Vec<_> = odd.steps().collect();
         assert!(todo(&steps, |_| true, &["weather\u{200b} rain".into()]).err().unwrap().to_string().contains("U+200B"));
+    }
+
+    #[test]
+    fn a_question_has_to_be_answered_before_anything_starts() {
+        let plan = read(
+            "# Bread\n\n- Start over [id: over]\n  Sure: This starts the quest over. Is that fine?\n  Do: `quest bread`\n  Repeat: \
+             `bread buy`, 3 times\n- Look\n  Write down: `bag`\n",
+        );
+        let steps: Vec<_> = plan.steps().collect();
+        let of = |seen: &[&str]| todo(&steps, |_| true, &seen.iter().map(ToString::to_string).collect::<Vec<_>>());
+        let question = "This starts the quest over. Is that fine?";
+        let all = of(&[question, "quest bread", "bread buy (3 times)", "bag"]).unwrap();
+        assert_eq!(all.iter().map(|step| step.sure.as_str()).collect::<Vec<_>>(), [question, ""]);
+        assert!(of(&["quest bread", "bread buy (3 times)", "bag"]).is_err());
+        assert!(of(&[question, "quest bread", "bread buy (30 times)", "bag"]).is_err());
     }
 
     #[test]

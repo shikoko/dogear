@@ -7,9 +7,10 @@ use crate::plan::{self, Kind, Line, Step, line};
 use crate::plan_before;
 use crate::plan_buttons;
 use crate::plan_commit::{self, branch_in};
-use crate::plan_compare::check_in;
+use crate::plan_compare::{self, check_in};
 use crate::plan_head;
 use crate::plan_keys::{by_words, normal};
+use crate::plan_lines;
 use crate::plan_parts::{What, part};
 use crate::plan_ready;
 use crate::plan_step;
@@ -33,8 +34,17 @@ const LONGEST: usize = 300;
 const LONGEST_WAIT: usize = 30;
 /// What a picture is of is under it, in one line.
 const LONGEST_PICTURE: usize = 60;
-/// Each command has a key, from 1 to 9.
-const MOST_COMMANDS: usize = 9;
+/// The first nine have keys of their own in the small box, and 0 is for each of the others in turn.
+const MOST_COMMANDS: usize = 40;
+
+const ONLY_IN_A_STEP: [(&str, What); 6] = [
+    ("Picture", What::Picture),
+    ("Check", What::Check),
+    ("Write down", What::Write),
+    ("Wait until", What::Until),
+    ("Repeat", What::Repeat),
+    ("Sure", What::Sure),
+];
 
 const ASKS_AT_A_NOTE: &str =
     "This step checks a note, so its answer is whether that's fixed. Put the `Ask:` under a step of its own after it.";
@@ -78,8 +88,8 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
     let mut heading: Option<(usize, String)> = None;
     // There's a step in this section, for a line under it to be about.
     let mut step = false;
-    // How many commands it has so far, and whether it asks something.
-    let (mut commands, mut asked) = (0, false);
+    // How many commands it has so far, and whether it asks something, or whether you're sure.
+    let (mut commands, mut asked, mut sure) = (0, false, false);
     let mut ids: Vec<String> = Vec::new();
     // All of the line before is a command, after this name.
     let mut before = "";
@@ -106,6 +116,9 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
             Some(What::There) => "There:",
             Some(What::Needs) => "Needs:",
             Some(What::Check) => "Check:",
+            Some(What::Write) => "Write down:",
+            Some(What::Until) => "Wait until:",
+            Some(What::Repeat) => "Repeat:",
             _ => "",
         };
         let (rest, id) = if run { (raw.to_string(), String::new()) } else { plan_step::own_id(raw) };
@@ -147,10 +160,10 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
                         add(at, "This step asks two things, and it can have one `Ask:`. Split it.".into());
                     }
                 }
-                if let Some((name, _)) = [("Picture", What::Picture), ("Check", What::Check)]
-                    .into_iter()
-                    .find(|(_, it)| what == Some(*it) && under_a_step)
-                {
+                if what == Some(What::Sure) && under_a_step && std::mem::replace(&mut sure, true) {
+                    add(at, "This step asks that twice, and it can have one `Sure:`.".into());
+                }
+                if let Some((name, _)) = ONLY_IN_A_STEP.into_iter().find(|(_, it)| what == Some(*it) && under_a_step) {
                     let about = plan.steps().find(|step| step.lines.contains(&(at - 1)));
                     if about.is_some_and(|step| step.kind != Kind::Step) {
                         add(at, format!("Only a step with something to do can have a `{name}:`."));
@@ -165,7 +178,7 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
             Line::Bullet(words) | Line::Numbered(words) => {
                 (heading, step) = (None, true);
                 in_step(words).into_iter().for_each(|words| add(at, words));
-                (commands, asked) = (commands_of(words), false);
+                (commands, asked, sure) = (commands_of(words), false, false);
                 if commands > MOST_COMMANDS {
                     add(at, too_many(commands));
                 }
@@ -173,7 +186,8 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
             Line::Words(words) => {
                 heading = None;
                 if !after.is_empty() {
-                    let all = if ["Needs:", "Check:"].contains(&after) { "All of it" } else { "The whole command" };
+                    let is_command = ["Run:", "There:"].contains(&after);
+                    let all = if is_command { "The whole command" } else { "All of it" };
                     add(at, format!("{all} goes on the line with \"{after}\". This line isn't part of it."));
                 }
                 for (name, what) in [("Branch:", "the git branch"), ("Version:", "the app's version")] {
@@ -203,7 +217,8 @@ pub(crate) fn mistakes(text: &str) -> Vec<Mistake> {
 fn commands_of(words: &str) -> usize {
     match part(words) {
         Some((What::There | What::Picture | What::Check | What::Commit | What::Message, _)) => 1,
-        Some((What::Needs, _)) => 0,
+        Some((What::Needs | What::Sure, _)) => 0,
+        Some((what, _)) if plan_lines::has_command(what) => 1,
         _ => words.matches('`').count() / 2,
     }
 }
@@ -248,13 +263,18 @@ fn in_part(words: &str, under_a_step: bool) -> Vec<String> {
         found.push(format!(
             "Write only the branch's name after \"{name}:\", with \"new\" before it if they have to make the branch."
         ));
-    } else if which == What::Check && check_in(said).is_none() {
-        found.push(format!(
-            "Write a command of the app's own console between backticks after \"{name}:\", then a colon and the answer it \
-             should give, like {name}: `bag count bread`: 3. What the person has to look at goes in a `See:`."
-        ));
+    } else if which == What::Check {
+        match check_in(said) {
+            Some((_, should)) => found.extend(plan_compare::mistake(&should).map(str::to_string)),
+            None => found.push(format!(
+                "Write a command of the app's own console between backticks after \"{name}:\", then a colon and the answer \
+                 it should give, like {name}: `bag count bread`: 3. What the person has to look at goes in a `See:`."
+            )),
+        }
     } else if which == What::Needs {
         found.extend(plan_before::mistake(said));
+    } else {
+        found.extend(plan_lines::mistake(which, name, said));
     }
     found
 }
@@ -374,13 +394,15 @@ mod tests {
     }
 
     #[test]
-    fn a_step_has_as_many_commands_as_there_are_keys() {
-        let five = "`a`, `b`, `c`, `d`, `e`";
-        let text =
-            format!("- One: {five}\n  Do: {five}\n  Do: {five}\n- Two: {five}\n  Do: `a`\n- Ten: {five}, {five}");
+    fn a_step_has_only_so_many_commands() {
+        let (twenty, ten) = (["`a`"; 20].join(", "), ["`a`"; 10].join(", "));
+        let text = format!(
+            "- One: {twenty}\n  Do: {ten}\n  Do: {ten}, `a`\n  Do: `a`\n- Two: {twenty}\n  Do: `a`\n  Repeat: `a`, 30 times\n\
+             - Three: {twenty}\n  Do: {twenty}\n  Check: `a`: 1"
+        );
         let found: Vec<_> = mistakes(&text).into_iter().map(|it| (it.line, it.words)).collect();
-        assert_eq!(found.iter().map(|(line, _)| *line).collect::<Vec<_>>(), [2, 6], "{found:#?}");
-        assert_eq!(found[0].1, "This step has 10 commands, and 9 is the most. Split it.");
+        assert_eq!(found.iter().map(|(line, _)| *line).collect::<Vec<_>>(), [3, 10], "{found:#?}");
+        assert_eq!(found[0].1, "This step has 41 commands, and 40 is the most. Split it.");
     }
 
     #[test]

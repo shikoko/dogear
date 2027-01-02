@@ -78,3 +78,17 @@ it("says at each number what came of it, and what you checked yourself counts fi
 it("finds its files in the run's folder", () => {
   expect(fileOf(testRun([], { folder: "C:\\Dogear\\rain.run" }), "1.mp4")).toBe("asset:C:\\Dogear\\rain.run\\1.mp4");
 });
+
+it("repeats, waits for a yes and writes down, and leaves that to you if the app doesn't run it", () => {
+  const bell = step("Ring", { parts: [{ ...part("repeat", "", ["bell ring"]), times: 5 }, { ...part("until", "", ["door is open"]), seconds: 90 }, part("write", "", ["bell count"])] });
+  expect(partedAt(bell, all).does).toEqual([
+    { command: "bell ring", place: false, times: 5 },
+    { command: "door is open", place: false, until: 90 },
+    { command: "bell count", place: false, written: true },
+  ]);
+  expect(given(planOf(bell))).toEqual(["bell ring (5 times)", "door is open", "bell count"]);
+  expect(byHand(bell, doesIn("Lantern", [{ ...open, runsCommands: ["weather"] }]))).toEqual(["Do it several times (`bell ring`)", "Wait until it says yes (`door is open`)", "Write down what it says (`bell count`)"]);
+  const checks: Numbered[] = [{ text: "door is open", runs: true, check: { should: "yes" } }, { text: "bell count", runs: true, check: { should: "" } }];
+  const done = withRun(checks, ran("Ring", { commands: [{ command: "door is open", said: "yes", waited: 12 }, { command: "bell count", said: "5", written: true }] }));
+  expect(done.map((it) => it.check?.kept?.said)).toEqual(["yes", "5"]);
+});

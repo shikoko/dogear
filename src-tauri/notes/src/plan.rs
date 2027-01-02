@@ -10,6 +10,7 @@ use crate::plan_buttons;
 use crate::plan_commit;
 use crate::plan_head::{About, BETWEEN, Head, order_in, said};
 use crate::plan_keys;
+use crate::plan_lines::has_command;
 use crate::plan_parts::{Part, What, part};
 use crate::plan_step::understood;
 use crate::plan_ways::{self, Only};
@@ -63,6 +64,8 @@ pub struct Step {
     pub again: String,
     /// What you answer with Yes or No once you've done it. Other steps can depend on that (plan_ways.rs).
     pub asks: String,
+    /// What a test run asks you before it starts, as the step changes something that you could mind (test_run_steps.rs).
+    pub sure: String,
     /// It changes the project's git for everyone, so it's only for whoever does git (plan_commit.rs).
     pub git: bool,
     /// It's only for one answer to another step.
@@ -313,12 +316,9 @@ impl Reading {
         let (in_part, at) = (self.in_part, self.at);
         let Some(step) = self.last_step() else { return };
         step.lines.end = at + 1;
-        if in_part
-            && step
-                .parts
-                .last()
-                .is_some_and(|part| matches!(part.what, What::Run | What::There | What::Needs | What::Check))
-        {
+        let is_whole =
+            |what: What| matches!(what, What::Run | What::There | What::Needs | What::Check) || has_command(what);
+        if in_part && step.parts.last().is_some_and(|part| is_whole(part.what)) {
             step.parts.push(Part::default());
         }
         let line = step.parts.last_mut().filter(|_| in_part).map_or(&mut step.text, |part| &mut part.text);

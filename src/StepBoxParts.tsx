@@ -109,7 +109,7 @@ function Line({ line, from, numbers, needs, children }: LineProps) {
               </p>
             ))}
           {what !== "run" && <BoxCommands commands={texts} from={from} numbers={numbers} />}
-          {what === "check" && <Should check={numbers.check(from)} />}
+          <Should part={first} check={numbers.check(from)} />
           {children}
         </div>
       )}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FilmDots } from "./dots";
 import { countOf } from "./lib/runs";
-import { fileOf } from "./lib/testRun";
+import { fileOf, speedIn } from "./lib/testRun";
 import { PlaySign } from "./PlaySign";
 import type { Plan } from "./planApi";
 import { Lines } from "./Printed";
@@ -42,6 +42,7 @@ export function StepFilm({ plan, run, ran, change, onAll }: Props) {
         </div>
       )}
       {!ran.film && <p className="in-log">{ran.unfilmed || "There's no film of it."}</p>}
+      {ran.speed && <p className="in-log">{speedIn(ran.speed)}</p>}
       {ran.left && ran.left.length > 0 && (
         <p className="in-log">
           <NotRun app={app} commands={[...new Set(ran.left)]} />

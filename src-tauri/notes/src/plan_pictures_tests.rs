@@ -70,9 +70,9 @@ fn a_plan_can_ask_for_a_picture() {
     );
     let found: Vec<_> = mistakes(&wrong).into_iter().map(|it| it.line).collect();
     assert_eq!(found, [1, 3, 4, 6, 10], "{:#?}", mistakes(&wrong));
-    // Each has a number, of which there are nine.
-    let ten = format!("- Look: `one`\n{}", "  Picture:\n".repeat(9));
-    assert!(mistakes(&ten)[0].words.contains("10 commands"));
+    // Each counts as a command.
+    let many = format!("- Look: `one`\n{}", "  Picture:\n".repeat(40));
+    assert!(mistakes(&many)[0].words.contains("41 commands"));
 }
 
 #[test]

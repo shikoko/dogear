@@ -13,8 +13,8 @@ export interface Need {
 
 /** One of the things a step takes, in the order they happen. */
 export interface Part {
-  /** `run` is a command that Dogear can run, and `there` one that takes you to a place, which is only a button. `picture` is one to take. `commit` is the branch to commit on, `files` what goes in, and `message` its message. `needs` is what has to be so before the commands after it run. `check` is a command for the app, and its text the answer that it should give. */
-  what: "do" | "run" | "needs" | "there" | "picture" | "menu" | "wait" | "see" | "check" | "commit" | "files" | "message";
+  /** `run` is a command that Dogear can run, and `there` one that takes you to a place, which is only a button. `picture` is one to take. `commit` is the branch to commit on, `files` what goes in, and `message` its message. `needs` is what has to be so before the commands after it run. `check` is a command for the app, and its text the answer that it should give. The answer to `write` is only written down, `until` has to say yes before anything goes on, and `repeat` is done several times. */
+  what: "do" | "run" | "needs" | "there" | "picture" | "menu" | "wait" | "see" | "check" | "write" | "until" | "repeat" | "commit" | "files" | "message";
   /** Empty for a menu, a command to run, a place, a branch, a message, and a picture that says nothing more. Commands in the middle of a sentence are between backticks. */
   text: string;
   /** The way through a menu, from the first one to what to choose. */
@@ -25,9 +25,13 @@ export interface Part {
   new: boolean;
   /** Only for `needs`. Null if Dogear can't look at it, and then there's only its text. */
   need: Need | null;
+  /** How many times, for `repeat`. */
+  times?: number;
+  /** How long it can take, for `until`. */
+  seconds?: number;
 }
 
-/** What the app said to a `check`, and whether it's what it should say. */
+/** What the app said to a `check`, and whether it's what it should say. For a `write` it should say nothing in particular. */
 export interface Checked {
   command: string;
   should: string;
@@ -57,6 +61,8 @@ export interface Step {
   again: string;
   /** A question about how it went, which Yes or No answers. */
   asks: string;
+  /** What a test run asks before it starts, as the step changes something that you could mind. */
+  sure?: string;
   /** It changes git for everyone, so it's only for whoever does git. */
   git: boolean;
   /** It's only for one answer to another step's question. */

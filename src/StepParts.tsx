@@ -156,11 +156,11 @@ function Line({ line, ...props }: { line: Part[] } & Props) {
       </Named>
     );
   }
-  if (what === "check") {
+  if (what === "check" || what === "write" || what === "until" || what === "repeat") {
     return (
-      <Named kind="check" name="Check">
+      <Named kind={what} name={{ check: "Check", write: "Write down", until: "Wait until it says yes", repeat: "Repeat" }[what]}>
         <Commands {...own} />
-        <Should check={props.numbers.check(own.from)} />
+        <Should part={line[0] as Part} check={props.numbers.check(own.from)} />
       </Named>
     );
   }

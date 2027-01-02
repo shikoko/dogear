@@ -638,6 +638,18 @@ plan is for checking one build, once, and a page stays. `docs/wiki.md` says how 
 - What it said is kept with the step's answers, until the step has to be tested again. On a page of the wiki and at a test case
   that isn't being tested, nothing is kept.
 - If the app runs the command and gives no answer, Dogear says so, and doesn't call it wrong.
+- Besides one answer it takes `at least`, `at most` and `one of`. Bogdan asked for these on 2027-01-02, with the lines below.
+
+**Three more lines run a command** (`plan_lines.rs`): `Write down:` only keeps the answer, `Wait until:` asks until the app says yes,
+and `Repeat:` runs it several times.
+
+- They only count with a command between backticks right after them. So a step from before, with words like "Repeat: the same for
+  the other lamp", stays as it was.
+- A `Wait until:` has to say how long it can take, 10 minutes at most, as a run can't stand still for good. A `Repeat:` is 50 times at
+  most.
+- By yourself, one press does a whole `Repeat:`, and each press of a `Wait until:` asks once. That one isn't kept.
+- A step can have 40 commands. Nine was the number of keys in the small box. They're still on 1 to 9 there, and 0 does the next of
+  the others.
 
 **Dogear can go through a test plan by itself** (a test run): it does the commands and the places in the running app, and films
 each step. Bogdan asked for it on 2027-01-01. `docs/test-cases.md` says what it does and what it keeps.
@@ -653,6 +665,11 @@ each step. Bogdan asked for it on 2027-01-01. `docs/test-cases.md` says what it 
   `doesIn` in `testRun.ts`). Until the app is open nobody knows which those are, so a run can't start before that.
 - **It answers nothing.** What a `Check:` said is kept with the run and not with your answers, and a step stays open until you
   say how it went.
+- **What a run undoes is asked once, before it starts** (`Sure:`). Bogdan asked for that on 2027-01-02, as a quest was asked about at each
+  step. The same question in several steps shows once. The page sends the questions with what it showed (`seen`), and only the
+  commands of steps that have one get `"sure": true`. By yourself, the app asks as it always did.
+- The frame rate of each step comes from the app's live file, twice a second (`run_speed.rs`). The average and the slowest second
+  are kept with its film. What the app says while another window has the keyboard doesn't count, nor in the second after that.
 - The app is brought in front once, when it starts. If you go elsewhere the run goes on, as the app is recorded in its own window.
   It never records another one.
 - Its film comes from the same memory as a note's clip, which holds 45 seconds as long as the run goes on. So nothing is on the disk
@@ -1055,6 +1072,7 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   change. Also a table with hundreds of them on Bogdan's PC.
 - A test run in Feast of the Forgotten: how long a place takes to load. Its films were smooth, and the game looked fine meanwhile
   (Bogdan, 2027-01-02).
+- `Wait until:`, `Write down:`, `Repeat:` and `Sure:` in a run in Feast of the Forgotten, and its frame rate at each step.
 - `Check:` with Feast of the Forgotten, which doesn't give `said` yet. On GitHub's Windows machine the test itself plays the app.
 - A preview film from a real Claude, on Bogdan's PC. In Chromium, and in the real app on GitHub's Windows machine, a note had
   exactly the frame that showed.

@@ -222,16 +222,22 @@
   flex: none;
 }
 
-/* Four lines of them, which is room for all nine unless they're long. */
+/* Four lines of them, and the others are further down. */
 .now .commands.many {
   flex-wrap: wrap;
   max-height: 152px;
+  overflow-y: auto;
 }
 
 .note .command {
   gap: 8px;
   height: 32px;
   padding: 0 10px 0 6px;
+}
+
+/* One after the ninth has no number, unless it's the next one. */
+.note .command:not(:has(kbd)) {
+  padding-left: 10px;
 }
 
 .note .command kbd {

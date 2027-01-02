@@ -132,6 +132,10 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - `Picture:` asks them for a picture of the app at that moment (below).
   - `See:` is one thing they should see. Write one line for each.
   - `Check:` is a command that the app answers, with the answer it should give (below).
+  - `Write down:` is a command whose answer is only kept (below).
+  - `Wait until:` is a command that has to answer yes before they go on, and how long that can take (below).
+  - `Repeat:` is a command to run several times (below).
+  - `Sure:` is a question to answer before a run without them starts (below).
   - `Ask:` is a question that Yes or No answers, once they've done the rest (below).
   - `Commit:`, `Files:` and `Message:` are for a commit (below).
 - **A step that's only needed sometimes starts with `If yes:` or `If no:`.** The step before it that decides asks the question,
@@ -157,7 +161,7 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   between two. Each one gets a button that copies it, and a number that does so in the small box. If the app says that it runs
   the command (`telling-dogear.md`), both run it there, and they don't have to paste anything. If the app then says
   no, Dogear tells them why and copies it, so that they can paste it. Write it the same either way. A step can have as many
-  as nine, but one or two are easier.
+  as 40, but one or two are easier. In the small box the first nine have the keys 1 to 9, and 0 does the next of the others.
 - **`Check:` is a command that says something, and what it should say,** with a colon between them:
 
   ```markdown
@@ -171,6 +175,9 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - It has a button and a number like any other command. Dogear runs it in the app, compares what it said, and shows right or
     wrong under it. If it's wrong, it shows both.
   - Capital letters, extra spaces and a full stop at the end make no difference, and `2` is the same as `2.0`.
+  - If the answer isn't the same each time, write what's fine: ``Check: `bag count bread`: at least 2``, `at most 5`, or
+    ``Check: `weather now`: one of rain, snow``. `at least` and `at most` need a number, and `one of` needs commas between the
+    answers.
   - It decides nothing. They still say whether the step is fine, and can say so while a check is wrong. The results have both.
   - Use it for what the app knows better than they can see, like a number in a bag. What they can see is a `See:`.
   - The command only asks, and changes nothing. What changes something goes in a `Do:` before it. The ones here are made up, so
@@ -178,6 +185,45 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - If the app can't answer, it says why, and the check is neither right nor wrong.
   - It only compares if the app gives its answer to Dogear (`said` in `telling-dogear.md`). Otherwise Dogear copies the
     command, and they compare it themselves.
+- **`Write down:` is a command whose answer is kept,** and never called right or wrong:
+
+  ```markdown
+  - Walk to the harbour and back [id: walk]
+    Write down: `time now`
+  ```
+
+  - Use it for what you want to know and can't say before. The answer is in the results, and in what a run without them kept.
+  - Write nothing after the command. What it should say goes in a `Check:`.
+- **`Wait until:` is a command that has to answer yes before they go on,** with a comma and how long that can take:
+
+  ```markdown
+  - Buy bread as soon as they open [id: early]
+    Do: Make it early: `day 06:55`
+    Wait until: `door is open bakery`, 2 min
+    Do: Buy a loaf: `bread buy`
+  ```
+
+  - The command only asks, and answers `yes` or `no`. Always say how long, 10 minutes at most.
+  - In a [run without them](test-cases.md#a-test-run-without-you) Dogear asks every second. It goes on as soon as the app says yes,
+    and also once the time is over, and then says that it never did.
+  - When they do the step themselves, each press asks once, and the answer is beside it.
+  - It's better than `Wait:` wherever the app can tell, as it takes no longer than it has to.
+- **`Repeat:` is a command to run several times,** with a comma and how many, from 2 to 50: ``Repeat: `bell ring`, 5 times``. One
+  press does them all, one after another. It stops at the first one that the app refuses, and says how many worked.
+- **`Sure:` is a question for before a run without them,** for a step whose commands undo something of theirs:
+
+  ```markdown
+  - Ask Ana for work [id: work]
+    Sure: This starts Ana's quest over. Is that fine?
+    Do: `quest restart ana`
+  ```
+
+  - Dogear asks it once, before the run starts, for all the steps that have one. Nothing starts until they say yes, and the app
+    gets [`"sure": true`](telling-dogear.md#running-a-command) with each command of those steps, so it doesn't ask again.
+  - Write the same words in each step that undoes the same thing. They then see the question once, with the names of those steps.
+  - It's a question that Yes or No answers, in at most 200 letters. A step can have one.
+  - When they do the step themselves, Dogear doesn't ask, and the app does what it always does.
+- These lines and `Check:` go between the other lines of a step, in the order things happen.
 - **`There:` takes them to a place,** with the command that you'd type in the app for it. They get the button **Go there**
   instead, and never see the command. Write one place on each line, right under the step or under the `Do:` that it's for:
 
