@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Listed } from "../src/api";
 import type { Invitation, People } from "../src/peopleApi";
+import { goTo, inMenu } from "./going";
 import { CLOUD, NOTES, OVERVIEW, PLAN, TOGETHER, TOWN } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -29,7 +30,7 @@ async function openPeople(page: Page, people: People, others: Record<string, unk
   await open(page, people, others);
   await page.getByRole("button", { name: "All projects" }).click();
   await page.locator(".project-switch .menu").getByRole("button", { name: /^Lantern Town/ }).click();
-  await page.getByRole("navigation").getByRole("button", { name: /^People/ }).click();
+  await goTo(page, "People");
 }
 
 const last = async (page: Page, command: string) => (await sent(page)).filter(([it]) => it === command).at(-1)?.[1];
@@ -59,7 +60,7 @@ test("without a cloud copy, that comes first", async ({ page }) => {
 
 test("everyone in a project is on its page", async ({ page }) => {
   await openPeople(page, TOGETHER);
-  await expect(page.getByRole("navigation").getByRole("button", { name: "People 3" })).toHaveAttribute("aria-pressed", "true");
+  await expect(inMenu(page, "People")).toHaveAttribute("aria-pressed", "true");
   const row = (name: string) => page.locator(".people li").filter({ has: page.locator(".person", { hasText: name }) });
   await expect(row("Bogdan")).toContainText("You, on this PC");
   await expect(row("Bogdan").getByRole("button")).toHaveCount(0);
@@ -126,7 +127,7 @@ test("an invitation says what it's for, and joins once you say so", async ({ pag
   expect(await cutOff(page)).toEqual([]);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "You're in" })).toHaveCount(0);
-  await expect(page.getByRole("navigation").getByRole("button", { name: "Home" })).toHaveAttribute("aria-pressed", "true");
+  await expect(inMenu(page, "Test plans")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("an invitation shows first in a Dogear with nothing in it, and over the settings", async ({ page }) => {
@@ -144,7 +145,7 @@ test("an invitation shows first in a Dogear with nothing in it, and over the set
 
 test("going on to something else puts an invitation away", async ({ page }) => {
   await open(page, ALONE, { invitation: INVITED });
-  await page.getByRole("navigation").getByRole("button", { name: "Statistics" }).click();
+  await goTo(page, "Statistics");
   await expect(page.getByRole("heading", { name: /invites you/ })).toHaveCount(0);
   expect((await sent(page)).filter(([it]) => it === "not_now")).toHaveLength(1);
 });

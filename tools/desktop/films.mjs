@@ -3,6 +3,7 @@
 // 6 n of its 160 dots wide.
 import { join } from "node:path";
 import { startAi } from "./ai.mjs";
+import { goTo } from "./going.mjs";
 
 const TITLE = "The door swings open";
 const WORDS = "The hinges bend here";
@@ -35,8 +36,8 @@ export function filmSteps({ app, ask, until, named, binary, notes, project, root
       const film = { title: TITLE, look: "Do the hinges stay in the wall?", video: join(root, "e2e", "film-1.webm") };
       const said = await ai.use("send_films", { project: "Lantern", films: [film] });
       if (!said.includes("`the-door-swings-open`")) throw new Error(said);
-      await app.waitFor(".sidebar button", { text: TITLE });
-      await app.click(".sidebar button", TITLE);
+      await goTo(app, "Films");
+      await app.click(".page-cards .card", TITLE);
       await until("Loading the film", () => app.execute("return document.querySelector('.film-page video')?.readyState >= 2;"));
       await keys("ArrowRight", 9);
       await app.waitFor(".film-controls output", { text: "frame 10 of 24" });

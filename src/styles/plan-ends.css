@@ -1,8 +1,4 @@
 /* The first page of a plan and its last, as Home: a big picture, and tiles under it. */
-.plan-end {
-  padding-left: 0;
-}
-
 .plan-end .tiles {
   grid-template-columns: 1.5fr;
   grid-auto-columns: 1fr;

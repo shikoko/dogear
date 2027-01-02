@@ -6,6 +6,7 @@ import type { Plan, Step } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { StepBox } from "./StepBox";
 import { part, plan, runs, sentAnswers, step, ways } from "./testPlan";
+import { allSteps } from "./testWays";
 
 const api = vi.hoisted(() => ({ answerStep: vi.fn(), goToStep: vi.fn(), writeOnStep: vi.fn() }));
 vi.mock("./planApi", () => api);
@@ -46,23 +47,23 @@ const commit = step("Commit the houses", {
   ],
 });
 
-it("shows both ways before you've answered, and neither is yours to do yet", () => {
-  open(planOf(ways()));
+it("shows both ways before you've answered, and neither is yours to do yet", async () => {
+  await allSteps(open(planOf(ways())));
   expect(screen.getAllByRole("heading", { level: 3 }).map((it) => it.textContent)).toEqual(["If yes", "If no"]);
   expect(screen.getByText("Look at the lamps")).toBeTruthy();
   expect(button("Look at the lamps")).toBeNull();
   expect(button("Tick: Walk in the rain")).toBeTruthy();
   // A question is answered at its step, and isn't ticked.
   expect(button("Tick: Build it")).toBeNull();
-  expect(screen.getByText("0 of 2")).toBeTruthy();
 });
 
-it("folds the way you're not going", () => {
-  open(planOf(ways(), { on: "Build it by hand", answers: { "Build it": sayingYes(false) } }));
+it("folds the way you're not going", async () => {
+  const user = open(planOf(ways(), { on: "Build it by hand", answers: { "Build it": sayingYes(false) } }));
+  expect(screen.getByText("Step 2 of 4, Build")).toBeTruthy();
+  await allSteps(user);
   expect(screen.getAllByRole("heading", { level: 3 }).map((it) => it.textContent)).toEqual(["If yes1 step, not needed", "If no"]);
   expect(screen.queryByText("Look at the lamps")).toBeNull();
   expect(button("Light the lamps")).toBeTruthy();
-  expect(screen.getByText("Step 2 of 4, Build")).toBeTruthy();
 });
 
 it("is answered with Y or N, and not with Enter", async () => {

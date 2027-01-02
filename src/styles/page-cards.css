@@ -1,0 +1,70 @@
+/* Cards with a picture on top, for the wiki and the films. */
+.page-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+:is(.page-cards, .in-cards) > .card {
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+
+  & .words {
+    padding: 11px 14px 14px;
+  }
+
+  /* "Version 2" stays together. */
+  & small {
+    flex-wrap: wrap;
+    row-gap: 0;
+    margin-bottom: 3px;
+  }
+
+  & small > span {
+    white-space: nowrap;
+  }
+}
+
+.page-picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  color: var(--text-faint);
+  background: var(--bg-raised);
+}
+
+.page-picture :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.what-is-new {
+  display: -webkit-box;
+  margin-top: 5px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+/* Folded away under the others, as cards too. */
+.in-cards:has(> button[aria-expanded="true"]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+
+  & > button[aria-expanded] {
+    grid-column: 1 / -1;
+  }
+}

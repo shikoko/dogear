@@ -1,4 +1,4 @@
-/* The next thing to do over the whole page, and four tiles under it. In a low window the page scrolls. */
+/* The next thing to do over the whole page, and what else there is under it. In a low window the page scrolls. */
 .home {
   display: flex;
   flex: 1;
@@ -96,24 +96,83 @@
   border-radius: 6px;
 }
 
+/* What else there is to do. */
+.next-things {
+  display: grid;
+  flex: none;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 10px;
+}
+
+.next-things:empty {
+  display: none;
+}
+
+.next-things .card {
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 18px 20px;
+}
+
+.next-things .card > .dots {
+  flex: none;
+  margin: 0;
+}
+
+.next-things .card > span {
+  min-width: 0;
+}
+
+.next-things small {
+  display: block;
+  font: 400 14px/20px var(--font);
+  color: var(--text-muted);
+}
+
+.next-things strong {
+  display: block;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* How it goes, in one line. */
+.so-it-goes {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 2px 4px 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.so-it-goes:empty {
+  display: none;
+}
+
+.so-it-goes span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@container (max-width: 720px) {
+  .next-things:has(> :nth-child(3)) {
+    grid-auto-flow: row;
+  }
+}
+
 .tiles {
   display: grid;
   flex: none;
   grid-template-columns: 1.5fr 1fr 1fr 1fr;
   gap: 10px;
-}
-
-.tiles:has(.film-tile) {
-  grid-template-columns: 1.5fr 1.5fr 1fr 1fr 1fr;
-}
-
-.tiles:has(.people-tile) {
-  grid-template-columns: 1.25fr 1.6fr 0.9fr 1.1fr 1fr;
-}
-
-/* Two rows, as six don't fit beside one another. */
-.tiles:has(.film-tile):has(.people-tile) {
-  grid-template-columns: repeat(3, 1fr);
 }
 
 .tiles .panel {
@@ -173,37 +232,8 @@
   margin-bottom: 14px;
 }
 
-/* The plan, the film and the people need more room than a number. */
-@container (max-width: 1040px) {
-  .tiles:has(.film-tile):not(:has(.people-tile)) {
-    grid-template-columns: repeat(6, 1fr);
-
-    & .panel {
-      grid-column: span 2;
-    }
-
-    & :is(.plan-tile, .film-tile) {
-      grid-column: span 3;
-    }
-  }
-}
-
-@container (max-width: 860px) {
-  .tiles:has(.people-tile):not(:has(.film-tile)) {
-    grid-template-columns: repeat(6, 1fr);
-
-    & .panel {
-      grid-column: span 2;
-    }
-
-    & :is(.plan-tile, .people-tile) {
-      grid-column: span 3;
-    }
-  }
-}
-
 @container (max-width: 760px) {
-  .tiles:not(:has(.film-tile, .people-tile)) {
+  .tiles {
     grid-template-columns: 1fr 1fr;
   }
 }

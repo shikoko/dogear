@@ -20,7 +20,7 @@ export function Filters({ notes, fields, wanted, onWanted }: Props) {
   const shown = helpful.filter((it) => more || !it.more);
 
   return (
-    <div className="filters">
+    <>
       {!helpful.some(isLabel) && <p>Claude adds a kind and a part when it looks at your notes. Then you can choose them here.</p>}
       {shown.map((field) => {
         // How many you'd see with it, beside whatever else you chose.
@@ -43,6 +43,6 @@ export function Filters({ notes, fields, wanted, onWanted }: Props) {
           <span>More from the app</span>
         </button>
       )}
-    </div>
+    </>
   );
 }

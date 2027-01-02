@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed } from "./api";
 import { OpenNote } from "./OpenNote";
+import { more } from "./testWays";
 
 const api = vi.hoisted(() => ({ editNote: vi.fn(), addToNote: vi.fn(), editAdded: vi.fn(), givenToClaude: vi.fn() }));
 vi.mock("./api", () => api);
@@ -29,7 +30,7 @@ function open(listed: Listed, works = true) {
   const user = userEvent.setup();
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   const change = vi.fn((asked: Promise<void>) => asked.then(() => works));
-  const page = (it: Listed) => <OpenNote listed={it} parts={[]} change={change} running={[]} />;
+  const page = (it: Listed) => <OpenNote listed={it} parts={[]} change={change} running={[]} given={false} onDelete={vi.fn()} />;
   const { rerender } = render(page(listed));
   return { user, change, now: (it: Listed) => rerender(page(it)) };
 }
@@ -40,7 +41,7 @@ const box = () => screen.getByRole<HTMLTextAreaElement>("textbox");
 describe("changing a note", () => {
   it("changes what you said, from where it ends", async () => {
     const { user } = open(note());
-    await user.click(button("Change what you said"));
+    await more(user, "Change what you said");
     expect(box().value).toBe("The bench blocks the door");
     // What you're typing isn't in the message yet.
     missing("Copy for Claude");
@@ -52,12 +53,12 @@ describe("changing a note", () => {
 
   it("saves nothing when nothing changed, or after Escape", async () => {
     const { user, change } = open(note());
-    await user.click(button("Change what you said"));
+    await more(user, "Change what you said");
     await user.keyboard("{Enter}");
-    await user.click(button("Change what you said"));
+    await more(user, "Change what you said");
     await user.keyboard(" and{Escape}");
     expect(screen.queryByRole("textbox")).toBeNull();
-    await user.click(button("Change what you said"));
+    await more(user, "Change what you said");
     await user.clear(box());
     await user.keyboard("{Enter}");
     expect(box()).toBeTruthy();
@@ -66,14 +67,14 @@ describe("changing a note", () => {
 
   it("keeps what you typed if it couldn't be saved, or if Claude answers meanwhile", async () => {
     const { user, now } = open(note({ status: "claude" }), false);
-    await user.click(button("Add to this note"));
+    await more(user, "Add to this note");
     await user.keyboard("At night{Enter}");
     expect(api.addToNote.mock.calls[0]?.[1]).toBe("At night");
     now(note({ status: "check", fix: "Moved it" }));
     expect(box().value).toBe("At night");
     await user.keyboard("{Escape}");
-    expect(button(/^Fixed/)).toBeTruthy();
-    missing("Add to this note");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText("Moved it")).toBeTruthy();
   });
 
   it("changes what you added, and removes it once it's empty", async () => {

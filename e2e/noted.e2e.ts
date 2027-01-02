@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openPlan } from "./going";
 import { NOTES, NOTE_BOX, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -42,7 +43,7 @@ for (const [step, words] of [["Step 9 of 13", "It's about step 9"], ["Step 10 of
 
 test("in the notebook they say why it's wrong, and then it asks what else is", async ({ page }) => {
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes: made, plans: [plan] });
-  await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
+  await openPlan(page);
   await expect(page.getByRole("heading", { name: "Notes you made here" })).toBeVisible();
   await page.keyboard.press("w");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Walk home");

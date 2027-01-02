@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Part, Plan } from "../src/planApi";
+import { allSteps, goBack, openPlan } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -31,10 +32,12 @@ const went = async (page: Page) => (await sent(page)).filter(([it]) => it === "a
 test("a step with git is for whoever does git, and you go on without it", async ({ page }) => {
   await page.setViewportSize({ width: 1240, height: 740 });
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [HOUSES] });
-  await page.getByRole("navigation").getByRole("button", { name: /New houses/ }).click();
+  await openPlan(page, /New houses/);
   // The ones of somebody else don't count.
   await expect(page.locator(".far").first()).toHaveText("0 of 2");
-  await expect(page.locator(".list .step", { hasText: "Commit the new" }).locator(".person")).toHaveText("Bogdan");
+  await allSteps(page);
+  await expect(page.locator(".step", { hasText: "Commit the new" }).locator(".person")).toHaveText("Bogdan");
+  await goBack(page);
   await page.keyboard.press("ArrowRight");
   await expect(title(page)).toHaveText(/^Commit the new houses/);
   await expect(page.locator(".for-other")).toHaveText("Bogdan does this one. You can go on without it.");
@@ -56,7 +59,7 @@ test("your end comes without the steps of whoever does git", async ({ page }) =>
   await page.setViewportSize({ width: 1240, height: 740 });
   const answers = { "pull and build": { verdict: "done" as const }, "walk into each house": { verdict: "done" as const } };
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [{ ...HOUSES, answers, on: push.key }] });
-  await page.getByRole("navigation").getByRole("button", { name: /New houses/ }).click();
+  await openPlan(page, /New houses/);
   await expect(page.locator(".far").first()).toHaveText("2 of 2");
   await without(page).click();
   await expect(page.locator(".plan-end")).toBeVisible();

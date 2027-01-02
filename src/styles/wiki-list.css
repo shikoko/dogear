@@ -1,23 +1,4 @@
 /* The pages of the wiki. There can be many, so each has one line. */
-.wiki-list .find {
-  position: sticky;
-  z-index: 1;
-  top: -4px;
-  display: grid;
-  gap: 10px;
-  margin: -4px 0 0;
-  padding: 4px 0 10px;
-  background: var(--bg);
-}
-
-.wiki-list .kept {
-  margin: 0 2px;
-}
-
-.wiki-list section:first-of-type h2 {
-  margin-top: 6px;
-}
-
 .page-row,
 .archive > button {
   display: flex;
@@ -88,4 +69,28 @@
 .archive > button > span:last-child {
   margin-left: auto;
   color: var(--text-faint);
+}
+
+/* All the pages of a kind, in as many columns as fit. */
+.index {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0 10px;
+}
+
+/* Their words start under the kind's name. */
+.index .page-row {
+  margin-left: -9px;
+}
+
+.wiki-places > .page-top .find-field {
+  width: 320px;
+}
+
+.wiki-places > .chips {
+  margin-bottom: 14px;
+}
+
+.wiki-places > section > .quiet {
+  margin-top: 8px;
 }

@@ -14,15 +14,18 @@ interface Props {
   action?: ReactNode;
   /** It's a part of a page with more on it. */
   part?: boolean;
+  /** It's where the list would be, on a page that has its own title. */
+  listed?: boolean;
 }
 
 /** A page with nothing on it yet. */
-export function Empty({ mood, title, children, action, part }: Props) {
-  const Tag = part ? "section" : "main";
+export function Empty({ mood, title, children, action, part, listed }: Props) {
+  const Tag = part || listed ? "section" : "main";
+  const Title = listed ? "h2" : "h1";
   return (
     <Tag className="empty">
       <Dog mood={mood} />
-      <h1>{title}</h1>
+      <Title>{title}</Title>
       {children && <p>{children}</p>}
       {action && <div className="actions">{action}</div>}
     </Tag>

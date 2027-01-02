@@ -13,6 +13,11 @@
   flex: none;
 }
 
+/* The gap is under it too. */
+.statistics > .page-top {
+  margin-bottom: 4px;
+}
+
 .three {
   display: grid;
   grid-template-columns: 1fr 1fr 1.25fr;

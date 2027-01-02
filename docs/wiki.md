@@ -82,7 +82,7 @@ the link says "not written yet".
 
 ## In Dogear
 
-- The wiki is in the sidebar once a project has a page. Type to find one, in the titles and in all of the text.
+- The wiki is in the menu once a project has a page. Type to find one, in the titles and in all of the text.
 - **Alt+X** shows it over the app, and you can choose another shortcut in the settings, under **Making a note**. **T** goes to
   the page's place, **1** to **9** are its buttons, **W** begins a note about it, **/** finds another page, and **←** goes back.
 - A page that's new, or has changed since you opened it, says so in the list, and at its top. Opening it takes that away.

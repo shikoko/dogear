@@ -62,9 +62,11 @@ export async function clip(open, file) {
   // The caret doesn't blink: the pictures aren't taken at an even pace.
   await text.evaluate((it) => (it.style.caretAnimation = "manual"));
   // It opens on Home.
-  const all = notebook.getByRole("button", { name: /^All \d/, includeHidden: true });
-  await all.waitFor({ state: "attached" });
-  await all.evaluate((it) => it.click());
+  for (const name of [/^Notes/, /^New/]) {
+    const button = notebook.getByRole("button", { name, includeHidden: true });
+    await button.waitFor({ state: "attached" });
+    await button.evaluate((it) => it.click());
+  }
   await notebook.getByText(BENCH).first().waitFor({ state: "attached" });
 
   const show = (id, on) => page.evaluate(([id, on]) => (document.getElementById(id).style.visibility = on ? "visible" : "hidden"), [id, on]);

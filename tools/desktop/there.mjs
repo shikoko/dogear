@@ -1,6 +1,7 @@
 // Go there in the real app, with an app that's made up (live.mjs). run.mjs runs these steps between its own.
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openPlan } from "./going.mjs";
 import { liveApp } from "./live.mjs";
 
 /** `window` is the window that's recorded: its title, and the id of its process. `project` is the folder of its notes. */
@@ -41,7 +42,7 @@ export function thereSteps({ app, press, place, front, until, note, project, win
       "takes you to the places of a step, one after another": async () => {
         writeFileSync(plan, "# The well\n\n- Look down the well: `go 4 5 6`\n  Do: Go to the baker\n  There: `go baker`\n");
         await app.goTo(".notebook");
-        await app.click(".sidebar button", "The well");
+        await openPlan(app, "The well");
         await app.click("button", "Start");
         await app.waitFor(".plan h1", { text: "Look down the well" });
         // It can only go there itself with an app that says it can.

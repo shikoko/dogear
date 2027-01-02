@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openPlan } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -97,7 +98,7 @@ test("it says why the app couldn't run a command", async ({ page }) => {
 async function openNotebook(page: Page, on: keyof typeof STEPS, more: Partial<Parameters<typeof openPage>[1]> = {}) {
   const plan = { ...PLAN, sections: [{ name: "", about: "", steps: [STEPS[on]] }], before: {}, on: STEPS[on].key };
   await openPage(page, { label: "notebook", overview: { ...OVERVIEW, running: [lantern] }, notes: NOTES, plans: [plan], ...more });
-  await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
+  await openPlan(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(STEPS[on].text);
 }
 

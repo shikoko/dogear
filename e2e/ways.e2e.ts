@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Plan, Step } from "../src/planApi";
 import { part } from "../src/testPlan";
+import { allSteps, goBack, openPlan, openStep } from "./going";
 import { NOTES, NOTE_BOX, OVERVIEW, PLAN } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -35,20 +36,30 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
   test(`the ways after a question fit at ${width} x ${height}, and one folds`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [plan] });
-    await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
-    const list = page.locator(".list");
+    await openPlan(page);
     const wide = async () => {
       expect(await cutOff(page)).toEqual([]);
-      for (const part of [list, page.locator(".open .body"), page.locator(".answer .actions")]) {
+      for (const part of [page.locator(".open .body"), page.locator(".answer .actions")]) {
         expect(await part.evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
       }
     };
+    /** What the page with every step has: what you don't have to do is one line there. */
+    const folded = async (words: string) => {
+      await allSteps(page);
+      await expect(page.getByText(words)).toBeVisible();
+      expect(await cutOff(page)).toEqual([]);
+      expect(await page.locator(".steps-page").evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
+      await goBack(page);
+    };
+    await allSteps(page);
     await expect(page.locator(".way")).toHaveCount(3);
+    expect(await cutOff(page)).toEqual([]);
+    await goBack(page);
     await expect(page.locator(".lights u")).toHaveCount(2);
     await wide();
     await page.keyboard.press("y");
     await expect(title(page)).toHaveText("Check that it lists 12 lamps");
-    await expect(list.getByText("2 steps, not needed")).toBeVisible();
+    await folded("2 steps, not needed");
     await expect(page.locator(".lights u")).toHaveCount(3);
     await wide();
     await page.keyboard.press("n");
@@ -63,10 +74,10 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
       { verdict: "done" },
     ]);
     // Another answer brings the other way back.
-    await list.getByRole("button", { name: "Done: Build the whole town" }).click();
+    await openStep(page, "Done: Build the whole town");
     await page.getByRole("button", { name: "No", exact: true }).click();
     await expect(title(page)).toHaveText("Build the houses by hand");
-    await expect(list.getByText("2 steps, not needed")).toBeVisible();
+    await folded("2 steps, not needed");
   });
 }
 

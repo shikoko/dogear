@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed } from "./api";
 import { Notebook } from "./Notebook";
+import { goBack, goTo, inMenu, more, row, rows, tab, wayBack } from "./testWays";
 
 const api = vi.hoisted(() => ({
   overview: vi.fn(),
@@ -11,6 +12,7 @@ const api = vi.hoisted(() => ({
   closeNote: vi.fn(),
   sendBack: vi.fn(),
   checkAgain: vi.fn(),
+  deleteNote: vi.fn(),
   onChanged: vi.fn(),
 }));
 vi.mock("./api", () => api);
@@ -61,7 +63,8 @@ async function check(...notes: Listed[]) {
   const user = userEvent.setup();
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   render(<Notebook />);
-  await user.click(within(await screen.findByRole("navigation", { name: "Notebook" })).getByRole("button", { name: /^Check this/ }));
+  await goTo(user, "Notes");
+  await user.click(screen.getByRole("button", { name: /^Check (it|\d+ notes)$/ }));
   return user;
 }
 const title = () => screen.queryByRole("heading", { level: 1 })?.textContent;
@@ -74,7 +77,9 @@ describe("checking notes", () => {
     expect(title()).toBe("Bench");
     expect(screen.getByText("Fixed 1")).toBeTruthy();
     expect(screen.getByText("1 of 3")).toBeTruthy();
-    expect(screen.getAllByRole("listitem").map((it) => it.textContent)).toEqual(["First", "Pull", "Restart"]);
+    expect(screen.getAllByRole("listitem").map((it) => it.textContent)).toEqual(["Pull", "Restart"]);
+    expect(screen.getByText("fix/town")).toBeTruthy();
+    expect(wayBack()).toBe("Notes");
     expect(screen.getByAltText("Claude's picture of it fixed").getAttribute("src")).toContain("fix.png");
   });
 
@@ -115,7 +120,8 @@ describe("checking notes", () => {
     expect(api.closeNote).toHaveBeenCalledOnce();
     await user.keyboard("wToo dark{Enter}");
     await vi.waitFor(() => expect(title()).toBe("Light"));
-    await user.click(button("Bench"));
+    await user.keyboard("{ArrowLeft}");
+    expect(title()).toBe("Bench");
     expect(screen.getByText("You sent it back to Claude.")).toBeTruthy();
     // Claude's side as it was, though the note has set that fix aside.
     expect(screen.getByText("Tried")).toBeTruthy();
@@ -124,7 +130,7 @@ describe("checking notes", () => {
     await user.keyboard("w at night{Enter}");
     await vi.waitFor(() => expect(api.sendBack.mock.calls.at(-1)?.[1]).toBe("Too dark at night"));
     expect(api.checkAgain).toHaveBeenCalledOnce();
-    await user.click(button("Bench"));
+    await user.keyboard("{ArrowLeft}");
     await user.click(button("Fixed"));
     await vi.waitFor(() => expect(disk[0]?.note.status).toBe("fixed"));
     expect(api.checkAgain).toHaveBeenCalledTimes(2);
@@ -155,18 +161,25 @@ describe("checking notes", () => {
 
   it("keeps the round while you look elsewhere, until all of it is answered", async () => {
     const user = await check(note("1", "Bench"), note("2", "Rain"));
-    const go = (name: RegExp) => user.click(within(screen.getByRole("navigation", { name: "Notebook" })).getByRole("button", { name }));
     await user.click(button("Fixed"));
-    await go(/^All/);
-    await go(/^Check this/);
+    await user.click(inMenu(/^Statistics/));
+    await goTo(user, "Notes");
+    expect(rows()).toEqual(["Rain"]);
+    await user.click(row("Rain"));
     expect(screen.getByText("2 of 2")).toBeTruthy();
     await user.click(button("Fixed"));
     await user.click(button("Back to the notes"));
-    await go(/^Check this/);
     expect(screen.getByText("Nothing to check")).toBeTruthy();
-    await go(/^Fixed/);
+    await user.click(tab("Fixed"));
+    await user.click(row("Rain"));
     await user.click(button("Check again"));
     expect(disk.filter((it) => it.note.status === "check")).toHaveLength(1);
+    // It's the only one in the new round.
+    expect(button("Fixed").getAttribute("aria-pressed")).not.toBe("true");
+    await goBack(user);
+    await user.click(tab("Check this"));
+    await user.click(row("Rain"));
+    expect(screen.getByText("1 of 1")).toBeTruthy();
   });
 
   it("sends notes back one by one, then copies them together", async () => {
@@ -193,10 +206,12 @@ describe("checking notes", () => {
     const user = await check(...three());
     fireEvent.error(screen.getByAltText("Claude's picture of it fixed"));
     expect(screen.getByRole("alert").textContent).toContain("fix.png in the note's folder can't be shown");
-    await user.click(button("Rain"));
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(title()).toBe("Rain");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByText("No After picture")).toBeTruthy();
-    expect(screen.getAllByText("No branch given")).toHaveLength(2);
+    // Claude named no branch, and nothing to do first.
+    expect(document.querySelector(".do-first")).toBeNull();
   });
 
   it("plays both videos together, once both can", async () => {
@@ -254,9 +269,9 @@ describe("checking notes", () => {
       note("3", "Night", { ...video, askedForVideo: true, whyNoAfter: "It only happens at night." }),
     );
     expect(screen.getByText("No After video", { exact: false }).textContent).toContain("before Dogear asked for a video");
-    await user.click(button("Silent"));
+    await user.click(button("Next note"));
     expect(screen.getByText("Claude didn't say why.")).toBeTruthy();
-    await user.click(button("Night"));
+    await user.click(button("Next note"));
     expect(screen.getByText("It only happens at night.")).toBeTruthy();
   });
 
@@ -322,9 +337,28 @@ describe("checking notes", () => {
     expect(seek).not.toHaveBeenCalled();
   });
 
-  it("says when there's nothing to check", async () => {
-    await check(note("1", "Bench", { status: "new" }));
-    expect(screen.getByText("Nothing to check")).toBeTruthy();
+  it("starts at the one you choose, and goes on from there", async () => {
+    const user = await check(...three());
+    await goBack(user);
+    await user.click(row("Rain"));
+    expect([title(), screen.getByText("3 of 3").textContent]).toEqual(["Rain", "3 of 3"]);
+    await user.click(button("Fixed"));
+    await vi.waitFor(() => expect(title()).toBe("Bench"));
+  });
+
+  it("goes on to the next one when you delete one", async () => {
+    const user = await check(...three());
+    api.deleteNote.mockImplementation(async ({ id }: Listed) => void (disk = disk.filter((it) => it.id !== id)));
+    await more(user, "Move to the Recycle Bin");
+    await vi.waitFor(() => expect(title()).toBe("Light"));
+    expect(screen.getByText("1 of 2")).toBeTruthy();
+  });
+
+  it("starts from Home too, and goes back to the notes", async () => {
+    const user = await check(...three());
+    await user.click(inMenu(/^Home/));
+    await user.click(button("Check 3 notes"));
+    expect([title(), wayBack(), inMenu(/^Notes/).getAttribute("aria-pressed")]).toEqual(["Bench", "Notes", "true"]);
   });
 });
 
@@ -334,6 +368,7 @@ it("says to update first, only if you're running an older version", async () => 
   fireEvent.keyDown(window, { key: "ArrowRight" });
   expect(title()).toBe("Lamp");
   expect(screen.queryByText(/^Update first/)).toBeNull();
+  fireEvent.click(button("Details"));
   expect(screen.getByText(/^In version/).textContent).toBe("In version 1.4");
   fireEvent.keyDown(window, { key: "ArrowRight" });
   expect(screen.queryByText(/version/)).toBeNull();

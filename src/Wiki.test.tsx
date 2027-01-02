@@ -4,12 +4,16 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed, Running } from "./api";
 import type { Case } from "./caseApi";
+import { bareOf } from "./lib/cases";
+import { keyOf } from "./lib/wiki";
 import { passed, testCase } from "./testCases";
 import { plan, step } from "./testPlan";
+import { goBack } from "./testWays";
 import { action, page, section } from "./testWiki";
+import { WayBack } from "./useBack";
 import { Wiki } from "./Wiki";
-import type { Only } from "./WikiList";
 import type { Page } from "./wikiApi";
+import { type WikiLook, WikiPage } from "./WikiPage";
 
 const app = vi.hoisted(() => ({ runInApp: vi.fn(), takeMeTo: vi.fn() }));
 vi.mock("./api", () => app);
@@ -45,13 +49,24 @@ const onCase = vi.fn();
 function show({ open = "", pages = [ANA, MILL, OLD], running = [], notes = [], cases = [] }: { open?: string; pages?: Page[]; running?: Running[]; notes?: Listed[]; cases?: Case[] } = {}) {
   function Shown() {
     const [on, setOn] = useState(open);
-    const [only, setOnly] = useState<Only | null>(null);
-    return <Wiki pages={pages} open={on} mixed={false} running={running} change={change} onOpen={setOn} notes={notes} plans={[]} onNote={onNote} onPlan={onPlan} cases={cases} onCase={onCase} only={only} onOnly={setOnly} />;
+    const [look, onLook] = useState<WikiLook>({ only: null, said: "" });
+    const one = pages.find((it) => keyOf(it) === on);
+    const onOpen = (it: Page) => setOn(keyOf(it));
+    return (
+      <WayBack value={one ? { to: "Wiki", onBack: () => setOn("") } : null}>
+        {one ? (
+          <Wiki key={on} page={one} pages={pages} running={running} change={change} onOpen={onOpen} notes={notes} plans={[]} onNote={onNote} onPlan={onPlan} cases={cases} onCase={onCase} />
+        ) : (
+          <WikiPage pages={pages} bare={bareOf(pages, cases)} mixed={false} look={look} onLook={onLook} onOpen={onOpen} />
+        )}
+      </WayBack>
+    );
   }
   render(<Shown />);
   return userEvent.setup();
 }
-const list = () => within(screen.getByRole("navigation", { name: "Pages" }));
+const list = () => within(screen.getByRole("main"));
+const rows = () => [...document.querySelectorAll<HTMLElement>(".page-row")].map((it) => it.title);
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 beforeEach(() => {
@@ -62,9 +77,10 @@ afterEach(cleanup);
 describe("a project's wiki", () => {
   it("begins with what's new, finds a page while you type, and goes on by its links", async () => {
     const user = show();
-    expect(title()).toBe("New or changed");
+    expect([...document.querySelectorAll(".page-cards strong")].map((it) => it.textContent)).toEqual(["Ana"]);
+    expect(rows()).toEqual(["Ana", "The mill"]);
     await user.keyboard("/turns");
-    expect(list().getAllByRole("button").map((it) => it.title).filter(Boolean)).toEqual(["The mill"]);
+    expect(rows()).toEqual(["The mill"]);
     await user.keyboard("{Enter}");
     expect(title()).toBe("The mill");
     expect(api.pageInNotebook).toHaveBeenLastCalledWith({ project: "Lantern", name: "mill" });
@@ -73,15 +89,17 @@ describe("a project's wiki", () => {
     expect(title()).toBe("Ana");
     expect(api.openPage).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: "The mill" })).toBeTruthy();
+    // What you typed is still there.
+    await goBack(user);
+    expect(rows()).toEqual(["The mill"]);
   });
 
   it("shows only the dead ends, and keeps what was taken out apart", async () => {
     const user = show();
     await user.click(list().getByRole("button", { name: /^Dead ends/ }));
-    expect(list().queryByTitle("The mill")).toBeNull();
-    expect(list().getByTitle("Ana")).toBeTruthy();
+    expect(rows()).toEqual(["Ana"]);
     await user.click(list().getByRole("button", { name: /^Dead ends/ }));
-    expect(list().queryByTitle("The shed")).toBeNull();
+    expect(rows()).toEqual(["Ana", "The mill"]);
     await user.click(list().getByRole("button", { name: /^Taken out/ }));
     await user.click(list().getByTitle("The shed"));
     await user.click(screen.getByRole("button", { name: "Put it back" }));
@@ -159,9 +177,9 @@ describe("a page", () => {
     expect(onPlan).toHaveBeenCalledWith(made);
     await user.click(its.getByRole("button", { name: /^Light the mill/ }));
     expect(onCase).toHaveBeenCalledWith(lamp);
+    await goBack(user);
     await user.click(screen.getByRole("button", { name: /^No test cases/ }));
-    expect(list().getByTitle("Ana")).toBeTruthy();
-    expect(list().queryByTitle("The mill")).toBeNull();
+    expect(rows()).toEqual(["Ana"]);
     await user.click(list().getByTitle("Ana"));
     expect(screen.getByText("None yet. Claude writes them when you ask.")).toBeTruthy();
   });

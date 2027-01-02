@@ -1,0 +1,191 @@
+/* One note: the pictures, what you said, and what to do next. The words take what's left and only they scroll, so nothing
+   moves from note to note. */
+.one-note {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 14px 14px 2px;
+}
+
+.one-note > * {
+  flex: none;
+}
+
+.one-note > .body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 24px 14px;
+  background: var(--bg-panel);
+}
+
+/* A note without a picture, and the end of a round. */
+.one-note > .body:first-child {
+  padding-top: 18px;
+  border-radius: 6px 6px 0 0;
+}
+
+.answer {
+  padding: 12px 22px 16px;
+  background: var(--bg-panel);
+  border-radius: 0 0 6px 6px;
+}
+
+.answer .actions,
+.answer .words-box textarea {
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+
+.answer .words-box .actions {
+  margin-top: 10px;
+}
+
+.one-note .side {
+  width: 100%;
+  max-height: max(110px, 100vh - 390px);
+}
+
+.one-note .pair.alone .side {
+  max-height: max(110px, 100vh - 340px);
+}
+
+.one-note > .shot {
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+}
+
+.one-note > .shot :is(img, video) {
+  max-height: max(110px, 100vh - 350px);
+}
+
+/* While you choose its labels, they need the room more. */
+.one-note:has(.choose) > .shot :is(img, video),
+.one-note:has(.choose) .pair .side {
+  max-height: max(110px, 100vh - 560px);
+}
+
+/* What to do before the fix shows, in one line if there's room. */
+.do-first ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.do-first li {
+  display: flex;
+  /* The number stands on the same line as the words. */
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 11px 3px 9px;
+  overflow-wrap: anywhere;
+  background: var(--bg-raised);
+  border-radius: 4px;
+}
+
+.do-first li::before {
+  counter-increment: step;
+  content: counter(step);
+  font: 500 12.6px/1 var(--font);
+  color: var(--accent);
+}
+
+.body .do-first p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.do-first code {
+  color: var(--accent);
+}
+
+.do-first button {
+  height: 28px;
+  padding: 0 6px;
+}
+
+.note-details {
+  margin-top: 14px;
+}
+
+.note-details > .quiet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  /* Its words are under the note's, and not its edge. */
+  margin-left: -11px;
+  padding: 0 12px 0 11px;
+  color: var(--text-muted);
+}
+
+.note-details > .quiet span {
+  text-box: trim-both cap alphabetic;
+}
+
+.note-details > :is(.frames, .tags) {
+  margin-top: 10px;
+}
+
+.body .note-details .frames img {
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+.note-details > small {
+  display: block;
+  margin-top: 14px;
+}
+
+.note-details .details {
+  margin-top: 14px;
+}
+
+/* Beside the buttons, in room that's there anyway. */
+.done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 10px;
+}
+
+.done span {
+  overflow: hidden;
+  margin-right: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.done b {
+  font-weight: 500;
+}
+
+.done button {
+  flex: none;
+  height: 32px;
+  color: var(--accent);
+  background: transparent;
+}
+
+/* A low window: the words need the room more. */
+@media (max-height: 640px) {
+  .one-note .side {
+    max-height: max(110px, 100vh - 345px);
+  }
+
+  .one-note .none .dots {
+    display: none;
+  }
+}

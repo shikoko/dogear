@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Plan, Step } from "../src/planApi";
 import { part } from "../src/testPlan";
+import { openPlan } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -31,7 +32,7 @@ async function openBox(page: Page, plan: Plan, rest: Partial<typeof NOTE_BOX> = 
 }
 async function openNotebook(page: Page, plan: Plan) {
   await openPage(page, { label: "notebook", overview: { ...OVERVIEW, running }, notes: NOTES, plans: [plan] });
-  await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).click();
+  await openPlan(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(rate.text);
 }
 /** What there is on each line of the small box: its words, its commands, and its pictures as a star. */

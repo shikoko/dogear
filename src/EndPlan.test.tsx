@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Plan } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { plan } from "./testPlan";
+import { more } from "./testWays";
 
 const api = vi.hoisted(() => ({ answerStep: vi.fn(), endPlan: vi.fn(), goToStep: vi.fn(), planResults: vi.fn(), toldResults: vi.fn() }));
 vi.mock("./planApi", () => api);
@@ -56,14 +57,15 @@ afterEach(() => {
 it("ends a plan with steps left, and goes on with it", async () => {
   const user = open({ answers: answers(false, ["Build it"]), on: "Tell Claude" });
   expect(button("Go to part 2")).toBeNull();
-  await press(user, "End plan");
+  await more(user, "End plan");
   expect(api.endPlan).toHaveBeenCalledWith(expect.anything(), true);
   await waitFor(() => expect(title()).toBe("You ended this plan"));
   expect(tile("Not tested")).toBe("4");
   expect(button(/^Copy results so far/)).toBeNull();
-  await press(user, "Go on with it");
+  await more(user, "Go on with it");
   expect(api.endPlan).toHaveBeenLastCalledWith(expect.anything(), false);
   await waitFor(() => expect(title()).toBe("Tell Claude"));
+  await press(user, "More");
   expect(button("End plan")).toBeTruthy();
 });
 
@@ -86,8 +88,8 @@ it("goes to the next part once this one is over", async () => {
   expect(onNext).toHaveBeenCalledTimes(1);
 });
 
-it("has nothing to end once Claude has the results", () => {
-  open({ answers: answers(true), on: "" });
+it("has nothing to end once Claude has the results", async () => {
+  await press(open({ answers: answers(true), on: "" }), "More");
   expect(screen.getByText("Claude has the results.")).toBeTruthy();
   expect(button("Go to part 2")).toBeTruthy();
   expect(button("End plan")).toBeNull();
@@ -114,10 +116,11 @@ it("goes on by itself once the results are copied, and not before", async () => 
 it("stays after you ended the plan, so that you can take it back", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const user = open({ answers: answers(true, ["Build it"]), on: "Tell Claude" });
-  await press(user, "End plan");
+  await more(user, "End plan");
   await waitFor(() => expect(title()).toBe("You ended this plan"));
   await wait(20_000);
   expect(onNext).not.toHaveBeenCalled();
+  await press(user, "More");
   expect(button("Go on with it")).toBeTruthy();
 });
 

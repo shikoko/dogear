@@ -8,6 +8,7 @@ import type { Answer, Plan, Step } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { StepBox } from "./StepBox";
 import { noteSteps, plan, sentAnswers, step } from "./testPlan";
+import { allSteps } from "./testWays";
 
 const api = vi.hoisted(() => ({ answerStep: vi.fn(), wrongAtStep: vi.fn(), goToStep: vi.fn(), writeOnStep: vi.fn(), planResults: vi.fn(), toldResults: vi.fn() }));
 vi.mock("./planApi", () => api);
@@ -101,13 +102,16 @@ const isAt = (words: string) => waitFor(() => expect(document.querySelector(".it
 describe("in the notebook", () => {
   it("is one step, and one press says that all of its notes are fixed", async () => {
     const user = openPage();
+    await allSteps(user);
     expect(document.querySelectorAll(".row")).toHaveLength(2);
     expect(within(button(WALK)).getByText("3 notes")).toBeTruthy();
+    await user.keyboard("{Escape}");
     expect(screen.getByRole("heading", { name: /^Are your 3 notes fixed\?/ })).toBeTruthy();
     expect(its().map(([, words]) => words)).toEqual(NOTES.map((it) => it.note.text));
     await user.click(button("All fixed"));
     expect(sent()).toEqual([[["bench", "lamp", "door"].map(at), { verdict: "done" }, true]]);
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Look around"));
+    await allSteps(user);
     expect(button(`Done: ${WALK}`)).toBeTruthy();
   });
 
@@ -122,10 +126,12 @@ describe("in the notebook", () => {
     await isAt("The bench blocks the door");
     expect(its()[1]).toEqual(["Still wrong", "The lamp shines through the wallIt's still bright"]);
     // The step is still open, because two of its notes are.
-    expect(button(WALK)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(WALK);
     await user.click(button("The rest is fixed"));
     expect(sent()).toEqual([[[at("bench"), at("door")], { verdict: "done" }, true]]);
-    expect(await screen.findByRole("button", { name: `Wrong: ${WALK}` })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Look around"));
+    await allSteps(user);
+    expect(button(`Wrong: ${WALK}`)).toBeTruthy();
   });
 
   it("takes back what's wrong with one, or the tick of the others", async () => {
@@ -141,6 +147,7 @@ describe("in the notebook", () => {
 
   it("is ticked in the list for all of its notes", async () => {
     const user = openPage({ on: "Look around" });
+    await allSteps(user);
     await user.click(button(`Tick: ${WALK}`));
     expect(sent()).toEqual([[["bench", "lamp", "door"].map(at), { verdict: "done" }, false]]);
     await user.click(button(`Tick: ${WALK}`));
@@ -150,6 +157,7 @@ describe("in the notebook", () => {
   it("opens at the note that has to be tested again", async () => {
     const answers = { [at("bench")]: { verdict: "done" }, [at("door")]: { verdict: "done" } } as const;
     const user = openPage({ on: "Look around", answers, before: { [at("lamp")]: { verdict: "wrong" } } });
+    await allSteps(user);
     await user.click(button(`Test again: ${WALK}`));
     await isAt("The lamp shines through the wall");
     expect(its().map(([state]) => state)).toEqual(["Fixed", "Test again", "Fixed"]);

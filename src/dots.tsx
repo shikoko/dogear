@@ -229,6 +229,12 @@ export const WarningDots = () => (
   <Dots rows={["   #   ", "  ###  ", "  # #  ", " ## ## ", " ## ## ", "#######", "### ###"]} size={13 / 7} />
 );
 
+/** What's behind it is seldom needed. */
+/** Lines under one another: a list of all of it. */
+export const ListDots = () => <Dots rows={litOnly(PLAN_LIGHTS)} size={13 / 7} />;
+
+export const MoreDots = () => <Dots rows={["## ## ##", "## ## ##"]} size={13 / 7} />;
+
 export const UpDots = () => <Dots rows={["   #   ", "  ###  ", " ## ## ", "##   ##"]} size={13 / 7} />;
 
 export const DownDots = () => <Dots rows={["##   ##", " ## ## ", "  ###  ", "   #   "]} size={13 / 7} />;

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Listed } from "../src/api";
 import type { Plan, Step } from "../src/planApi";
+import { allSteps, goBack, openPlan } from "./going";
 import { NOTES, NOTE_BOX, OVERVIEW, PLAN } from "./made-up";
 import { menu, part } from "../src/testPlan";
 import { cutOff, openPage } from "./stand-in";
@@ -26,22 +27,24 @@ const notes: Listed[] = NOTES.map((it) => ({ ...it, project: PLAN.project, note:
 /** The note you're at, of the ones that a step checks. */
 const at = (page: Page) => page.locator(".its-note[aria-current=true]");
 
-async function openPlan(page: Page, shown = plan) {
+async function open(page: Page, shown = plan) {
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes, plans: [shown] });
-  await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
+  await openPlan(page);
 }
 
 for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) {
   test(`a step's menu and its notes fit at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await openPlan(page);
+    await open(page);
     await expect(page.locator(".menu-path li")).toHaveCount(5);
     const inside = () => page.locator(".plan .open .body").evaluate((it) => it.scrollWidth - it.clientWidth);
     expect(await inside()).toBe(0);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Are your 2 notes fixed?" })).toBeVisible();
-    // It's in the list once.
+    // It's with the others once.
+    await allSteps(page);
     await expect(page.locator(".row")).toHaveCount(2);
+    await goBack(page);
     expect(await inside()).toBe(0);
     expect(await cutOff(page)).toEqual([]);
     await page.keyboard.press("ArrowDown");
@@ -62,7 +65,7 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
 test("a step still says which note it checked once that's deleted", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 480 });
   const steps = [walk(1, "2026-11-20 184210 donaudampfschifffahrtsgesellschaftskapitan-cant"), walk(2, "2")];
-  await openPlan(page, { ...plan, on: "walk 1", sections: [{ name: "The square", about: "", steps }], answers: { "walk 1": { verdict: "done" } } });
+  await open(page, { ...plan, on: "walk 1", sections: [{ name: "The square", about: "", steps }], answers: { "walk 1": { verdict: "done" } } });
   const step = page.locator(".note-at-step");
   await expect(step).toContainText("Donaudampfschifffahrtsgesellschaftskapitan cant");
   await expect(step).toContainText("This note is deleted.");
@@ -128,7 +131,7 @@ test("each command is under its words in the notebook, and beside them in the sm
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const box = async (name: string) => (await page.locator(name).filter({ hasText: /moon full/i }).last().boundingBox())!;
   await page.setViewportSize({ width: 760, height: 480 });
-  await openPlan(page, wells);
+  await open(page, wells);
   await expect(page.locator(".step-parts > li")).toHaveCount(4);
   expect(await cutOff(page)).toEqual([]);
   const [words, command] = [await box(".do p"), await box(".do .command")];

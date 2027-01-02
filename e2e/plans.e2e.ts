@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Listed } from "../src/api";
+import { allSteps, goBack, goTo, inMenu, more, openPlan, openStep, plan as row, rows, top } from "./going";
 import { NOTES, NOTE_BOX, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -10,14 +11,14 @@ const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const last = async (page: Page, name: string) => (await sent(page)).filter(([command]) => command === name).at(-1)?.[1];
 const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
-async function openPlan(page: Page, answers: Parameters<typeof openPage>[1] = notebook) {
+async function open(page: Page, answers: Parameters<typeof openPage>[1] = notebook) {
   await openPage(page, answers);
-  await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
+  await openPlan(page);
 }
 
 test("a plan is tested from the first step to the results", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await openPlan(page);
+  await open(page);
   await expect(page.getByText("What you said last time, in 0.4.11")).toBeVisible();
   await expect(page.getByText("This plan is for 0.4.12, and you're running 0.4.11.")).toBeVisible();
   await page.getByRole("button", { name: "Copy npm run game" }).click();
@@ -26,7 +27,7 @@ test("a plan is tested from the first step to the results", async ({ page, conte
 
   await expect(title(page)).toHaveText("Tell me it's done, so I can read the copy's report");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Copied. Paste it to Claude")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Copied/ })).toBeVisible();
   expect(await copied(page)).toBe("How it went");
   await page.keyboard.press("g");
 
@@ -52,6 +53,7 @@ test("a plan is tested from the first step to the results", async ({ page, conte
 
 test("a pasted plan shows up", async ({ page }) => {
   await openPage(page, notebook);
+  await goTo(page, "Test plans");
   await page.getByRole("button", { name: "Add a plan" }).click();
   await page.getByLabel("The plan", { exact: true }).fill("1. Walk in the rain");
   await page.getByLabel("Project").selectOption("Lantern");
@@ -65,7 +67,7 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
     await page.setViewportSize({ width, height });
     const fix: Partial<Listed["note"]> = { status: "check", fix: "Added a lamp by the well.", fixPicture: "fix.png" };
     const notes = NOTES.map((it) => (it.id === "1" ? { ...it, note: { ...it.note, ...fix } } : it));
-    await openPlan(page, { ...notebook, notes });
+    await open(page, { ...notebook, notes });
     const actions = page.locator(".answer .actions");
     // In the smallest window, two long buttons take two lines.
     const place = async () => {
@@ -73,16 +75,28 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
       return box && (width < 800 ? box.y + box.height : box.y);
     };
     const before = await place();
-    for (const name of [/^Test again/, /^Stop/, /^The lamps come on/, /^Too dark by the well/, /^Question/]) {
-      await page.locator(".list").getByRole("button", { name }).first().click();
-      await expect(page.locator(".step[aria-current=true]")).toHaveAccessibleName(name);
+    for (const [name, words] of [
+      [/^Test again/, "Pull and build"],
+      [/^Stop/, "Tell me it's done"],
+      [/^The lamps come on/, "The lamps come on"],
+      [/^Too dark by the well/, "Too dark by the well"],
+      [/^Question/, "Is the rain too heavy"],
+    ] as const) {
+      await openStep(page, name);
+      await expect(title(page)).toContainText(words);
       expect(await cutOff(page)).toEqual([]);
       expect(await actions.evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
       expect(await place()).toBe(before);
     }
-    await page.getByRole("button", { name: /^A new garden/ }).last().click();
-    await expect(page.locator(".plan-bar b").first()).toHaveText(older.title);
-    await expect(page.locator(".plan-bar code")).toHaveText(older.branch);
+    await allSteps(page);
+    expect(await cutOff(page)).toEqual([]);
+    await openPlan(page, /^A new garden/);
+    await expect(top(page)).toContainText(older.title);
+    await allSteps(page);
+    await expect(page.locator(".facts code")).toHaveText(older.branch);
+    expect(await cutOff(page)).toEqual([]);
+    await goTo(page, "Test plans");
+    expect(await cutOff(page)).toEqual([]);
     await page.getByRole("button", { name: "Add a plan" }).click();
     expect(await cutOff(page)).toEqual([]);
   });
@@ -100,12 +114,10 @@ function longPlan(branch: string) {
 }
 
 for (const width of [760, 1100]) {
-  test(`a plan with 94 steps has room for its branch, and its marks light up at ${width}`, async ({ page }) => {
+  test(`a plan with 94 steps has room for its name, and its marks light up at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
-    await openPlan(page, { ...notebook, plans: [longPlan("feature/rainy-evenings")] });
-    for (const part of [".plan-bar b", ".plan-bar code", ".plan-bar small"]) {
-      expect(await page.locator(part).evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
-    }
+    await open(page, { ...notebook, plans: [longPlan("feature/rainy-evenings")] });
+    expect(await top(page).locator("b").first().evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
     const marks = page.locator(".lights u");
     await expect(marks).toHaveCount(94);
     const paint = () => marks.nth(93).evaluate((it) => getComputedStyle(it, "::before").boxShadow);
@@ -145,7 +157,7 @@ test("the small box goes from step to step, and ties a note to one", async ({ pa
 });
 
 for (const [width, height] of [[760, 480], [1100, 740]] as const) {
-  test(`all five parts of a round are in the sidebar at ${width} x ${height}`, async ({ page }) => {
+  test(`all five parts of a series are in the list at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const parts = [1, 2, 3, 4, 5].map((number) => ({
       ...structuredClone(PLAN),
@@ -155,22 +167,23 @@ for (const [width, height] of [[760, 480], [1100, 740]] as const) {
     }));
     const answers = Object.fromEntries(older.sections.flatMap((it) => it.steps).map((step) => [step.key, { verdict: "done" as const, told: true }]));
     await openPage(page, { ...notebook, plans: [...parts, { ...older, title: "The bag", on: "", answers }] });
-    const sidebar = page.getByRole("navigation");
-    const plans = sidebar.getByRole("button", { name: /^\d\. Rainy evenings/ });
+    await goTo(page, "Test plans");
+    const plans = row(page, /^\d\. Rainy evenings/);
     await expect(plans).toHaveText([1, 2, 3, 4, 5].map((number) => new RegExp(`^\\s*${number}\\. Rainy`)));
+    expect(await cutOff(page)).toEqual([]);
     // The small box shows the one you open, too.
     await plans.first().click();
-    await expect(plans.first()).toHaveAttribute("aria-pressed", "true");
+    await expect(top(page)).toContainText("1. Rainy evenings by the well, part 1 of 5");
     await expect.poll(() => last(page, "go_to_step")).toMatchObject({ name: "part-1" });
     expect(await cutOff(page)).toEqual([]);
 
-    await expect(sidebar.getByRole("button", { name: /^The bag/ })).toBeHidden();
-    await sidebar.getByRole("button", { name: /^Finished/ }).click();
-    await sidebar.getByRole("button", { name: /^The bag/ }).click();
+    await goBack(page);
+    await expect(row(page, /^The bag/)).toBeHidden();
+    await row(page, /^Finished/).click();
+    await row(page, /^The bag/).click();
     await expect(title(page)).toHaveText("That's the whole plan");
-    // The notes are still there, under all of them.
-    await sidebar.getByRole("button", { name: /^All \d/ }).click();
-    await expect(page.locator(".card").first()).toBeVisible();
+    await goTo(page, "Notes");
+    await expect(rows(page).first()).toBeVisible();
   });
 }
 
@@ -179,25 +192,26 @@ for (const [width, height] of [[760, 480], [1100, 740]] as const) {
     await page.setViewportSize({ width, height });
     const parts = [1, 2].map((number) => ({ ...structuredClone(PLAN), name: `part-${number}`, title: `Part ${number}: Rain`, part: { number, of: 2 } }));
     await openPage(page, { ...notebook, plans: parts });
-    const sidebar = page.getByRole("navigation");
-    await sidebar.getByRole("button", { name: /^Part 1/ }).click();
-    await page.getByRole("button", { name: "End plan" }).click();
+    await openPlan(page, /^Part 1/);
+    await more(page, "End plan");
     expect(await last(page, "end_plan")).toEqual({ project: "Lantern", name: "part-1", end: true });
     await expect(title(page)).toHaveText("You ended this plan");
-    await expect(page.getByRole("button", { name: "Go on with it" })).toBeVisible();
     expect(await cutOff(page)).toEqual([]);
     const actions = page.locator(".over .actions");
     expect(await actions.evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
 
     await page.getByRole("button", { name: "Go to part 2" }).click();
-    await expect(sidebar.getByRole("button", { name: /^Part 2/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(top(page)).toContainText("Part 2: Rain");
     // It's under Finished once you've left it, and can go on from there.
-    await expect(sidebar.getByRole("button", { name: /^Part 1/ })).toBeHidden();
-    await sidebar.getByRole("button", { name: /^Finished/ }).click();
-    await sidebar.getByRole("button", { name: /^Part 1/ }).click();
-    await page.getByRole("button", { name: "Go on with it" }).click();
-    await expect(page.getByRole("button", { name: "End plan" })).toBeVisible();
-    await expect(sidebar.getByRole("button", { name: /^Finished/ })).toBeHidden();
+    await goTo(page, "Test plans");
+    await expect(row(page, /^Part 1/)).toBeHidden();
+    await row(page, /^Finished/).click();
+    await row(page, /^Part 1/).click();
+    await more(page, "Go on with it");
+    await expect(title(page)).not.toHaveText("You ended this plan");
+    await goBack(page);
+    await expect(row(page, /^Part 1/)).toBeVisible();
+    await expect(row(page, /^Finished/)).toBeHidden();
   });
 }
 
@@ -244,7 +258,6 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1100
     }));
     const last = first.sections.at(-1)!.steps[0].key;
     await openPage(page, { ...notebook, plans: [first, second] });
-    const sidebar = page.getByRole("navigation");
     const fits = async () => {
       expect(await cutOff(page)).toEqual([]);
       expect(await page.locator(".home").evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
@@ -252,7 +265,7 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1100
       expect(words!.y).toBeGreaterThanOrEqual(big!.y);
       expect(words!.y + words!.height).toBeLessThanOrEqual(big!.y + big!.height);
     };
-    await sidebar.getByRole("button", { name: /^1\. Rainy/ }).click();
+    await openPlan(page, /^1\. Rainy/);
     await expect(title(page)).toHaveText(`1. ${first.title}`);
     await expect(page.locator(".over p").first()).toHaveText(ABOUT);
     await fits();
@@ -286,7 +299,7 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1100
     await isClear(page);
     await page.clock.runFor(6000);
     await expect(title(page)).toHaveText(`2. ${second.title}`);
-    await expect(sidebar.getByRole("button", { name: /^2\. Rainy/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(inMenu(page, "Test plans")).toHaveAttribute("aria-pressed", "true");
   });
 }
 
@@ -332,14 +345,14 @@ test("the small box goes on to the next plan from the end of one", async ({ page
   expect(await last(page, "go_on_in_box")).toEqual({ project: "Lantern", name: "well" });
 });
 
-for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1060, 740, false], [1076, 700, true], [1100, 740, true], [1573, 1072, true], [1920, 1080, true]] as const) {
+for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1060, 740, true], [1076, 700, true], [1100, 740, true], [1573, 1072, true], [1920, 1080, true]] as const) {
   test(`a plan without a picture has one in lights, or else the dog, at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const steps = Array.from({ length: 13 }, (_, at) => step(`Look at lamp ${at + 1}`));
     const shown = { ...structuredClone(PLAN), begun: false, before: {}, sections: [{ name: "", about: `${ABOUT} ${ABOUT}`, steps: [] }, { name: "The lamps", about: "", steps }], on: steps[0]!.key };
     const well = { ...NOTES[0]!, project: PLAN.project, id: "well", note: { ...NOTES[0]!.note, picture: "picture.png" } };
 
-    await openPlan(page, { ...notebook, notes: [well], plans: [shown] });
+    await open(page, { ...notebook, notes: [well], plans: [shown] });
     await expect(page.locator(".in-lights.lit canvas")).toBeVisible();
     // It goes on to the edges, also after the window gets another size.
     const missing = () =>
@@ -355,7 +368,7 @@ for (const [width, height, dog] of [[760, 480, false], [1100, 480, false], [1060
 
     const other = await page.context().newPage();
     await other.setViewportSize({ width, height });
-    await openPlan(other, { ...notebook, notes: [], plans: [shown] });
+    await open(other, { ...notebook, notes: [], plans: [shown] });
     await expect(other.locator(".wall.shows-plan")).toHaveCount(1);
     await expect(other.locator(".beside")).toBeVisible({ visible: dog });
     expect(await cutOff(other)).toEqual([]);

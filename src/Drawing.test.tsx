@@ -6,6 +6,7 @@ import { NoteBox } from "./NoteBox";
 import { BeforeAfter } from "./BeforeAfter";
 import { Pictures } from "./Pictures";
 import { NO_WIKI } from "./testWiki";
+import { useShot } from "./useShot";
 
 const api = vi.hoisted(() => ({
   noteBox: vi.fn(),
@@ -183,10 +184,11 @@ describe("drawing on the picture", () => {
 describe("a picture you drew on", () => {
   const note = { picture: "picture.png", markedPicture: "marked.png", clip: "", frames: [], fixPicture: "" };
   const listed = { folder: "/n", note } as unknown as Listed;
+  const Shown = () => <Pictures listed={listed} shot={useShot()} />;
   const shown = () => screen.getByAltText<HTMLImageElement>("The window when you made this note").src;
 
   it.each([
-    ["the open note", () => <Pictures listed={listed} />],
+    ["the open note", () => <Shown />],
     ["Before and After", () => <BeforeAfter listed={listed} />],
   ])("shows the drawing in %s, and the clean picture if you ask", async (_, show) => {
     render(show());

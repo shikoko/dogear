@@ -1,0 +1,37 @@
+/* Every test plan, in the rows that a round has for its plans (rounds.css). */
+.plans-page li {
+  min-height: 56px;
+}
+
+.plans-page li > button {
+  align-items: center;
+}
+
+.plans-page li > button > .dots {
+  flex: none;
+}
+
+.plans-page li > button small {
+  flex: none;
+  font: 400 14px/20px var(--font);
+  color: var(--text-muted);
+}
+
+.plans-page li > button small.to-see {
+  color: var(--accent);
+}
+
+/* One light for a plan, and not for a step. */
+.for-plans {
+  --wide: 22px;
+  --sections: 3px;
+}
+
+.plans-page .archive ol {
+  margin-bottom: 2px;
+  padding: 0;
+}
+
+.plans-page .archive li {
+  min-height: 48px;
+}

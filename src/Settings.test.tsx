@@ -102,8 +102,9 @@ describe("settings", () => {
   it("has a sidebar of its own, with a way back to where you were", async () => {
     render(<Notebook />);
     const sidebar = () => screen.findByRole("navigation", { name: "Notebook" });
-    const adding = async () => within(await sidebar()).getByRole("button", { name: "Add a plan" });
-    await userEvent.click(await adding());
+    const place = async () => within(await sidebar()).getByRole("button", { name: /^Test plans/ });
+    await userEvent.click(await place());
+    await userEvent.click(screen.getByRole("button", { name: "Add a plan" }));
     const before = screen.getByRole("main").className;
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
@@ -115,7 +116,7 @@ describe("settings", () => {
     }
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("main").className).toBe(before);
-    expect((await adding()).getAttribute("aria-pressed")).toBe("true");
+    expect((await place()).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("says in the sidebar how each page is", async () => {

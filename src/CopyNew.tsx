@@ -18,7 +18,8 @@ interface Props {
   onCopy: (notes: Listed[]) => void;
 }
 
-/** Copies every new note at once, for one Claude. Each project has its own button, as a Claude works on one project. */
+/** Copies every new note at once, for one Claude. Each project has its own button, as a Claude works on one project,
+    and only the first one is yellow. */
 export function CopyNew({ notes, copied, onCopy }: Props) {
   const nameOf = useNameOf();
   const projects = newByProject(notes);
@@ -31,10 +32,10 @@ export function CopyNew({ notes, copied, onCopy }: Props) {
           {copied.count === 1 ? "it" : "them"} to Claude{projects.length > 0 && " before you copy more"}.
         </p>
       )}
-      {projects.map(([project, together]) => (
+      {projects.map(([project, together], i) => (
         <button
           type="button"
-          className="pixel accent"
+          className={i === 0 ? "pixel accent" : "pixel"}
           key={project}
           title={`Copy the new notes from ${nameOf(project)}, to paste to Claude`}
           // After the first click of a double click, the next project's button can be here.

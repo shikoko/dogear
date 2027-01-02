@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Shape } from "./DrawOn";
 import { onShortcut } from "./api";
 import type { Listed } from "./api";
+import { Crumb } from "./Crumb";
 import { PartDots } from "./dots";
 import { FilmAnswer } from "./FilmAnswer";
 import { answerFilm, deleteFilm, type Film, type FilmAnswer as Answer, noteOnFilm, openFilmFolder } from "./filmApi";
@@ -16,10 +17,10 @@ import type { Mark } from "./lib/marks";
 import { keyOf } from "./lib/notes";
 import { FilmVersions } from "./FilmVersions";
 import { BinIcon, FolderIcon } from "./icons";
+import { More } from "./More";
 import { useFilm } from "./useFilm";
 import { useKeys } from "./useKeys";
-import "./styles/page-top.css";
-import "./styles/checking.css";
+import "./styles/one-note.css";
 import "./styles/before-after.css";
 import "./styles/open-note.css";
 import "./styles/draw.css";
@@ -156,74 +157,81 @@ export function FilmPage({ film, notes, next, onNext, from, change, onNote }: Pr
     return () => void listening.then((stop) => stop());
   }, []);
 
+  const more = (
+    <More>
+      <button type="button" onClick={() => void change(openFilmFolder(film))}>
+        <FolderIcon /> Open its folder
+      </button>
+      <button type="button" onClick={() => void change(deleteFilm(film))}>
+        <BinIcon /> Move to the Recycle Bin
+      </button>
+    </More>
+  );
   if (!version) {
     return (
-      <main className="open">
-        <div className="body">
-          <h1>This film can&apos;t be read</h1>
-          <p role="alert">{film.unreadable}</p>
-        </div>
-      </main>
+      <>
+        <Crumb>{more}</Crumb>
+        <main className="open">
+          <div className="body">
+            <h1>This film can&apos;t be read</h1>
+            <p role="alert">{film.unreadable}</p>
+          </div>
+        </main>
+      </>
     );
   }
   return (
-    <main className={showing.length > 1 ? "film-page two" : "film-page"}>
-      <header className="page-top">
-        <h1 title={film.title}>{film.title}</h1>
+    <>
+      <Crumb title={<h1 title={film.title}>{film.title}</h1>}>
         <FilmVersions count={film.versions.length} number={number} beside={!!beside} onNumber={choose} onBeside={(is) => setBeside(is ? number - 1 : null)} disabled={!!writing} />
-        <span className="its-files">
-          <button type="button" className="quiet" title="Open its folder" aria-label="Open its folder" onClick={() => void change(openFilmFolder(film))}>
-            <FolderIcon />
-          </button>
-          <button type="button" className="quiet" title="Move to the Recycle Bin" aria-label="Move to the Recycle Bin" onClick={() => void change(deleteFilm(film))}>
-            <BinIcon />
-          </button>
-        </span>
-      </header>
-      {version.look && (
-        <p className="look">
-          <PartDots kind="see" small /> <span>{version.look}</span>
-        </p>
-      )}
-      <FilmStage
-        film={film}
-        versions={showing}
-        player={player}
-        marksOn={marksOn}
-        shape={shape}
-        writing={writing?.version ?? 0}
-        onVideo={(number, video) => void videos.current.set(number, video)}
-        onDrawn={(mark, on) => write({ marks: [mark], on })}
-      />
-      <div className="film-under">
-        {writing ? (
-          <FilmNote
-            {...writing}
-            named={!!beside}
-            shape={shape}
-            onShape={setShape}
-            drawn={writing.marks.length}
-            onUndo={() => setWriting({ ...writing, marks: writing.marks.slice(0, -1) })}
-            onSave={save}
-            onCancel={() => setWriting(null)}
-          />
-        ) : (
-          <>
-            <FilmLine player={player} notes={mine.filter((it) => showing.includes(it.note.film?.version ?? 0))} chosen={chosen} onNote={show} />
-            <FilmControls player={player} />
-            <FilmAnswer
-              answer={answered}
-              noted={noted}
-              next={next}
-              onAnswer={answer}
-              onNote={() => write()}
-              onNext={onNext}
-            />
-          </>
+        {more}
+      </Crumb>
+      <main className={showing.length > 1 ? "film-page two" : "film-page"}>
+        {version.look && (
+          <p className="look">
+            <PartDots kind="see" small /> <span>{version.look}</span>
+          </p>
         )}
-      </div>
-      <FilmCards film={film} notes={mine} number={number} chosen={chosen} onShow={show} onOpen={onNote} />
-    </main>
+        <FilmStage
+          film={film}
+          versions={showing}
+          player={player}
+          marksOn={marksOn}
+          shape={shape}
+          writing={writing?.version ?? 0}
+          onVideo={(number, video) => void videos.current.set(number, video)}
+          onDrawn={(mark, on) => write({ marks: [mark], on })}
+        />
+        <div className="film-under">
+          {writing ? (
+            <FilmNote
+              {...writing}
+              named={!!beside}
+              shape={shape}
+              onShape={setShape}
+              drawn={writing.marks.length}
+              onUndo={() => setWriting({ ...writing, marks: writing.marks.slice(0, -1) })}
+              onSave={save}
+              onCancel={() => setWriting(null)}
+            />
+          ) : (
+            <>
+              <FilmLine player={player} notes={mine.filter((it) => showing.includes(it.note.film?.version ?? 0))} chosen={chosen} onNote={show} />
+              <FilmControls player={player} />
+              <FilmAnswer
+                answer={answered}
+                noted={noted}
+                next={next}
+                onAnswer={answer}
+                onNote={() => write()}
+                onNext={onNext}
+              />
+            </>
+          )}
+        </div>
+        <FilmCards film={film} notes={mine} number={number} chosen={chosen} onShow={show} onOpen={onNote} />
+      </main>
+    </>
   );
 }
 

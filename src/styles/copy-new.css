@@ -1,27 +1,21 @@
-/* Copies all the new notes. It stays in sight above the notes. */
+/* Copies all the new notes, a button for each project. */
 .copy-new {
-  position: sticky;
-  z-index: 1;
-  top: -4px;
-  display: grid;
-  gap: 6px;
-  padding: 4px 0 10px;
-  background: var(--bg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 10px;
+  min-width: 0;
 }
 
 .copy-new p {
-  margin: 0 2px;
-  line-height: 1.35;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--text-secondary);
 }
 
-/* The groups' own space above is for the next group. */
-.copy-new + section h2 {
-  margin-top: 4px;
-}
-
 .copy-new button {
-  justify-content: center;
   min-width: 0;
 }
 

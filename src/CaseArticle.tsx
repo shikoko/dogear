@@ -4,9 +4,11 @@ import { type Case, deleteCase, putCaseBack, testCaseAgain } from "./caseApi";
 import { CaseHistory } from "./CaseHistory";
 import { CaseLabels } from "./CaseLabels";
 import { CaseLabel } from "./CaseState";
-import { BackDots, PlanDots, StepDots } from "./dots";
+import { Crumb } from "./Crumb";
+import { PlanDots, StepDots } from "./dots";
 import { BinIcon } from "./icons";
 import type { CaseWords } from "./lib/caseWords";
+import { More } from "./More";
 import { PageSteps } from "./PageSteps";
 import type { Plan } from "./planApi";
 import { Words } from "./Words";
@@ -24,74 +26,78 @@ interface Props {
   onPlan: (plan: Plan) => void;
   onNote: (note: Listed) => void;
   onTest: () => void;
-  onBack: () => void;
 }
 
 /** A test case: what to do and what to see, where it stands, and every time it was tested. */
-export function CaseArticle({ it, words, running, notes, plans, change, onPlan, onNote, onTest, onBack }: Props) {
-  const back = (
-    <button type="button" className="quiet go-back" onClick={onBack}>
-      <BackDots /> <span className="caps">All test cases</span>
-    </button>
-  );
+export function CaseArticle({ it, words, running, notes, plans, change, onPlan, onNote, onTest }: Props) {
   if (it.unreadable) {
     return (
-      <main className="open case-page">
-        <div className="body">
-          {back}
-          <h1>This test case can&apos;t be read</h1>
-          <p role="alert">{it.unreadable}</p>
-        </div>
-      </main>
+      <>
+        <Crumb />
+        <main className="open case-page">
+          <div className="body">
+            <h1>This test case can&apos;t be read</h1>
+            <p role="alert">{it.unreadable}</p>
+          </div>
+        </main>
+      </>
     );
   }
   return (
-    <main className="open wiki-page case-page">
-      <div className="page-and-beside">
-        <div className="page-beside">
-          <CaseHistory it={it} plans={plans} notes={notes} onPlan={onPlan} onNote={onNote} />
-        </div>
-        <div className="body">
-          {back}
-          <div className="where">
-            <CaseLabel state={it.state} />
+    <>
+      <Crumb>
+        <More>
+          <button type="button" title="With its history" onClick={() => void change(deleteCase(it))}>
+            <BinIcon /> Move to the Recycle Bin
+          </button>
+        </More>
+      </Crumb>
+      <main className="open wiki-page case-page">
+        <div className="page-and-beside">
+          <div className="page-beside">
+            <CaseHistory it={it} plans={plans} notes={notes} onPlan={onPlan} onNote={onNote} />
           </div>
-          <h1 className={it.title.length > 90 ? "long" : undefined}>{it.title}</h1>
-          <CaseLabels it={it} words={words} change={change} />
-          {it.why && (
-            <div className="what-changed">
-              <StepDots kind="again" small />
-              <div>
-                <h2>Test it again</h2>
-                <p>
-                  <Words text={it.why} />
-                </p>
-                {it.marked && (
-                  <button type="button" className="quiet" onClick={() => void change(testCaseAgain(it, ""))}>
-                    <span className="caps">It doesn&apos;t need it</span>
-                  </button>
-                )}
-              </div>
+          <div className="body">
+            <div className="where">
+              <CaseLabel state={it.state} />
             </div>
-          )}
-          {it.text && (
-            <p className="its-text">
-              <Words text={it.text} />
-            </p>
-          )}
-          <section>
-            <h2>Steps</h2>
-            {!it.archived && (
-              <button type="button" className="pixel accent test-this" title="Make a test plan of this, for the version you're running" onClick={onTest}>
-                <PlanDots small /> <span className="caps">Test this</span>
-              </button>
+            <h1 className={it.title.length > 90 ? "long" : undefined}>{it.title}</h1>
+            <CaseLabels it={it} words={words} change={change} />
+            {it.why && (
+              <div className="what-changed">
+                <StepDots kind="again" small />
+                <div>
+                  <h2>Test it again</h2>
+                  <p>
+                    <Words text={it.why} />
+                  </p>
+                  {it.marked && (
+                    <button type="button" className="quiet" onClick={() => void change(testCaseAgain(it, ""))}>
+                      <span className="caps">It doesn&apos;t need it</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
-            <PageSteps project={it.project} parts={[{ name: "", about: "", steps: it.steps }]} running={running} />
-          </section>
-          <Actions it={it} change={change} />
+            {it.text && (
+              <p className="its-text">
+                <Words text={it.text} />
+              </p>
+            )}
+            <section>
+              <h2>Steps</h2>
+              {!it.archived && (
+                <button type="button" className="pixel accent test-this" title="Make a test plan of this, for the version you're running" onClick={onTest}>
+                  <PlanDots small /> <span className="caps">Test this</span>
+                </button>
+              )}
+              <PageSteps project={it.project} parts={[{ name: "", about: "", steps: it.steps }]} running={running} />
+            </section>
+            <Actions it={it} change={change} />
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }
 
@@ -111,6 +117,8 @@ function Actions({ it, change }: Pick<Props, "it" | "change">) {
       </WordsBox>
     );
   }
+  const canMark = !it.archived && !it.why && it.state !== "never";
+  if (!it.archived && !canMark) return null;
   return (
     <div className="actions">
       {it.archived && <span>Claude took this test case out.</span>}
@@ -119,16 +127,11 @@ function Actions({ it, change }: Pick<Props, "it" | "change">) {
           <span className="caps">Put it back</span>
         </button>
       )}
-      {!it.archived && !it.why && it.state !== "never" && (
+      {canMark && (
         <button type="button" className="pixel" title="Say why it has to be tested again" onClick={() => setAsking(true)}>
           <StepDots kind="again" /> <span className="caps">Mark to test again</span>
         </button>
       )}
-      <span className="tail">
-        <button type="button" title="Move it to the Recycle Bin, with its history" aria-label="Move to the Recycle Bin" onClick={() => void change(deleteCase(it))}>
-          <BinIcon />
-        </button>
-      </span>
     </div>
   );
 }

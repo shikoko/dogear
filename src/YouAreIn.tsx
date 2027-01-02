@@ -23,14 +23,14 @@ interface Props {
   /** The project's. */
   plans: Plan[];
   app: AppRule | undefined;
-  /** To its Home, or to a plan. */
-  onHome: () => void;
+  /** To all its plans, or to one. */
+  onPlans: () => void;
   onPlan: (plan: Plan) => void;
 }
 
 /** You've just joined a project. */
-export function YouAreIn({ name, shared, plans, app, onHome, onPlan }: Props) {
-  useKeys({ enter: onHome });
+export function YouAreIn({ name, shared, plans, app, onPlans, onPlan }: Props) {
+  useKeys({ enter: onPlans });
   const next = plans.find(canTest);
   const taken = plans.filter(isTaken);
   const left = shared?.left ?? 0;
@@ -43,7 +43,7 @@ export function YouAreIn({ name, shared, plans, app, onHome, onPlan }: Props) {
         words={`${name} is on this PC now. Everyone in it sees your answers and notes, and you see theirs.`}
       >
         <div className="actions">
-          <button type="button" className="pixel accent" aria-keyshortcuts="Enter" onClick={onHome}>
+          <button type="button" className="pixel accent" aria-keyshortcuts="Enter" onClick={onPlans}>
             <span className="caps">See the test plans</span> <kbd aria-hidden="true">Enter</kbd>
           </button>
         </div>

@@ -1,4 +1,5 @@
 import { By } from "./By";
+import { Crumb } from "./Crumb";
 import { Lights } from "./Lights";
 import { Name } from "./Name";
 import { isWaiting, keyOf, left, nameOf } from "./lib/plans";
@@ -8,7 +9,6 @@ import type { Plan } from "./planApi";
 import { Over, Waits } from "./PlanSigns";
 import { useKeys } from "./useKeys";
 import { MeantFor } from "./WhoTests";
-import "./styles/page-top.css";
 import "./styles/pixel-button.css";
 import "./styles/rounds.css";
 
@@ -41,37 +41,34 @@ export function RoundPage({ round, onPlan }: Props) {
   const steps = stepsIn(round);
   useKeys(next ? { enter: () => onPlan(next) } : null);
   return (
-    <main className="round-page">
-      <header className="page-top">
-        <div>
-          <h1>{round.name}</h1>
-          <p>
-            {doneIn(round)} of {round.plans.length} plans, {steps.done} of {steps.all} steps
-          </p>
-        </div>
+    <>
+      <Crumb title={<h1 title={round.name}>{round.name}</h1>}>
+        <small className="far">
+          {doneIn(round)} of {round.plans.length} plans, {steps.done} of {steps.all} steps
+        </small>
         {next && (
-          <div className="actions">
-            <button type="button" className="pixel accent" title={nameOf(next)} aria-keyshortcuts="Enter" onClick={() => onPlan(next)}>
-              <span className="caps">Go on</span>
-              <kbd aria-hidden="true">Enter</kbd>
-            </button>
-          </div>
+          <button type="button" className="pixel accent" title={nameOf(next)} aria-keyshortcuts="Enter" onClick={() => onPlan(next)}>
+            <span className="caps">Go on</span>
+            <kbd aria-hidden="true">Enter</kbd>
+          </button>
         )}
-      </header>
-      <ol>
-        {round.plans.map((plan) => (
-          <li key={keyOf(plan)} className={[plan === next && "next", isDone(plan) && "over"].filter(Boolean).join(" ")}>
-            <button type="button" title={nameOf(plan)} onClick={() => onPlan(plan)}>
-              <i>{plan.part?.number}</i>
-              <b>{nameOf(plan).replaceAll("`", "")}</b>
-              {isWaiting(plan) && <Waits plan={plan} />}
-              {isDone(plan) && <Over whole={left(plan) === 0} />}
-            </button>
-            {plan.shared && <WhoIsOn plan={plan} />}
-            {!isWaiting(plan) && <Lights plan={plan} on={plan === next ? plan.on : ""} onStep={(step) => onPlan(plan, step)} />}
-          </li>
-        ))}
-      </ol>
-    </main>
+      </Crumb>
+      <main className="round-page">
+        <ol>
+          {round.plans.map((plan) => (
+            <li key={keyOf(plan)} className={[plan === next && "next", isDone(plan) && "over"].filter(Boolean).join(" ")}>
+              <button type="button" title={nameOf(plan)} onClick={() => onPlan(plan)}>
+                <i>{plan.part?.number}</i>
+                <b>{nameOf(plan).replaceAll("`", "")}</b>
+                {isWaiting(plan) && <Waits plan={plan} />}
+                {isDone(plan) && <Over whole={left(plan) === 0} />}
+              </button>
+              {plan.shared && <WhoIsOn plan={plan} />}
+              {!isWaiting(plan) && <Lights plan={plan} on={plan === next ? plan.on : ""} onStep={(step) => onPlan(plan, step)} />}
+            </li>
+          ))}
+        </ol>
+      </main>
+    </>
   );
 }

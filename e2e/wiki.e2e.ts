@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { action, page as pageOf, section } from "../src/testWiki";
+import { goTo } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -43,7 +44,7 @@ for (const width of [900, 1100, 1240]) {
   test(`a page fits in a window ${width} wide, with its buttons in sight all the way down`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openPage(page, book());
-    await page.getByRole("button", { name: /^Wiki/ }).click();
+    await goTo(page, "Wiki");
     expect(await cutOff(page)).toEqual([]);
     await page.keyboard.press("/");
     await page.keyboard.type("old mill");
@@ -52,7 +53,8 @@ for (const width of [900, 1100, 1240]) {
     await ready(page);
     expect(await cutOff(page)).toEqual([]);
     await page.locator(".wiki-page").evaluate((it) => (it.scrollTop = it.scrollHeight / 2));
-    for (const name of ["Go to it", "Start over"]) await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+    // Where it stands can be a part of a pixel off.
+    for (const name of ["Go to it", "Start over"]) await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 0.99 });
     await page.getByRole("button", { name: "Start over" }).click();
     expect(await cutOff(page)).toEqual([]);
     await page.getByRole("button", { name: "Yes" }).click();
@@ -62,13 +64,14 @@ for (const width of [900, 1100, 1240]) {
 
 test("a note gets another page, and its page shows it", async ({ page }) => {
   await openPage(page, book());
-  await page.getByRole("button", { name: /^Wiki/ }).click();
-  await page.getByRole("navigation", { name: "Pages" }).getByTitle("Ana").click();
+  await goTo(page, "Wiki");
+  await page.locator(".page-row").and(page.getByTitle("Ana")).click();
   await expect(page.getByText("She moved to the mill")).toBeVisible();
   await page.keyboard.press("w");
   await page.keyboard.type("She walks through the wall");
   await page.keyboard.press("Enter");
   await page.locator(".page-notes").getByRole("button", { name: /through the wall/ }).click();
+  await page.getByRole("button", { name: "Details" }).click();
   await page.getByRole("button", { name: /^(Change|Add labels|Do it yourself)$/ }).click();
   await page.getByRole("textbox", { name: "Find a page" }).fill("old mill");
   await page.keyboard.press("Enter");

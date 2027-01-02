@@ -7,12 +7,12 @@ const ROOM = 12;
 
 interface Props {
   name: string;
-  /** What there is to look for, with how many you'd see. */
-  values: { key: string; words: string; kind?: Kind | undefined; count: number; on: boolean }[];
+  /** What there is to choose, and how many you'd see with it. */
+  values: { key: string; words: string; kind?: Kind | undefined; count?: number; on: boolean }[];
   onSwitch: (key: string) => void;
 }
 
-/** One thing to filter by, with a chip for each of its values. */
+/** One thing to choose by, with a chip for each of its values. */
 export function FilterField({ name, values, onSwitch }: Props) {
   const [all, setAll] = useState(false);
   const room = all || values.length <= ROOM + 1 ? values.length : ROOM;

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Held, Plan } from "../src/planApi";
+import { allSteps, goBack, more, openPlan, top } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -29,7 +30,7 @@ const [yours, anas, free3] = plans as [Plan, Plan, Plan, Plan];
 async function open(page: Page, all: Plan[] = plans) {
   await page.setViewportSize({ width: 1240, height: 740 });
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: all });
-  await page.getByRole("navigation").getByRole("button", { name: /^The big build/ }).click();
+  await openPlan(page, /^The big build/);
 }
 const row = (page: Page, at: number) => page.locator(".round-page li").nth(at);
 const main = (page: Page) => page.getByRole("main");
@@ -55,12 +56,15 @@ test("a plan that someone is on can be read, and not answered", async ({ page })
   expect(await cutOff(page)).toEqual([]);
   await main(page).getByRole("button", { name: "Read it" }).click();
   await expect(page.locator(".answer")).toContainText("Ana is on this plan. You can read it.");
+  await allSteps(page);
+  await expect(page.locator(".step").first()).toBeVisible();
   await expect(page.locator(".step-tick")).toHaveCount(0);
+  await goBack(page);
   for (const key of ["Enter", "w", "g"]) await page.keyboard.press(key);
   expect((await sent(page)).filter(([it]) => it === "answer_step")).toEqual([]);
   // The arrows still go through it.
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".step[aria-current=true]")).toContainText("Tell me it's done");
+  await expect(title(page)).toContainText("Tell me it's done");
   expect(await cutOff(page)).toEqual([]);
 });
 
@@ -69,15 +73,16 @@ test("Enter goes to the next free plan, and starting that locks it", async ({ pa
   await row(page, 0).getByRole("button").first().click();
   await expect(title(page)).toHaveText("Ana is on this one");
   await page.keyboard.press("Enter");
-  await expect(page.locator(".plan-bar h1")).toHaveText("How walking looks");
+  await expect(top(page).locator("h1")).toHaveText("How walking looks");
   await expect(main(page)).toContainText("Starting it locks it for the others.");
   expect(await cutOff(page)).toEqual([]);
   await page.keyboard.press("Enter");
   await expect.poll(() => last(page, "start_plan")).toEqual({ project: "Lantern", name: "plan-3", from: null });
-  await expect(page.locator(".step[aria-current=true]")).toContainText("Pull and build");
+  await expect(title(page)).toContainText("Pull and build");
 
-  await page.getByRole("button", { name: "Hand it back" }).click();
+  await more(page, "Hand it back");
   await expect(main(page)).toContainText("Starting it locks it for the others.");
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await expect(page.getByRole("button", { name: "Hand it back" })).toBeHidden();
 });
 

@@ -1,82 +1,32 @@
-/* The two buttons over the notes, and what they open. */
-.arrange {
-  display: grid;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-/* The button that copies has its own room above. */
-.arrange:has(+ .copy-new) {
-  margin-bottom: 6px;
-}
-
-.tools {
+/* What there is to choose, over the list and as wide. */
+.arrange > .filters {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 16px 36px;
+  padding: 14px 16px 16px;
+  background: var(--bg-panel);
+  border-radius: 6px;
 }
 
-.tools .pixel,
-.tools .pixel:hover:enabled {
-  flex: 1;
-  justify-content: center;
-  gap: 9px;
-  min-width: 0;
-  padding: 0 10px;
+.arrange > .filters > * {
+  margin: 0;
 }
 
-/* As in the tags. */
-.tools .caps {
-  overflow: hidden;
-  padding: 4px 0;
-  font: 500 12.6px/1 var(--font);
-  letter-spacing: 0.04em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
+.arrange > .filters > p {
+  width: 100%;
 }
 
-.tools .pixel[aria-expanded="true"] {
-  --fill: var(--bg-raised-hover);
-}
-
-.tools .pixel[aria-expanded="true"] .dots {
-  color: var(--accent);
-}
-
-.arrange .menu {
-  padding: 6px;
+.arrange .filters .chip:not(.quiet) {
   background: var(--bg-raised);
 }
 
-.arrange .menu > div + div {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--bg-raised-hover);
-}
-
-.arrange .menu button {
-  display: block;
-  width: 100%;
-  height: 34px;
-  padding: 0 11px;
-  font-weight: 400;
-  text-align: left;
-  color: var(--text-secondary);
-  background: transparent;
-  --arm: 13px;
-}
-
-.arrange .menu button:hover:enabled,
-.arrange .menu button[aria-pressed="true"] {
+.arrange .filters .chip:hover:enabled,
+.arrange .filters .chip[aria-pressed="true"] {
   background: var(--bg-raised-hover);
 }
 
-.arrange .menu button[aria-pressed="true"] {
-  font-weight: 500;
-  color: var(--text);
-}
-
 /* Over a group: a picture for a kind, a pencil for a part, and how many there are. */
-.list h2.group {
+.list-page h2.group {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -126,6 +76,17 @@
   color: var(--accent);
 }
 
-.list .naming {
+.list-page .naming {
+  max-width: 340px;
   margin: 18px 0 10px;
+}
+
+/* It's open. */
+.arrange > button[aria-expanded="true"] {
+  color: var(--text);
+  background: var(--bg-raised);
+}
+
+.arrange > button[aria-expanded="true"] .dots {
+  color: var(--accent);
 }

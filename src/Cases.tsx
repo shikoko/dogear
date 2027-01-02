@@ -10,7 +10,9 @@ import { wordsOf } from "./lib/caseWords";
 import { partsOf } from "./lib/labels";
 import type { Plan } from "./planApi";
 import { type CaseLook, caseList } from "./useCaseList";
+import { useScroll } from "./useScroll";
 import type { Page } from "./wikiApi";
+import "./styles/list-page.css";
 import "./styles/page-top.css";
 import "./styles/pixel-button.css";
 import "./styles/cases.css";
@@ -19,9 +21,9 @@ interface Props {
   /** The project's, or everyone's. */
   cases: Case[];
   pages: Page[];
-  /** The key of the one that's open. */
-  open: string;
-  onOpen: (key: string) => void;
+  /** The one that's open. */
+  one: Case | undefined;
+  onOpen: (it: Case) => void;
   look: CaseLook;
   onLook: (next: Partial<CaseLook>) => void;
   running: Running[];
@@ -35,9 +37,9 @@ interface Props {
 }
 
 /** What's tested again and again, in a table, or the one that's open. */
-export function Cases({ cases, pages, open, onOpen, look, onLook, change, onPlan, onBare, notes, ...its }: Props) {
+export function Cases({ cases, pages, one, onOpen, look, onLook, change, onPlan, onBare, notes, ...its }: Props) {
+  const scroll = useScroll("cases");
   const list = caseList(cases, pages, look);
-  const one = cases.find((it) => keyOf(it) === open);
   if (!list) return null;
   const { toTest, ticked } = list;
   // A test plan is about one project.
@@ -61,10 +63,10 @@ export function Cases({ cases, pages, open, onOpen, look, onLook, change, onPlan
       <PlanDots small /> <span className="caps">{ticked.length > 0 ? `Test the ${ticked.length === 1 ? "one" : ticked.length} you ticked` : toTest.length === 1 ? "Test this one" : `Test these ${toTest.length}`}</span>
     </button>
   );
-  const find = <FindField asks="Find a test case" said={look.said} onSay={(said) => onLook({ said })} onEnter={() => list.listed[0] && onOpen(keyOf(list.listed[0]))} />;
-  if (one) return <CaseArticle key={keyOf(one)} it={one} words={wordsOf(cases.filter((it) => it.project === one.project), partsOf(notes.filter((it) => it.project === one.project)))} notes={notes} change={change} onPlan={onPlan} onTest={() => void test([one])} onBack={() => onOpen("")} {...its} />;
+  const find = <FindField asks="Find a test case" said={look.said} onSay={(said) => onLook({ said })} onEnter={() => list.listed[0] && onOpen(list.listed[0])} />;
+  if (one) return <CaseArticle key={keyOf(one)} it={one} words={wordsOf(cases.filter((it) => it.project === one.project), partsOf(notes.filter((it) => it.project === one.project)))} notes={notes} change={change} onPlan={onPlan} onTest={() => void test([one])} {...its} />;
   return (
-    <main className="cases-page">
+    <main className="list-page cases-page" ref={scroll}>
       <header className="page-top">
         <h1>Test cases</h1>
         {ticked.length > 0 && (
@@ -75,11 +77,11 @@ export function Cases({ cases, pages, open, onOpen, look, onLook, change, onPlan
         {button}
         {!together && toTest.length > 0 && <small>Choose one project to test them.</small>}
       </header>
-      <div className="find-and-tools">
+      <div className="list-tools">
         {find}
         <CaseTools list={list} look={look} onLook={onLook} />
       </div>
-      <CaseTable list={list} mixed={mixed} look={look} onLook={onLook} onTick={onTick} onOpen={(it) => onOpen(keyOf(it))} />
+      <CaseTable list={list} mixed={mixed} look={look} onLook={onLook} onTick={onTick} onOpen={onOpen} />
       {list.by.key === "page" && bare > 0 && (
         <button type="button" className="quiet no-cases" onClick={onBare}>
           <BookDots /> <span className="caps">{bare === 1 ? "1 page has no test cases" : `${bare} pages have no test cases`}</span>

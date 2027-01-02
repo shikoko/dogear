@@ -1,4 +1,5 @@
 import { type Browser, chromium, expect, type Page, test } from "@playwright/test";
+import { goTo, openNote, openPlan } from "./going";
 import { CLOUD, CONNECTION, NOTES, OVERVIEW, PLAN } from "./made-up";
 import { openPage } from "./stand-in";
 
@@ -99,12 +100,16 @@ for (const scale of [1, 1.5]) {
       ...(await settingsPage("Updates")),
       ...(await look(browser, scale, async (page) => {
         await openPage(page, notebook);
-        await page.getByRole("button", { name: /^All \d/ }).click();
+        await goTo(page, "Notes");
+      })),
+      ...(await look(browser, scale, async (page) => {
+        await openPage(page, notebook);
+        await openNote(page, "Check this", "Too dark by the well");
       })),
       ...(await look(browser, scale, (page) => openPage(page, notebook))),
       ...(await look(browser, scale, async (page) => {
         await openPage(page, { ...notebook, plans: [PLAN] });
-        await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
+        await openPlan(page);
       })),
     ];
     await browser.close();

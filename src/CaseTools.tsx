@@ -37,24 +37,20 @@ export function CaseTools({ list: { all, fields, by, wanted }, look, onLook }: P
       orders={orders}
       order={look.order.by}
       onOrder={(key) => onLook({ order: { by: key, back: look.order.by === key && !look.order.back } })}
-      filters={
-        <div className="filters">
-          {fields.map((field) => {
-            // How many you'd see with it, beside whatever else you chose.
-            const others = fitting(all, wanted, fields, field);
-            const values = valuesOf(all, field).map(({ key, name, cases }) => ({
-              key,
-              words: name,
-              count: cases.filter((it) => others.includes(it)).length,
-              on: wanted[field.key]?.includes(key) ?? false,
-            }));
-            // With only one there's nothing to choose.
-            return values.length > 1 || wanted[field.key] ? (
-              <FilterField key={field.key} name={field.name} values={values} onSwitch={(key) => switchOne(field, key)} />
-            ) : null;
-          })}
-        </div>
-      }
+      filters={fields.map((field) => {
+        // How many you'd see with it, beside whatever else you chose.
+        const others = fitting(all, wanted, fields, field);
+        const values = valuesOf(all, field).map(({ key, name, cases }) => ({
+          key,
+          words: name,
+          count: cases.filter((it) => others.includes(it)).length,
+          on: wanted[field.key]?.includes(key) ?? false,
+        }));
+        // With only one there's nothing to choose.
+        return values.length > 1 || wanted[field.key] ? (
+          <FilterField key={field.key} name={field.name} values={values} onSwitch={(key) => switchOne(field, key)} />
+        ) : null;
+      })}
       looking={looking}
     />
   );

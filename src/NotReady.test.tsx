@@ -5,6 +5,7 @@ import { Notebook } from "./Notebook";
 import { NotReadyBox } from "./NotReady";
 import type { Plan } from "./planApi";
 import { plan } from "./testPlan";
+import { goTo } from "./testWays";
 
 const api = vi.hoisted(() => ({ overview: vi.fn(), notes: vi.fn(), fixedNotes: vi.fn(), onChanged: vi.fn() }));
 const planApi = vi.hoisted(() => ({ plans: vi.fn(), goToStep: vi.fn(), answerStep: vi.fn(), planResults: vi.fn(), endPlan: vi.fn(), planAfter: vi.fn() }));
@@ -47,12 +48,12 @@ async function open(...plans: Plan[]) {
 }
 const page = () => screen.getByRole("main");
 const title = () => page().querySelector("h1")?.textContent;
-const list = () => within(screen.getByRole("navigation"));
 
 it("says why instead of the steps, and shows them once it's ready", async () => {
   const user = userEvent.setup();
   const changed = await open(waiting);
-  await user.click(await list().findByRole("button", { name: /^The sea at night/ }));
+  await goTo(user, "Test plans");
+  await user.click(screen.getByRole("button", { name: /^The sea at night/ }));
   expect(title()).toBe("This plan isn't ready yet");
   expect(page().textContent).toContain("A fix is being merged");
   expect(page().textContent).not.toContain("Walk in the rain");
@@ -70,7 +71,8 @@ it("says why instead of the steps, and shows them once it's ready", async () => 
 it("has its sign in the list, and goes on to a plan that's ready", async () => {
   const user = userEvent.setup();
   await open(waiting, plan({ name: "rain", title: "Rain" }));
-  const item = await list().findByRole("button", { name: /^The sea at night/ });
+  await goTo(user, "Test plans");
+  const item = screen.getByRole("button", { name: /^The sea at night/ });
   expect(within(item).getByTitle("Not ready yet: a fix is being merged")).toBeTruthy();
   await user.click(item);
   await user.keyboard("{Enter}");
@@ -80,11 +82,10 @@ it("has its sign in the list, and goes on to a plan that's ready", async () => {
 it("is only on Home when there's nothing else to test", async () => {
   const user = userEvent.setup();
   await open(waiting, plan({ name: "rain", title: "Rain" }));
-  expect(await within(page()).findByRole("heading", { name: "Rain" })).toBeTruthy();
+  expect(await within(page()).findByRole("button", { name: "Go on with the test plan Rain" })).toBeTruthy();
   cleanup();
   await open(waiting);
-  expect((await within(page()).findByText(/^Not ready yet/)).textContent).toBe("Not ready yet: a fix is being merged");
-  await user.click(within(page()).getByRole("button", { name: "See it" }));
+  await user.click(await within(page()).findByRole("button", { name: "Not ready yet The sea at night" }));
   expect(title()).toBe("This plan isn't ready yet");
   await user.keyboard("{Enter}");
   await waitFor(() => expect(title()).not.toBe("This plan isn't ready yet"));

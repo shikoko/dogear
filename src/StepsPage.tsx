@@ -1,33 +1,39 @@
 import { useEffect, useRef } from "react";
 import type { Listed } from "./api";
+import { CopyButton } from "./CopyButton";
+import { Crumb } from "./Crumb";
 import { CopyDots, PartDots, StepDots } from "./dots";
 import { Gits } from "./ForOther";
-import { checkedAt, inList, keyOf, kindOf, left, SAID, stateOf, stepsOf, waitsForOthers, wordsOf } from "./lib/plans";
+import { checkedAt, inList, kindOf, SAID, stateOf, stepsOf, wordsOf } from "./lib/plans";
 import { when } from "./lib/notes";
 import { onceEach, startOf, wholeKey } from "./lib/shared";
 import { isForOther, isNeeded, treeOf } from "./lib/ways";
 import type { Plan, Step } from "./planApi";
 import { Thumbnail } from "./Thumbnail";
+import { useKeys } from "./useKeys";
 import { Twigs } from "./Ways";
-import "./styles/copy-new.css";
+import "./styles/list-page.css";
 import "./styles/pixel-button.css";
+import "./styles/steps-page.css";
 
 interface Props {
   plan: Plan;
-  others: Plan[];
   notes: Listed[];
   /** The key of the step that's open. */
   on: string;
-  copied: boolean;
+  /** What copying the results is called now. */
+  copies: string;
   onCopy: () => void;
   onStep: (key: string) => void;
   /** Not for a plan that somebody else is on. */
   onTick: ((step: Step, ticked: boolean) => void) | undefined;
-  onPlan: (plan: Plan) => void;
+  /** To the step you were at. */
+  onBack: () => void;
 }
 
-/** Every step of the plan, and the project's other plans under them. */
-export function StepList({ plan, others, notes, on, copied, onCopy, onStep, onTick, onPlan }: Props) {
+/** Every step of the plan, over the whole page. Opening one goes back to the plan, at that step. */
+export function StepsPage({ plan, notes, on, copies, onCopy, onStep, onTick, onBack }: Props) {
+  useKeys({ escape: onBack });
   const steps = stepsOf(plan);
   // What comes after a point to stop at waits until you go on.
   const stop = steps.findIndex((step) => step.kind === "stop" && stateOf(plan, step) === "open");
@@ -45,39 +51,38 @@ export function StepList({ plan, others, notes, on, copied, onCopy, onStep, onTi
       onTick={onTick && ((ticked) => onTick(step, ticked))}
     />
   );
-  const older = others.some((it) => it.at > plan.at) ? "Other plans" : "Earlier plans";
+  const facts = [plan.version, when(plan.at)].filter(Boolean).join(", ");
   return (
-    <div className="list">
-      {steps.length > 0 && (
-        <div className="copy-new">
-          <button type="button" className="pixel" onClick={onCopy}>
-            <CopyDots />
-            <span className="caps" role="status">
-              {copied ? "Copied. Paste it to Claude" : (left(plan) > 0 || waitsForOthers(plan)) && !plan.ended ? "Copy results so far" : "Copy the results"}
-            </span>
-          </button>
-        </div>
-      )}
-      {plan.sections.map(
-        (section, index) =>
-          section.steps.length > 0 && (
-            <section key={index}>
-              {section.name && <h2>{section.name}</h2>}
-              <Twigs plan={plan} twigs={treeOf(onceEach(section.steps))} row={row} />
-            </section>
-          ),
-      )}
-      {others.length > 0 && (
-        <section>
-          <h2>{older}</h2>
-          {others.map((it) => (
-            <button type="button" className="step earlier" key={keyOf(it)} title={[it.title, it.branch].filter(Boolean).join("\n")} onClick={() => onPlan(it)}>
-              <span>{inList(it)}</span> <small>{when(it.at)}</small>
-            </button>
-          ))}
-        </section>
-      )}
-    </div>
+    <>
+      <Crumb back={{ to: inList(plan).replaceAll("`", ""), onBack }} title={<h1>All steps</h1>}>
+        <button type="button" className="pixel" onClick={onCopy}>
+          <CopyDots />
+          <span className="caps" role="status">
+            {copies}
+          </span>
+        </button>
+      </Crumb>
+      <main className="list-page steps-page">
+        {(plan.branch || facts) && (
+          <p className="facts">
+            {plan.branch && <code title={plan.branch}>{plan.branch}</code>}
+            {plan.branch && <CopyButton key={plan.branch} text={plan.branch} what="the branch's name" />}
+            <small>{facts}</small>
+          </p>
+        )}
+        {plan.sections.map(
+          (section, index) =>
+            section.steps.length > 0 && (
+              <section key={index}>
+                {section.name && <h2>{section.name}</h2>}
+                <div className="rows">
+                  <Twigs plan={plan} twigs={treeOf(onceEach(section.steps))} row={row} />
+                </div>
+              </section>
+            ),
+        )}
+      </main>
+    </>
   );
 }
 

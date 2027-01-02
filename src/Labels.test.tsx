@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed } from "./api";
 import { Notebook } from "./Notebook";
+import { goTo, row, rows as cards, tab } from "./testWays";
 
 const api = vi.hoisted(() => ({
   overview: vi.fn(),
@@ -47,32 +48,32 @@ async function open(...notes: Listed[]) {
   api.notes.mockResolvedValue(notes);
   const user = userEvent.setup();
   render(<Notebook />);
-  await user.click(await screen.findByRole("button", { name: /^All \d/ }));
+  await goTo(user, "Notes");
   return { user, press: (name: string | RegExp) => user.click(button(name)) };
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const cards = () => [...document.querySelectorAll(".list .card strong")].map((it) => it.textContent);
-const headings = () => [...document.querySelectorAll(".list section > h2")].map((it) => it.textContent);
-const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+const headings = () => [...document.querySelectorAll(".notes-page > section > h2")].map((it) => it.textContent);
 
 describe("labels", () => {
   it("shows only the notes you look for, and what you look for once the filter is closed", async () => {
-    const { press } = await open(LAMP, SLOW, BAG, NEW);
+    const { user, press } = await open(LAMP, SLOW, BAG, NEW);
+    await user.click(tab("With Claude"));
     await press("Filter");
     const names = [...document.querySelectorAll(".filters section")].map((it) => it.getAttribute("aria-label"));
-    expect(names).toEqual(["Kind", "Part", "Place"]);
+    expect(names).toEqual(["Kind", "Part", "In groups by", "Order"]);
     await press("Lamps 2");
     expect(cards()).toEqual(["It stutters by the lamps", "The lamp shines through the wall"]);
     // How many there are of each kind, among the lamps.
     expect(button("Speed 1").getAttribute("aria-pressed")).toBe("false");
     expect(button("Behaviour 0")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Copy \d+ new/ })).toBeNull();
+    // And how many there are on the other pages.
+    expect(tab("New").textContent?.trim()).toBe("New 0");
     await press("Speed 1");
-    expect(title()).toBe("It stutters by the lamps");
+    expect(cards()).toEqual(["It stutters by the lamps"]);
     await press("Filter");
     await press("Lamps");
     await press("Speed");
-    expect(cards()).toHaveLength(4);
+    expect(cards()).toHaveLength(3);
   });
 
   it("says so when no note has it all, and shows them all again", async () => {
@@ -80,29 +81,30 @@ describe("labels", () => {
     await press("Filter");
     await press("Bag 1");
     await press("Look 0");
-    expect(title()).toBe("No note has all of that");
-    await press("Show all the notes");
+    expect(screen.getByText("No note here has all of that")).toBeTruthy();
+    await press("Show all of them");
     expect(cards()).toHaveLength(3);
   });
 
   it("puts the notes in other groups and in another order, also the next time", async () => {
-    const { press } = await open(LAMP, SLOW, BAG, NEW);
-    expect(headings()).toEqual(["With Claude", "New"]);
-    await press("By Status");
+    const { user, press } = await open(LAMP, SLOW, BAG, NEW);
+    await user.click(tab("With Claude"));
+    expect(headings()).toEqual([]);
+    await press("Filter");
     await press("Part");
-    expect(headings()).toEqual(["Lamps2", "Bag1", "No label yet1"]);
-    expect(button(/The bench blocks the door/).textContent).toMatch(/doorNew, ./);
-    await press("By Part");
+    expect(headings()).toEqual(["Lamps2", "Bag1"]);
     await press("Oldest first");
     expect(cards()[0]).toBe("The lamp shines through the wall");
+    await user.click(tab("New"));
+    expect(headings()).toEqual(["No label yet1"]);
     cleanup();
-    await open(LAMP, SLOW, BAG, NEW);
+    await open(LAMP, SLOW, BAG);
     expect([headings()[0], cards()[0]]).toEqual(["Lamps2", "The lamp shines through the wall"]);
   });
 
   it("gives a part another name in each project that has it", async () => {
     const { user, press } = await open(LAMP, note("5", "Too dark", { kind: "look", part: "Lamps" }, "Garden"));
-    await press("By Status");
+    await press("Filter");
     await press("Part");
     await press("Rename Lamps");
     await user.keyboard("Lights{Enter}");
@@ -111,7 +113,9 @@ describe("labels", () => {
 
   it("lets you say what a note is about", async () => {
     const { user, press } = await open(NEW, LAMP, BAG);
-    await press(/The bench blocks the door/);
+    await user.click(tab("New"));
+    await user.click(row("The bench blocks the door"));
+    await press("Details");
     expect(screen.getByText("Claude adds the labels when it looks at your notes.")).toBeTruthy();
     await press("Do it yourself");
     await press("Idea");
@@ -123,7 +127,10 @@ describe("labels", () => {
     expect(button("Do it yourself")).toBeTruthy();
 
     // Pressing what it has takes it away.
-    await press(/The bag is empty/);
+    await goTo(user, "Notes");
+    await user.click(tab("With Claude"));
+    // The details stay open.
+    await user.click(row("The bag is empty"));
     await press("Change");
     await press("Behaviour");
     expect(api.labelNote).toHaveBeenLastCalledWith(BAG, "", "Bag");
@@ -139,7 +146,9 @@ describe("labels", () => {
 
   it("says what the app told about the moment", async () => {
     const place = { area: "Harbour", level: "Town", lookingAt: { name: "street lamp" }, weather: "clear (set by hand)", longestFrameMs: 830 };
-    await open(note("1", "It stutters", { place }));
+    const { user, press } = await open(note("1", "It stutters", { place }));
+    await user.click(row("It stutters"));
+    await press("Details");
     const details = within(screen.getByRole("main"));
     const said = details.getAllByRole("term").map((it) => [it.textContent, it.nextSibling?.textContent].join(": "));
     expect(said.slice(2)).toEqual(["Frames: Stood still for 0.8 s", "Place: Harbour", "Looking at: Street lamp", "Weather: Clear"]);
