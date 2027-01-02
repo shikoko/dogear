@@ -224,16 +224,18 @@ fn in_words(
     }
     let mut words = format!("{name}:");
     for (step, answer) in steps.into_iter().zip(answers) {
-        let mut what = step.in_words(", ");
-        if step.of > 1 {
-            what += &format!(" [note: {}]", step.note);
-        }
-        words += &format!("\n- {}", step_in_words(step, &what, answer, notes, made, who));
+        words += &format!("\n- {}", step_in_words(step, &what_of(step), answer, notes, made, who));
         if let Some(how) = runs.get(&step.key) {
             words += &format!("\n  {}", indented(how));
         }
     }
     words
+}
+
+/// What to call a step in the results.
+pub(crate) fn what_of(step: &Step) -> String {
+    let words = step.in_words(", ");
+    if step.of > 1 { format!("{words} [note: {}]", step.note) } else { words }
 }
 
 /// `what` is what to call the step.

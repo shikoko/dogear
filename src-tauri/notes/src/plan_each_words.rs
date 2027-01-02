@@ -7,7 +7,7 @@ use crate::plan::{Kind, Section, Step};
 use crate::plan_answers::{Answer, Verdict};
 use crate::plan_each::Other;
 use crate::plan_result_notes::{notes_of, whats_wrong};
-use crate::plan_results::indented;
+use crate::plan_results::{indented, what_of};
 use crate::plans::ListedPlan;
 use crate::store::Listed;
 
@@ -58,11 +58,7 @@ pub(crate) fn section(
     let name = if section.name.is_empty() { "Steps" } else { &section.name };
     let mut words = format!("\n{name}:");
     for step in steps {
-        let mut what = step.in_words(", ");
-        if step.of > 1 {
-            what += &format!(" [note: {}]", step.note);
-        }
-        words += &format!("\n- {}", at(plan, step, &what, notes, made));
+        words += &format!("\n- {}", at(plan, step, &what_of(step), notes, made));
         if let Some(how) = runs.get(&step.key) {
             words += &format!("\n  {}", indented(how));
         }
@@ -70,7 +66,8 @@ pub(crate) fn section(
     words + "\n"
 }
 
-fn at(plan: &ListedPlan, step: &Step, what: &str, notes: &[Listed], made: &[&Listed]) -> String {
+/// What each person says about a step.
+pub(crate) fn at(plan: &ListedPlan, step: &Step, what: &str, notes: &[Listed], made: &[&Listed]) -> String {
     let yours = plan.each.iter().filter(|each| each.asked || plan.answers.contains_key(&step.key));
     let yours = yours.map(|_| (ME, plan.answers.get(&step.key)));
     let asked = plan.others().iter().filter(|other| other.asked || other.answers.contains_key(&step.key));

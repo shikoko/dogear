@@ -1,7 +1,9 @@
+import { CopyForClaude } from "./CopyForClaude";
 import { Crumb } from "./Crumb";
 import { CopyDots, FilmDots, ListDots, PeopleDots, PlanDots, StepDots } from "./dots";
 import { EndPlan } from "./EndPlan";
 import { BinIcon } from "./icons";
+import { aboutPlan } from "./lib/asking";
 import { inList, isWaiting, nameOf, stepsOf } from "./lib/plans";
 import { placeIn, type Round } from "./lib/rounds";
 import { Lights } from "./Lights";
@@ -27,6 +29,7 @@ interface Props {
   /** To the page with every step. Not while you're typing what's wrong, as that would be gone. */
   onSteps: (() => void) | undefined;
   onCopy: () => void;
+  change: (asked: Promise<void>) => Promise<boolean>;
   /** Ends it, or goes on with one you ended. Not where that's beside the results already. */
   onEnd: (() => void) | undefined;
   /** Lets the others go on with it, if you're on it. */
@@ -36,7 +39,7 @@ interface Props {
 }
 
 /** Over a plan: the way back, which plan it is, a light for each step, and what you seldom do with it. */
-export function PlanTop({ plan, on, heads, copies, round, onRound, onRunPage, onRunStep, onStep, onSteps, onCopy, onEnd, onHandBack, onDelete }: Props) {
+export function PlanTop({ plan, on, heads, copies, round, onRound, onRunPage, onRunStep, onStep, onSteps, onCopy, change, onEnd, onHandBack, onDelete }: Props) {
   const Name = heads ? "h1" : "b";
   const name = (round ? nameOf(plan) : inList(plan)).replaceAll("`", "");
   const hasSteps = !isWaiting(plan) && stepsOf(plan).length > 0;
@@ -61,6 +64,7 @@ export function PlanTop({ plan, on, heads, copies, round, onRound, onRunPage, on
             <CopyDots /> <span role="status">{copies}</span>
           </button>
         )}
+        {!plan.unreadable && <CopyForClaude text={aboutPlan(plan)} what="plan" change={change} inMenu />}
         {onRunStep && (
           <button type="button" title="Dogear does this step in the app by itself, and films it. You see what it does first" onClick={onRunStep}>
             <FilmDots /> Run this step without you

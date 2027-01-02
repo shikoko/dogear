@@ -38,9 +38,14 @@
   color: var(--accent);
 }
 
-.body .page-steps .do > p {
+.body .page-steps .do > p,
+.body .page-steps .said p {
   font-size: 16px;
   line-height: 24px;
+}
+
+.page-steps .said .quiet {
+  margin: -2px 0;
 }
 
 .page-steps .line {

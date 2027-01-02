@@ -4,9 +4,11 @@ import { type Case, deleteCase, putCaseBack, testCaseAgain } from "./caseApi";
 import { CaseHistory } from "./CaseHistory";
 import { CaseLabels } from "./CaseLabels";
 import { CaseLabel } from "./CaseState";
+import { CopyForClaude } from "./CopyForClaude";
 import { Crumb } from "./Crumb";
 import { PlanDots, StepDots } from "./dots";
 import { BinIcon } from "./icons";
+import { aboutCase, aboutCaseStep } from "./lib/asking";
 import type { CaseWords } from "./lib/caseWords";
 import { More } from "./More";
 import { PageSteps } from "./PageSteps";
@@ -60,6 +62,7 @@ export function CaseArticle({ it, words, running, notes, plans, change, onPlan, 
           <div className="body">
             <div className="where">
               <CaseLabel state={it.state} />
+              <CopyForClaude text={aboutCase(it)} what="test case" change={change} />
             </div>
             <h1 className={it.title.length > 90 ? "long" : undefined}>{it.title}</h1>
             <CaseLabels it={it} words={words} change={change} />
@@ -91,7 +94,7 @@ export function CaseArticle({ it, words, running, notes, plans, change, onPlan, 
                   <PlanDots small /> <span className="caps">Test this</span>
                 </button>
               )}
-              <PageSteps project={it.project} parts={[{ name: "", about: "", steps: it.steps }]} running={running} />
+              <PageSteps project={it.project} parts={[{ name: "", about: "", steps: it.steps }]} running={running} forClaude={(step, number) => aboutCaseStep(it, step, number)} />
             </section>
             <Actions it={it} change={change} />
           </div>

@@ -161,6 +161,8 @@ impl Server {
     ///
     /// What they said before the plan changed is kept too, also about steps that aren't in it any more. The results list
     /// those earlier times with a number, and `earlier` gives one. Look there before you ask them something again.
+    ///
+    /// When they ask about one step, `step` gives only that one.
     #[tool(annotations(
         title = "Read a test plan's results",
         read_only_hint = false,
@@ -205,6 +207,11 @@ impl Server {
         let project = testing::known(&self.store, &asked.project)?;
         if let Some(number) = asked.earlier {
             return testing::earlier(&self.store, &project, &asked.plan, number);
+        }
+        if !asked.step.trim().is_empty() {
+            let (plan, _) = testing::named(&self.store, &project, &asked.plan)?;
+            let words = self.store.one_step(&plan, &asked.step)?;
+            return Ok(if self.cloud.is_some() { in_the_cloud(&words) } else { words });
         }
         let (words, told) = testing::results(&self.store, &project, &asked.plan, asked.without_text)?;
         self.did(|| told);
