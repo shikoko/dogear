@@ -33,6 +33,8 @@ seconds of video, kept as files Claude can read. `docs/plan.md` has the design, 
 - **For a shared project, the owner's cloud copy is the real one,** and every PC follows it. People belong to a project and not
   to the app, and only its owner invites and removes them. A name is always shown as a label in that person's colour
   (`Name.tsx`). The others need no account at Cloudflare.
+- **An iPhone only gets in with a code from the PC,** one at a time. It's a web page from the user's own server. Nothing of the
+  notes is kept on it, and commands and places stay on the PC.
 - **The cloud copy's server can be newer than the Dogear that uses it,** as GitHub puts it there after a merge. So it has to
   go on working with the last betas, and nothing can be taken out of what it tells Dogear (`notes/src/done.rs`).
 - **Built like Tributary** (`shikoko/tributary`): Tauri 2, Rust, React and TypeScript.

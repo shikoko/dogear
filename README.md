@@ -192,6 +192,9 @@ private copy of the projects you choose in your own Cloudflare account, which is
 up in the settings, under **Cloud copy**. [Reading your notes from anywhere](docs/cloud-copy.md) says how, and what leaves
 your PC.
 
+You can also [put Dogear on your iPhone](docs/cloud-copy.md#on-your-iphone), to check notes and make new ones there. Only an
+iPhone that scanned a code on your PC gets in.
+
 ### Test it with others
 
 Invite others to a project with a link, under **People** in the menu. Everyone in it sees the same test plans and notes,

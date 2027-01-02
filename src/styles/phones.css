@@ -1,0 +1,35 @@
+/* Dogear on an iPhone, in the settings (Phones.tsx). Its panels are the cloud copy's, and its list the people's. */
+.let-in .with-code {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+/* Every square is as sharp as the camera needs it. */
+.let-in .code {
+  flex: none;
+  width: 236px;
+  height: 236px;
+  fill: #0a0c11;
+  background: #f7f9ff;
+  border-radius: 6px;
+  shape-rendering: crispEdges;
+}
+
+.let-in ol {
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.settings .let-in .with-code p {
+  margin-bottom: 12px;
+}
+
+.let-in code {
+  font: 600 14px var(--mono);
+  color: var(--accent);
+}
+
+.settings .phones li {
+  grid-template-columns: 124px 1fr auto;
+}

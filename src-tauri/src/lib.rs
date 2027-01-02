@@ -34,6 +34,7 @@ mod pc_watch;
 mod pending;
 mod people_page;
 mod person_key;
+mod phones_page;
 mod place;
 mod plan_lock;
 mod plan_page;
