@@ -1,0 +1,86 @@
+import { expect, type Page, test } from "@playwright/test";
+import type { RanStep, TestRun } from "../src/testRunApi";
+import { ran, testRun } from "../src/testRuns";
+import { testCase } from "../src/testCases";
+import { part } from "../src/testPlan";
+import { NOTES, OVERVIEW, PLAN, step } from "./made-up";
+import { cutOff, openPage, sent } from "./stand-in";
+
+const LONG = "The Donaudampfschifffahrtsgesellschaftskapitän buys bread at night, and pays for all of it with the coins from the well";
+const COMMAND = "shop buy bread --from TheGardenOfForgottenThings/Bakery/Counter/Left --coins 16 --at 21:00 --and-wait-until-it-is-wrapped";
+const bell = step("Ring the bell", { parts: [part("there", "", ["go tower"]), part("do", "Ring it", ["bell ring"]), part("check", "3", ["bell count"]), part("do", "Listen to it")] });
+const bread = step(LONG, { parts: [part("do", "Buy it", [COMMAND]), part("check", LONG, ["bag say bread"])] });
+const cat = step("Ask about the cat");
+const STEPS = [bell, bread, cat, step("Light the lamps", { commands: ["lamps on"] })];
+const SHUT = "The shop is shut until the morning, and nobody knows where the baker went with the key to the back door";
+const all: RanStep[] = [
+  ran(bell.key, { commands: [{ command: "go tower", place: true }, { command: "bell ring" }, { command: "bell count", should: "3", said: "2", right: false }], lines: 5, wrong: 2, errors: [{ number: 3, text: `Error: ${LONG}`, error: true }] }),
+  ran(bread.key, { film: "", picture: "", unfilmed: "The video couldn't be made.", commands: [{ command: COMMAND, refused: SHUT }] }),
+];
+const book = (run?: TestRun) => ({
+  label: "notebook" as const,
+  overview: { ...OVERVIEW, running: [{ project: "Lantern", version: "0.5.2", takesYouThere: true, runsCommands: ["bell", "shop", "bag", "lamps"] }] },
+  notes: structuredClone(NOTES),
+  plans: [{ ...PLAN, project: "Lantern", begun: false, answers: {}, before: {}, on: bell.key, sections: [{ name: "Bells and bread in the evening", about: "", steps: STEPS }], ...(run && { run }) }],
+  cases: [testCase("bell", { title: "Ring the bell" })],
+  others: { printed_in_run: [{ number: 2, text: "Bell: rang", error: false }, { number: 3, text: `Error: ${LONG}`, error: true }] },
+});
+const openRun = async (page: Page, run?: TestRun) => {
+  await openPage(page, book(run));
+  await page.getByRole("button", { name: /^Test cases/ }).click();
+  await page.getByRole("button", { name: "Run without you" }).click();
+  await page.evaluate(() => document.fonts.ready);
+};
+
+for (const width of [900, 1100, 1240]) {
+  test(`everything a run does, and what came of it, fits in a window ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openRun(page);
+    await expect(page.getByText(COMMAND)).toBeVisible();
+    await expect(page.getByText("Start the run")).toBeInViewport({ ratio: 1 });
+    expect(await cutOff(page)).toEqual([]);
+  });
+  test(`its films fit in a window ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openRun(page, testRun(all, { cut: "closed" }));
+    await expect(page.getByText("Lantern closed at step 2")).toBeVisible();
+    await expect(page.getByText("Go through them")).toBeInViewport({ ratio: 1 });
+    expect(await cutOff(page)).toEqual([]);
+  });
+}
+
+test("a run starts with everything that was on the page, and can be stopped", async ({ page }) => {
+  await openRun(page);
+  expect((await sent(page)).some(([command]) => command === "start_test_run")).toBe(false);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("The run goes on")).toBeVisible();
+  const [, args] = (await sent(page)).find(([command]) => command === "start_test_run") ?? [];
+  expect(args).toEqual({ project: "Lantern", name: PLAN.name, seen: ["go tower", "bell ring", "bell count", COMMAND, "bag say bread", "lamps on"] });
+  await page.getByRole("button", { name: "Stop it" }).click();
+  await expect(page.getByText("You stopped it at step 1")).toBeVisible();
+});
+
+test("a step shows its film, what each command did and the log", async ({ page }) => {
+  await openRun(page, testRun(all));
+  await page.locator(".ran-step", { hasText: "Ring the bell" }).click();
+  await expect(page.locator(".step-film .shot img")).toBeVisible();
+  await expect(page.locator(".should.is-wrong")).toHaveText("It said 2, and should say 3");
+  await expect(page.locator(".step-film .printed")).not.toContainText("Bell: rang");
+  await page.getByRole("button", { name: "Show all" }).click();
+  await expect(page.locator(".step-film .printed")).toContainText("Bell: rang");
+  expect(await cutOff(page)).toEqual([]);
+  await page.getByRole("button", { name: "Play the film" }).click();
+  await expect(page.locator(".step-film video")).toBeVisible();
+  // It isn't answered by that.
+  expect((await sent(page)).some(([command]) => command === "answer_step")).toBe(false);
+  await page.getByRole("button", { name: "All of the run" }).click();
+  await expect(page.getByText("The run is over")).toBeVisible();
+});
+
+test("the line over the app fits a long step", async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 96 });
+  await openPage(page, { label: "strip", others: { told_run: { command: "", state: "running", seconds: 0, shortcut: "Ctrl+Alt+Shift+Insert", step: { at: 12, of: 120, title: LONG } } } });
+  await expect(page.getByText("Step 12 of 120")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("stops it")).toBeInViewport({ ratio: 1 });
+  expect(await cutOff(page)).toEqual([]);
+});

@@ -47,7 +47,13 @@ export function RanTile({ step, run, onOpen }: Props) {
       {wrong.map(({ command, place, refused, said, should }, index) => (
         <small className="is-wrong" key={index}>
           <StepDots kind="wrong" small />
-          <span>{refused ? `${place ? "It couldn't go there" : command}: ${refused}` : `It said ${said || "nothing"}, and should say ${should}`}</span>
+          {refused ? (
+            <span>
+              {place ? "It couldn't go there" : <code>{command}</code>}: {refused}
+            </span>
+          ) : (
+            <span>{`It said ${said || "nothing"}, and should say ${should}`}</span>
+          )}
         </small>
       ))}
       {errors > 0 && (
