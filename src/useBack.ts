@@ -1,8 +1,11 @@
 import { createContext, useContext } from "react";
+import type { Spot } from "./usePlaces";
 
 export interface Back {
   /** What it goes back to. */
   to: string;
+  /** What that is, if it isn't a place in the menu. */
+  is?: Spot["is"] | undefined;
   onBack: () => void;
 }
 

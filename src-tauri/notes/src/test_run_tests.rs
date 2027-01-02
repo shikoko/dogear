@@ -30,7 +30,7 @@ impl Town {
     }
 
     fn begin(&self, now: DateTime<Local>) -> PathBuf {
-        self.store.begin_test_run("Town", "rain", "0.4.1", now).unwrap()
+        self.store.begin_test_run("Town", "rain", Starts { version: "0.4.1".into(), ..Starts::default() }, now).unwrap()
     }
 
     /// Does a step, with a film.
@@ -95,13 +95,66 @@ fn a_new_run_takes_the_place_of_the_last_one() {
 }
 
 #[test]
+fn a_run_of_one_step_leaves_the_others_as_they_were() {
+    let town = Town::new();
+    let folder = town.begin(at(0));
+    for step in ["wet", "dry"] {
+        town.film(&folder, step);
+    }
+    town.store.end_test_run("Town", "rain", Some(Cut::Closed), at(20)).unwrap();
+    let only = |step: &str, version: &str, second| {
+        let starts = Starts { of: vec![step.into()], part: true, version: version.into() };
+        town.store.begin_test_run("Town", "rain", starts, at(second)).unwrap();
+    };
+    only("dry", "0.4.2", 30);
+    let run = town.run();
+    assert!(run.is_going() && run.cut.is_none() && run.part);
+    assert_eq!(
+        run.steps.iter().map(|ran| (ran.step.as_str(), ran.version.as_str())).collect::<Vec<_>>(),
+        [("wet", "0.4.1")]
+    );
+    assert!(folder.join("wet.mp4").exists() && !folder.join("dry.mp4").exists());
+    town.film(&folder, "dry");
+    town.store.end_test_run("Town", "rain", None, at(40)).unwrap();
+    // One in the same version again, and the first one still says which version that was.
+    only("dry", "0.4.2", 50);
+    town.film(&folder, "dry");
+    town.store.end_test_run("Town", "rain", None, at(55)).unwrap();
+    let plan = town.plan();
+    let run = plan.run.as_ref().unwrap();
+    assert_eq!(run.steps.iter().map(|ran| ran.version.as_str()).collect::<Vec<_>>(), ["0.4.1", ""]);
+    let words = crate::test_run_words::whole(&plan, run, &town.store.who("Town"));
+    assert!(words.contains("The person only ran \"Stop the rain\"."), "{words}");
+    assert!(words.contains("1. \"Make it rain\", from an earlier run in version 0.4.1"), "{words}");
+    // A whole one takes the place of all of them.
+    town.begin(at(58));
+    assert!(town.run().steps.is_empty() && !folder.join("wet.mp4").exists());
+}
+
+#[test]
+fn a_step_that_the_app_runs_nothing_of_is_left_to_you() {
+    let town = Town::new();
+    let starts = Starts { of: vec!["wet".into()], ..Starts::default() };
+    town.store.begin_test_run("Town", "rain", starts, at(0)).unwrap();
+    let ran = RanStep { step: "wet".into(), left: vec!["fps on".into()], ..RanStep::default() };
+    town.store.keep_ran("Town", "rain", ran).unwrap();
+    town.store.end_test_run("Town", "rain", None, at(9)).unwrap();
+    let plan = town.plan();
+    let words = crate::test_run_words::whole(&plan, plan.run.as_ref().unwrap(), &town.store.who("Town"));
+    assert!(words.contains("It did 1 step.\n"), "{words}");
+    assert!(words.contains("Left out `fps on`, as the app doesn't run that for Dogear"), "{words}");
+    assert!(words.contains("the app doesn't run their commands for Dogear:\n- \"Stop the rain\"\n"), "{words}");
+    assert!(words.contains("can't do them by itself:\n- \"Look up\"\n"), "{words}");
+}
+
+#[test]
 fn a_step_in_other_words_keeps_its_film() {
     let town = Town::new();
     town.store.add_plan("Town", "# Snow\nBranch: snow\n\n- Make it snow\n  Do: Snow: `weather snow`\n", at(0)).unwrap();
     let key = |plan: &ListedPlan| plan.plan.steps().next().unwrap().key.clone();
     let plan = town.store.plan("Town", "snow").unwrap();
     let was = key(&plan);
-    town.store.begin_test_run("Town", "snow", "", at(1)).unwrap();
+    town.store.begin_test_run("Town", "snow", Starts { version: "".into(), ..Starts::default() }, at(1)).unwrap();
     town.store.keep_ran("Town", "snow", RanStep { step: was.clone(), ..RanStep::default() }).unwrap();
     let text = fs::read_to_string(&plan.file).unwrap().replace("- Make it snow", "- Make it snow [id: snow]");
     fs::write(&plan.file, text).unwrap();

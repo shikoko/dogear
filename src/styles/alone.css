@@ -1,0 +1,45 @@
+/* A step that Dogear does by itself: what will happen is over its lines, and the lines that are yours are dimmed. */
+.body .alone {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  background: var(--bg-raised);
+  border-radius: 6px;
+}
+
+.body .alone h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  color: var(--text);
+}
+
+.body .alone p {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-secondary);
+}
+
+.alone small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.alone small code {
+  font: 500 0.95em var(--mono);
+}
+
+.step-parts > li.is-yours > :not(.left-out) {
+  opacity: 0.45;
+}
+
+.step-parts .left-out {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}

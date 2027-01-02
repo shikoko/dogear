@@ -1,4 +1,5 @@
 import type { Listed, Running } from "./api";
+import { AloneHere } from "./AloneHere";
 import { ByYou } from "./By";
 import { Commands } from "./Command";
 import { StepDots } from "./dots";
@@ -19,9 +20,11 @@ import { RunsIn } from "./RunsIn";
 import { SaidBy } from "./SaidBy";
 import { StepFilm } from "./StepFilm";
 import { StepParts } from "./StepParts";
+import type { Alone } from "./useAlone";
 import { useBeen } from "./useBeen";
 import { useKeys } from "./useKeys";
 import type { Needs } from "./useNeeds";
+import { useNameOf } from "./useNameOf";
 import { useNumbers } from "./useNumbers";
 import { Words } from "./Words";
 
@@ -50,11 +53,14 @@ interface Props {
   onStep: (key: string) => void;
   /** To all that the test run filmed. */
   onRunPage?: (() => void) | undefined;
+  /** Dogear does it by itself, or is about to. */
+  alone?: Alone | undefined;
 }
 
 /** What a step says, and everything there is to know about it. */
 export function StepWords(props: Props) {
-  const { plan, step, here = step, checks, made, running, onNote } = props;
+  const { plan, step, here = step, checks, made, running, onNote, alone } = props;
+  const app = useNameOf()(plan.project);
   const each = forEachNote(plan, step);
   const section = sectionOf(plan, step);
   const last = plan.before[here.key];
@@ -91,6 +97,7 @@ export function StepWords(props: Props) {
         </h1>
       )}
       <SaidBy plan={plan} step={here} short={step.kind === "ask" && !isTaken(plan)} />
+      {alone && <AloneHere alone={alone} app={app} />}
       {theirs && !plan.answers[step.key] && <ForOther plan={plan} />}
       {runs?.folder && toRun(step).length > 0 && <RunsIn plan={plan} runs={runs} change={props.change} />}
       {step.parts.length === 0 && <Commands commands={step.commands} from={1} numbers={numbers} />}
@@ -106,7 +113,7 @@ export function StepWords(props: Props) {
           <p>{step.again}</p>
         </section>
       )}
-      {plan.run && ran && <StepFilm key={step.key} plan={plan} run={plan.run} ran={ran} change={props.change} onAll={() => props.onRunPage?.()} />}
+      {plan.run && ran && !alone && <StepFilm key={step.key} plan={plan} run={plan.run} ran={ran} change={props.change} onAll={() => props.onRunPage?.()} />}
       <StepParts {...props} runs={runs} here={here} numbers={numbers} yours={yours} />
       {last && (
         <section>

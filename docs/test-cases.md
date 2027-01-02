@@ -93,15 +93,20 @@ Dogear can go through test cases by itself, in the running app, and film each st
 what passed. It works for any test plan, if the app [runs commands](telling-dogear.md#running-a-command) or [goes to
 places](telling-dogear.md#go-there).
 
-1. Tick the test cases and press **Run without you**. In a test plan it's behind the button with three dots. You see every
-   command that Dogear will give the app, and the steps that need your hands.
+1. Tick the test cases and press **Run without you**. In a test plan it's behind the button with three dots, as **Run the whole
+   plan without you**. You see every command that Dogear will give the app, and what's yours to do.
 2. Press **Start the run**, and leave the app in front. Nothing starts before that, and an AI can't press it. A line over the
    app says which step it's at. Your shortcut for the test plan stops it, which is Alt+A if you haven't changed it.
-3. Once it's over, Dogear shows a picture of each step. Open one to play its film, and to say how the step went.
+3. Once it's over, Dogear shows a picture of each step. Open one to play its film, and to say how the step went. The steps that
+   were left for you are in a list under that.
+
+**Only the step you're on:** choose **Run this step without you** behind the button with three dots. You stay on the step, and the
+lines that Dogear leaves out are dimmed. Press **Start**, and the film is there once it's done. The films of the other steps stay.
 
 **What it does at a step:** the commands for the app's own console, the places, and each `Check:`, one after another. It waits
 as long as a `Wait:` says, or a few seconds if that has no time. It leaves out the commands for a terminal, and everything that
-needs your hands.
+needs your hands. It also leaves out the commands that the app [doesn't run for
+Dogear](telling-dogear.md#running-a-command), and says so before you start.
 
 **What it keeps of a step:** the film, of its last 45 seconds if it took longer. Also what each command said, and what the app
 wrote in its log meanwhile, with the lines that say error.
@@ -109,6 +114,7 @@ wrote in its log meanwhile, with the lines that say error.
 - It goes on after a command that the app refuses, and after a wrong answer.
 - If the app closes, or says nothing for a minute, the run ends there. It says at which step.
 - It never marks a step as fine or a test case as passed. You do that.
-- Only the last run of a test plan is kept. Another one takes its place, with its films.
+- Only the last run of a test plan is kept. Another one takes its place, with its films. A run of one step only takes the place
+  of that step's film.
 - Your AI is told when a run ends, if it waits for you. It reads all of it with `read_run`, also [in the cloud](cloud-copy.md).
   There the films are kept for 30 days.

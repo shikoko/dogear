@@ -11,7 +11,7 @@ use dogear_copy::server::Server;
 use dogear_copy::shared::{Following, Shares};
 use dogear_notes::settings::Settings;
 use dogear_notes::store::Store;
-use dogear_notes::test_run::{Cut, RanCommand, RanStep};
+use dogear_notes::test_run::{Cut, RanCommand, RanStep, Starts};
 use serde_json::json;
 
 mod there;
@@ -28,7 +28,8 @@ fn store() -> (tempfile::TempDir, Store) {
 
 /// A run of one step, whose files are called this.
 fn run(store: &Store, project: &str, name: &str, at: DateTime<Local>) {
-    let folder = store.begin_test_run(project, "rain", "0.4.1", at).unwrap();
+    let folder =
+        store.begin_test_run(project, "rain", Starts { version: "0.4.1".into(), ..Starts::default() }, at).unwrap();
     store.run_goes_to(project, "rain", "wet").unwrap();
     picture(&folder.join(format!("{name}-1.jpg")), 3);
     for ending in ["mp4", "txt"] {

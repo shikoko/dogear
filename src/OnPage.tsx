@@ -169,7 +169,7 @@ export function OnPage({ at, going, project, people, ...its }: Props) {
     }
     case "run": {
       const plan = plans.find((it) => planKey(it) === at.key);
-      return plan ? <TestRunPage key={at.key} plan={plan} change={change} onStep={(step) => onPlan(plan, step.key)} /> : null;
+      return plan ? <TestRunPage key={at.key} plan={plan} running={running} change={change} onStep={(step) => onPlan(plan, step.key)} /> : null;
     }
     case "films":
       return <FilmsPage films={ofChosen(films)} notes={notes} mixed={!project} onFilm={going.film} />;

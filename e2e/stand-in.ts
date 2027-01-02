@@ -181,8 +181,9 @@ function standIn(answers: Answers) {
   /** What the app does with a test run. It stays at its first step until you stop it. */
   function testRun(command: string, args: Record<string, unknown>): null {
     const found = plans.find((it) => it.name === args.name);
+    const only = typeof args.step === "string" ? args.step : undefined;
     const [first] = found?.sections.flatMap((section) => section.steps) ?? [];
-    if (command === "start_test_run" && found) found.run = { at: new Date().toISOString(), ended: "", version: found.version, on: first?.key ?? "", steps: [], folder: "C:\\run" };
+    if (command === "start_test_run" && found) found.run = { at: new Date().toISOString(), ended: "", version: found.version, on: only ?? first?.key ?? "", ...(only && { of: [only], part: true }), steps: [], folder: "C:\\run" };
     for (const { run } of plans) if (command === "stop_test_run" && run && !run.ended) [run.ended, run.cut] = [new Date().toISOString(), "stopped"];
     changed();
     return null;

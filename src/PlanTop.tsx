@@ -21,6 +21,8 @@ interface Props {
   onRound?: ((round: Round) => void) | undefined;
   /** To its test run. Not for a plan that Dogear can do nothing of. */
   onRunPage?: (() => void) | undefined;
+  /** Shows what Dogear will do of the step you're on, and how to start that. */
+  onRunStep?: (() => void) | undefined;
   onStep: (key: string) => void;
   /** To the page with every step. Not while you're typing what's wrong, as that would be gone. */
   onSteps: (() => void) | undefined;
@@ -34,7 +36,7 @@ interface Props {
 }
 
 /** Over a plan: the way back, which plan it is, a light for each step, and what you seldom do with it. */
-export function PlanTop({ plan, on, heads, copies, round, onRound, onRunPage, onStep, onSteps, onCopy, onEnd, onHandBack, onDelete }: Props) {
+export function PlanTop({ plan, on, heads, copies, round, onRound, onRunPage, onRunStep, onStep, onSteps, onCopy, onEnd, onHandBack, onDelete }: Props) {
   const Name = heads ? "h1" : "b";
   const name = (round ? nameOf(plan) : inList(plan)).replaceAll("`", "");
   const hasSteps = !isWaiting(plan) && stepsOf(plan).length > 0;
@@ -59,9 +61,14 @@ export function PlanTop({ plan, on, heads, copies, round, onRound, onRunPage, on
             <CopyDots /> <span role="status">{copies}</span>
           </button>
         )}
+        {onRunStep && (
+          <button type="button" title="Dogear does this step in the app by itself, and films it. You see what it does first" onClick={onRunStep}>
+            <FilmDots /> Run this step without you
+          </button>
+        )}
         {onRunPage && (
           <button type="button" title={plan.run ? undefined : "Dogear goes through it in the app by itself, and films each step. You see everything it will do first"} onClick={onRunPage}>
-            <FilmDots /> {plan.run ? "See the test run" : "Run without you"}
+            <FilmDots /> {plan.run ? "See the test run" : "Run the whole plan without you"}
           </button>
         )}
         {round && onRound && (

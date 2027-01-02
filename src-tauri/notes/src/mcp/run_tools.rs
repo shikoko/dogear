@@ -21,7 +21,9 @@ impl Server {
     /// Reads the last test run of a test plan. In a run, Dogear does the steps that have commands or places by itself in
     /// the running app, and films each one: the person starts it, and you can't. This gives what each command was answered,
     /// the errors that the app wrote in its log, the path of each film, and at which step the app closed or stopped
-    /// answering. A run never says that something passed. The person decides that from the films.
+    /// answering. It also says which commands were left out, as the app doesn't run them for Dogear. The person can run only
+    /// one step too, and then the others are from an earlier run. A run never says that something passed. The person decides
+    /// that from the films.
     ///
     /// With `step` it gives only that step, with pictures from its film in order. Look at those to see what happened.
     /// `wait_for_person` tells you when a run has ended.

@@ -7,6 +7,8 @@ import type { Plan } from "./planApi";
 import { Lines } from "./Printed";
 import type { Line } from "./runApi";
 import { printedInRun, type RanStep, type TestRun } from "./testRunApi";
+import { NotRun } from "./ToRunRow";
+import { useNameOf } from "./useNameOf";
 import "./styles/step-film.css";
 
 interface Props {
@@ -23,11 +25,12 @@ interface Props {
 export function StepFilm({ plan, run, ran, change, onAll }: Props) {
   const [playing, setPlaying] = useState(false);
   const [whole, setWhole] = useState<Line[] | null>(null);
+  const app = useNameOf()(plan.project);
   const shown = whole ?? ran.errors;
   return (
     <section className="step-film">
       <h2>
-        <FilmDots /> <span className="caps">Filmed in the run</span>
+        <FilmDots /> <span className="caps">Filmed in the run{ran.version && `, in ${ran.version}`}</span>
         <button type="button" className="quiet" onClick={onAll}>
           <span className="caps">All of the run</span>
         </button>
@@ -39,6 +42,11 @@ export function StepFilm({ plan, run, ran, change, onAll }: Props) {
         </div>
       )}
       {!ran.film && <p className="in-log">{ran.unfilmed || "There's no film of it."}</p>}
+      {ran.left && ran.left.length > 0 && (
+        <p className="in-log">
+          <NotRun app={app} commands={[...new Set(ran.left)]} />
+        </p>
+      )}
       {shown.length > 0 && <Lines lines={shown} kind="numbered" target={ran.errors[0]?.number} />}
       {ran.lines > 0 && (
         <p className="in-log">

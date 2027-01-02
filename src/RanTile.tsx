@@ -1,6 +1,6 @@
 import { RunningDots, StepDots, VideoDots } from "./dots";
 import { titleOf } from "./lib/plans";
-import { fileOf, isGoing, ranAt, toDoAt, wrongIn } from "./lib/testRun";
+import { fileOf, isGoing, ranAt, wrongIn } from "./lib/testRun";
 import type { Step } from "./planApi";
 import type { TestRun } from "./testRunApi";
 import { Words } from "./Words";
@@ -19,7 +19,6 @@ export function RanTile({ step, run, onOpen }: Props) {
   const over = !isGoing(run);
   const isOn = !over && step.key === run.on;
   const cut = step.key === run.on ? run.cut : undefined;
-  const runs = toDoAt(step).length > 0;
   const wrong = ran ? wrongIn(ran) : [];
   const right = ran?.commands.filter((it) => it.right).length ?? 0;
   const errors = ran?.wrong ?? 0;
@@ -33,7 +32,7 @@ export function RanTile({ step, run, onOpen }: Props) {
           </em>
         )}
         {isOn && <RunningDots />}
-        {!ran && !isOn && <small>{!runs ? "Needs your hands" : over ? "It didn't get here" : "Comes later"}</small>}
+        {!ran && !isOn && <small>{over ? "It didn't get here" : "Comes later"}</small>}
         {ran && !ran.film && <small>There&apos;s no film of it</small>}
       </span>
       <strong>
@@ -56,6 +55,14 @@ export function RanTile({ step, run, onOpen }: Props) {
           )}
         </small>
       ))}
+      {(ran?.left ?? []).length > 0 && (
+        <small>
+          <StepDots kind="skipped" small />
+          <span>
+            Left out: <Words text={[...new Set(ran?.left)].map((command) => `\`${command}\``).join(", ")} />
+          </span>
+        </small>
+      )}
       {errors > 0 && (
         <small className="is-wrong">
           <StepDots kind="wrong" small /> {errors === 1 ? "An error in the log" : `${errors} errors in the log`}
