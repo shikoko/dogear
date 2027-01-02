@@ -44,11 +44,13 @@ export interface Numbers {
   /** Why the app couldn't, until you press it again, and whether you can paste it. */
   why: (key: number) => string;
   /** What it should say, if the app's answer to it is checked, and what it said. */
-  check: (key: number) => { should: string; said?: string; right?: boolean } | undefined;
+  check: (key: number) => { should: string; said?: string; right?: boolean; waited?: number | undefined } | undefined;
   /** How to get there, if it's a place and not a command. */
   way: (key: number) => Way | undefined;
   /** The place that T goes to: the first one you haven't been to, or the first of all. Undefined if there are none. */
   next: number | undefined;
+  /** What 0 does: the next one after the nine that have a number of their own. */
+  more: number | undefined;
   /** `then` is for what's last in a step: once it worked, the small box closes. */
   press: (key: number, then?: () => void) => void;
   /** It takes a picture. */
@@ -59,6 +61,17 @@ export interface Numbers {
   toTake: number;
   takeNext: () => void;
   taking: boolean;
+}
+
+/** Runs it as often as its line says, and stops at the first time that the app refuses. */
+async function runTimes(project: string, text: string, times = 1) {
+  for (let did = 0; did < times; did++) {
+    try {
+      await runInApp(project, text);
+    } catch (reason) {
+      throw did > 0 && reason instanceof Refused ? new Refused(`It worked ${did === 1 ? "once" : `${did} times`}, and then: ${String(reason)}`) : reason;
+    }
+  }
 }
 
 /** The commands and places of a step, by their numbers in the small box. The box stays open, so that you can go on with the
@@ -77,10 +90,10 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
 
   const say = (key: number, went: Went | undefined, why = "", compared?: Compared) => setRan((now) => ({ ...now, [key]: { went, why, compared } }));
 
-  async function run(key: number, { text, way, check }: Numbered, then?: () => void) {
+  async function run(key: number, { text, way, check, times }: Numbered, then?: () => void) {
     try {
       const compared = check && (await checkInApp(project, text, check.should, check.at));
-      if (!check) await (way ? goThere(way, !!onProblem && !then) : runInApp(project, text));
+      if (!check) await (way ? goThere(way, !!onProblem && !then) : runTimes(project, text, times));
       if (way) been.add(key, places);
       been.did(key);
       say(key, way ? undefined : "worked", "", compared);
@@ -172,6 +185,13 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
     return ran[key]?.went ?? said ?? (copied === key ? "copied" : been.has(key) ? "worked" : undefined);
   }
 
+  /** After the last one you did, and then the ones you went past. */
+  function more(): number | undefined {
+    const later = all.flatMap((_, index) => (index >= 9 ? [index + 1] : []));
+    const left = later.filter((key) => !went(key));
+    return left.find((key) => key > been.last()) ?? left[0] ?? later[0];
+  }
+
   return {
     runs: (key) => all[key - 1]?.runs ?? false,
     went,
@@ -181,13 +201,15 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
     },
     check: (key) => {
       const check = all[key - 1]?.check;
-      const { said, right } = ran[key]?.compared ?? check?.kept ?? {};
+      const now = ran[key]?.compared;
+      const { said, right } = now ?? check?.kept ?? {};
       // While it runs again, and once it couldn't, what it said before doesn't count.
       const isOver = ran[key]?.went === "running" || !!ran[key]?.why;
-      return check && { should: check.should, ...(said !== undefined && right !== undefined && !isOver && { said, right }) };
+      return check && { should: check.should, ...(said !== undefined && right !== undefined && !isOver && { said, right, waited: now ? undefined : all[key - 1]?.ran?.waited }) };
     },
     way: (key) => all[key - 1]?.way,
     next: places.find((key) => !been.has(key)) ?? places[0],
+    more: more(),
     press,
     isPicture,
     shots,

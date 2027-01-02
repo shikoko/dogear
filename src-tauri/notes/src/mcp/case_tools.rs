@@ -40,8 +40,10 @@ impl Server {
     /// - `Page:` has the pages of the wiki that say how it should work. It's needed once the project has a wiki.
     /// - The steps are as in `send_plan`, without `Stop:`, questions, notes or git. Start from nothing: say how to get there
     ///   and how to set things up, so that it can be done in any version, by itself, and any number of times.
-    /// - Where the app can say it itself, add a `Check:`: a command that only asks, and the answer it should give. The person
-    ///   sees right or wrong, and still decides whether it passed.
+    /// - Where the app can say it itself, add a `Check:`: a command that only asks, and the answer it should give, also `at least
+    ///   3`, `at most 5` or `one of rain, snow`. They see right or wrong, and still decide whether it passed.
+    /// - Prefer `Wait until:` to `Wait:`, so that a run without them goes on once the app is ready. What `send_plan` says about
+    ///   it, `Write down:`, `Repeat:` and `Sure:` counts here too.
     /// - One test case is one thing that works or doesn't. Several short ones say more than a long one.
     #[tool(annotations(
         title = "Send test cases",

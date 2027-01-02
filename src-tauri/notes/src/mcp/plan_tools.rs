@@ -13,7 +13,7 @@ use crate::error;
 
 #[tool_router(router = plan_tools, vis = "pub(super)")]
 impl Server {
-    /// Gives the person a test plan in Dogear: what to try in what you built. A mistake in it saves nothing, and this says
+    /// Gives the person a test plan in Dogear: what to try in what you built. A mistake saves nothing, and this says
     /// where.
     ///
     /// ```markdown
@@ -48,8 +48,8 @@ impl Server {
     /// - Each list item is a step: one thing to test, briefly. Under it, in order: `Do:` is one action,
     ///   `Menu:` the way through a menu, `Wait:` how long, `See:` one thing to see, and `Picture:` a picture you need.
     /// - A command goes between backticks at the end of the step or the `Do:` it's for. `Check:` is one that answers, with what
-    ///   it should say. Dogear compares them.
-    /// - `There:` is the command to a place. It's a button, so never say "press T". `go` is refused anywhere else.
+    ///   it should say. `plan` has `Write down:`, `Wait until:`, `Repeat:` and `Sure:`.
+    /// - `There:` is the command to a place. `go` is refused anywhere else.
     /// - `Run:` is for a terminal in the project's folder, without backticks. It must end by itself. They run it, and
     ///   `read_results` has the errors. `Needs:` above it must be true first.
     /// - `Ask:` is a yes or no question. A step with `If yes:` or `If no:` is only for that answer.

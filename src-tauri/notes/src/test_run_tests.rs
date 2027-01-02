@@ -214,3 +214,34 @@ fn of_two_runs_the_newer_one_stays() {
     assert_eq!(both(&going, &over).unwrap(), over);
     assert_eq!(both(&over, &going).unwrap(), over);
 }
+
+#[test]
+fn an_agent_reads_what_was_written_down_waited_for_and_repeated() {
+    let town = Town::new();
+    town.begin(at(0));
+    let command = |command: &str| RanCommand { command: command.into(), ..RanCommand::default() };
+    let commands = vec![
+        RanCommand { written: true, said: "3".into(), ..command("bag count") },
+        RanCommand { waited: Some(75), said: "yes".into(), ..command("door is open") },
+        RanCommand { waited: Some(20), refused: "It said no.".into(), ..command("shop is open") },
+        RanCommand { times: Some(5), ..command("bell ring") },
+        RanCommand { times: Some(2), refused: "The rope broke.".into(), ..command("rope pull") },
+        RanCommand { times: Some(0), refused: "There's no horn.".into(), ..command("horn blow") },
+    ];
+    let speed = Some(Speed { usual: 58.0, lowest: 31.0 });
+    let ran = RanStep { step: "wet".into(), commands, speed, ..RanStep::default() };
+    town.store.keep_ran("Town", "rain", ran).unwrap();
+    let plan = town.plan();
+    let words = crate::test_run_words::whole(&plan, plan.run.as_ref().unwrap(), &town.store.who("Town"));
+    for said in [
+        "Wrote down `bag count`: it said 3.",
+        "Waited until `door is open` says yes: that took 1 min 15 s.",
+        "Waited until `shop is open` says yes, for 20 s, and that didn't work: It said no.",
+        "Gave it `bell ring` 5 times.",
+        "Gave it `rope pull` 2 times, and then it didn't work any more: The rope broke.",
+        "Gave it `horn blow`, and that didn't work: There's no horn.",
+        "It ran at 58 frames a second on average, and 31 in the slowest second",
+    ] {
+        assert!(words.contains(said), "{said}\n\n{words}");
+    }
+}

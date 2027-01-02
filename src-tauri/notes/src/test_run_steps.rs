@@ -1,9 +1,10 @@
-//! What Dogear does by itself at each step of a test run: the commands for the app's own console, the places and the
-//! checks, in their order. What needs your hands, and a command for a terminal, is left out.
+//! What Dogear does by itself at each step of a test run: the commands for the app's own console, the places, the checks,
+//! and what to wait for, in their order. What needs your hands, and a command for a terminal, is left out.
 
 use std::time::Duration;
 
 use crate::plan::Step;
+use crate::plan_lines::time_in;
 use crate::plan_parts::What;
 use crate::plans::ListedPlan;
 
@@ -23,6 +24,17 @@ pub enum Task {
         command: String,
         should: String,
     },
+    /// Its answer is only written down.
+    Write(String),
+    /// Nothing goes on until the app says yes to it, or until it has taken too long.
+    Until {
+        command: String,
+        most: Duration,
+    },
+    Repeat {
+        command: String,
+        times: u32,
+    },
     Wait(Duration),
     /// There's something to see now, so the film goes on for a moment.
     Look,
@@ -30,31 +42,27 @@ pub enum Task {
 
 /// How long "a few seconds", "about 30 s" or "2 min" is.
 fn long(words: &str) -> Duration {
-    let words = words.to_lowercase();
-    let letters = |it: char| it.is_alphabetic();
-    let mut number: Option<f64> = None;
-    for word in words.split(|it: char| !it.is_alphanumeric() && it != '.').filter(|word| !word.is_empty()) {
-        // "30s" is the same as "30 s".
-        let at = word.find(letters).unwrap_or(word.len());
-        number = word[..at].trim_matches('.').parse().ok().or(number);
-        let unit = match &word[at..] {
-            "s" | "sec" | "secs" | "second" | "seconds" => 1.0,
-            "m" | "min" | "mins" | "minute" | "minutes" => 60.0,
-            _ => continue,
-        };
-        let a_few = if unit > 1.0 { A_WHILE } else { A_MOMENT };
-        let long = number.and_then(|number| Duration::try_from_secs_f64(number * unit).ok());
-        return long.unwrap_or(a_few).min(LONGEST_WAIT);
-    }
-    A_MOMENT
+    let Some((number, unit)) = time_in(words) else { return A_MOMENT };
+    let a_few = if unit > 1.0 { A_WHILE } else { A_MOMENT };
+    let long = number.and_then(|number| Duration::try_from_secs_f64(number * unit).ok());
+    long.unwrap_or(a_few).min(LONGEST_WAIT)
 }
 
 impl Task {
     /// What it gives to the app, if it does.
     pub fn command(&self) -> Option<&String> {
         match self {
-            Self::Give(command) | Self::Go(command) | Self::Check { command, .. } => Some(command),
+            Self::Give(command) | Self::Go(command) | Self::Write(command) => Some(command),
+            Self::Check { command, .. } | Self::Until { command, .. } | Self::Repeat { command, .. } => Some(command),
             Self::Wait(_) | Self::Look => None,
+        }
+    }
+
+    /// The same as it stands on the page before you start. lib/testRun.ts has the same words.
+    pub fn seen(&self) -> Option<String> {
+        match self {
+            Self::Repeat { command, times } => Some(format!("{command} ({times} times)")),
+            task => task.command().cloned(),
         }
     }
 }
@@ -75,6 +83,12 @@ pub fn tasks(step: &Step) -> Vec<Task> {
             What::Do => all.extend(commands.map(Task::Give)),
             What::There => all.extend(commands.map(Task::Go)),
             What::Check => all.extend(commands.map(|command| Task::Check { command, should: part.text.clone() })),
+            What::Write => all.extend(commands.map(Task::Write)),
+            What::Until => {
+                let most = Duration::from_secs(part.seconds.into());
+                all.extend(commands.map(|command| Task::Until { command, most }));
+            }
+            What::Repeat => all.extend(commands.map(|command| Task::Repeat { command, times: part.times })),
             What::Wait => all.push(Task::Wait(long(&part.text))),
             What::See | What::Picture => all.push(Task::Look),
             _ => {}
@@ -127,6 +141,24 @@ mod tests {
         let check = Task::Check { command: "bag count bread".into(), should: "1".into() };
         assert_eq!(all[0], [go, rain, Task::Wait(Duration::from_secs(10)), Task::Look, check]);
         assert!(all[1..].iter().all(Vec::is_empty), "{all:?}");
+    }
+
+    #[test]
+    fn it_repeats_waits_for_a_yes_and_writes_down() {
+        let plan = read(
+            "- Ring\n  Repeat: `bell ring`, 5 times\n  Wait until: `door is open`, 2 min\n  Write down: `bag count`\n",
+        );
+        let all = tasks(plan.steps().next().unwrap());
+        assert_eq!(
+            all,
+            [
+                Task::Repeat { command: "bell ring".into(), times: 5 },
+                Task::Until { command: "door is open".into(), most: Duration::from_secs(120) },
+                Task::Write("bag count".into()),
+            ]
+        );
+        let seen: Vec<_> = all.iter().filter_map(Task::seen).collect();
+        assert_eq!(seen, ["bell ring (5 times)", "door is open", "bag count"]);
     }
 
     #[test]

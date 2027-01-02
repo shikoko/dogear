@@ -8,6 +8,7 @@ import { MenuPath } from "../MenuPath";
 import { keyOf, when } from "../lib/notes";
 import { capital, checkedAt, introOf, isWaiting, kindOf, left, nameOf, saidAt, stepsOf, whyWrong, wordsOf } from "../lib/plans";
 import type { Round } from "../lib/rounds";
+import { lasted } from "../lib/runs";
 import { onceEach, startOf } from "../lib/shared";
 import { isNeeded, treeOf } from "../lib/ways";
 import { Name } from "../Name";
@@ -122,6 +123,9 @@ const SAYS: Partial<Record<Part["what"], string>> = {
   wait: "Wait",
   see: "You should see",
   check: "It should say",
+  write: "Write down",
+  until: "Wait until it says yes",
+  repeat: "Repeat",
   commit: "Branch",
   files: "Files",
   message: "Message",
@@ -181,7 +185,7 @@ function Inside({ plan, step, notes, onNote }: Props & { step: Step }) {
 }
 
 /** Nothing for what only says where a button goes. */
-function inWords({ what, text, menu, commands }: Part) {
+function inWords({ what, text, menu, commands, seconds, times }: Part) {
   if (what === "menu") return <MenuPath menu={menu} />;
   if (what === "run") return <code>{commands[0]}</code>;
   if (text) {
@@ -192,5 +196,12 @@ function inWords({ what, text, menu, commands }: Part) {
     );
   }
   const [command] = commands;
+  if (what === "until" || what === "repeat") {
+    return (
+      <p>
+        <code>{command}</code>, {what === "until" ? `${lasted(seconds ?? 0)} at most` : `${times} times`}
+      </p>
+    );
+  }
   return command && what !== "there" && what !== "picture" && what !== "check" ? <code>{command}</code> : null;
 }

@@ -6,7 +6,8 @@ import type { RanStep, TestRun } from "../testRunApi";
 import { runsIn } from "./inApp";
 import { inFolder } from "./notes";
 import type { Numbered } from "./numbers";
-import { linesOf } from "./plans";
+import type { Question } from "../useSure";
+import { linesOf, titleOf } from "./plans";
 import { wayTo } from "./there";
 import { neededIn } from "./ways";
 
@@ -15,15 +16,29 @@ export interface ToDo {
   command: string;
   place: boolean;
   should?: string;
+  /** What it says is written down. */
+  written?: boolean;
+  /** It's asked until it says yes, for this many seconds at most. */
+  until?: number;
+  times?: number;
 }
 
-const KINDS: Part["what"][] = ["do", "there", "check"];
+/** What each kind of line has besides its command. */
+const KINDS: Partial<Record<Part["what"], (part: Part) => Partial<ToDo>>> = {
+  do: () => ({}),
+  there: () => ({ place: true }),
+  check: ({ text }) => ({ should: text }),
+  write: () => ({ written: true }),
+  until: ({ seconds = 0 }) => ({ until: seconds }),
+  repeat: ({ times = 1 }) => ({ times }),
+};
 
-export function toDoAt(step: Step): ToDo[] {
-  const own = step.commands.map((command) => ({ command, place: false }));
-  const parts = step.parts.filter((part) => KINDS.includes(part.what));
-  return [...own, ...parts.flatMap(({ what, text, commands }) => commands.map((command) => ({ command, place: what === "there", ...(what === "check" && { should: text }) })))];
-}
+const gives = (part: Part): ToDo[] => {
+  const its = KINDS[part.what]?.(part);
+  return its ? part.commands.map((command) => ({ command, place: false, ...its })) : [];
+};
+
+export const toDoAt = (step: Step): ToDo[] => [...step.commands.map((command) => ({ command, place: false })), ...step.parts.flatMap(gives)];
 
 /** The commands for the app at a step, each once. */
 export const commandsAt = (step: Step) => [...new Set(toDoAt(step).filter((it) => !it.place).map(({ command }) => command))];
@@ -44,14 +59,20 @@ export function partedAt(step: Step, does: Does) {
   return { does: toDoAt(step).filter(does), left: commandsAt(step).filter((command) => !does({ command, place: false })) };
 }
 
-const gives = ({ what, commands }: Part): ToDo[] => (KINDS.includes(what) ? commands.map((command) => ({ command, place: what === "there" })) : []);
 /** These only show something, or Dogear waits for them. */
 const NOTHING_TO_DO: Part["what"][] = ["wait", "see", "picture", "files"];
 
 /** Dogear does nothing of this line of a step. "Go to the baker" with a place under it is something it does. */
 export const isYours = (line: [Part, ...Part[]], does: Does): boolean => !NOTHING_TO_DO.includes(line[0].what) && !line.flatMap(gives).some(does);
 
-const WORDS: Partial<Record<Part["what"], string>> = { there: "Go there", commit: "Commit", message: "Write the message" };
+const WORDS: Partial<Record<Part["what"], string>> = {
+  there: "Go there",
+  write: "Write down what it says",
+  until: "Wait until it says yes",
+  repeat: "Do it several times",
+  commit: "Commit",
+  message: "Write the message",
+};
 
 /** What the step asks of you that the run doesn't do. */
 export function byHand(step: Step, does: Does): string[] {
@@ -82,8 +103,20 @@ export function partedIn(plan: Plan, does: Does) {
   return { runs, whole: runs.filter((step) => byHand(step, does).length === 0), half: runs.filter((step) => byHand(step, does).length > 0), yours: steps.filter((step) => !runs.includes(step)) };
 }
 
-/** Every command and place that it does there, in order. */
-export const allOf = (steps: Step[], does: Does) => steps.flatMap((step) => partedAt(step, does).does.map(({ command }) => command));
+/** Everything that it does there, in order: what the step asks first, and then its commands and places. That's what you say yes
+ *  to, and run_alone.rs compares it with what it's about to do. */
+export const allOf = (steps: Step[], does: Does) =>
+  steps.flatMap((step) => {
+    const all = partedAt(step, does).does.map(({ command, times }) => (times === undefined ? command : `${command} (${times} times)`));
+    return step.sure && all.length > 0 ? [step.sure, ...all] : all;
+  });
+
+/** What these steps ask before the run starts, each once. */
+export function questionsOf(steps: Step[], does: Does): Question[] {
+  const asking = steps.filter((step) => step.sure && partedAt(step, does).does.length > 0);
+  const words = [...new Set(asking.map((step) => step.sure ?? ""))];
+  return words.map((sure) => ({ words: sure, steps: steps.length > 1 ? asking.filter((step) => step.sure === sure).map(titleOf) : [] }));
+}
 
 /** There's something in it that Dogear can do by itself. */
 export const canRun = (plan: Plan) => everyOne(plan).some((step) => toDoAt(step).length > 0);
@@ -101,6 +134,12 @@ export const isGoing = (run: TestRun | undefined) => !!run && !run.ended;
 
 export const wrongIn = (ran: RanStep) => ran.commands.filter((it) => it.right === false || !!it.refused);
 
+/** How fast the app ran at a step: "58 fps, 31 at the slowest". */
+export function speedIn({ usual, lowest }: NonNullable<RanStep["speed"]>): string {
+  const [all, least] = [Math.round(usual), Math.round(lowest)];
+  return least < all ? `${all} fps, ${least} at the slowest` : `${all} fps`;
+}
+
 /** Where the page can load a file of the run from. */
 export const fileOf = (run: TestRun, file: string) => convertFileSrc(inFolder(run, file));
 
@@ -111,7 +150,9 @@ export function withRun(all: Numbered[], ran: RanStep | undefined): Numbered[] {
     const index = it.picture ? -1 : left.findIndex(({ command }) => command === it.text);
     const [one] = index < 0 ? [] : left.splice(index, 1);
     if (!one) return it;
-    const { command, said = "", should = "", right } = one;
+    const { command, said = "", should = "", refused, written, waited } = one;
+    // What's only written down or waited for is right once it's there.
+    const right = one.right ?? ((written || waited !== undefined) && !refused ? true : undefined);
     return { ...it, ran: one, ...(it.check && right !== undefined && { check: { ...it.check, kept: it.check.kept ?? { command, said, should, right } } }) };
   });
 }

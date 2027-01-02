@@ -11,12 +11,13 @@ use chrono::Local;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
 
-use crate::ask::{self, Answer, GO, Kind, RUN};
+use crate::ask::{self, Answer, GO, Kind, RUN, SURE};
 use crate::capture::AFTER;
 use crate::error::Result;
 use crate::plan_page::changed;
 use crate::run_alone::{Going, Todo};
 use crate::run_film::{self, LONGEST, Log};
+use crate::run_speed::Speeds;
 use crate::run_step::{InTheApp, do_all};
 use crate::running::{self, Running};
 use crate::state::{Dogear, Recording};
@@ -35,6 +36,10 @@ const HUNG_AFTER: Duration = Duration::from_secs(60);
 const OPENS_AGAIN_IN: Duration = Duration::from_secs(3);
 /// How long the first picture of the app can take.
 const SHOWS_IN: Duration = Duration::from_secs(5);
+/// How often Dogear looks how fast the app runs. That's as often as an app says it.
+const MEASURES_EVERY: Duration = Duration::from_millis(500);
+/// What an app says is about the last second, so until then it can be from before it had the keyboard.
+const MEASURES_AFTER: Duration = Duration::from_secs(1);
 
 /// A run, in the app that it's in.
 pub struct InApp {
@@ -47,6 +52,25 @@ pub struct InApp {
     pub window: Target,
     /// Where the films go.
     pub folder: PathBuf,
+    pub at: AtStep,
+}
+
+/// What's about the step that it's at.
+pub struct AtStep {
+    since: Instant,
+    /// You said yes to what its commands do, before the run began.
+    sure: bool,
+    speeds: Speeds,
+    measured: Instant,
+    /// Since when the app has the keyboard.
+    in_front: Option<Instant>,
+}
+
+impl Default for AtStep {
+    fn default() -> Self {
+        let now = Instant::now();
+        Self { since: now, sure: false, speeds: Speeds::default(), measured: now, in_front: None }
+    }
 }
 
 impl InApp {
@@ -84,11 +108,13 @@ impl InApp {
             let _ = changed(&app);
             strip::run_is_at(&app, (number, steps.len()), &step.title);
             let filming = self.film(dogear);
-            let (since, log) = (Instant::now(), Log::of(&self.live, self.pid));
+            let log = Log::of(&self.live, self.pid);
+            self.at = AtStep { sure: !step.sure.is_empty(), in_front: self.at.in_front, ..AtStep::default() };
             let mut ran = RanStep { step: step.key.clone(), left: step.left.clone(), ..RanStep::default() };
             let mut ended = do_all(self, &step.tasks, &mut ran);
+            ran.speed = self.at.speeds.whole();
             let recorded = dogear.recorder.recorded(self.window.hwnd);
-            let clip = recorded.map(|it| it.clip(Instant::now(), since.elapsed().min(LONGEST))).unwrap_or_default();
+            let clip = recorded.map(|it| it.clip(Instant::now(), self.so_far().min(LONGEST))).unwrap_or_default();
             {
                 let _one = dogear.saving.one_clip();
                 run_film::keep(&self.folder, &format!("{stamp}-{number:03}"), clip, log.as_ref(), &mut ran);
@@ -135,7 +161,22 @@ impl InApp {
                 thread::sleep(LOOK_EVERY);
             }
         }
+        self.measure();
         Ok(())
+    }
+
+    /// Looks now and then how fast the app runs.
+    fn measure(&mut self) {
+        if self.at.measured.elapsed() < MEASURES_EVERY {
+            return;
+        }
+        self.at.measured = Instant::now();
+        let has_keyboard = target::front().is_some_and(|front| front.pid == self.pid);
+        let since = has_keyboard.then(|| self.at.in_front.unwrap_or_else(Instant::now));
+        self.at.in_front = since;
+        if let Some(said) = told::now(&self.live, self.pid) {
+            self.at.speeds.take(&said, since.is_some_and(|since| since.elapsed() >= MEASURES_AFTER));
+        }
     }
 
     /// Waits for an app that says nothing about itself any more, as one does that's loading.
@@ -166,7 +207,8 @@ impl InApp {
             return Ok((&GO, json!({ "goThere": command }), "go there".into()));
         }
         if can(&|app| app.runs(command)) {
-            return Ok((&RUN, command.into(), if place { "go there".into() } else { format!("run \"{command}\"") }));
+            let run = if self.at.sure { &SURE } else { &RUN };
+            return Ok((run, command.into(), if place { "go there".into() } else { format!("run \"{command}\"") }));
         }
         Err(if place {
             format!("{} can't go there by itself yet.", self.name)
@@ -209,5 +251,9 @@ impl InTheApp for InApp {
             }
             thread::sleep(left.min(LOOK_EVERY));
         }
+    }
+
+    fn so_far(&self) -> Duration {
+        self.at.since.elapsed()
     }
 }

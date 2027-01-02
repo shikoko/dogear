@@ -218,11 +218,20 @@ describe("the step you're on, over the app", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("has a key for the first nine commands", async () => {
-    const commands = Array.from({ length: 11 }, (_, index) => `go ${index + 1}`);
+  it("has a key for the first nine commands, and 0 for each of the others in turn", async () => {
+    const commands = Array.from({ length: 12 }, (_, index) => `lamp ${index + 1}`);
     const user = await open({ sections: [{ name: "", about: "", steps: [step("Build it", { commands })] }] });
-    expect(screen.queryByText("go 10")).toBeNull();
+    const keys = () => [...document.querySelectorAll(".command")].map((it) => it.querySelector("kbd")?.textContent ?? "");
+    expect(keys()).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "", ""]);
     await user.keyboard("9");
-    expect(writeText).toHaveBeenCalledWith("go 9");
+    expect(writeText).toHaveBeenLastCalledWith("lamp 9");
+    for (const command of ["lamp 10", "lamp 11", "lamp 12", "lamp 10"]) {
+      await user.keyboard("0");
+      await vi.waitFor(() => expect(writeText).toHaveBeenLastCalledWith(command));
+    }
+    expect(keys().slice(9)).toEqual(["", "0", ""]);
+    // A click is for any of them.
+    await user.click(screen.getByText("lamp 12"));
+    await vi.waitFor(() => expect(writeText).toHaveBeenLastCalledWith("lamp 12"));
   });
 });

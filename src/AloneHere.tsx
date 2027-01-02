@@ -1,4 +1,5 @@
 import { FilmDots, PlayDots, RunningDots, StopDots } from "./dots";
+import { SureButtons, SureToRun } from "./SureToRun";
 import { NotRun } from "./ToRunRow";
 import type { Alone } from "./useAlone";
 import { useKeys } from "./useKeys";
@@ -7,13 +8,14 @@ import "./styles/pixel-button.css";
 
 /** Over the lines of a step that Dogear does by itself: what will happen, or what's happening. */
 export function AloneHere({ alone, app }: { alone: Alone; app: string }) {
-  const { isOn, isOpen, left } = alone;
+  const { isOn, isOpen, left, asking } = alone;
   return (
     <section className="alone">
       <h2>
         {isOn ? <RunningDots /> : <FilmDots />} <span className="caps">{isOn ? "Dogear is doing this step" : "Dogear does this step"}</span>
       </h2>
-      <p role="status">
+      {asking && <SureToRun asking={asking} />}
+      <p role="status" hidden={!!asking}>
         {isOn
           ? `Leave ${app} in front, and don't touch it.`
           : isOpen
@@ -27,8 +29,8 @@ export function AloneHere({ alone, app }: { alone: Alone; app: string }) {
 
 /** In the place of the answers meanwhile. */
 export function AloneBar({ alone }: { alone: Alone }) {
-  const { isOn, isOpen, start, stop, onNotNow } = alone;
-  useKeys(isOn ? null : { escape: onNotNow, ...(isOpen && { enter: start }) });
+  const { isOn, isOpen, asking, start, stop, onNotNow } = alone;
+  useKeys(isOn || asking ? null : { escape: onNotNow, ...(isOpen && { enter: start }) });
   return (
     <div className="answer">
       <div className="actions">
@@ -36,6 +38,8 @@ export function AloneBar({ alone }: { alone: Alone }) {
           <button type="button" className="pixel" onClick={stop}>
             <StopDots /> <span className="caps">Stop it</span>
           </button>
+        ) : asking ? (
+          <SureButtons asking={asking} />
         ) : (
           <>
             <button type="button" className="pixel accent" aria-keyshortcuts="Enter" disabled={!isOpen} onClick={start}>

@@ -82,3 +82,39 @@ it("is only beside its own command, and not under the line before it", () => {
   render(<PageSteps project="Lantern" parts={[{ name: "", about: "", steps: [look] }]} running={running} />);
   expect([...document.querySelectorAll(".should")].map((it) => it.closest(".line")?.querySelector("code")?.textContent)).toEqual([COUNT]);
 });
+
+const ring = step("Ring the bell", {
+  parts: [{ ...part("repeat", "", ["bell ring"]), times: 3 }, { ...part("until", "", ["door is open"]), seconds: 120 }, part("write", "", ["bell count"])],
+});
+const ringing = () => {
+  const user = setUp();
+  const shows = plan({ on: ring.key, sections: [{ name: "", about: "", steps: [ring] }] });
+  render(<StepBox plan={shows} checks={null} version="" shortcut="Alt+A" running={[{ project: "Lantern", version: "", runsCommands: ["bell", "door"] }]} draft={undefined} onDraft={() => {}} fresh={false} onChanged={onChanged} onClose={() => {}} />);
+  return user;
+};
+const all = () => [...document.querySelectorAll(".should")].map((it) => it.textContent);
+
+it("says what each line does, and does it when you press its number", async () => {
+  api.checkInApp.mockResolvedValueOnce({ refused: null, said: "no", right: false }).mockResolvedValueOnce({ refused: null, said: "Yes", right: true }).mockResolvedValueOnce({ refused: null, said: "7", right: true });
+  const user = ringing();
+  expect(all()).toEqual(["3 times", "It can take 2 min", "Dogear writes down what it says"]);
+  await user.keyboard("1");
+  await vi.waitFor(() => expect(api.runInApp.mock.calls).toEqual(Array(3).fill(["Lantern", "bell ring"])));
+  // By hand, each press asks once.
+  await user.keyboard("2");
+  await vi.waitFor(() => expect(all()[1]).toBe("It said no, so not yet"));
+  await user.keyboard("2");
+  await vi.waitFor(() => expect(all()[1]).toBe("It said Yes"));
+  expect(api.checkInApp).toHaveBeenLastCalledWith("Lantern", "door is open", "yes", undefined);
+  await user.keyboard("3");
+  await vi.waitFor(() => expect(all()[2]).toBe("It said 7"));
+  expect(api.checkInApp).toHaveBeenLastCalledWith("Lantern", "bell count", "", { plan: "rainy-evenings", step: "Ring the bell" });
+});
+
+it("stops at the first time that the app refuses, and says how often it worked", async () => {
+  api.runInApp.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Refused("The rope broke."));
+  const user = ringing();
+  await user.keyboard("1");
+  expect((await screen.findByRole("alert")).textContent).toContain("It worked once, and then: The rope broke.");
+  expect(api.runInApp).toHaveBeenCalledTimes(2);
+});

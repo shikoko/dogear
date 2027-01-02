@@ -5,12 +5,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// How many pictures it drew in a second.
-const RATE: &str = "framesPerSecond";
+pub(crate) const RATE: &str = "framesPerSecond";
 /// What took how long, in milliseconds, with what each is called.
 const PARTS: [(&str, &str); 4] = [("frameMs", "frame"), ("gameMs", "game"), ("drawMs", "draw"), ("gpuMs", "GPU")];
 const LONGEST: &str = "longestFrameMs";
 /// False if another window had the keyboard while it was measured. Unreal's editor draws only a few pictures a second then.
-const IN_FRONT: &str = "inFront";
+pub(crate) const IN_FRONT: &str = "inFront";
 
 /// The numbers under the names they have in the live file, without what isn't one.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -32,6 +32,10 @@ impl Performance {
 
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+
+    pub(crate) fn number(&self, name: &str) -> Option<f64> {
+        self.0.get(name).and_then(Value::as_f64)
     }
 
     pub(crate) fn has(&self, name: &str) -> bool {
@@ -59,7 +63,7 @@ impl Performance {
 
     /// In a line, for an AI. Empty if there are no numbers.
     pub fn in_words(&self) -> String {
-        let number = |name: &str| self.0.get(name).and_then(Value::as_f64).map(short);
+        let number = |name: &str| self.number(name).map(short);
         let rate = number(RATE).map(|rate| format!("{rate} frames a second"));
         let parts = PARTS.into_iter().filter_map(|(name, what)| Some(format!("{what} {} ms", number(name)?)));
         let longest = number(LONGEST).map(|longest| format!("longest frame of the last 10 seconds {longest} ms"));
@@ -72,7 +76,7 @@ impl Performance {
 }
 
 /// With one digit after the point, if it has any.
-fn short(number: f64) -> String {
+pub(crate) fn short(number: f64) -> String {
     let short = format!("{number:.1}");
     short.strip_suffix(".0").map_or(short.clone(), str::to_string)
 }

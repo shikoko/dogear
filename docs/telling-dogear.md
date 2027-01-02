@@ -97,6 +97,9 @@ Dogear saves the numbers from `framesPerSecond` to `gpuMs` with every note and e
 gets them with the note and with the results of the plan. It can compare two of them that way, so write each as a plain number
 and leave out what isn't known. Never write 0 for it.
 
+In a [test run](test-cases.md#a-test-run-without-you) Dogear reads `framesPerSecond` twice a second, and keeps the average and the
+slowest second of each step.
+
 An app can slow down while another window has the keyboard. Unreal's editor draws only a few pictures a second then, unless
 **Use Less CPU when in Background** is off in its preferences, under Performance. Dogear's small box takes the keyboard too. So
 say in `inFront` whether the numbers can be trusted:
@@ -177,8 +180,9 @@ there**, with other files:
    ```json
    { "id": "1766662545123", "command": "day 14:30" }
    ```
-   A button in the wiki can ask first whether you're sure, for something that can't be undone. If you said yes, there's also
-   `"sure": true` beside `command`, so the app needn't ask again. An app that never asks can ignore it.
+   A button in the wiki can ask first whether you're sure, for something that can't be undone. So can a step of a test plan
+   before a test run starts, with `Sure:`. If you said yes, there's also `"sure": true` beside `command`, so the app needn't ask
+   again. An app that never asks can ignore it.
 2. The app looks for that file twice a second, reads it and deletes it. If the file is more than 10 seconds old, it only
    deletes it.
 3. The app runs the command. The small box or the notebook has the keyboard meanwhile, so it has to work while the app
@@ -211,6 +215,9 @@ command, and what it should say. Dogear compares the two, and shows whether it's
 - Give only the answer: `3`, and not `You have 3 loaves`. A `Check:` has to have the same words.
 - Put it in at the same moment as `id`, so wait for the answer before you write that the command ran. It has to be there within
   the 5 seconds.
+- For a `Wait until:` the answer is `yes` or `no`, or `true` or `false`. Dogear asks again every second until it's yes, so the
+  command has to be quick and change nothing.
+- A `Write down:` keeps the answer as it is.
 - Leave it out for a command that says nothing. If a `Check:` has one like that, Dogear says that it didn't say what came of it.
 - If it can't be answered, say why in `problem`, like `There's no stall 7.` Don't put that in `said`, as Dogear would compare it
   and call it wrong.

@@ -73,3 +73,16 @@ it("shows that it's on, and can be stopped", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Stop it" }));
   expect(api.stopTestRun).toHaveBeenCalledOnce();
 });
+
+it("asks first if the step changes something, and No starts nothing", async () => {
+  const sure = step("Rain", { sure: "This floods the square. Is that fine?", commands: ["weather rain"] });
+  render(<Page at={sure} />);
+  await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+  await userEvent.keyboard("{Enter}");
+  expect(screen.getByText("This floods the square. Is that fine?")).toBeTruthy();
+  await userEvent.keyboard("{Enter}n");
+  expect(screen.queryByText("This floods the square. Is that fine?")).toBeNull();
+  expect(api.startTestRun).not.toHaveBeenCalled();
+  await userEvent.keyboard("{Enter}y");
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["This floods the square. Is that fine?", "weather rain"], "Rain");
+});

@@ -152,3 +152,37 @@ it("shows a step's film and its errors, and the whole log if you ask", async () 
   await userEvent.click(screen.getByRole("button", { name: "Show less" }));
   expect(screen.queryByText("Ana nods")).toBeNull();
 });
+
+it("asks once for everything that the steps change, and only starts after a yes", async () => {
+  const sure = "This starts the bread quest over. Is that fine?";
+  const steps = [
+    step("Start over", { sure, commands: ["shop reset"] }),
+    step("Buy a loaf", { sure, parts: [{ ...part("repeat", "", ["shop buy bread"]), times: 3 }] }),
+    step("Light the lamps", { sure: "This empties your bag. Is that fine?", commands: ["lamps on"] }),
+    // Dogear does nothing there, so it asks nothing.
+    step("Ask about the cat", { sure: "Really?" }),
+  ];
+  show(undefined, planOf(steps));
+  await userEvent.keyboard("{Enter}");
+  const asks = panel("Before it starts");
+  expect(within(asks).getAllByRole("listitem").map((it) => it.textContent)).toEqual([`${sure}Start over, Buy a loaf`, "This empties your bag. Is that fine?Light the lamps"]);
+  // Enter is no answer.
+  await userEvent.keyboard("{Enter}");
+  await userEvent.keyboard("n");
+  expect(screen.queryByText("Before it starts")).toBeNull();
+  expect(api.startTestRun).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: /Start the run/ }));
+  await userEvent.click(screen.getByRole("button", { name: /Yes, start it/ }));
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), [sure, "shop reset", sure, "shop buy bread (3 times)", "This empties your bag. Is that fine?", "lamps on"]);
+});
+
+it("says what was written down, and how fast it ran", () => {
+  const commands = [{ command: "coins", said: "16", written: true }, { command: "shop buy bread", times: 2, refused: "No bread" }, { command: "shop is open", waited: 120, refused: "It still said no." }];
+  const it = ran("Buy a loaf", { commands, speed: { usual: 58.4, lowest: 31 } });
+  show(testRun([it]));
+  const said = row("Buy a loaf").textContent;
+  for (const words of ["58 fps, 31 at the slowest", "coins: 16", "shop buy bread: it worked 2 times, and then: No bread", "shop is open: It still said no."]) expect(said).toContain(words);
+  cleanup();
+  render(<StepFilm plan={planOf(STEPS)} run={testRun([it])} ran={it} change={change} onAll={onBack} />);
+  expect(screen.getByText("58 fps, 31 at the slowest")).toBeTruthy();
+});

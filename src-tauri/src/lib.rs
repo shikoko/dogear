@@ -4,7 +4,8 @@
 pub use dogear_notes::{
     case_labels, cases, edit, error, films, fix_files, fixed, git, marks, mcp, note, on_pc, performance, plan,
     plan_answers, plan_before, plan_check, plan_compare, plan_order, plan_pictures, plan_results, plan_said, plans,
-    printed, run_line, run_words, runs, says_error, settings, store, test_run, test_run_steps, turns, who, wiki,
+    printed, run_line, run_speed, run_words, runs, says_error, settings, store, test_run, test_run_steps, turns, who,
+    wiki,
 };
 
 pub mod app;

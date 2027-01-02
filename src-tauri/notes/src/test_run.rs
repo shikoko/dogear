@@ -15,6 +15,7 @@ use crate::note::{nobody, person};
 use crate::plan::{Plan, Step};
 use crate::plans::ListedPlan;
 use crate::printed::{Line, Printed, lines_of};
+use crate::run_speed::Speed;
 use crate::runs::was_at;
 use crate::store::{Store, write_whole};
 
@@ -59,6 +60,15 @@ pub struct RanCommand {
     pub should: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub right: Option<bool>,
+    /// For a `Write down:` line: what it said is there to be read.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub written: bool,
+    /// For a `Wait until:` line: how many seconds it took.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waited: Option<u32>,
+    /// For a `Repeat:` line: how many times the app did it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub times: Option<u32>,
 }
 
 /// One step of it. The files are by their names.
@@ -90,6 +100,9 @@ pub struct RanStep {
     /// How many of those say error, and the first ones.
     pub wrong: usize,
     pub errors: Vec<Line>,
+    /// How fast the app ran, if it says so.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speed: Option<Speed>,
 }
 
 /// What you start.

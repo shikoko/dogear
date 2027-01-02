@@ -1,0 +1,38 @@
+/* What a run asks before it starts. */
+.sure-to-run {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sure-to-run li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sure-to-run .dots {
+  flex: none;
+  margin-top: 5px;
+  color: var(--accent);
+}
+
+.sure-to-run li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sure-to-run li p {
+  font-size: 16px;
+  line-height: 23px;
+  color: var(--text);
+}
+
+.sure-to-run li small {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}

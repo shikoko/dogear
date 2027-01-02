@@ -114,8 +114,8 @@ in a table with how each one stands and the version it last worked in. For a new
 **Test these**. When Claude changes something that one of them covers, it marks it to be tested again and says why.
 
 If your app [runs commands](docs/telling-dogear.md#running-a-command), Dogear can also go through them without you. Press **Run
-without you**, look at what it will do, and start it. It films every step that needs no hands, and you say afterwards what passed. In
-a test plan it can also do only the step you're on.
+without you**, look at what it will do, and start it. It films every step that needs no hands, and you say afterwards what passed. If
+a step undoes something of yours, it asks you once before it starts. In a test plan it can also do only the step you're on.
 [How to write a test case](docs/test-cases.md).
 
 ### See how it's going

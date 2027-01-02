@@ -6,12 +6,12 @@ import { SmallShots } from "./Shots";
 import { type Numbers, SAID, TAKE, THERE } from "./useNumbers";
 import "./styles/box-run.css";
 
-/** The commands and places of a step in the small box, and the pictures to take, each with its number, of which there are
- *  nine. */
+/** The commands and places of a step in the small box, and the pictures to take. The first nine have a number each, and 0 is
+ *  on the next one of the others. */
 export const BoxCommands = ({ commands, from, numbers }: { commands: string[]; from: number; numbers: Numbers }) =>
   commands.length > 0 && (
     <div className={commands.length > 3 ? "commands many" : "commands"}>
-      {commands.slice(0, 10 - from).map((text, index) => (
+      {commands.map((text, index) => (
         <BoxCommand key={index} text={text} number={from + index} numbers={numbers} />
       ))}
     </div>
@@ -21,6 +21,7 @@ function BoxCommand({ text, number, numbers }: { text: string; number: number; n
   const [runs, went, way, takes] = [numbers.runs(number), numbers.went(number), numbers.way(number), numbers.isPicture(number)];
   // What it said is beside it, and can be wrong.
   const isCompared = numbers.check(number)?.said !== undefined;
+  const key = number <= 9 ? number : number === numbers.more ? 0 : undefined;
   const pictures = numbers.shots(number);
   // Where a place is says nothing to you.
   const name = way ? says(way) : takes ? "Take picture" : "";
@@ -41,7 +42,7 @@ function BoxCommand({ text, number, numbers }: { text: string; number: number; n
         aria-busy={went === "running"}
         onClick={() => numbers.press(number)}
       >
-        <kbd>{number}</kbd> {name ? <span className="caps">{name}</span> : <code>{text}</code>}
+        {key !== undefined && <kbd>{key}</kbd>} {name ? <span className="caps">{name}</span> : <code>{text}</code>}
         {(went === "running" || (went === "worked" && !isCompared)) && <RunDots state={went} small />}
         {went === "copied" && (
           <>

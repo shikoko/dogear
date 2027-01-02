@@ -15,6 +15,12 @@ export interface RanCommand {
   /** For a check: what it should say, and whether it did. */
   should?: string;
   right?: boolean;
+  /** What it said is there to be read. */
+  written?: boolean;
+  /** How many seconds it took until it said yes. */
+  waited?: number;
+  /** How many times the app did it, if it was to be done several times. */
+  times?: number;
 }
 
 /** The files are by their names, in the run's folder. */
@@ -38,6 +44,8 @@ export interface RanStep {
   /** How many of those lines say error, and the first ones. */
   wrong: number;
   errors: Line[];
+  /** How many frames the app drew in a second, on average and in the slowest one. Only if it says so. */
+  speed?: { usual: number; lowest: number };
 }
 
 export interface TestRun {
@@ -63,7 +71,7 @@ type Which = Pick<Plan, "project" | "name">;
 const which = ({ project, name }: Which) => ({ project, name });
 
 /** Goes through its steps in the app, or through only this one, and films them. Only for when you press the button. `seen` is
- *  every command and place that's on the page, so nothing else can run. */
+ *  every command and place that's on the page, and the questions that you said yes to, so nothing else can run. */
 export const startTestRun = (plan: Which, seen: string[], step?: string) => invoke<void>("start_test_run", { ...which(plan), step, seen });
 export const stopTestRun = () => invoke<void>("stop_test_run");
 /** What the app wrote in its log at a step: up to 2,000 lines, from a few before the first error. */

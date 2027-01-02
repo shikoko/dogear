@@ -1,6 +1,7 @@
 import { PartDots, StepDots, ThereDots } from "./dots";
 import { titleOf } from "./lib/plans";
-import { byHand, type Does, partedAt } from "./lib/testRun";
+import { lasted } from "./lib/runs";
+import { byHand, type Does, partedAt, type ToDo } from "./lib/testRun";
 import type { Step } from "./planApi";
 import { Words } from "./Words";
 
@@ -30,7 +31,7 @@ export function ToRunRow({ step, app, does }: Props) {
         {left.length > 0 && <NotRun app={app} commands={left} />}
       </div>
       <div className="gives">
-        {gives.map(({ command, place, should }, index) =>
+        {gives.map(({ command, place, ...its }, index) =>
           place ? (
             <span className="chip" key={index}>
               <ThereDots /> Goes there
@@ -38,7 +39,7 @@ export function ToRunRow({ step, app, does }: Props) {
           ) : (
             <span className="chip" key={index}>
               <code>{command}</code>
-              {should && <small>should say {should}</small>}
+              {aboutIt(its) && <small>{aboutIt(its)}</small>}
             </span>
           ),
         )}
@@ -46,6 +47,10 @@ export function ToRunRow({ step, app, does }: Props) {
     </li>
   );
 }
+
+/** What more there is to say about a command. */
+const aboutIt = ({ should, written, until, times }: Partial<ToDo>) =>
+  should ? `should say ${should}` : written ? "written down" : until !== undefined ? `until it says yes, ${lasted(until)} at most` : times !== undefined ? `${times} times` : "";
 
 /** Why some commands are left out. */
 export const NotRun = ({ app, commands }: { app: string; commands: string[] }) => (

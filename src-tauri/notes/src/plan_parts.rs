@@ -7,6 +7,7 @@ use serde::Serialize;
 use crate::plan_before::{Need, need_in};
 use crate::plan_commit::branch_in;
 use crate::plan_compare::check_in;
+use crate::plan_lines::{has_command, repeat_in, until_in, written_in};
 use crate::plan_step::{capital, commands_in};
 use crate::plan_there::place_in;
 use crate::run_line;
@@ -29,6 +30,13 @@ pub enum What {
     See,
     /// A command for the app's console and, as its words, the answer that it should give (plan_compare.rs).
     Check,
+    /// A command whose answer is only written down, one that has to say yes before anything goes on, and one to do several
+    /// times (plan_lines.rs).
+    Write,
+    Until,
+    Repeat,
+    /// What a test run asks you before it starts. It becomes the step's own.
+    Sure,
     /// The branch to commit on, what goes in, and the commit's message (plan_commit.rs).
     Commit,
     Files,
@@ -51,6 +59,17 @@ pub struct Part {
     pub is_new: bool,
     /// What Dogear looks at before the commands after it run.
     pub need: Option<Need>,
+    /// How many times to do it, for a `Repeat:`.
+    #[serde(skip_serializing_if = "is_nothing")]
+    pub times: u32,
+    /// How long a `Wait until:` can take.
+    #[serde(skip_serializing_if = "is_nothing")]
+    pub seconds: u32,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde asks for a reference")]
+fn is_nothing(number: &u32) -> bool {
+    *number == 0
 }
 
 impl Part {
@@ -87,8 +106,28 @@ impl Part {
                 // It's something for you to look at.
                 None => Part { what: What::See, ..self },
             },
+            What::Write | What::Until | What::Repeat => {
+                let found = match self.what {
+                    What::Write => written_in(&self.text).map(|command| (command, 0, 0)),
+                    What::Until => until_in(&self.text).map(|(command, seconds)| (command, 0, seconds)),
+                    _ => repeat_in(&self.text).map(|(command, times)| (command, times, 0)),
+                };
+                match found {
+                    Some((command, times, seconds)) => {
+                        Part { text: String::new(), commands: vec![command], times, seconds, ..self }
+                    }
+                    None => Part { what: What::Do, ..self }.understood(),
+                }
+            }
             What::Message if !self.text.is_empty() => Part { commands: vec![self.text], text: String::new(), ..self },
-            What::Run | What::Picture | What::Wait | What::See | What::Files | What::Message | What::Ask => self,
+            What::Run
+            | What::Picture
+            | What::Wait
+            | What::See
+            | What::Files
+            | What::Message
+            | What::Ask
+            | What::Sure => self,
         }
     }
 
@@ -98,7 +137,7 @@ impl Part {
     }
 }
 
-const NAMES: [(&str, What); 13] = [
+const NAMES: [(&str, What); 17] = [
     ("do:", What::Do),
     ("run:", What::Run),
     ("needs:", What::Needs),
@@ -108,6 +147,10 @@ const NAMES: [(&str, What); 13] = [
     ("wait:", What::Wait),
     ("see:", What::See),
     ("check:", What::Check),
+    ("write down:", What::Write),
+    ("wait until:", What::Until),
+    ("repeat:", What::Repeat),
+    ("sure:", What::Sure),
     ("commit:", What::Commit),
     ("files:", What::Files),
     ("message:", What::Message),
@@ -119,7 +162,8 @@ pub(crate) fn part(words: &str) -> Option<(What, &str)> {
     let words = words.trim_start_matches('*');
     NAMES.iter().find_map(|(name, what)| {
         let said = words.get(..name.len()).filter(|start| start.eq_ignore_ascii_case(name))?;
-        Some((*what, words[said.len()..].trim_start_matches('*').trim()))
+        let rest = words[said.len()..].trim_start_matches('*').trim();
+        (!has_command(*what) || rest.starts_with('`')).then_some((*what, rest))
     })
 }
 

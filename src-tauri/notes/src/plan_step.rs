@@ -43,7 +43,8 @@ pub(crate) fn understood(mut step: Step, asks: bool) -> Vec<Step> {
     let (text, mut commands) = commands_in(words);
     commands.append(&mut step.commands);
     // Fixed or Still wrong is the answer to a step that checks a note.
-    let asks = question(&mut step.parts, kind == Kind::Step && notes.is_empty());
+    let asks = question(&mut step.parts, What::Ask, kind == Kind::Step && notes.is_empty());
+    let sure = question(&mut step.parts, What::Sure, kind == Kind::Step);
     let parts = step.parts.drain(..).map(Part::understood).filter(|part| !part.is_empty()).collect();
     let mut first = Step {
         kind,
@@ -51,6 +52,7 @@ pub(crate) fn understood(mut step: Step, asks: bool) -> Vec<Step> {
         commands,
         parts,
         asks,
+        sure,
         when,
         again: again.clone(),
         id: id.clone(),
@@ -74,11 +76,12 @@ fn with_places(mut step: Step) -> Step {
     step
 }
 
-/// Takes out the question that Yes or No answers, if there can be one. Anything else after "Ask:" is something to do.
-fn question(parts: &mut Vec<Part>, can_ask: bool) -> String {
-    let asks = parts.iter().rposition(|part| can_ask && part.what == What::Ask && part.text.ends_with('?'));
+/// Takes out the question that Yes or No answers, if there can be one. Anything else after "Ask:" or "Sure:" is something to
+/// do.
+fn question(parts: &mut Vec<Part>, which: What, can_ask: bool) -> String {
+    let asks = parts.iter().rposition(|part| can_ask && part.what == which && part.text.ends_with('?'));
     let asks = asks.map(|at| parts.remove(at).text).unwrap_or_default();
-    parts.iter_mut().filter(|part| part.what == What::Ask).for_each(|part| part.what = What::Do);
+    parts.iter_mut().filter(|part| part.what == which).for_each(|part| part.what = What::Do);
     asks
 }
 
@@ -97,7 +100,9 @@ fn for_each_note(step: Step, notes: &[String]) -> Vec<Step> {
 /// What a step doesn't have on lines of its own: a command that's the way through a menu, one in its words, or what you
 /// should see. If the agent wrote any part, it said what there is. A picture says nothing about that.
 fn find_parts(step: &mut Step) {
-    if step.parts.iter().any(|part| !matches!(part.what, What::Wait | What::See | What::Check | What::Picture)) {
+    let says_little =
+        |what: What| matches!(what, What::Wait | What::See | What::Check | What::Write | What::Until | What::Picture);
+    if step.parts.iter().any(|part| !says_little(part.what)) {
         return;
     }
     let written = step.parts.iter().any(|part| part.what != What::Picture);

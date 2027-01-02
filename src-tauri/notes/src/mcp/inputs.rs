@@ -186,7 +186,23 @@ pub struct SendPlan {
     /// there, and a step can have several. A step with a `[note: …]` goes to where they made that note, and needs none.
     ///
     /// Every command and place has its button and its key right beside the words. So say only what to do, like `Do: Go to the
-    /// baker`, and never how to do it in Dogear: no "press T", "(Go there)", "press Run" or "copy this".
+    /// baker`, and never how to do it in Dogear: no "press T", "(Go there)", "press Run" or "copy this". A step can have at most
+    /// 40 commands.
+    ///
+    /// These lines each do something with one command of the app's own console. They go between the other lines, in the order it
+    /// happens, and work in test cases too:
+    ///
+    /// - ``Check: `bag count bread`: 3`` is right if the app answers exactly that. It can also be `at least 3`, `at most 5`, or
+    ///   `one of rain, snow`. Use those for what isn't the same each time.
+    /// - ``Write down: `time now` `` keeps what the app answers, and never calls it right or wrong. `read_results` and `read_run`
+    ///   have it. Use it for what you want to know but can't say before.
+    /// - ``Wait until: `door is open bakery`, 2 min`` goes on once the app answers yes. The command only asks, and has to answer
+    ///   yes or no. Always say how long it can take, 10 minutes at most. Use it instead of `Wait:` wherever the app can tell.
+    /// - ``Repeat: `bell ring`, 5 times`` runs the same command that many times, from 2 to 50. It stops at the first that the app
+    ///   refuses.
+    /// - `Sure: This starts the baker's quest over. Is that fine?` is for a step whose commands undo something of theirs, like
+    ///   a quest's progress. Before a run without them starts, Dogear asks it once for all the steps that have it, and the app
+    ///   then doesn't ask again. Write the same words in each of those steps. It's a yes or no question, one for each step.
     ///
     /// If they can't test it yet, never write a first step that says to wait. Say why on a line under the title, like
     /// `Not ready: a fix is being merged`. They see that instead of the steps, until `change_plan` says `ready` or you send

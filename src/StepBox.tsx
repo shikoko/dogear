@@ -79,7 +79,7 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
   const file = checks && (checks.note.markedPicture || checks.note.picture);
   const picture = checks && file ? address(checks, file) : "";
   // The way through a menu, what to do beside its command, and several notes take the box's whole width. The picture is small then.
-  const large = picture && step && !theirs && step.of < 2 && !step.parts.some((part) => ["menu", "do", "run", "there", "check", "picture"].includes(part.what));
+  const large = picture && step && !theirs && step.of < 2 && step.parts.every((part) => ["wait", "see", "needs", "commit", "files", "message"].includes(part.what));
   const wait = step && onlyWait(step);
   const numbered = step && !theirs ? numbersOf(plan.project, step, checks, running, plan) : [];
   const camera = {
@@ -116,6 +116,8 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
     ...noteKeys(plan, here, go),
   };
   numbered.slice(0, 9).forEach((_, index) => (keys[index + 1] = () => numbers.press(index + 1)));
+  const { more } = numbers;
+  if (more !== undefined) keys[0] = () => numbers.press(more);
   if (theirs) keys.enter = () => go(goOnWithout(plan, step));
   else if (step?.kind === "step") {
     if (step.asks) {

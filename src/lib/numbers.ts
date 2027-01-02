@@ -16,11 +16,14 @@ export interface Numbered {
   picture?: boolean;
   /** What it should say, and what it said the last time. */
   check?: Check;
+  /** One press does it this many times. */
+  times?: number;
   /** What came of it in a test run. */
   ran?: RanCommand;
 }
 
 export interface Check {
+  /** Empty if it's only written down. */
   should: string;
   /** Where that's kept. Nowhere on a page of the wiki, or at a test case. */
   at?: { plan: string; step: string };
@@ -42,6 +45,9 @@ export function numbersOf(project: string, step: Step, checks: Listed | null | u
     const kept = plan?.checked?.[step.key]?.filter((it) => it.command === text && it.should === should).at(-1);
     return { ...run(text), check: { should, ...(plan && { at: { plan: plan.name, step: step.key } }), kept } };
   };
-  const kinds: Partial<Record<Part["what"], (text: string, part: Part) => Numbered>> = { do: run, there: go, picture: take, check: compare };
+  // By hand, each press asks once whether it's so by now.
+  const wait = (text: string) => ({ ...run(text), check: { should: "yes" } });
+  const repeat = (text: string, { times = 1 }: Part) => ({ ...run(text), times });
+  const kinds: Partial<Record<Part["what"], (text: string, part: Part) => Numbered>> = { do: run, there: go, picture: take, check: compare, write: compare, until: wait, repeat };
   return [...step.commands.map(run), ...step.parts.flatMap((part) => numberedIn(part).map((text) => (kinds[part.what] ?? copy)(text, part)))];
 }

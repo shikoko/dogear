@@ -20,8 +20,9 @@ const NO_RUN: &str = "There's no test run yet. Only the person can start one, wi
 impl Server {
     /// Reads the last test run of a test plan. In a run, Dogear does the steps that have commands or places by itself in
     /// the running app, and films each one: the person starts it, and you can't. This gives what each command was answered,
-    /// the errors that the app wrote in its log, the path of each film, and at which step the app closed or stopped
-    /// answering. It also says which commands were left out, as the app doesn't run them for Dogear. The person can run only
+    /// what `Write down:` kept, how long a `Wait until:` took, the errors that the app wrote in its log, the path of each film,
+    /// and at which step the app closed or stopped answering. If the app tells Dogear its frame rate, each step has the
+    /// average and the slowest second. It also says which commands were left out, as the app doesn't run them for Dogear. The person can run only
     /// one step too, and then the others are from an earlier run. A run never says that something passed. The person decides
     /// that from the films.
     ///

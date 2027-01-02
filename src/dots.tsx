@@ -57,12 +57,14 @@ export const StatusDots = ({ status, small = false }: { status: Status; small?: 
     <Dots rows={STATUS[status]} size={18 / 7} className={`status-${status}`} />
   );
 
+const HOURGLASS = ["#######", ".#...#.", "..###..", "...#...", "..#.#..", ".#.#.#.", "#######"];
+
 /** What a note is about: paint, going on, a cogwheel, an hourglass, lightning, a speaker, a letter and a bulb. */
 const KIND: Record<Kind, string[]> = {
   look: ["...#...", "..###..", "..###..", ".#####.", ".#####.", ".#####.", "..###.."],
   movement: ["#..#...", ".#..#..", "..#..#.", "...#..#", "..#..#.", ".#..#..", "#..#..."],
   behaviour: ["..#.#..", ".#####.", "##...##", ".#...#.", "##...##", ".#####.", "..#.#.."],
-  speed: ["#######", ".#...#.", "..###..", "...#...", "..#.#..", ".#.#.#.", "#######"],
+  speed: HOURGLASS,
   crash: ["...##..", "..##...", ".#####.", "...##..", "..##...", ".##....", ".#....."],
   sound: ["...#...", "..##.#.", "####..#", "####..#", "####..#", "..##.#.", "...#..."],
   text: ["#######", "#..#..#", "...#...", "...#...", "...#...", "...#...", "..###.."],
@@ -104,10 +106,14 @@ export const StepDots = ({ kind, small = false }: { kind: keyof typeof STEP_LIGH
 
 /**
  * The parts of a step: an arrow for something to do, a command line's sign if it has a command, a pin for a place, a pointer
- * for the menu, an exclamation mark for what has to be so first, an hourglass for the wait, an eye for what you should see, and an equals sign for what Dogear compares. Then a branch and a letter for a commit, and a fork for a
+ * for the menu, an exclamation mark for what has to be so first, an hourglass for the wait, an eye for what you should see, an equals sign for what Dogear compares, a pencil for what it writes down, and a
+ * ring for what's done several times. Then a branch and a letter for a commit, and a fork for a
  * question that decides what comes next.
  */
 const GO = [".......", "...#...", "...##..", "######.", "...##..", "...#...", "......."];
+const PENCIL = [".....##", "....###", "...###.", "..###..", ".###...", "###....", "##....."];
+/** Over and over. */
+const LOOP = ["..###.#", ".#...##", "#...###", "#......", "#.....#", ".#...#.", "..###.."];
 /** A place on a map. */
 const PLACE = ["..###..", ".#####.", ".##.##.", ".#####.", "..###..", "...#...", "...#..."];
 const PART = {
@@ -117,9 +123,12 @@ const PART = {
   picture: ["#######", "#.....#", "#...#.#", "#.#...#", "####..#", "#######", "#######"],
   run: ["#......", ".#.....", "..#....", "...#...", "..#....", ".#.....", "#...###"],
   menu: [".#.....", ".##....", ".###...", ".####..", ".#####.", ".#.##..", "....##."],
-  wait: ["#######", ".#...#.", "..###..", "...#...", "..#.#..", ".#.#.#.", "#######"],
+  wait: HOURGLASS,
   see: STATUS.check,
   check: [".......", "#######", "#######", ".......", "#######", "#######", "......."],
+  write: PENCIL,
+  until: HOURGLASS,
+  repeat: LOOP,
   commit: ["##...##", "##...##", ".#...#.", ".#..##.", ".####..", "##.....", "##....."],
   files: GO,
   message: ["#######", "#.....#", "#######", "#.....#", "#.....#", "#######", ".#....."],
@@ -193,9 +202,7 @@ export const ChooseDots = () => (
 /** Something to check, small enough for a row that has a name and a number. */
 export const EyeDots = () => <StatusDots status="check" small />;
 
-export const PencilDots = () => (
-  <Dots rows={["     ##", "    ###", "   ### ", "  ###  ", " ###   ", "###    ", "##     "]} size={13 / 7} className="pencil" />
-);
+export const PencilDots = () => <Dots rows={litOnly(PENCIL)} size={13 / 7} className="pencil" />;
 
 /** Your voice, to talk instead of typing. */
 export const MicDots = () => (
@@ -260,7 +267,7 @@ const PEOPLE = [".##....", ".##.##.", "....##.", "####...", "####.##", "####.##"
 /** The pages of the settings: a window, a pencil, a plug, a cloud, an iPhone, the people, and something that comes down. */
 const SETTINGS: Record<SettingsPage, string[]> = {
   apps: ["#######", "#.....#", "#######", "#.....#", "#.....#", "#.....#", "#######"],
-  noting: [".....##", "....###", "...###.", "..###..", ".###...", "###....", "##....."],
+  noting: PENCIL,
   ai: ["..#.#..", "..#.#..", ".#####.", ".#####.", "..###..", "...#...", "...#..."],
   cloud: [".......", "..###..", ".####..", "######.", "#######", ".#####.", "......."],
   phones: [".#####.", ".#...#.", ".#...#.", ".#...#.", ".#...#.", ".##.##.", ".#####."],
@@ -304,7 +311,6 @@ const ON = ["#   ##", "##  ##", "### ##", "######", "### ##", "##  ##", "#   ##"
 export const OnDots = () => <Dots rows={ON} size={13 / 7} />;
 export const BackOneDots = () => <Dots rows={ON.map((row) => [...row].reverse().join(""))} size={13 / 7} />;
 
-/** Over and over. */
 export const SoundDots = () => (
   <Dots rows={["   #   ", "  ## # ", "####  #", "####  #", "####  #", "  ## # ", "   #   "]} size={13 / 7} />
 );
@@ -313,9 +319,7 @@ export const NoSoundDots = () => (
   <Dots rows={["   #    ", "  ##    ", "#### # #", "####  # ", "#### # #", "  ##    ", "   #    "]} size={13 / 7} />
 );
 
-export const LoopDots = () => (
-  <Dots rows={["  ### #", " #   ##", "#   ###", "#      ", "#     #", " #   # ", "  ###  "]} size={13 / 7} />
-);
+export const LoopDots = () => <Dots rows={litOnly(LOOP)} size={13 / 7} />;
 
 const DIGITS: Record<string, string> = {
   "0": ".###. #...# #...# #...# #...# #...# .###.",
