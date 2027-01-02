@@ -4,6 +4,7 @@ import type { Part, Plan, Section, Step } from "../planApi";
 import type { RanStep, TestRun } from "../testRunApi";
 import { inFolder } from "./notes";
 import type { Numbered } from "./numbers";
+import { linesOf } from "./plans";
 import { neededIn } from "./ways";
 
 /** What a run gives to the app at a step, in its order. */
@@ -21,9 +22,12 @@ export function toDoAt(step: Step): ToDo[] {
   return [...own, ...parts.flatMap(({ what, text, commands }) => commands.map((command) => ({ command, place: what === "there", ...(what === "check" && { should: text }) })))];
 }
 
-/** What the step asks of you that no command does. */
+/** What the step asks of you that the run doesn't do. "Go to the baker" with a place under it is something it does. */
 export const byHand = (step: Step): string[] =>
-  step.parts.flatMap(({ what, text, commands, menu }) => (what === "menu" ? [menu.join(" > ")] : what === "do" && commands.length === 0 ? [text] : what === "run" ? commands : []));
+  linesOf(step).flatMap((line) => {
+    const goes = line.some((part) => part.what === "there");
+    return line.flatMap(({ what, text, commands, menu }) => (what === "menu" ? [menu.join(" > ")] : what === "do" && commands.length === 0 && !goes ? [text] : what === "run" ? commands : []));
+  });
 
 export const ranAt = (run: TestRun | undefined, step: Step): RanStep | undefined => run?.steps.find((it) => it.step === step.key);
 
