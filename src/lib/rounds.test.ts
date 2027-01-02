@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Plan } from "../planApi";
 import { plan, step } from "../testPlan";
 import { nextPart } from "./plans";
-import { doneIn, inRounds, isRound, nextIn, placeIn, replacing, roundOf, stepsIn } from "./rounds";
+import { doneIn, inRounds, isRound, lightsOf, nextIn, placeIn, replacing, roundOf, stepsIn } from "./rounds";
 
 const all = 12;
 const inRound = (number: number, rest: Partial<Plan> = {}): Plan =>
@@ -38,6 +38,15 @@ describe("a round", () => {
   it("is listed once, where its first plan is", () => {
     const plans = [plan({ name: "before" }), inRound(1), plan({ name: "between" }), inRound(2)];
     expect(inRounds(plans).map((it) => (isRound(it) ? names(it.plans) : it.name))).toEqual(["before", ["plan-1", "plan-2"], "between"]);
+  });
+
+  it("has a light for each plan, or for a few together if there are too many", () => {
+    // The last 23 are done, and you're in the first.
+    const plans = Array.from({ length: 115 }, (_, at) => inRound(at + 1, at > 91 ? { answers: told } : {}));
+    const few = roundOf(plans[0], [plans[0]!, plans[1]!, plans[114]!])!;
+    expect(lightsOf(few, 20)).toEqual(["now", "open", "done"]);
+    const lights = lightsOf(roundOf(plans[0], plans)!, 20);
+    expect(lights).toEqual(["now", ...Array<string>(15).fill("open"), ...Array<string>(4).fill("done")]);
   });
 
   it("knows how far you are", () => {

@@ -78,6 +78,32 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
   });
 }
 
+for (const width of [760, 900, 1582]) {
+  test(`very many plans and steps leave room for the names, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 600 });
+    const round = "Everything in 0.4.12, from the first quest to the last";
+    const long = { ...PLAN.sections[0]!, steps: Array.from({ length: 96 }, (_, at) => ({ ...first, key: `lamp-${at}`, text: `Look at lamp ${at}` })) };
+    const title = "Everything that's new by the harbour";
+    const many = Array.from({ length: 115 }, (_, at): Plan => ({ ...plans[3]!, name: `plan-${at}`, title: `Lamp ${at}`, round, part: { number: at + 1, of: null }, sections: at === 1 ? [long] : PLAN.sections }));
+    await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [...many, { ...alone, title, sections: [long], answers: {}, on: "lamp-0" }] });
+    await goTo(page, "Test plans");
+    /** How wide the names are, and if their rows are on top of anything. */
+    const names = () =>
+      page.locator(".round-page li").evaluateAll((rows) =>
+        rows.slice(0, 3).map((row) => {
+          const [name, lights, far] = [row.querySelector("b"), row.querySelector(".lights"), row.querySelector(".far")].map((it) => it!.getBoundingClientRect());
+          const end = lights!.width > 0 ? lights!.left : far!.left;
+          return { room: name!.width > 40, apart: name!.right <= end, inRow: lights!.height <= row.getBoundingClientRect().height, oneLine: far!.height < 20 };
+        }),
+      );
+    const fine = { room: true, apart: true, inRow: true, oneLine: true };
+    expect(await names()).toEqual([fine, fine]);
+    await row(page, new RegExp(`^${round}`)).click();
+    await expect(page.getByRole("heading", { name: round })).toBeVisible();
+    expect(await names()).toEqual([fine, fine, fine]);
+  });
+}
+
 for (const width of [760, 1100]) {
   test(`all of a plan's row opens it, and an hourglass has room in it, at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });

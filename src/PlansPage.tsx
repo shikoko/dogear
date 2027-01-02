@@ -2,7 +2,7 @@ import { PlusIcon } from "./icons";
 import { Folded } from "./Folded";
 import { toChoose } from "./lib/each";
 import { isApart, isGoing, isTaken, isWaiting, keyOf, left, inList, nameOf, waitsForOthers } from "./lib/plans";
-import { doneIn, inRounds, isDone, isRound, nextIn, type Round, stepsIn } from "./lib/rounds";
+import { doneIn, inRounds, isRound, lightsOf, type Round, stepsIn } from "./lib/rounds";
 import { Lights } from "./Lights";
 import { PlanDots } from "./dots";
 import type { Plan } from "./planApi";
@@ -88,17 +88,18 @@ function PlanEnds({ plan }: { plan: Plan }) {
   return isGoing(plan) ? null : <Over whole={left(plan) === 0} />;
 }
 
-/** A light for each plan of a round. */
+/** As many lights as there's always room for beside a round's name. */
+const MOST = 20;
+
+/** How far you are in a round. */
 function RoundLights({ round }: { round: Round }) {
   const steps = stepsIn(round);
-  const next = nextIn(round);
+  const lights = lightsOf(round, MOST);
   return (
     <div className="progress">
-      <div className="lights for-plans" aria-hidden="true">
-        {round.plans.map((it) => (
-          <i key={keyOf(it)}>
-            <u className={`is-${isDone(it) ? "done" : it === next ? "now" : "open"}`} />
-          </i>
+      <div className={lights.length > 10 ? "lights for-many-plans" : "lights for-plans"} aria-hidden="true">
+        {lights.map((it, at) => (
+          <u key={at} className={`is-${it}`} />
         ))}
       </div>
       <span className="far">

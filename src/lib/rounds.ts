@@ -62,5 +62,17 @@ export function nextIn(round: Round): Plan | undefined {
   return yours ?? plans.find((plan) => plan.begun && !isDone(plan)) ?? plans.find((plan) => !isDone(plan)) ?? plans.find(isGoing);
 }
 
+/** A light for each plan of a round. With more of them than `most`, a light is for a few plans after one another. */
+export function lightsOf(round: Round, most: number): ("done" | "now" | "open")[] {
+  const next = nextIn(round);
+  const { plans } = round;
+  const count = Math.min(most, plans.length);
+  const start = (light: number) => Math.floor((light * plans.length) / count);
+  return Array.from({ length: count }, (_, light) => {
+    const its = plans.slice(start(light), start(light + 1));
+    return its.every(isDone) ? "done" : next && its.includes(next) ? "now" : "open";
+  });
+}
+
 /** "3 of 12 in The big build" */
 export const placeIn = (round: Round, plan: Plan) => `${round.plans.indexOf(plan) + 1} of ${round.plans.length} in ${round.name}`;

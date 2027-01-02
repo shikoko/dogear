@@ -104,19 +104,21 @@
   min-width: 232px;
 }
 
+/* The name always has room. A plan with very many steps has its lights on more lines. */
 .round-page .progress {
   flex: 0 1 auto;
+  max-width: 55%;
   align-items: center;
   gap: 16px;
 }
 
 .round-page .lights {
   z-index: 1;
-  justify-content: flex-end;
 }
 
 .round-page .far {
-  width: 72px;
+  width: 86px;
+  white-space: nowrap;
   text-align: right;
   color: var(--text-muted);
 }
