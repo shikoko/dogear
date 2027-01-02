@@ -104,6 +104,33 @@ fn what_is_still_wrong_goes_back_to_the_ai() {
 }
 
 #[test]
+fn either_answer_can_be_taken_back() {
+    let both = Both::new();
+    let [fixed, wrong] = [both.to_check(), both.to_check()];
+    both.both(json!({ "what": "fixed", "id": fixed, "fix": "Moved it" }));
+    both.both(json!({ "what": "still-wrong", "id": wrong, "fix": "Moved it", "text": "No" }));
+    for id in [&fixed, &wrong] {
+        both.both(json!({ "what": "take-back", "id": id }));
+        for note in both.notes(id) {
+            assert_eq!((note.status, note.fix.as_str(), note.still_wrong.len()), (Status::Check, "Moved it", 0));
+        }
+    }
+    let twice = both.ask(json!({ "what": "take-back", "id": wrong }));
+    assert!(problem(&twice.0).contains("changed since"));
+}
+
+#[test]
+fn an_answer_is_also_taken_back_if_the_pc_was_quick() {
+    let both = Both::new();
+    let id = both.to_check();
+    both.both(json!({ "what": "fixed", "id": id, "fix": "Moved it" }));
+    // The PC only copies what isn't fixed.
+    fs::remove_dir_all(both.there.folder("Town", &id).unwrap()).unwrap();
+    both.both(json!({ "what": "take-back", "id": id }));
+    assert_eq!(both.pc.one("Town", &id).unwrap().note.status, Status::Check);
+}
+
+#[test]
 fn nothing_you_typed_is_lost_if_the_note_changed_meanwhile() {
     let both = Both::new();
     let [wrong, fixed, gone] = [both.to_check(), both.to_check(), both.to_check()];

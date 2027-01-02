@@ -45,7 +45,7 @@ const OUT = told({ out: true }, { status: 401, key: "" });
 const LOCKED = told({ locked: true }, { status: 423 });
 
 /** What's sent along with each thing that changes a note. Dogear's code looks at what it says. */
-const WITH: Record<string, string[]> = { fixed: ["id", "fix"], "still-wrong": ["id", "fix", "text"], note: ["text", "at"], page: ["name"] };
+const WITH: Record<string, string[]> = { fixed: ["id", "fix"], "still-wrong": ["id", "fix", "text"], "take-back": ["id"], note: ["text", "at"], page: ["name"] };
 const LONGEST = 40_000;
 const BIGGEST = 10_000_000;
 /** How one begins. */
@@ -165,10 +165,12 @@ export class PhoneAsks {
     const project = (wanted.map((name) => projects.find((it) => it.project === name)).find(Boolean) ?? projects[0])?.project;
     const isOwner = phone.person === OWNER;
     const about = { me: { number: phone.person, name: this.nameOf(phone), locks: phone.passkey !== null, isOwner }, projects };
-    if (project === undefined) return told({ ...about, project: "", seen: null });
+    if (project === undefined) return told({ ...about, project: "", stamp: "", people: [], seen: null });
     if (project !== phone.project) this.phones.shows(phone, project);
+    // Whose notes and answers they are, if others are in it too.
+    const people = this.shared.people.shared(project) === undefined ? [] : this.shared.people.around(phone.person);
     // Who is on which plan can change by itself, and what the project and everyone is called.
-    const around = JSON.stringify([about, [...this.shared.who(phone.person)].map(([, { text }]) => text)]);
+    const around = JSON.stringify([about, people, [...this.shared.who(phone.person)].map(([, { text }]) => text)]);
     const stands = (await hash(around)).slice(0, 16);
     // Nothing waits from here, so what it sees belongs to this stamp.
     const stamp = `${this.started}-${this.box.changes()}-${stands}-${project}`;
@@ -183,7 +185,7 @@ export class PhoneAsks {
       this.seen.set(whose, seen);
     }
     // It's long, so it isn't read and written once more.
-    return { status: 200, said: `${JSON.stringify({ ...about, project, stamp }).slice(0, -1)},"seen":${seen.said}}` };
+    return { status: 200, said: `${JSON.stringify({ ...about, project, stamp, people }).slice(0, -1)},"seen":${seen.said}}` };
   }
 
   /** The same thing isn't done twice, if the answer got lost on the way and the phone asks again. */

@@ -104,6 +104,8 @@ pub enum Done {
     Closed { project: String, note: Seen, fix: String, at: DateTime<Local> },
     /// You said what's still wrong.
     SentBack { project: String, note: Seen, fix: String, text: String, at: DateTime<Local> },
+    /// You took back what you said about a fix.
+    TakenBack { project: String, id: String },
     /// You made a note. It gets the same name here.
     Noted { project: String, id: String, text: String, at: DateTime<FixedOffset> },
     /// The picture that you chose for one: a file that the phone sent.
@@ -253,6 +255,7 @@ impl Store {
             Done::CaseRemoved { project, case, at } => was_right(self.archive_case(project, case, Some(*at)))?,
             Done::Closed { .. }
             | Done::SentBack { .. }
+            | Done::TakenBack { .. }
             | Done::Noted { .. }
             | Done::Pictured { .. }
             | Done::PageOpened { .. } => return self.catch_up_with_a_phone(done, sent),

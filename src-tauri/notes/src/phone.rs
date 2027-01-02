@@ -45,6 +45,8 @@ pub enum What {
     Fixed { id: String, fix: String },
     /// It isn't, and why.
     StillWrong { id: String, fix: String, text: String },
+    /// You take either of them back, so that the note is there to check again.
+    TakeBack { id: String },
     /// A new note. `at` is the phone's own time, as RFC 3339 has it.
     Note { text: String, at: String },
     /// A picture for one that you made without. It's sent already, under this name.
@@ -109,6 +111,14 @@ impl Store {
                 let (text, note) = (typed(&text)?, self.to_answer(&project, &id, &fix)?);
                 self.send_back(&project, &id, &text)?;
                 (is_done, Some(Done::SentBack { project, note, fix, text, at: Local::now() }))
+            }
+            What::TakeBack { id } => {
+                note_not_taken(self, &project, &id)?;
+                // A PC that was quick has taken a fixed note out of your own copy already, and it still has the note.
+                if self.folder(&project, &id).is_ok() || self.who(&project).is_shared() {
+                    self.check_again(&project, &id)?;
+                }
+                (is_done, Some(Done::TakenBack { project, id }))
             }
             What::Note { text, at } => {
                 let now = Utc::now().fixed_offset();
@@ -189,6 +199,7 @@ impl Store {
                     self.add(project, &note.id, text, *at)
                 }
             }
+            Done::TakenBack { project, id } => self.check_again(project, id),
             Done::Noted { project, id, text, at } => self.noted(project, text, *at, Some(id)).map(drop),
             Done::Pictured { project, id, picture } => after::picture(&sent.join(picture).display().to_string())
                 .and_then(|(from, kind)| {
