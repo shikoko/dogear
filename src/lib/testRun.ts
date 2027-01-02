@@ -90,6 +90,25 @@ export function byHand(step: Step, does: Does): string[] {
   return [own, ...linesOf(step).map(inWords)].filter(Boolean);
 }
 
+/** What the run did at a step, also if the app refused it. */
+export const didIn =
+  (ran: RanStep): Does =>
+  ({ command, place }) =>
+    ran.commands.some((it) => it.command.trim() === command.trim() && !!it.place === place);
+
+/** What a step still asks of you after the run. */
+export const leftAt = (step: Step, ran: RanStep | undefined) => (ran ? byHand(step, didIn(ran)) : []);
+
+/** The run did this step, and you haven't said anything about it since. What you said before the plan changed counts too. */
+export function isNews(plan: Plan, step: Step): boolean {
+  const { run } = plan;
+  if (!run || isGoing(run) || !ranAt(run, step)) return false;
+  const said = plan.answers[step.key] ?? plan.before[step.key];
+  // A run of another step ended later than the one of this step did.
+  const isIts = !run.of || run.of.includes(step.key);
+  return !said || (isIts && Date.parse(said.at ?? "") < Date.parse(run.ended));
+}
+
 export const ranAt = (run: TestRun | undefined, step: Step): RanStep | undefined => run?.steps.find((it) => it.step === step.key);
 
 /** The steps of a section, each once: one can check several notes. */

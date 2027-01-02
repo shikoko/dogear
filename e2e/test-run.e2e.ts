@@ -53,7 +53,7 @@ for (const width of [900, 1100, 1240]) {
     await page.setViewportSize({ width, height: 700 });
     await openRun(page, testRun(all, { cut: "closed" }));
     await expect(page.getByText("Lantern closed at step 2")).toBeVisible();
-    await expect(page.getByText("Go through them")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Go through them" })).toBeInViewport({ ratio: 1 });
     expect(await cutOff(page)).toEqual([]);
   });
 }
@@ -64,7 +64,7 @@ test("a run starts with everything that was on the page, and can be stopped", as
   await page.keyboard.press("Enter");
   await expect(page.getByText("The run goes on")).toBeVisible();
   const [, args] = (await sent(page)).find(([command]) => command === "start_test_run") ?? [];
-  expect(args).toEqual({ project: "Lantern", name: PLAN.name, step: undefined, seen: ["story keep", "go tower", "bell ring", "bell count", COMMAND, "bag say bread", "lamps on", "story back"] });
+  expect(args).toEqual({ project: "Lantern", name: PLAN.name, step: undefined, seen: ["story keep", "go tower", "bell ring", "bell count", COMMAND, "bag say bread", "lamps on", "story back"], inBox: false });
   await page.getByRole("button", { name: "Stop it" }).click();
   await expect(page.getByText("You stopped it at step 1")).toBeVisible();
 });
@@ -94,7 +94,7 @@ for (const [width, height] of [[900, 520], [1240, 800]] as const) {
     await page.keyboard.press("Enter");
     await expect(page.locator(".alone")).toContainText("Dogear is doing this step");
     const [, args] = (await sent(page)).find(([command]) => command === "start_test_run") ?? [];
-    expect(args).toEqual({ project: "Lantern", name: PLAN.name, step: bell.key, seen: ["story keep", "go tower", "bell ring", "bell count", "story back"] });
+    expect(args).toEqual({ project: "Lantern", name: PLAN.name, step: bell.key, seen: ["story keep", "go tower", "bell ring", "bell count", "story back"], inBox: false });
     await page.getByRole("button", { name: "Stop it" }).click();
     await expect(page.getByRole("button", { name: /^Done/ })).toBeVisible();
     await expect(heading).toBeVisible();
@@ -136,7 +136,7 @@ test("what's left for you after a run is a list, with the way to each step", asy
   await page.setViewportSize({ width: 900, height: 700 });
   await openBell(page, ["go", "bell"], testRun(all, { of: [bell.key, bread.key] }));
   await more(page, "See the test run");
-  const left = page.locator(".panel", { hasText: "Left for you" });
+  const left = page.locator(".panel", { has: page.getByRole("heading", { name: "Left for you" }) });
   await expect(left.getByRole("listitem")).toHaveCount(2);
   await expect(left).toContainText("Lantern doesn't run lamps on for Dogear.");
   await expect(page.locator(".ran-step")).toHaveCount(2);
@@ -164,8 +164,11 @@ test("a step shows its film, what each command did and the log", async ({ page }
 
 test("the line over the app fits a long step", async ({ page }) => {
   await page.setViewportSize({ width: 720, height: 96 });
-  await openPage(page, { label: "strip", others: { told_run: { command: "", state: "running", seconds: 0, shortcut: "Ctrl+Alt+Shift+Insert", step: { at: 12, of: 120, title: LONG } } } });
+  const live = { project: "Lantern", name: PLAN.name, step: bread.key, commands: [], at: 12, of: 40, waited: 0, now: { command: COMMAND, place: false, until: new Date(Date.now() + 90_000).toISOString() } };
+  await openPage(page, { label: "strip", others: { run_live: live, told_run: { command: "", state: "running", seconds: 0, shortcut: "Ctrl+Alt+Shift+Insert", step: { at: 12, of: 120, title: LONG } } } });
   await expect(page.getByText("Step 12 of 120")).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("stops it")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("12 of 40")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".time-left")).toBeInViewport({ ratio: 1 });
   expect(await cutOff(page)).toEqual([]);
 });

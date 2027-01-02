@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Listed, Running } from "./api";
 import { AloneHere } from "./AloneHere";
 import { ByYou } from "./By";
@@ -7,13 +8,15 @@ import { ForOther } from "./ForOther";
 import { numbersOf } from "./lib/numbers";
 import { answerable, isAt, isTaken, placeOf, sectionOf, titleOf, whyWrong } from "./lib/plans";
 import { forEachNote } from "./lib/shared";
-import { ranAt, withRun } from "./lib/testRun";
+import { withLive } from "./lib/live";
+import { isNews, ranAt, withRun } from "./lib/testRun";
 import { toRun } from "./lib/runs";
 import { runningFor } from "./lib/version";
 import { afterOf, shotsAt } from "./lib/shots";
 import { isForOther } from "./lib/ways";
 import { NoteCards } from "./NoteCards";
 import { PageChip } from "./PageChip";
+import { RanHere } from "./RanHere";
 import { type Plan, type Step, takePicture } from "./planApi";
 import type { Runs } from "./runApi";
 import { RunsIn } from "./RunsIn";
@@ -24,6 +27,7 @@ import type { Alone } from "./useAlone";
 import { useBeen } from "./useBeen";
 import { useKeys } from "./useKeys";
 import type { Needs } from "./useNeeds";
+import { useLive } from "./useLive";
 import { useNameOf } from "./useNameOf";
 import { useNumbers } from "./useNumbers";
 import { Words } from "./Words";
@@ -70,7 +74,12 @@ export function StepWords(props: Props) {
   const theirs = isForOther(plan, step);
   const yours = !theirs && !isTaken(plan);
   const ran = ranAt(plan.run, step);
-  const numbered = withRun(numbersOf(plan.project, step, checks, running, plan), ran);
+  /** A run is over that did this step, and you haven't said how it went. */
+  const news = !alone && ran && isNews(plan, here) ? ran : undefined;
+  const end = useEnd(!!alone?.isOn);
+  const live = useLive(!!alone?.isOn, plan);
+  const all = numbersOf(plan.project, step, checks, running, plan);
+  const numbered = live?.step === step.key ? withLive(all, live) : withRun(all, ran);
   const camera = {
     shots: shotsAt(step, numbered, plan.pictures[step.key] ?? []),
     take: (key: number) => props.change(takePicture(plan, step.key, afterOf(step, numbered, key))),
@@ -97,7 +106,8 @@ export function StepWords(props: Props) {
         </h1>
       )}
       <SaidBy plan={plan} step={here} short={step.kind === "ask" && !isTaken(plan)} />
-      {alone && <AloneHere alone={alone} app={app} />}
+      {alone && <AloneHere alone={alone} app={app} live={live} />}
+      {plan.run && news && <RanHere step={step} run={plan.run} ran={news} app={app} yours={yours} ref={end} />}
       {theirs && !plan.answers[step.key] && <ForOther plan={plan} />}
       {runs?.folder && toRun(step).length > 0 && <RunsIn plan={plan} runs={runs} change={props.change} />}
       {step.parts.length === 0 && <Commands commands={step.commands} from={1} numbers={numbers} />}
@@ -114,7 +124,7 @@ export function StepWords(props: Props) {
         </section>
       )}
       {plan.run && ran && !alone && <StepFilm key={step.key} plan={plan} run={plan.run} ran={ran} change={props.change} onAll={() => props.onRunPage?.()} />}
-      <StepParts {...props} runs={runs} here={here} numbers={numbers} yours={yours} />
+      <StepParts {...props} runs={runs} here={here} numbers={numbers} yours={yours} ran={news} live={live} />
       {last && (
         <section>
           <h2>
@@ -138,6 +148,17 @@ export function StepWords(props: Props) {
       )}
     </>
   );
+}
+
+/** Once the run is over, the page goes to what says so, as you can have gone down to the lines meanwhile. */
+function useEnd(isOn: boolean) {
+  const box = useRef<HTMLElement>(null);
+  const was = useRef(isOn);
+  useEffect(() => {
+    if (was.current && !isOn) void box.current?.scrollIntoView({ block: "center" });
+    was.current = isOn;
+  }, [isOn]);
+  return box;
 }
 
 const Label = ({ kind, words }: { kind: "stop" | "ask" | "again"; words: string }) => (

@@ -1,0 +1,57 @@
+/* A step that Dogear does by itself, in the small box: the same as in the notebook (alone.css), and smaller. */
+.note .alone {
+  margin: 8px 0 4px;
+  padding: 9px 12px 10px;
+  background: var(--bg-raised);
+  border-radius: 6px;
+}
+
+.note .alone h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 4px;
+  font: 500 12px/18px var(--font);
+  color: var(--text);
+}
+
+.note .alone :is(p, h3, .live-line) {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.note .alone p {
+  color: var(--text-secondary);
+}
+
+.note .alone h3 {
+  margin-top: 6px;
+}
+
+.note .alone ul {
+  gap: 2px;
+  margin: 2px 0 6px;
+}
+
+.note .alone li .dots {
+  margin-top: 3px;
+}
+
+.note .alone li p,
+.note .alone .part.asks p {
+  color: var(--text);
+}
+
+.note .alone .went-wrong {
+  color: var(--danger-text);
+}
+
+.note .alone .part.asks:first-child {
+  margin-top: 0;
+}
+
+/* The lines that are yours are dimmed before a run and during it. */
+.now .part.is-yours {
+  opacity: 0.45;
+}

@@ -28,14 +28,16 @@ export interface Alone {
   onNotNow: () => void;
 }
 
-/** What a step shows while Dogear does it, or is about to. `ask` shows it first, and is only there if there's something to do. */
-export function useAlone(plan: Plan, step: Step | undefined, running: Running[], change: (asked: Promise<void>) => Promise<boolean>) {
+/** What a step shows while Dogear does it, or is about to. `ask` shows it first, and is only there if there's something to do.
+ *  With `inBox` it's the small box over the app that shows how it goes. */
+export function useAlone(plan: Plan, step: Step | undefined, running: Running[], change: (asked: Promise<void>) => Promise<boolean>, inBox = false) {
   /** The key of the step you asked it for. At any other it's gone. */
   const [asked, setAsked] = useState("");
   const does = doesIn(plan.project, running);
   const shows = !!step && asked === step.key;
   async function startIt() {
-    if (step && (await change(startTestRun(plan, roundTheStory(plan.project, running, allOf([step], does)), step.key)))) setAsked("");
+    if (!step || !(await change(startTestRun(plan, roundTheStory(plan.project, running, allOf([step], does)), step.key, inBox)))) return;
+    setAsked("");
   }
   const sure = useSure(shows ? askedFirst(plan.project, running, [step], does) : [], startIt);
   if (!step) return { alone: undefined, ask: undefined };

@@ -276,6 +276,7 @@ function standIn(answers: Answers) {
     // An invitation is answered once.
     if (answers.others?.invitation && /^(join_project|not_now)$/.test(command)) answers.others.invitation = null;
     if (answers.others && command in answers.others) return answers.others[command];
+    if (command === "run_live") return null;
     if (command === "overview") return answers.overview;
     if (command === "bring_story_back" || command === "leave_story") {
       if (answers.overview) answers.overview.storiesAside = [];

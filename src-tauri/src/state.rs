@@ -16,6 +16,7 @@ use crate::note_box::Wanted;
 use crate::pending::Pending;
 use crate::place::Place;
 use crate::run_alone::Alone;
+use crate::run_live::Lives;
 use crate::run_now::Now;
 use crate::running::Running;
 use crate::saving::Saving;
@@ -72,6 +73,8 @@ pub struct Dogear {
     pub command: Now,
     /// The test run that's going on, if there is one.
     pub alone: Alone,
+    /// What it's doing right now.
+    pub live: Lives,
     /// Whether the apps that are running have your story put aside.
     pub stories: Stories,
     /// How the last one ended, while the line that says it is over your app.
@@ -121,6 +124,7 @@ impl Dogear {
             updates: Updates::default(),
             command: Now::default(),
             alone: Alone::default(),
+            live: Lives::default(),
             stories: Stories::default(),
             strip: Strip::default(),
             ready: Mutex::new(Ready::default()),

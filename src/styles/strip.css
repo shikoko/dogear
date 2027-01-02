@@ -38,6 +38,13 @@
   flex: none;
 }
 
+/* Where a run is, and under it what it does there. */
+.told .both {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 /* A long command gives way to how it went. */
 .told code {
   overflow: hidden;

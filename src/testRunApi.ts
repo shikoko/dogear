@@ -1,6 +1,7 @@
 // What the windows ask the app about a test run: Dogear does the steps of a test plan by itself, and films each. The shapes
 // match test_run.rs.
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { Plan } from "./planApi";
 import type { Line } from "./runApi";
 
@@ -69,13 +70,32 @@ export interface TestRun {
   folder: string;
 }
 
+/** What it's doing right now (run_live.rs). */
+export interface Live {
+  project: string;
+  name: string;
+  /** The step that it's at. */
+  step: string;
+  /** What came of what it did there so far, in order. */
+  commands: RanCommand[];
+  /** Which of its things it's at, from 1, and how many there are. 0 before the first. */
+  at: number;
+  of: number;
+  /** How many of the step's waits are over. */
+  waited: number;
+  /** Nothing between two things. A wait has no command, and `until` is when that's over, or when it gives up asking. */
+  now: { command: string; place: boolean; until: string | null } | null;
+}
+
 type Which = Pick<Plan, "project" | "name">;
 const which = ({ project, name }: Which) => ({ project, name });
 
 /** Goes through its steps in the app, or through only this one, and films them. Only for when you press the button. `seen` is
  *  every command and place that's on the page, the ones for your story, and the questions that you said yes to, so nothing
- *  else can run. */
-export const startTestRun = (plan: Which, seen: string[], step?: string) => invoke<void>("start_test_run", { ...which(plan), step, seen });
+ *  else can run. With `inBox` you see in the small box that it's over, and not in the notebook. */
+export const startTestRun = (plan: Which, seen: string[], step?: string, inBox = false) => invoke<void>("start_test_run", { ...which(plan), step, seen, inBox });
+export const runLive = () => invoke<Live | null>("run_live");
+export const onRunLive = (then: () => void) => listen("run-live", then);
 export const stopTestRun = () => invoke<void>("stop_test_run");
 /** What the app wrote in its log at a step: up to 2,000 lines, from a few before the first error. */
 export const printedInRun = (plan: Which, step: string) => invoke<Line[]>("printed_in_run", { ...which(plan), step });

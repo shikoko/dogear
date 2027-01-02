@@ -17,6 +17,8 @@ use crate::error::Result;
 use crate::plan_page::changed;
 use crate::run_alone::{Going, Todo};
 use crate::run_film::{self, LONGEST, Log};
+use crate::run_live::Live;
+use crate::run_shows::Shows;
 use crate::run_speed::Speeds;
 use crate::run_step::{InTheApp, do_all};
 use crate::running::{self, Running};
@@ -26,7 +28,7 @@ use crate::target::{self, Target};
 use crate::test_run::{Cut, RanStep};
 use crate::test_run_steps::Task;
 use crate::there::has_numbers;
-use crate::{strip, told, windows};
+use crate::told;
 
 const LOOK_EVERY: Duration = Duration::from_millis(50);
 /// An app that's fine says what became of a command long before this. One that's loading doesn't say anything meanwhile.
@@ -53,6 +55,7 @@ pub struct InApp {
     pub window: Target,
     /// Your story is aside, and comes back at the end.
     pub keeps: bool,
+    pub shows: Shows,
     /// Where the films go.
     pub folder: PathBuf,
     pub at: AtStep,
@@ -85,6 +88,7 @@ impl InApp {
         let cut = self.each(&dogear, steps).err();
         let usual = Duration::from_secs(dogear.settings().seconds);
         dogear.recorder.keep_for(usual + AFTER);
+        dogear.live.is(&app, None);
         if self.keeps {
             self.brings_back(&dogear, cut);
         }
@@ -94,14 +98,7 @@ impl InApp {
         drop(saving);
         dogear.alone.is_over();
         let _ = changed(&app);
-        // You left it alone, or you're looking at the notebook. Anywhere else, what you're doing stays in front.
-        let is_ours = |front: Target| front.pid == self.pid || front.pid == std::process::id();
-        if target::front().is_none_or(is_ours) {
-            strip::close(&app);
-            windows::show_notebook(&app);
-        } else {
-            strip::run_is_over(&app, steps.len());
-        }
+        self.shows.is_over(steps.len(), cut.is_some());
     }
 
     /// Your story comes back, however the run went. Until the app is open again there's nothing else to do in it.
@@ -114,7 +111,7 @@ impl InApp {
         }
         let _ = dogear.store.run_brings_back(project, name);
         let _ = changed(&self.app);
-        strip::story_comes_back(&self.app);
+        self.shows.story_comes_back();
         let its = Its { live: &self.live, pid: self.pid, name: &self.name };
         let came = its.back(&dogear.settings(), || !leaves.load(Ordering::Acquire));
         dogear.stories.came_back(self.pid, project, came);
@@ -128,7 +125,8 @@ impl InApp {
             // The plan is gone, or nothing can be written any more. There's nobody to tell.
             dogear.store.run_goes_to(project, name, &step.key).map_err(|_| Cut::Stopped)?;
             let _ = changed(&app);
-            strip::run_is_at(&app, (number, steps.len()), &step.title);
+            dogear.live.is(&app, Some(Live::of((project, name), &step.key, &step.tasks)));
+            self.shows.step((number, steps.len()), &step.title);
             let filming = self.film(dogear);
             let log = Log::of(&self.live, self.pid);
             self.at = AtStep { sure: !step.sure.is_empty(), in_front: self.at.in_front, ..AtStep::default() };
@@ -277,5 +275,9 @@ impl InTheApp for InApp {
 
     fn so_far(&self) -> Duration {
         self.at.since.elapsed()
+    }
+
+    fn tells(&mut self, task: Option<&Task>, ran: &RanStep) {
+        self.app.state::<Dogear>().live.goes_to(&self.app, task, ran);
     }
 }

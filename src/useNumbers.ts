@@ -206,7 +206,8 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
   const shots = (key: number) => camera.shots[key] ?? [];
   function went(key: number): Went | undefined {
     if (isPicture(key)) return taking === key ? "running" : shots(key).length > 0 ? "worked" : undefined;
-    const { check, ran: inRun } = all[key - 1] ?? {};
+    const { check, ran: inRun, live } = all[key - 1] ?? {};
+    if (live) return live === "now" ? "running" : live === "done" && !inRun?.refused ? "worked" : undefined;
     const said = check?.kept || (inRun && !inRun.refused) ? "worked" : undefined;
     return ran[key]?.went ?? said ?? (copied === key ? "copied" : been.has(key) ? "worked" : undefined);
   }

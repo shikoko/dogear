@@ -18,6 +18,7 @@ use crate::plan_lock;
 use crate::printed::{Line, lines_of};
 use crate::run_in_app::{AtStep, InApp};
 use crate::run_line::hidden;
+use crate::run_shows::Shows;
 use crate::running::{self, Running};
 use crate::says_error::says_error;
 use crate::state::Dogear;
@@ -100,7 +101,7 @@ pub fn does(app: &Running, task: &Task) -> bool {
 /// You pressed the button, for the whole plan or for one step. `seen` is every command and place that was on the page
 /// then, in order, and before the ones of a step the question that you said yes to. The ones for your story are round them,
 /// or first that the app has none. A plan that changed since has to be looked at again, and so has an app that runs something
-/// else.
+/// else. `in_box`: you pressed it in the small box over the app, so that's where you see that it's over.
 #[tauri::command(async)]
 pub fn start_test_run(
     app: AppHandle,
@@ -109,6 +110,7 @@ pub fn start_test_run(
     name: String,
     step: Option<String>,
     seen: Vec<String>,
+    in_box: bool,
 ) -> Result<()> {
     let settings = dogear.settings();
     if settings.paused {
@@ -148,7 +150,8 @@ pub fn start_test_run(
     match dogear.store.begin_test_run(&going.project, &going.name, starts, Local::now()) {
         Ok(folder) => {
             let at = AtStep::default();
-            let run = InApp { app: app.clone(), going, name: its_name, live, pid, window, keeps, folder, at };
+            let shows = Shows { app: app.clone(), pid, in_box };
+            let run = InApp { app: app.clone(), going, name: its_name, live, pid, window, keeps, shows, folder, at };
             thread::spawn(move || run.go(&steps));
             Ok(())
         }
