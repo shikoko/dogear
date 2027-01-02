@@ -7,6 +7,38 @@
   color: var(--text-secondary);
 }
 
+/* What a run is, in three lines. */
+.test-run .in-short {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  list-style: none;
+}
+
+.test-run .in-short li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.test-run .in-short .dots {
+  flex: none;
+  width: 13px;
+  margin-top: 4px;
+  color: var(--accent);
+}
+
+.test-run .in-short p {
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--text-secondary);
+}
+
+.test-run .in-short b {
+  font-weight: 600;
+  color: var(--text);
+}
+
 .test-run .how-it-went {
   display: flex;
   flex-wrap: wrap;
@@ -45,6 +77,19 @@
   color: var(--text);
 }
 
+/* How many steps there are. */
+.test-run > .panel > h2 em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.test-run .panel > .about-run {
+  margin: 0 0 8px;
+}
+
 .to-run {
   margin: 0;
   padding: 0;
@@ -56,6 +101,12 @@
   align-items: flex-start;
   gap: 12px;
   padding: 7px 0;
+}
+
+/* A button at the end of it is on the line of its words, and ends where they could. */
+.to-run li > .quiet {
+  flex: none;
+  margin: -6px -13px -6px 0;
 }
 
 .to-run li > .dots {
@@ -80,6 +131,18 @@
   font-size: 13.5px;
   line-height: 20px;
   color: var(--text-muted);
+}
+
+.to-run li small {
+  display: block;
+}
+
+.to-run li small code {
+  font: 500 0.95em var(--mono);
+}
+
+.to-run .is-yours {
+  color: var(--accent);
 }
 
 .to-run .is-skipped p,

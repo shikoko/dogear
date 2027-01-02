@@ -49,6 +49,23 @@ fn long(words: &str) -> Duration {
     A_MOMENT
 }
 
+impl Task {
+    /// What it gives to the app, if it does.
+    pub fn command(&self) -> Option<&String> {
+        match self {
+            Self::Give(command) | Self::Go(command) | Self::Check { command, .. } => Some(command),
+            Self::Wait(_) | Self::Look => None,
+        }
+    }
+}
+
+/// What the app does of these, and the commands that it doesn't run. Nothing if it does none: then it's for your hands.
+pub fn done_by(tasks: Vec<Task>, does: impl Fn(&Task) -> bool) -> (Vec<Task>, Vec<String>) {
+    let (does, left): (Vec<_>, Vec<_>) = tasks.into_iter().partition(|task| task.command().is_none() || does(task));
+    let left = left.iter().filter_map(Task::command).cloned().collect();
+    (if does.iter().any(|task| task.command().is_some()) { does } else { Vec::new() }, left)
+}
+
 /// All of it. Empty if there's nothing in the step that Dogear can do.
 pub fn tasks(step: &Step) -> Vec<Task> {
     let mut all: Vec<_> = step.commands.iter().cloned().map(Task::Give).collect();
@@ -63,8 +80,7 @@ pub fn tasks(step: &Step) -> Vec<Task> {
             _ => {}
         }
     }
-    let does = |task: &Task| !matches!(task, Task::Wait(_) | Task::Look);
-    if all.iter().any(does) { all } else { Vec::new() }
+    done_by(all, |_| true).0
 }
 
 impl ListedPlan {
@@ -111,5 +127,16 @@ mod tests {
         let check = Task::Check { command: "bag count bread".into(), should: "1".into() };
         assert_eq!(all[0], [go, rain, Task::Wait(Duration::from_secs(10)), Task::Look, check]);
         assert!(all[1..].iter().all(Vec::is_empty), "{all:?}");
+    }
+
+    #[test]
+    fn what_the_app_does_not_run_is_left_out() {
+        let give = |command: &str| Task::Give(command.into());
+        let all = vec![give("fps on"), Task::Wait(A_MOMENT), give("weather rain"), give("fps off")];
+        let runs = |task: &Task| task.command().is_some_and(|it| it.starts_with("weather"));
+        let (does, left) = done_by(all.clone(), runs);
+        assert_eq!(does, [Task::Wait(A_MOMENT), give("weather rain")]);
+        assert_eq!(left, ["fps on", "fps off"]);
+        assert_eq!(done_by(all, |_| false).0, []);
     }
 }

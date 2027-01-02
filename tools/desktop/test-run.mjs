@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { startAi } from "./ai.mjs";
-import { goTo } from "./going.mjs";
+import { goTo, more } from "./going.mjs";
 import { liveApp } from "./live.mjs";
 
 const TITLE = "Dogear bell window";
@@ -13,6 +13,7 @@ Type: Look
 Part: Tower
 
 - Ring it three times [id: ring]
+  Do: \`lamp on\`
   Do: \`bell ring\`
   See: It shines
   Check: \`bell count\`: 3
@@ -53,6 +54,7 @@ export function testRunSteps({ app, ask, until, isOpen, openWindow, binary, note
       await app.click(".case-table li:has(.its-title[title='Ring the bell']) [role=checkbox]");
       await app.click("button", "Run without you");
       await app.waitFor(".to-run li", { text: "bell countshould say 3" });
+      await app.waitFor(".to-run li", { text: "doesn't run lamp on for Dogear" });
       await app.waitFor(".to-run li.is-skipped", { text: "Ask who rang it" });
       if (live.asked.length) throw new Error(`The app was asked already: ${JSON.stringify(live.asked)}`);
       await app.click("button", "Start the run");
@@ -60,7 +62,7 @@ export function testRunSteps({ app, ask, until, isOpen, openWindow, binary, note
       const { steps, cut } = await until("Ending the run", isOver, 60);
       const [ring] = steps;
       const [rang, counted] = ring?.commands ?? [];
-      const isRight = steps.length === 1 && !cut && rang.command === "bell ring" && !rang.refused && counted.said === "2" && counted.right === false;
+      const isRight = steps.length === 1 && !cut && ring.left?.join() === "lamp on" && rang.command === "bell ring" && !rang.refused && counted.said === "2" && counted.right === false;
       if (!isRight || ring.wrong !== 1 || ring.seconds < 5) throw new Error(JSON.stringify(steps, null, 2));
       if (statSync(join(folder(), ring.film)).size < 20_000) throw new Error(`The film is small: ${ring.film}`);
     },
@@ -75,6 +77,19 @@ export function testRunSteps({ app, ask, until, isOpen, openWindow, binary, note
       for (const part of ["`bell count`", "it said 2, and it should say 3", "it's cracked"]) {
         if (!words.includes(part)) throw new Error(`It doesn't say "${part}":\n${words}`);
       }
+    },
+    "runs only the step you're on again, and stays there": async () => {
+      const [first] = run().steps;
+      const asked = live.asked.length;
+      await more(app, "Run this step without you");
+      await app.waitFor(".step-parts > li.is-yours", { text: "lamp on" });
+      if (live.asked.length !== asked) throw new Error(`The app was asked already: ${JSON.stringify(live.asked)}`);
+      await app.click(".answer button", "Start");
+      const { steps, part, of } = await until("Ending the run of the step", () => existsSync(join(folder(), "run.json")) && run().part && run().ended && run(), 60);
+      const isRight = part && of.length === 1 && steps.length === 1 && steps[0].film !== first.film && existsSync(join(folder(), steps[0].film));
+      if (!isRight) throw new Error(JSON.stringify({ part, of, steps }, null, 2));
+      await app.waitFor("h1", { text: "Ring it three times" });
+      await app.waitFor(".step-film .printed", { text: "it's cracked" });
       const { answers } = JSON.parse(existsSync(join(project, "plans", `${plan}.json`)) ? readFileSync(join(project, "plans", `${plan}.json`), "utf8") : "{}");
       if (Object.keys(answers ?? {}).length) throw new Error(`The run answered: ${JSON.stringify(answers)}`);
       rmSync(join(project, "plans", `${plan}.md`));

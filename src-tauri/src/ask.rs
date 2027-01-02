@@ -58,6 +58,15 @@ enum Problem {
 
 /// The first app of this project that can do it, or None if the ones that are running can't.
 pub fn first(settings: &Settings, project: &str, can: impl Fn(&Running) -> bool) -> Result<Option<(PathBuf, u32)>> {
+    Ok(first_now(settings, project, can)?.map(|(live, pid, _)| (live, pid)))
+}
+
+/// The same, with what it says about itself now.
+pub fn first_now(
+    settings: &Settings,
+    project: &str,
+    can: impl Fn(&Running) -> bool,
+) -> Result<Option<(PathBuf, u32, Running)>> {
     let live = told::live_folder().ok_or_else(|| Error::said("Your own folder couldn't be found."))?;
     let mut apps = running::said_in(&live, settings, target::program);
     apps.retain(|(_, app)| app.project == project);
@@ -65,7 +74,7 @@ pub fn first(settings: &Settings, project: &str, can: impl Fn(&Running) -> bool)
         let name = settings.name_of(project);
         return Err(Error::said(format!("{name} isn't running, or doesn't tell Dogear where you are. Open it first.")));
     }
-    Ok(apps.into_iter().find(|(_, app)| can(app)).map(|(pid, _)| (live, pid)))
+    Ok(apps.into_iter().find(|(_, app)| can(app)).map(|(pid, app)| (live, pid, app)))
 }
 
 /// What the app said to it. Nothing if it only did it.

@@ -645,8 +645,12 @@ each step. Bogdan asked for it on 2027-01-01. `docs/test-cases.md` says what it 
 - **One press starts all of its commands,** once every one of them was on the page. Bogdan picked that on 2027-01-01. The page sends
   what it showed (`seen`), and if the plan has changed since, nothing starts (`run_alone.rs`). An AI can't start a run, and
   there's no tool for it.
+- **It can also be of only the step you're on.** Bogdan asked what the run does on 2027-01-02, as its button on a step opened a page
+  about the whole plan, and picked this. The step stays on the page (`useAlone.ts`), and what the other steps have from an
+  earlier run is kept (`part` and `of` in `run.json`). The whole plan has a page that says first that nothing has started.
 - Only the app's own commands, places and checks run (`test_run_steps.rs`). A command for a terminal never does, and is listed with
-  what needs your hands.
+  what needs your hands. So is one that the app doesn't name in its live file, before the run starts (`does` in `run_alone.rs`, and
+  `doesIn` in `testRun.ts`). Until the app is open nobody knows which those are, so a run can't start before that.
 - **It answers nothing.** What a `Check:` said is kept with the run and not with your answers, and a step stays open until you
   say how it went.
 - The app is brought in front once, when it starts. If you go elsewhere the run goes on, as the app is recorded in its own window.
@@ -1049,8 +1053,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   `sure`. On GitHub's Windows machine it's one small page, over a small window that plays the game.
 - Test cases from a real Claude: whether each can be tested by itself in any version, and whether it marks the right ones after a
   change. Also a table with hundreds of them on Bogdan's PC.
-- A test run in Feast of the Forgotten: whether its films are smooth in 4K, how much the game slows down meanwhile, and how long a
-  place takes to load. On GitHub's Windows machine it goes through two steps in a small window.
+- A test run in Feast of the Forgotten: how long a place takes to load. Its films were smooth, and the game looked fine meanwhile
+  (Bogdan, 2027-01-02).
 - `Check:` with Feast of the Forgotten, which doesn't give `said` yet. On GitHub's Windows machine the test itself plays the app.
 - A preview film from a real Claude, on Bogdan's PC. In Chromium, and in the real app on GitHub's Windows machine, a note had
   exactly the frame that showed.

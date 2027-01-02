@@ -1,13 +1,20 @@
 import { PartDots, StepDots, ThereDots } from "./dots";
 import { titleOf } from "./lib/plans";
-import { byHand, toDoAt } from "./lib/testRun";
+import { byHand, type Does, partedAt } from "./lib/testRun";
 import type { Step } from "./planApi";
 import { Words } from "./Words";
 
-/** A step before the run: everything it gives to the app there, or that it needs your hands. */
-export function ToRunRow({ step }: { step: Step }) {
-  const [all, hands] = [toDoAt(step), byHand(step)];
-  const isSkipped = all.length === 0;
+interface Props {
+  step: Step;
+  app: string;
+  does: Does;
+}
+
+/** A step before the run: everything it gives to the app there, and what's yours to do. */
+export function ToRunRow({ step, app, does }: Props) {
+  const { does: gives, left } = partedAt(step, does);
+  const isSkipped = gives.length === 0;
+  const hands = byHand(step, does);
   return (
     <li className={isSkipped ? "is-skipped" : undefined}>
       {isSkipped ? <StepDots kind="skipped" small /> : <PartDots kind="do" small />}
@@ -15,11 +22,15 @@ export function ToRunRow({ step }: { step: Step }) {
         <p>
           <Words text={titleOf(step)} />
         </p>
-        {!isSkipped && hands.length > 0 && <small>It leaves out: {hands.join(", ")}</small>}
+        {!isSkipped && hands.length > 0 && (
+          <small className="is-yours">
+            <Words text={`Yours: ${hands.join(", ")}`} />
+          </small>
+        )}
+        {left.length > 0 && <NotRun app={app} commands={left} />}
       </div>
       <div className="gives">
-        {isSkipped && <small>Needs your hands</small>}
-        {all.map(({ command, place, should }, index) =>
+        {gives.map(({ command, place, should }, index) =>
           place ? (
             <span className="chip" key={index}>
               <ThereDots /> Goes there
@@ -35,3 +46,10 @@ export function ToRunRow({ step }: { step: Step }) {
     </li>
   );
 }
+
+/** Why some commands are left out. */
+export const NotRun = ({ app, commands }: { app: string; commands: string[] }) => (
+  <small>
+    {app} doesn&apos;t run <Words text={commands.map((command) => `\`${command}\``).join(" or ")} /> for Dogear.
+  </small>
+);

@@ -65,7 +65,7 @@ export function Notebook() {
   const at = spots.at(-1)?.spot ?? { is: start };
   const before = spots.at(-2);
   const onBack = () => places.back(before?.keep ?? 0);
-  const back = spots.length > 0 ? { to: before?.name ?? nameOfPlace(place), onBack } : null;
+  const back = spots.length > 0 ? { to: before?.name ?? nameOfPlace(place), is: before?.spot.is, onBack } : null;
   const going = goingFrom({ places, at, plans, look, change });
   // The round is over once you leave with nothing left to check.
   if (look.done.length > 0 && list.of("check").length === 0 && !opened.some((it) => it.is === "note" && it.among === "check")) look.setDone([]);

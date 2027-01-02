@@ -1,10 +1,12 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Running } from "./api";
 import type { Plan, Step } from "./planApi";
 import { StepFilm } from "./StepFilm";
 import { part, plan, step } from "./testPlan";
 import { TestRunPage } from "./TestRunPage";
+import { WayBack } from "./useBack";
 import { ran, testRun } from "./testRuns";
 import type { TestRun } from "./testRunApi";
 
@@ -21,7 +23,9 @@ const STEPS = [
 const planOf = (steps: Step[]) => plan({ sections: [{ name: "", about: "", steps }] });
 const [onBack, onStep] = [vi.fn(), vi.fn()];
 const change = (asked: Promise<void>) => asked.then(() => true);
-const show = (run?: TestRun, rest: Partial<Plan> = {}) => render(<TestRunPage plan={{ ...planOf(STEPS), ...(run && { run }), ...rest }} change={change} onStep={onStep} />);
+const LANTERN: Running = { project: "Lantern", version: "", takesYouThere: true, runsCommands: ["go", "shop", "coins", "lamps"] };
+const show = (run?: TestRun, rest: Partial<Plan> = {}, running = [LANTERN]) => render(<TestRunPage plan={{ ...planOf(STEPS), ...(run && { run }), ...rest }} running={running} change={change} onStep={onStep} />);
+const panel = (name: string) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
 const row = (text: string) => screen.getByText(text).closest("li, button") as HTMLElement;
 
 beforeEach(() => [api.startTestRun, api.stopTestRun].forEach((command) => command.mockResolvedValue(undefined)));
@@ -32,19 +36,47 @@ afterEach(() => {
 
 it("shows everything it will do before it starts, and never the command of a place", async () => {
   show();
-  expect(screen.getByText(/does 3 of the 4 steps in Lantern and films each one\. The other one needs your hands\./)).toBeTruthy();
+  expect(screen.getByText("Nothing has started.")).toBeTruthy();
+  expect(within(panel("Dogear does all of it 2")).getAllByRole("listitem")).toHaveLength(2);
+  expect(panel("Dogear does a part, and the rest is yours 1").textContent).toContain("Stand at the bakery");
+  expect(panel("Only you can do it 1").textContent).toContain("Ask about the cat");
   expect(within(row("Stand at the bakery")).getByText("Goes there")).toBeTruthy();
-  expect(within(row("Stand at the bakery")).getByText("It leaves out: Wave")).toBeTruthy();
+  expect(within(row("Stand at the bakery")).getByText("Yours: Wave")).toBeTruthy();
   expect(screen.queryByText("go bakery")).toBeNull();
   expect(row("Buy a loaf").textContent).toContain("coinsshould say 16");
-  expect(within(row("Ask about the cat")).getByText("Needs your hands")).toBeTruthy();
   await userEvent.keyboard("{Enter}");
   expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: planOf(STEPS).name }), ["go bakery", "shop buy bread", "coins", "lamps on"]);
 });
 
+it("says what the app doesn't run, and leaves it out", async () => {
+  show(undefined, planOf([step("Numbers", { parts: [part("do", "Turn them on", ["fps on"]), part("do", "", ["lamps on"]), part("do", "Turn them off", ["fps on"])] }), step("Only the numbers", { commands: ["fps on"] })]));
+  expect(row("Numbers").textContent).toBe("NumbersYours: Turn them on (fps on), Turn them off (fps on)Lantern doesn't run fps on for Dogear.lamps on");
+  expect(panel("Only you can do it 1").textContent).toContain("Only the numbersLantern doesn't run fps on for Dogear.");
+  expect(screen.getByText(/Every step needs your hands too/)).toBeTruthy();
+  await userEvent.keyboard("{Enter}");
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["lamps on"]);
+});
+
+it("waits for the app to be open", async () => {
+  show(undefined, {}, []);
+  expect(screen.getByText("Open Lantern first.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Start the run/ }).hasAttribute("disabled")).toBe(true);
+  await userEvent.keyboard("{Enter}");
+  expect(api.startTestRun).not.toHaveBeenCalled();
+});
+
+it("says which step you're still at, if you came from one", () => {
+  const its = <TestRunPage plan={{ ...planOf(STEPS), begun: true, on: "Buy a loaf" }} running={[LANTERN]} change={change} onStep={onStep} />;
+  render(<WayBack value={{ to: "Lamps", is: "plan", onBack }}>{its}</WayBack>);
+  expect(screen.getByText(/You're still at step 2, and your answers stay as they are\./)).toBeTruthy();
+  screen.getByRole("button", { name: "Step 2" }).click();
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
 it("can't be started without anything to do, or on someone else's plan", async () => {
   show(undefined, planOf([step("Ask about the cat")]));
-  expect(screen.getByText(/They all need your hands/)).toBeTruthy();
+  expect(screen.getByText(/Every step needs your hands/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Start the run/ })).toBeNull();
   cleanup();
   show(undefined, { held: { number: 2, name: "Ana", mine: false, since: 0, last: 0, lost: false } });
   await userEvent.keyboard("{Enter}");
@@ -68,24 +100,35 @@ it("says what didn't go right and where it ended, and never that something passe
   show(testRun([ran("Stand at the bakery", { commands: [{ command: "go bakery", place: true, refused: "No such place" }] }), ran("Buy a loaf", { commands, wrong: 7 })], { cut: "closed" }));
   expect(screen.getByText("Something went wrong in 2 steps")).toBeTruthy();
   expect(screen.getByText("Lantern closed at step 2")).toBeTruthy();
-  expect(screen.getByText("1 left for you")).toBeTruthy();
+  expect(within(panel("Left for you 1")).getByText("Ask about the cat")).toBeTruthy();
   for (const said of ["shop buy bread: The shop is shut", "It said 12, and should say 16", "7 errors in the log", "The app closed here"]) expect(row("Buy a loaf").textContent).toContain(said);
   expect(row("Stand at the bakery").textContent).toContain("It couldn't go there: No such place");
   expect(row("Buy a loaf").querySelector("img")?.getAttribute("src")).toBe("asset:/rain.run/Buy a loaf.jpg");
   expect(row("Buy a loaf").textContent).toContain("8 s");
   expect(within(row("Light the lamps")).getByText("It didn't get here")).toBeTruthy();
   expect(document.body.textContent).not.toMatch(/passed/i);
-  await userEvent.click(row("Ask about the cat"));
+  await userEvent.click(within(row("Ask about the cat")).getByRole("button", { name: "Go to the step" }));
   expect(onStep).toHaveBeenCalledWith(STEPS[2]);
   await userEvent.keyboard("{Enter}");
   expect(onStep).toHaveBeenLastCalledWith(STEPS[0]);
+});
+
+it("tells a run of one step from what was there before it", () => {
+  const steps = [ran("Stand at the bakery", { version: "0.5.1" }), ran("Buy a loaf", { left: ["fps on", "fps on"] })];
+  show(testRun(steps, { of: ["Buy a loaf"], part: true }));
+  expect(screen.getByText("1 step ran")).toBeTruthy();
+  expect(row("Buy a loaf").textContent).toContain("Left out: fps on");
+  expect(row("Stand at the bakery").querySelector("img")).toBeTruthy();
+  expect(panel("Not run yet 1").textContent).toContain("Light the lamps");
+  expect(screen.queryByText("Ask about the cat")).toBeNull();
+  expect(screen.getByRole("button", { name: "Run the whole plan" })).toBeTruthy();
 });
 
 it("shows all of it again before another one, which takes the place of the last", async () => {
   show(testRun(STEPS.map((it) => ran(it.key))));
   await userEvent.click(screen.getByRole("button", { name: "Run it again" }));
   expect(api.startTestRun).not.toHaveBeenCalled();
-  expect(screen.getByText(/The films of the last run go away\./)).toBeTruthy();
+  expect(screen.getByText(/The films of the last run go away when you start\./)).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "The films" }));
   expect(screen.getByText("The run is over")).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Run it again" }));

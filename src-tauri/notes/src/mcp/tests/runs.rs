@@ -3,7 +3,7 @@
 use super::waits::{how, wait_with};
 use super::*;
 use crate::printed::Line;
-use crate::test_run::{Cut, RanCommand, RanStep};
+use crate::test_run::{Cut, RanCommand, RanStep, Starts};
 
 const PLAN: &str = "# Rain
 Branch: rain
@@ -25,7 +25,10 @@ fn with_a_plan() -> Agent {
 }
 
 fn begin(agent: &Agent) -> std::path::PathBuf {
-    agent.store.begin_test_run("Town", "rain", "0.4.1", Local::now()).unwrap()
+    agent
+        .store
+        .begin_test_run("Town", "rain", Starts { version: "0.4.1".into(), ..Starts::default() }, Local::now())
+        .unwrap()
 }
 
 /// The first step went wrong, and the app closed at the second.

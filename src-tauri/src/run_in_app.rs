@@ -15,7 +15,7 @@ use crate::ask::{self, Answer, GO, Kind, RUN};
 use crate::capture::AFTER;
 use crate::error::Result;
 use crate::plan_page::changed;
-use crate::run_alone::{Going, Todo, command_of};
+use crate::run_alone::{Going, Todo};
 use crate::run_film::{self, LONGEST, Log};
 use crate::run_step::{InTheApp, do_all};
 use crate::running::{self, Running};
@@ -85,7 +85,7 @@ impl InApp {
             strip::run_is_at(&app, (number, steps.len()), &step.title);
             let filming = self.film(dogear);
             let (since, log) = (Instant::now(), Log::of(&self.live, self.pid));
-            let mut ran = RanStep { step: step.key.clone(), ..RanStep::default() };
+            let mut ran = RanStep { step: step.key.clone(), left: step.left.clone(), ..RanStep::default() };
             let mut ended = do_all(self, &step.tasks, &mut ran);
             let recorded = dogear.recorder.recorded(self.window.hwnd);
             let clip = recorded.map(|it| it.clip(Instant::now(), since.elapsed().min(LONGEST))).unwrap_or_default();
@@ -155,7 +155,7 @@ impl InApp {
     fn asks(&self, task: &Task) -> std::result::Result<(&'static Kind, Value, String), String> {
         let (command, place) = match task {
             Task::Go(command) => (command.trim(), true),
-            task => (command_of(task).map_or("", |command| command.trim()), false),
+            task => (task.command().map_or("", |command| command.trim()), false),
         };
         let settings = self.app.state::<Dogear>().settings();
         let all = running::said_in(&self.live, &settings, target::program);

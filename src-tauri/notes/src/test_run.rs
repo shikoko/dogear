@@ -1,6 +1,7 @@
 //! A test run: Dogear does the steps of a test plan by itself in the app, once you've pressed the button, and films each
 //! one. Only the last run of a plan is kept, in `plans/<name>.run`: `run.json` for what happened, and its films, pictures
-//! and what the app wrote in its log. It isn't with your answers, as it never is one: it only shows what happened.
+//! and what the app wrote in its log. It isn't with your answers, as it never is one: it only shows what happened. A run
+//! can also be of one step. Then the other steps keep what the run before did there.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -66,6 +67,9 @@ pub struct RanCommand {
 pub struct RanStep {
     /// The key of the step.
     pub step: String,
+    /// The app's, if a run of another step has come after this one. Empty if it's the same as the run's.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub version: String,
     pub film: String,
     /// How long that is.
     pub seconds: f64,
@@ -76,6 +80,9 @@ pub struct RanStep {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub unfilmed: String,
     pub commands: Vec<RanCommand>,
+    /// The commands that it left out, as the app doesn't run them for Dogear.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub left: Vec<String>,
     /// What the app wrote in its log meanwhile, if it told Dogear where that is, and how many lines there are.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub printed: String,
@@ -83,6 +90,17 @@ pub struct RanStep {
     /// How many of those say error, and the first ones.
     pub wrong: usize,
     pub errors: Vec<Line>,
+}
+
+/// What you start.
+#[derive(Clone, Debug, Default)]
+pub struct Starts {
+    /// The keys of its steps.
+    pub of: Vec<String>,
+    /// You only chose those, and the other steps keep what they have.
+    pub part: bool,
+    /// The app's.
+    pub version: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -95,6 +113,12 @@ pub struct TestRun {
     pub version: String,
     /// The key of the step it's at, or the last one it was at.
     pub on: String,
+    /// The keys of the steps that it does. Empty in one from before Dogear kept that.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub of: Vec<String>,
+    /// You only chose those, so what the other steps have is from an earlier run.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub part: bool,
     pub steps: Vec<RanStep>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cut: Option<Cut>,
@@ -154,15 +178,32 @@ impl TestRun {
         self.steps.iter().flat_map(RanStep::files).any(|name| name == file)
     }
 
+    /// This run did it, and not one before.
+    pub fn is_new(&self, ran: &RanStep) -> bool {
+        self.of.is_empty() || self.of.contains(&ran.step)
+    }
+
     /// What it did at this step.
     pub fn at_step(&self, step: &Step) -> Option<&RanStep> {
         self.steps.iter().find(|ran| was_at(&ran.step, step))
     }
 
+    /// What the steps have that a new run leaves alone.
+    fn others(self, new: &Starts) -> Vec<RanStep> {
+        let Self { version, steps, .. } = self;
+        let others = steps.into_iter().filter(|ran| !new.of.contains(&ran.step));
+        let in_its_version = |ran: RanStep| match ran.version.is_empty() && version != new.version {
+            true => RanStep { version: version.clone(), ..ran },
+            false => ran,
+        };
+        others.map(in_its_version).collect()
+    }
+
     /// The agent can have written a step in other words since, so each gets the key that it has now.
     fn follow(&mut self, plan: &Plan) {
         let now = |key: &str| plan.steps().find(|step| was_at(key, step)).map(|step| step.key.clone());
-        for key in self.steps.iter_mut().map(|ran| &mut ran.step).chain([&mut self.on]) {
+        let steps = self.steps.iter_mut().map(|ran| &mut ran.step);
+        for key in steps.chain(&mut self.of).chain([&mut self.on]) {
             if let Some(now) = now(key) {
                 *key = now;
             }
@@ -213,21 +254,21 @@ impl Store {
     }
 
     /// Starts a new one, in the place of the last. Gives the folder for its files.
-    pub fn begin_test_run(&self, project: &str, name: &str, version: &str, now: DateTime<Local>) -> Result<PathBuf> {
+    pub fn begin_test_run(&self, project: &str, name: &str, starts: Starts, now: DateTime<Local>) -> Result<PathBuf> {
         let folder = self.run_folder(project, name)?;
+        let last = if starts.part { self.plan(project, name)?.run } else { None };
         let _turn = self.turn_to_answer();
         fs::create_dir_all(&folder)?;
-        let run = TestRun {
-            at: now.to_rfc3339(),
-            version: version.to_string(),
-            by: self.who(project).me,
-            ..TestRun::default()
-        };
+        let steps = last.map(|last| last.others(&starts)).unwrap_or_default();
+        let Starts { of, part, version } = starts;
+        let by = self.who(project).me;
+        let run = TestRun { at: now.to_rfc3339(), version, of, part, by, steps, ..TestRun::default() };
         run.write(&folder)?;
         // A film that's still open somewhere can't be deleted, and goes the next time.
-        for file in fs::read_dir(&folder)?.flatten().map(|entry| entry.path()) {
-            if file.file_name().is_some_and(|name| name != ABOUT) {
-                let _ = fs::remove_file(file);
+        for file in fs::read_dir(&folder)?.flatten() {
+            let name = file.file_name();
+            if name != ABOUT && !name.to_str().is_some_and(|name| run.has(name)) {
+                let _ = fs::remove_file(file.path());
             }
         }
         Ok(folder)

@@ -45,10 +45,16 @@ fn cut(plan: &ListedPlan, run: &TestRun) -> Option<String> {
 
 /// How it went as a whole: "It did 4 of 5 steps. Something went another way than it should at 1 of them."
 pub(crate) fn in_short(plan: &ListedPlan, run: &TestRun) -> String {
-    let (did, of) = (run.steps.len(), plan.steps_alone().0.len().max(run.steps.len()));
-    let mut words =
-        if did == of { format!("It did {of} step{}.", s(of)) } else { format!("It did {did} of {of} steps.") };
-    match run.steps.iter().filter(|ran| ran.is_odd()).count() {
+    let all: Vec<_> = run.steps.iter().filter(|ran| run.is_new(ran)).collect();
+    let of = if run.of.is_empty() { plan.steps_alone().0.len() } else { run.of.len() };
+    let (did, of) = (all.len(), of.max(all.len()));
+    let mut words = match run.of.as_slice() {
+        [one] if run.part => format!("The person only ran {}.", called(plan, one)),
+        _ if did == of => format!("It did {of} step{}.", s(of)),
+        _ => format!("It did {did} of {of} steps."),
+    };
+    match all.iter().filter(|ran| ran.is_odd()).count() {
+        1 if of == 1 => words += " The app refused something, answered wrong, or wrote an error in its log.",
         0 => {}
         1 => words += " At 1 of them the app refused something, answered wrong, or wrote an error in its log.",
         many => {
@@ -89,8 +95,18 @@ pub(crate) fn step(plan: &ListedPlan, run: &TestRun, number: usize, ran: &RanSte
         false => format!(" (in \"{}\")", it.name),
     });
     let mut words = format!("{number}. {}{}", called(plan, &ran.step), case.unwrap_or_default());
+    if !run.is_new(ran) {
+        words += ", from an earlier run";
+        if !ran.version.is_empty() {
+            let _ = write!(words, " in version {}", ran.version);
+        }
+    }
     for ran in &ran.commands {
         let _ = write!(words, "\n   - {}", command(ran));
+    }
+    if !ran.left.is_empty() {
+        let left = ran.left.iter().map(|command| format!("`{command}`")).collect::<Vec<_>>().join(", ");
+        let _ = write!(words, "\n   - Left out {left}, as the app doesn't run that for Dogear");
     }
     if ran.lines > 0 {
         let _ = write!(words, "\n   - The app wrote {} line{} in its log", ran.lines, s(ran.lines));
@@ -134,10 +150,16 @@ pub(crate) fn whole(plan: &ListedPlan, run: &TestRun, who: &Who) -> String {
     for (number, ran) in (1..).zip(&run.steps) {
         let _ = write!(words, "\n{}\n", step(plan, run, number, ran));
     }
-    let left = plan.steps_alone().1;
-    if !left.is_empty() {
-        words += "\nLeft to the person, as Dogear can't do them by itself:\n";
-        left.iter().for_each(|step| words += &format!("- {}\n", name(step)));
+    let (does, hands) = plan.steps_alone();
+    let is_out = |step: &&Step| !run.of.is_empty() && !run.of.contains(&step.key) && run.at_step(step).is_none();
+    let out = does.into_iter().filter(is_out).collect();
+    let why =
+        if run.part { "Never run yet" } else { "Left to the person, as the app doesn't run their commands for Dogear" };
+    for (why, steps) in [(why, out), ("Left to the person, as Dogear can't do them by itself", hands)] {
+        if !steps.is_empty() {
+            let _ = writeln!(words, "\n{why}:");
+            steps.iter().for_each(|step| words += &format!("- {}\n", name(step)));
+        }
     }
     words
         + "\n`read_run` with the number of a step as `step` shows pictures from its film. What the app said and wrote in its \

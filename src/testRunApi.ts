@@ -21,6 +21,8 @@ export interface RanCommand {
 export interface RanStep {
   /** The key of the step. */
   step: string;
+  /** The app's, if it's from an earlier run in another version. */
+  version?: string;
   /** Empty if there's none. */
   film: string;
   seconds: number;
@@ -29,6 +31,8 @@ export interface RanStep {
   /** Why there's no film. */
   unfilmed?: string;
   commands: RanCommand[];
+  /** The commands that it left out, as the app doesn't run them for Dogear. */
+  left?: string[];
   /** How much the app wrote in its log meanwhile. */
   lines: number;
   /** How many of those lines say error, and the first ones. */
@@ -43,6 +47,10 @@ export interface TestRun {
   version: string;
   /** The step it's at, or the last one it was at. */
   on: string;
+  /** The keys of the steps that it does. One from before Dogear kept that doesn't have them. */
+  of?: string[];
+  /** You only chose those, so what the other steps have is from an earlier run. */
+  part?: boolean;
   steps: RanStep[];
   /** Why it ended before its last step. The app closed, or didn't answer any more, or you stopped it or closed Dogear. */
   cut?: "closed" | "hung" | "stopped" | "quit";
@@ -54,9 +62,9 @@ export interface TestRun {
 type Which = Pick<Plan, "project" | "name">;
 const which = ({ project, name }: Which) => ({ project, name });
 
-/** Goes through its steps in the app, and films them. Only for when you press the button. `seen` is every command and place
- *  that's on the page, so nothing else can run. */
-export const startTestRun = (plan: Which, seen: string[]) => invoke<void>("start_test_run", { ...which(plan), seen });
+/** Goes through its steps in the app, or through only this one, and films them. Only for when you press the button. `seen` is
+ *  every command and place that's on the page, so nothing else can run. */
+export const startTestRun = (plan: Which, seen: string[], step?: string) => invoke<void>("start_test_run", { ...which(plan), step, seen });
 export const stopTestRun = () => invoke<void>("stop_test_run");
 /** What the app wrote in its log at a step: up to 2,000 lines, from a few before the first error. */
 export const printedInRun = (plan: Which, step: string) => invoke<Line[]>("printed_in_run", { ...which(plan), step });

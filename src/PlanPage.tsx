@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Listed, Running } from "./api";
+import { AloneBar } from "./AloneHere";
 import { AnswerBar } from "./AnswerBar";
 import { Archived } from "./Archived";
 import { ForOtherBar } from "./ForOther";
@@ -7,7 +8,7 @@ import { toChoose } from "./lib/each";
 import { nothingElse } from "./lib/locks";
 import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isApart, isTaken, isWaiting, left, madeOn, notedAt, stepsToSee, waitsForOthers, wentBack } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
-import { allOf } from "./lib/testRun";
+import { canRun } from "./lib/testRun";
 import { runIfSeen } from "./lib/runIfSeen";
 import { eachOf, eachToSee, startOf, tickedIn, toTick, toUndo, wholeOf } from "./lib/shared";
 import { wayAt } from "./lib/there";
@@ -27,6 +28,7 @@ import { StepWords } from "./StepWords";
 import { TakeMeThere } from "./TakeMeThere";
 import { Taken, TakenBar } from "./Taken";
 import { useKeys } from "./useKeys";
+import { useAlone } from "./useAlone";
 import { useIntro, useStep } from "./usePlanStep";
 import { useNeeds } from "./useNeeds";
 import { useRuns } from "./useRuns";
@@ -96,6 +98,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, onRunPage, 
   const yours = !!step && !taken && !isForOther(plan, step);
   const theirs = !!step && !taken && !yours;
   const { needs, start } = useNeeds(plan.project, yours ? step : undefined, runs, run);
+  const { alone, ask } = useAlone(plan, yours && step?.kind === "step" && !plan.archived ? step : undefined, running, change);
   const at = step ? steps.indexOf(step) : steps.length;
   const checks = here && checkedAt(plan, here, notes);
   const before = steps[at - 1];
@@ -170,7 +173,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, onRunPage, 
   }
   const toRun = step && nextToRun(runs, step);
   if (step && toRun !== undefined && yours) keys.r = () => runIfSeen(() => void change(start(step.key, toRun)));
-  useKeys(listing || (wrong && !taken) || waiting || atTaken || plan.unreadable ? null : keys);
+  useKeys(alone || listing || (wrong && !taken) || waiting || atTaken || plan.unreadable ? null : keys);
 
   const ofProject = notes.filter((it) => it.project === plan.project);
   const copies = isCopied ? "Copied. Paste it to Claude" : (left(plan) > 0 || waitsForOthers(plan)) && !plan.ended ? "Copy results so far" : "Copy the results";
@@ -200,7 +203,8 @@ export function PlanPage({ plan, others, newer = [], round, onRound, onRunPage, 
         onHandBack={plan.held?.mine && left(plan) > 0 ? () => void change(handBack(plan)) : undefined}
         round={round}
         onRound={onRound}
-        onRunPage={plan.run || (!plan.archived && !waiting && allOf(plan).length > 0) ? onRunPage : undefined}
+        onRunPage={plan.run || (!plan.archived && !waiting && canRun(plan)) ? onRunPage : undefined}
+        onRunStep={wrong || alone ? undefined : ask}
         onStep={go}
         onSteps={wrong || atTaken ? undefined : () => setListing(true)}
         onCopy={() => void copy()}
@@ -259,10 +263,11 @@ export function PlanPage({ plan, others, newer = [], round, onRound, onRunPage, 
                 needs={needs}
                 change={change}
                 onRun={(command) => void change(start(step.key, command))}
-                keys={!wrong}
+                keys={!wrong && !alone}
                 onNote={onNote}
                 onStep={go}
                 onRunPage={onRunPage}
+                alone={alone}
               />
             )}
             {step?.kind === "ask" && yours && (
@@ -289,7 +294,8 @@ export function PlanPage({ plan, others, newer = [], round, onRound, onRunPage, 
               onNext={after !== undefined ? () => go(after) : undefined}
             />
           )}
-          {!plan.unreadable && yours && here && (
+          {alone && <AloneBar alone={alone} />}
+          {!plan.unreadable && yours && here && !alone && (
             <AnswerBar
               key={`${same} answer`}
               plan={plan}

@@ -21,8 +21,9 @@ use crate::running::{self, Running};
 use crate::says_error::says_error;
 use crate::state::Dogear;
 use crate::target::{self, Target};
-use crate::test_run_steps::{Task, tasks};
-use crate::there::usual_window;
+use crate::test_run::Starts;
+use crate::test_run_steps::{Task, done_by, tasks};
+use crate::there::{has_numbers, usual_window};
 use crate::turns::lock;
 
 const LOOK_EVERY: Duration = Duration::from_millis(50);
@@ -77,23 +78,25 @@ pub struct Todo {
     pub key: String,
     pub title: String,
     pub tasks: Vec<Task>,
+    /// The commands that the app doesn't run.
+    pub left: Vec<String>,
 }
 
-pub fn command_of(task: &Task) -> Option<&String> {
-    match task {
-        Task::Give(command) | Task::Go(command) | Task::Check { command, .. } => Some(command),
-        Task::Wait(_) | Task::Look => None,
-    }
+/// The app does this by itself. lib/testRun.ts says the same, so that you see it before you start.
+pub fn does(app: &Running, task: &Task) -> bool {
+    let takes = |command: &String| app.takes_you_there && has_numbers(command);
+    task.command().is_some_and(|command| app.runs(command) || (matches!(task, Task::Go(_)) && takes(command)))
 }
 
-/// You pressed the button. `seen` is every command and place that was on the page then, in order: a plan that changed
-/// since has to be looked at again.
+/// You pressed the button, for the whole plan or for one step. `seen` is every command and place that was on the page
+/// then, in order: a plan that changed since has to be looked at again, and so has an app that runs something else.
 #[tauri::command(async)]
 pub fn start_test_run(
     app: AppHandle,
     dogear: State<'_, Dogear>,
     project: String,
     name: String,
+    step: Option<String>,
     seen: Vec<String>,
 ) -> Result<()> {
     let settings = dogear.settings();
@@ -102,12 +105,14 @@ pub fn start_test_run(
     }
     let plan = dogear.store.plan(&project, &name)?;
     plan_lock::not_taken(&plan)?;
-    let steps = todo(&plan.steps_alone().0, &seen)?;
     let its_name = settings.name_of(&project).to_string();
     let can = |app: &Running| app.takes_you_there || !app.runs_commands.is_empty();
-    let Some((live, pid)) = ask::first(&settings, &project, can)? else {
+    let Some((live, pid, app_now)) = ask::first_now(&settings, &project, can)? else {
         return Err(Error::said(format!("{its_name} can't run commands right now.")));
     };
+    let mut chosen = plan.steps_alone().0;
+    chosen.retain(|it| step.as_ref().is_none_or(|step| *step == it.key));
+    let steps = todo(&chosen, |task| does(&app_now, task), &seen)?;
     let window = window_of(pid, &usual_window(&dogear, &project))
         .ok_or_else(|| Error::said(format!("{its_name} has no window to film.")))?;
     let going = {
@@ -119,8 +124,9 @@ pub fn start_test_run(
         *now = Some(going.clone());
         going
     };
-    let version = running::version(&settings, &going.project);
-    match dogear.store.begin_test_run(&going.project, &going.name, &version, Local::now()) {
+    let of = steps.iter().map(|step| step.key.clone()).collect();
+    let starts = Starts { of, part: step.is_some(), version: running::version(&settings, &going.project) };
+    match dogear.store.begin_test_run(&going.project, &going.name, starts, Local::now()) {
         Ok(folder) => {
             let run = InApp { app: app.clone(), going, name: its_name, live, pid, window, folder };
             thread::spawn(move || run.go(&steps));
@@ -149,11 +155,14 @@ pub fn printed_in_run(dogear: State<'_, Dogear>, project: String, name: String, 
     Ok(lines.map(|(at, text)| Line { number: from + at, error: says_error(&text), text }).collect())
 }
 
-fn todo(steps: &[&Step], seen: &[String]) -> Result<Vec<Todo>> {
+fn todo(steps: &[&Step], does: impl Fn(&Task) -> bool, seen: &[String]) -> Result<Vec<Todo>> {
     let title = |step: &Step| Some(step.title.clone()).filter(|it| !it.is_empty()).unwrap_or(step.in_words(", "));
-    let todo = |step: &&Step| Todo { key: step.key.clone(), title: title(step).replace('`', ""), tasks: tasks(step) };
-    let all: Vec<_> = steps.iter().map(todo).collect();
-    let commands: Vec<_> = all.iter().flat_map(|step| &step.tasks).filter_map(command_of).collect();
+    let todo = |step: &&Step| {
+        let (tasks, left) = done_by(tasks(step), &does);
+        Todo { key: step.key.clone(), title: title(step).replace('`', ""), tasks, left }
+    };
+    let all: Vec<_> = steps.iter().map(todo).filter(|step| !step.tasks.is_empty()).collect();
+    let commands: Vec<_> = all.iter().flat_map(|step| &step.tasks).filter_map(Task::command).collect();
     if commands.is_empty() {
         return Err(Error::said("There's nothing in these steps that Dogear can do by itself."));
     }
@@ -162,7 +171,7 @@ fn todo(steps: &[&Step], seen: &[String]) -> Result<Vec<Todo>> {
         return Err(Error::said(words));
     }
     if !commands.into_iter().eq(seen) {
-        return Err(Error::said("The plan changed. Look at what the run does again before you start it."));
+        return Err(Error::said("What the run would do has changed. Look at it again before you start it."));
     }
     Ok(all)
 }
@@ -185,15 +194,39 @@ mod tests {
         );
         let steps: Vec<_> = plan.steps().filter(|step| !tasks(step).is_empty()).collect();
         let seen = ["go baker", "weather rain", "bag"].map(str::to_string);
-        let all = todo(&steps, &seen).unwrap();
+        let all = todo(&steps, |_| true, &seen).unwrap();
         assert_eq!(all.iter().map(|step| step.title.as_str()).collect::<Vec<_>>(), ["Rain", "Bread"]);
-        let why = |seen: &[String]| todo(&steps, seen).err().unwrap().to_string();
-        assert!(why(&seen[..2]).starts_with("The plan changed."));
-        assert!(why(&["go baker", "weather snow", "bag"].map(str::to_string)).starts_with("The plan changed."));
-        assert!(todo(&[], &[]).err().unwrap().to_string().starts_with("There's nothing"));
+        let why = |seen: &[String]| todo(&steps, |_| true, seen).err().unwrap().to_string();
+        assert!(why(&seen[..2]).starts_with("What the run would do has changed."));
+        assert!(
+            why(&["go baker", "weather snow", "bag"].map(str::to_string))
+                .starts_with("What the run would do has changed.")
+        );
+        assert!(todo(&[], |_| true, &[]).err().unwrap().to_string().starts_with("There's nothing"));
         let odd = read("# Rain\n\n- Rain\n  Do: `weather\u{200b} rain`\n");
         let steps: Vec<_> = odd.steps().collect();
-        assert!(todo(&steps, &["weather\u{200b} rain".into()]).err().unwrap().to_string().contains("U+200B"));
+        assert!(todo(&steps, |_| true, &["weather\u{200b} rain".into()]).err().unwrap().to_string().contains("U+200B"));
+    }
+
+    #[test]
+    fn what_the_app_does_not_run_is_not_asked_for() {
+        let plan = read(
+            "# Rain\n\n- Rain [id: rain]\n  There: `go 1 2 3`\n  Do: `fps on`\n  Do: `Weather rain`\n- Numbers\n  Do: `fps on`\n",
+        );
+        let steps: Vec<_> = plan.steps().collect();
+        let mut app = Running { takes_you_there: true, runs_commands: vec!["weather".into()], ..Running::default() };
+        let of = |app: &Running, seen: &[&str]| {
+            let seen: Vec<_> = seen.iter().map(ToString::to_string).collect();
+            todo(&steps, |task| does(app, task), &seen)
+        };
+        let all = of(&app, &["go 1 2 3", "Weather rain"]).unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].left, ["fps on"]);
+        app.takes_you_there = false;
+        assert!(of(&app, &["go 1 2 3", "Weather rain"]).is_err());
+        assert_eq!(of(&app, &["Weather rain"]).unwrap()[0].left, ["go 1 2 3", "fps on"]);
+        app.runs_commands.clear();
+        assert!(of(&app, &[]).err().unwrap().to_string().starts_with("There's nothing"));
     }
 
     #[test]

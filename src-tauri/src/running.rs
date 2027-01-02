@@ -12,7 +12,7 @@ use crate::settings::Settings;
 use crate::{target, told};
 
 /// One app that's running. A project can have several.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Running {
     pub project: String,
