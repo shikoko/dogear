@@ -196,6 +196,10 @@ there**, with other files:
 Dogear waits 5 seconds for the answer. Then it deletes its file, and says that the app didn't answer. So answer as soon as the
 command has started, and don't wait until all of its work is done. Dogear asks for one command at a time.
 
+In a [test run](test-cases.md#a-test-run-without-you) Dogear presses them for you, one after another, and the app is in front. It
+waits up to 15 seconds there, for an app that's loading. It films each step, and keeps what the app writes to `log` meanwhile.
+So write there what went wrong, as in `Error: No place for stall 7`.
+
 **If a command says something, give that to Dogear too,** in `said`. A step of a test plan or a test case can have a `Check:`: a
 command, and what it should say. Dogear compares the two, and shows whether it's right:
 

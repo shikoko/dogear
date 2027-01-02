@@ -20,6 +20,8 @@ seconds of video, kept as files Claude can read. `docs/plan.md` has the design, 
   button in the notebook, and only if the app names that command in its live file. Dogear copies any other, and one that the
   app refuses. A button of the wiki has several commands, so it copies nothing: it stops there and says why. The app runs a
   command with its own code, and never as text.
+- **One press starts all the commands of a test run,** once every one of them was in view. Only the user can press it, each time.
+  It never runs a command for a terminal, and it never answers a step: the user says what passed.
 - **The user never sees a command that goes somewhere, only Go there.** An agent writes it after `There:` in a plan, and
   Dogear refuses a plan with a `go` command anywhere else.
 - **A test case is kept for good, with every result.** How it stands comes only from what the user answered. An AI can say that one
