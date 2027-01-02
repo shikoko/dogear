@@ -28,6 +28,8 @@ pub trait InTheApp {
     fn wait(&mut self, long: Duration) -> Result<(), Cut>;
     /// How long this step has taken until now.
     fn so_far(&self) -> Duration;
+    /// It's at this now, or has done what it was at if there's none. For whoever looks at it meanwhile.
+    fn tells(&mut self, _: Option<&Task>, _: &RanStep) {}
 }
 
 /// Does all of them. What happened until then is in `ran`, also if the run is over.
@@ -36,7 +38,9 @@ pub fn do_all(app: &mut impl InTheApp, tasks: &[Task], ran: &mut RanStep) -> Res
     for task in tasks {
         match task {
             Task::Wait(long) => {
+                app.tells(Some(task), ran);
                 app.wait(*long)?;
+                app.tells(None, ran);
                 continue;
             }
             Task::Look => {
@@ -45,6 +49,7 @@ pub fn do_all(app: &mut impl InTheApp, tasks: &[Task], ran: &mut RanStep) -> Res
             }
             _ => {}
         }
+        app.tells(Some(task), ran);
         // If the app is gone meanwhile, the last thing that it was asked is there without an answer.
         let mut it = RanCommand { command: task.command().cloned().unwrap_or_default(), ..RanCommand::default() };
         let did = match task {
@@ -53,6 +58,7 @@ pub fn do_all(app: &mut impl InTheApp, tasks: &[Task], ran: &mut RanStep) -> Res
             _ => once(app, task, &mut it),
         };
         ran.commands.push(it);
+        app.tells(None, ran);
         did?;
         app.wait(AFTER_EACH)?;
     }

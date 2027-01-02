@@ -1,4 +1,5 @@
-/* A step that Dogear does by itself: what will happen is over its lines, and the lines that are yours are dimmed. */
+/* A step that Dogear does by itself: what will happen is over its lines, and the lines that are yours are dimmed. Once it's
+   over, it says what's left for you. */
 .body .alone {
   margin: 18px 0 0;
   padding: 14px 16px;
@@ -18,6 +19,56 @@
   font-size: 15px;
   line-height: 22px;
   color: var(--text-secondary);
+}
+
+/* It's over: what's left for you is a list, as the lines under it are. */
+.alone.is-over h2 .dots {
+  color: var(--fixed);
+}
+
+.alone.is-cut h2 .dots {
+  color: var(--danger);
+}
+
+.body .alone .went-wrong {
+  color: var(--danger-text);
+}
+
+.alone h3 {
+  margin: 12px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.alone ul {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.alone li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.alone li .dots {
+  flex: none;
+  margin-top: 5px;
+  color: var(--accent);
+}
+
+.body .alone li p {
+  color: var(--text);
+}
+
+.body .alone .live-line {
+  margin-bottom: 2px;
+  font-size: 15px;
+  line-height: 22px;
 }
 
 .alone small {

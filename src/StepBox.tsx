@@ -1,29 +1,37 @@
 import { useState } from "react";
 import * as api from "./api";
+import { BoxAlone, BoxAloneKeys } from "./BoxAlone";
 import { BoxCommands } from "./BoxCommands";
 import { BoxKey } from "./BoxKey";
 import { ImageDots, PartDots } from "./dots";
 import { ForOther } from "./ForOther";
-import { ItsNotes, NoteArrows, noteKeys } from "./ItsNotes";
+import { ItsNotes, noteKeys } from "./ItsNotes";
 import { address } from "./lib/address";
 import { copyText } from "./lib/clipboard";
 import { toChoose } from "./lib/each";
 import { numbersOf } from "./lib/numbers";
 import { isElsewhere, nextToRun, toRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
-import { answerable, copyResults, goOnWithout, hasFix, inList, isAgain, isTold, left, onlyWait, placeOf, sectionOf, stepsToSee, titleOf, waitsForOthers } from "./lib/plans";
+import { answerable, copyResults, goOnWithout, hasFix, inList, isTold, left, placeOf, sectionOf, stepsToSee, titleOf, waitsForOthers } from "./lib/plans";
 import { eachToSee, startOf, tickSays, toTick, wholeOf, wrongSays } from "./lib/shared";
 import { afterOf, shotsAt } from "./lib/shots";
 import { goThere, says, type Way, wayAt } from "./lib/there";
+import { withLive } from "./lib/live";
+import { isNews, ranAt, withRun } from "./lib/testRun";
 import { runningFor } from "./lib/version";
 import { isForOther, sayingYes } from "./lib/ways";
 import { MadeHere } from "./MadeHere";
 import { NoKeys } from "./NoKeys";
 import { type Answer, answerStep, backToApp, goOnInBox, goToStep, type Plan, takePicture, writeOnStep, wrongAsNoted } from "./planApi";
+import { RanHere } from "./RanHere";
 import { Reply } from "./Reply";
 import { StepBoxParts } from "./StepBoxParts";
+import { StepBoxTop } from "./StepBoxTop";
+import { useAlone } from "./useAlone";
 import { useBeen } from "./useBeen";
 import { useKeys } from "./useKeys";
+import { useLive } from "./useLive";
+import { useNameOf } from "./useNameOf";
 import { useNeeds } from "./useNeeds";
 import { useNext } from "./useNext";
 import { useNumbers } from "./useNumbers";
@@ -80,8 +88,14 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
   const picture = checks && file ? address(checks, file) : "";
   // The way through a menu, what to do beside its command, and several notes take the box's whole width. The picture is small then.
   const large = picture && step && !theirs && step.of < 2 && step.parts.every((part) => ["wait", "see", "needs", "commit", "files", "message"].includes(part.what));
-  const wait = step && onlyWait(step);
-  const numbered = step && !theirs ? numbersOf(plan.project, step, checks, running, plan) : [];
+  const own = step?.kind === "step" && !theirs ? step : undefined;
+  const { alone, ask } = useAlone(plan, own, running, change, true);
+  const live = useLive(!!alone?.isOn, plan);
+  /** Dogear has done it by itself, and you haven't said how it went. */
+  const ran = own && here && !alone && isNews(plan, here) ? ranAt(plan.run, here) : undefined;
+  const app = useNameOf()(plan.project);
+  const all = step && !theirs ? numbersOf(plan.project, step, checks, running, plan) : [];
+  const numbered = live?.step === step?.key && live ? withLive(all, live) : withRun(all, ran);
   const camera = {
     shots: step ? shotsAt(step, numbered, plan.pictures[step.key] ?? []) : [],
     take: async (key: number) => {
@@ -96,17 +110,24 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
   const goesOn = !!nextPlan && (isTold(plan) || waits);
   const reply = draft ?? plan.answers[plan.on]?.text ?? "";
 
-  function attempt(asked: Promise<unknown>) {
+  async function change(asked: Promise<unknown>) {
     setProblem("");
-    return asked.then(onChanged).catch((reason: unknown) => setProblem(String(reason)));
+    try {
+      await asked;
+      await onChanged();
+      return true;
+    } catch (reason) {
+      setProblem(String(reason));
+      return false;
+    }
   }
   // A tick is for all the notes that are left.
   /** What's wrong is in the notes you made there. Once it's wrong, there's only more to say. */
   const saysWhy = made.length > 0 && !!here && plan.answers[here.key]?.verdict !== "wrong";
-  const answer = (given: Answer) => here && void attempt(answerStep(plan, toTick(plan, here), given, true));
-  const go = (key: string) => void attempt(goToStep(plan, key));
-  const results = () => void attempt(copyResults(plan).then(() => setCopied(true)));
-  const run = (text: string) => step && void attempt(start(step.key, text));
+  const answer = (given: Answer) => here && void change(answerStep(plan, toTick(plan, here), given, true));
+  const go = (key: string) => void change(goToStep(plan, key));
+  const results = () => void change(copyResults(plan).then(() => setCopied(true)));
+  const run = (text: string) => step && void change(start(step.key, text));
   const goOn = () => nextPlan && void goOnInBox(nextPlan).catch((reason: unknown) => setProblem(String(reason)));
   const said = () => answer(reply.trim() ? { verdict: "done", text: reply } : { verdict: "skipped" });
 
@@ -124,8 +145,9 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
       keys.y = () => answer(sayingYes(true));
       keys.n = () => answer(sayingYes(false));
     } else keys.enter = () => answer({ verdict: "done" });
-    keys.w = () => void attempt(saysWhy && here ? wrongAsNoted(plan, here.key) : writeOnStep());
+    keys.w = () => void change(saysWhy && here ? wrongAsNoted(plan, here.key) : writeOnStep());
     keys.p = numbers.takeNext;
+    if (ask) keys.a = ask;
   } else {
     keys.enter = goesOn ? goOn : results;
     if (step) keys.g = () => answer({ verdict: "done" });
@@ -159,7 +181,7 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
   const { asking } = numbers;
   const yes = () => asking?.answer(true);
   const no = () => asking?.answer(false);
-  useKeys(asking ? { y: yes, n: no, escape: no } : keys);
+  useKeys(alone ? null : asking ? { y: yes, n: no, escape: no } : keys);
 
   const place = !step ? "Test plan" : step.kind === "stop" ? "Stop" : placeOf(plan, step) || sectionOf(plan, step)?.name || "Test plan";
   const words = step ? titleOf(step) : waits ? "You're done with this one" : "That's the whole plan";
@@ -186,25 +208,7 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
           </div>
         )}
         <div className={step?.kind === "stop" ? "now is-stop" : "now"}>
-          <strong>
-            <span>
-              {place}
-              {step && isAgain(plan, step) && <b>, again</b>}
-            </span>
-            {step && step.of > 1 && (
-              <b className="turn">
-                {step.of} notes <NoteArrows />
-              </b>
-            )}
-            {wait && (
-              <span className="takes">
-                <PartDots kind="wait" small />
-                <span>
-                  <Words text={wait.text} />
-                </span>
-              </span>
-            )}
-          </strong>
+          <StepBoxTop plan={plan} step={step} place={place} live={live} onAlone={alone ? undefined : keys.a} />
           <div className={words.length > (large ? 60 : 110) ? "what long" : "what"}>
             {/* The box gets as tall as this (useFit.ts). */}
             <div className="all">
@@ -223,8 +227,10 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
               {copied && <small role="status">Copied. Paste it to Claude.</small>}
               {nextPlan !== undefined && <small>{nextPlan ? `Next: ${inList(nextPlan)}` : "There's nothing else to test now."}</small>}
               {theirs && <ForOther plan={plan} />}
+              {alone && <BoxAlone alone={alone} app={app} live={live} />}
+              {ran && plan.run && step && <RanHere step={step} run={plan.run} ran={ran} app={app} yours inBox />}
               {step && !theirs && (
-                <StepBoxParts step={step} checks={step.of > 1 ? null : checks} picture={large ? "" : picture} numbers={numbers} runs={runs} needs={needs} onRun={run} />
+                <StepBoxParts step={step} alone={alone} ran={ran} live={live} checks={step.of > 1 ? null : checks} picture={large ? "" : picture} numbers={numbers} runs={runs} needs={needs} onRun={run} />
               )}
               {here && here.of > 1 && <ItsNotes plan={plan} here={here} notes={notes} fixes onStep={go} />}
               {!theirs && <MadeHere notes={made} />}
@@ -242,7 +248,11 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
           )}
         </div>
       </div>
-      {asking ? (
+      {alone ? (
+        <BoxAloneKeys alone={alone} shortcut={shortcut}>
+          {alert && <span role="alert">{alert}</span>}
+        </BoxAloneKeys>
+      ) : asking ? (
         <footer>
           {alert && <span role="alert">{alert}</span>}
           <NoKeys shortcut={shortcut} />

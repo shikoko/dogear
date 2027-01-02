@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { Running } from "./api";
 import { BeforeRun } from "./BeforeRun";
 import { Crumb } from "./Crumb";
-import { FilmDots, PlanDots, PlayDots, RunningDots, StepDots, StopDots } from "./dots";
-import { allOf, askedFirst, commandsAt, doesIn, isGoing, isOpen, ofRun, onceIn, partedIn, wrongIn } from "./lib/testRun";
+import { FilmDots, PartDots, PlanDots, PlayDots, RunningDots, StepDots, StopDots } from "./dots";
+import { allOf, askedFirst, commandsAt, doesIn, isGoing, isOpen, leftAt, ofRun, onceIn, partedIn, ranAt, wrongIn } from "./lib/testRun";
 import { isTaken, stateOf, stepsToSee, titleOf } from "./lib/plans";
 import { startOf } from "./lib/shared";
 import { roundTheStory } from "./lib/story";
@@ -14,6 +14,7 @@ import { startTestRun, stopTestRun, type TestRun } from "./testRunApi";
 import { NotRun } from "./ToRunRow";
 import { useBack } from "./useBack";
 import { useKeys } from "./useKeys";
+import { useLive } from "./useLive";
 import { useNameOf } from "./useNameOf";
 import { useSure } from "./useSure";
 import { Words } from "./Words";
@@ -104,6 +105,11 @@ function Films({ plan, run, app, onStep }: { plan: Plan; run: TestRun; app: stri
   const at = does.findIndex((step) => step.key === run.on) + 1;
   const sections = plan.sections.map((section) => ({ section, steps: onceIn(plan, section).filter((step) => shown.includes(step)) })).filter((it) => it.steps.length > 0);
   const open = (step: Step) => onStep(startOf(plan, step));
+  const live = useLive(isOn && !run.back, plan);
+  /** What the run left out of a step that it did, until you've said how that went. */
+  const leftOf = (step: Step) => (isOn || stateOf(plan, step) !== "open" ? [] : leftAt(step, ranAt(run, step)));
+  const halves = shown.filter((step) => leftOf(step).length > 0).length;
+  const isUnsaid = shown.some((step) => stateOf(plan, step) === "open");
   return (
     <>
       {isOn ? (
@@ -111,7 +117,10 @@ function Films({ plan, run, app, onStep }: { plan: Plan; run: TestRun; app: stri
           {run.back ? `The steps are over. Leave ${app} open until your story is there.` : `It's at step ${Math.max(at, 1)} of ${does.length}. Leave ${app} in front, and don't touch it.`}
         </p>
       ) : (
-        <After run={run} app={app} at={at} left={yours.length} />
+        <>
+          <After run={run} app={app} at={at} left={yours.length} halves={halves} />
+          {isUnsaid && !isTaken(plan) && <p className="about-run">Dogear never says that a step is fine. Go through them, look at the films, and say Done or Wrong at each.</p>}
+        </>
       )}
       {sections.map(({ section, steps }, index) => (
         <section className="panel" key={index}>
@@ -123,7 +132,7 @@ function Films({ plan, run, app, onStep }: { plan: Plan; run: TestRun; app: stri
           )}
           <div className="ran">
             {steps.map((step) => (
-              <RanTile key={step.key} step={step} run={run} onOpen={() => open(step)} />
+              <RanTile key={step.key} step={step} run={run} left={leftOf(step)} live={live} onOpen={() => open(step)} />
             ))}
           </div>
         </section>
@@ -180,13 +189,15 @@ const count = (steps: number) => (steps === 1 ? "1 step" : `${steps} steps`);
 const CUT = { closed: "closed", hung: "stopped answering" };
 
 /** What happened, in a few words. */
-function After({ run, app, at, left }: { run: TestRun; app: string; at: number; left: number }) {
+function After({ run, app, at, left, halves }: { run: TestRun; app: string; at: number; left: number; halves: number }) {
   const ran = run.steps.filter((it) => !run.of || run.of.includes(it.step));
   const wrong = ran.filter((it) => wrongIn(it).length + it.wrong > 0).length;
   const why = run.cut === "stopped" ? "You stopped it" : run.cut === "quit" ? "Dogear was closed" : run.cut && `${app} ${CUT[run.cut]}`;
   return (
     <p className="about-run how-it-went">
-      <span>{count(ran.length)} ran</span>
+      <span className="is-right">
+        <StepDots kind="done" small /> {count(ran.length)} ran
+      </span>
       {wrong > 0 && (
         <span className="is-wrong">
           <StepDots kind="wrong" small /> Something went wrong in {count(wrong)}
@@ -201,6 +212,11 @@ function After({ run, app, at, left }: { run: TestRun; app: string; at: number; 
       {left > 0 && (
         <span>
           <StepDots kind="skipped" small /> {left} left for you
+        </span>
+      )}
+      {halves > 0 && (
+        <span className="is-left">
+          <PartDots kind="do" small /> A part of {count(halves)} is left for you
         </span>
       )}
     </p>

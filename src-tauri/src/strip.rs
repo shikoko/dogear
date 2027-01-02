@@ -28,6 +28,8 @@ struct Step {
     title: String,
     /// The app is bringing your story back.
     back: bool,
+    /// It ended before its last step.
+    cut: bool,
 }
 
 /// How a command ended, and at which step. Or where a test run is.
@@ -107,7 +109,7 @@ fn say_for_a_while(app: &AppHandle, dogear: &Dogear, told: Told, front: Option<t
 
 /// A test run is at this step.
 pub fn run_is_at(app: &AppHandle, (at, of): (usize, usize), title: &str) {
-    run_says(app, Step { at, of, title: title.to_string(), back: false });
+    run_says(app, Step { at, of, title: title.to_string(), ..Step::default() });
 }
 
 pub fn story_comes_back(app: &AppHandle) {
@@ -128,10 +130,10 @@ fn run_says(app: &AppHandle, step: Step) {
     let _ = show(app, target::front().and_then(|front| target::place(front.hwnd)));
 }
 
-/// It ended while you were in another app.
-pub fn run_is_over(app: &AppHandle, of: usize) {
+/// It ended while you were in another app. `cut` if it didn't get to its last step.
+pub fn run_is_over(app: &AppHandle, of: usize, cut: bool) {
     let dogear = app.state::<Dogear>();
-    let run = Some(Step { of, ..Step::default() });
+    let run = Some(Step { of, cut, ..Step::default() });
     say_for_a_while(app, &dogear, Told { run, ..Told::default() }, target::front());
 }
 

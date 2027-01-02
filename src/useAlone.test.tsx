@@ -41,7 +41,7 @@ it("says what it will do, and starts only this step", async () => {
   expect(screen.getByRole("status").textContent).toBe("Press Start, and it goes through these lines in Lantern and films them. Your story stays as it is: Dogear gives story keep first, and story back at the end.");
   expect(document.body.textContent).toContain("Lantern doesn't run fps on for Dogear.");
   await userEvent.keyboard("{Enter}");
-  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["story keep", "weather rain", "story back"], "Rain");
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["story keep", "weather rain", "story back"], "Rain", false);
   expect(screen.queryByRole("status")).toBeNull();
 });
 
@@ -84,7 +84,7 @@ it("asks first if the step changes something, and No starts nothing", async () =
   expect(screen.queryByText("This floods the square. Is that fine?")).toBeNull();
   expect(api.startTestRun).not.toHaveBeenCalled();
   await userEvent.keyboard("{Enter}y");
-  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["story keep", "This floods the square. Is that fine?", "weather rain", "story back"], "Rain");
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["story keep", "This floods the square. Is that fine?", "weather rain", "story back"], "Rain", false);
 });
 
 it("says that your story is coming back, and can't be stopped then", () => {

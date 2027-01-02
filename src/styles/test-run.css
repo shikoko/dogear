@@ -67,6 +67,10 @@
   color: var(--fixed);
 }
 
+.test-run .is-left .dots {
+  color: var(--accent);
+}
+
 .test-run .panel + .panel {
   margin-top: 10px;
 }

@@ -679,6 +679,16 @@ each step. Bogdan asked for it on 2027-01-01. `docs/test-cases.md` says what it 
     That's the only thing that it asks an app by itself, and it changes nothing.
 - The frame rate of each step comes from the app's live file, twice a second (`run_speed.rs`). The average and the slowest second
   are kept with its film. What the app says while another window has the keyboard doesn't count, nor in the second after that.
+- **You see what it's doing while it goes on** (`run_live.rs`, `useLive.ts`). Bogdan asked for that on 2027-01-02. The notebook, the
+  small box and the line over the app say which line it's at, what's done, and how long a wait still takes. The run only says that
+  something changed, and the windows ask for the rest, so it never waits for them. They're windows of their own and don't take
+  the keyboard, so they aren't in the films and the app stays in front.
+- **When it's over, it says so where you are** (`run_shows.rs`, `RanHere.tsx`): what it did, what it left for you, and that Done or Wrong is
+  yours to say. Bogdan had run a step and only saw ticks at its commands. It stays at the step until you answer it. If you're
+  in another app then, a line over it says it, and nothing comes in front. If you were at another page of the notebook, a line
+  there takes you to it (`RunOver.tsx`).
+- **It also starts from the small box,** with A at a step (`BoxAlone.tsx`), as Bogdan asked on 2027-01-02. That's only for the step you're on. What it
+  asks before the start is the same, and the box shows how it goes and that it's over.
 - The app is brought in front once, when it starts. If you go elsewhere the run goes on, as the app is recorded in its own window.
   It never records another one.
 - Its film comes from the same memory as a note's clip, which holds 45 seconds as long as the run goes on. So nothing is on the disk
@@ -1083,6 +1093,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   change. Also a table with hundreds of them on Bogdan's PC.
 - A test run in Feast of the Forgotten: how long a place takes to load. Its films were smooth, and the game looked fine meanwhile
   (Bogdan, 2027-01-02).
+- A run from the small box over Feast of the Forgotten in full screen: whether the game keeps the keyboard, and whether what the
+  box shows meanwhile slows it down.
 - `story keep`, `story back` and `story is kept` with Feast of the Forgotten, and how long it takes until everything is open again.
   On GitHub's Windows machine the test itself plays the app.
 - `Wait until:`, `Write down:`, `Repeat:` and `Sure:` in a run in Feast of the Forgotten, and its frame rate at each step.

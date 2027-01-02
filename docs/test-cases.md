@@ -110,6 +110,15 @@ places](telling-dogear.md#go-there).
 **Only the step you're on:** choose **Run this step without you** behind the button with three dots. You stay on the step, and the
 lines that Dogear leaves out are dimmed. Press **Start**, and the film is there once it's done. The films of the other steps stay.
 
+**From the small box:** press **A** at a step, then **Enter**. It's the same run of only that step, and you stay in the app. Your
+shortcut for the test plan stops it.
+
+**While it goes on,** the notebook and the small box show which line it's at, what's done, and how long a wait still takes. If you
+started it in the notebook, the line over the app shows it. None of that is in the films.
+
+**When it's over,** Dogear says so at the step: what it did, what it left for you, and that Done or Wrong is yours to say. That
+stays until you've answered the step.
+
 **Your story stays as it is,** if the app can [put it aside](telling-dogear.md#your-story-during-a-test-run). Dogear has it do that
 before the first step, and bring it back after the last. That also happens when you stop the run, or when something goes wrong. If
 the app can't put it aside right now, nothing starts, and you read why. If the app or Dogear was closed in the middle, the notebook

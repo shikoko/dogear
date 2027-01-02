@@ -4,7 +4,8 @@ import { Commands } from "./Command";
 import { CopyButton } from "./CopyButton";
 import { PartDots, StepDots } from "./dots";
 import { capital, keyAt, linesOf } from "./lib/plans";
-import { isYours } from "./lib/testRun";
+import { waitIn } from "./lib/live";
+import { didIn, isYours } from "./lib/testRun";
 import { MenuPath } from "./MenuPath";
 import { NeedLines } from "./NeedLines";
 import { NoteAtStep } from "./NoteAtStep";
@@ -14,6 +15,8 @@ import type { Runs } from "./runApi";
 import { RunCards } from "./RunCard";
 import { Should } from "./Should";
 import { TakeButton, YourShots } from "./Shots";
+import type { Live, RanStep } from "./testRunApi";
+import { WaitNow } from "./WaitNow";
 import type { Alone } from "./useAlone";
 import type { Needs } from "./useNeeds";
 import type { Numbers } from "./useNumbers";
@@ -41,20 +44,25 @@ interface Props {
   onStep: (key: string) => void;
   /** Dogear does the step by itself, and leaves some of its lines to you. */
   alone?: Alone | undefined;
+  /** What the run did there, if it's over and you haven't said how it went. */
+  ran?: RanStep | undefined;
+  /** What it does there right now. */
+  live?: Live | undefined;
 }
 
-/** The line that's being drawn is one that Dogear leaves out. */
-const LeftOut = createContext(false);
+/** The line that's being drawn is one that Dogear leaves out of a run, or left out of the last one. */
+const LeftOut = createContext<"now" | "done" | undefined>(undefined);
 
 /** What a step takes, in the order it happens: what to do, the wait, what you should see, and your note about it. */
 export function StepParts(props: Props) {
-  const { plan, step, numbers, yours, change, alone } = props;
+  const { plan, step, numbers, yours, change, alone, ran } = props;
+  const left = (line: [Part, ...Part[]]) => (alone ? isYours(line, alone.does) && "now" : ran && isYours(line, didIn(ran)) && "done") || undefined;
   if (step.parts.length === 0 && !step.note && !step.asks && !plan.pictures[step.key]) return null;
   return (
     <ol className="step-parts">
       {step.parts.length > 0 && step.commands.length > 0 && <ToCopy commands={step.commands} from={1} numbers={numbers} />}
       {linesOf(step).map((line, index) => (
-        <LeftOut key={index} value={!!alone && isYours(line, alone.does)}>
+        <LeftOut key={index} value={left(line)}>
           <Line line={line} {...props} />
         </LeftOut>
       ))}
@@ -171,6 +179,7 @@ function Line({ line, ...props }: { line: Part[] } & Props) {
           <Words text={capital(part.text)} />
         </p>
       ))}
+      {what === "wait" && <WaitNow wait={waitIn(props.step, line[0] as Part, props.live)} />}
     </Named>
   );
 }
@@ -217,12 +226,12 @@ const Named = ({ kind, name, children }: { kind: Part["what"]; name: string; chi
 
 /** One line of it. If it `says` what to do, that's in the place of a name. */
 function Item({ kind, says = false, children }: { kind: Part["what"]; says?: boolean; children: ReactNode }) {
-  const isLeftOut = useContext(LeftOut);
+  const left = useContext(LeftOut);
   return (
-    <li className={[says && "do", isLeftOut && "is-yours"].filter(Boolean).join(" ") || undefined}>
+    <li className={[says && "do", left === "now" && "is-yours"].filter(Boolean).join(" ") || undefined}>
       <PartDots kind={kind} />
       {children}
-      {isLeftOut && <small className="left-out">Left out, so it&apos;s yours to do</small>}
+      {left && <small className="left-out">{left === "now" ? "Left out, so it's yours to do" : "The run left this to you"}</small>}
     </li>
   );
 }

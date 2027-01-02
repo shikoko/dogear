@@ -23,6 +23,8 @@ export interface Numbered {
   times?: number;
   /** What came of it in a test run. */
   ran?: RanCommand;
+  /** A run is at the step: it did this already, it does it now, or it comes to it later. */
+  live?: "done" | "now" | "later";
 }
 
 export interface Check {

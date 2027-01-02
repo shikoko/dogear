@@ -354,3 +354,18 @@
 .note footer .switch[aria-busy="true"] .dots {
   vertical-align: -2px;
 }
+
+/* The key that has Dogear do the step. It's beside the step's number, and stays clear of the corner that's folded over. */
+.note .now strong > .switch {
+  flex: none;
+  margin-left: auto;
+  font: 400 13.5px/18px var(--font);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.note .now strong > .switch kbd {
+  margin-right: 2px;
+  font-size: 12px;
+  color: var(--text);
+}

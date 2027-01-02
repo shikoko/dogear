@@ -1,0 +1,27 @@
+/* What a test run is at, over the app and in the notebook. Its numbers don't move as they change. */
+.live-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-line > b {
+  flex: none;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.live-line code {
+  overflow: hidden;
+  font: 500 0.93em var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-left {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--claude);
+}

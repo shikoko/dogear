@@ -11,6 +11,7 @@ import { calledNow } from "./lib/trail";
 import { OnPage } from "./OnPage";
 import { notNow, seenOut } from "./peopleApi";
 import { ProjectSwitch } from "./ProjectSwitch";
+import { RunOver } from "./RunOver";
 import { Settings, type SettingsPage } from "./Settings";
 import { StoryAside } from "./StoryAside";
 import { nameOfPlace, Sidebar } from "./Sidebar";
@@ -124,6 +125,7 @@ export function Notebook() {
       {now.storiesAside?.map((aside) => (
         <StoryAside key={aside.project} aside={aside} change={change} />
       ))}
+      <RunOver plans={plans} at={at} onShow={(plan) => (plan.run?.part ? void going.goOn(plan, plan.run.on) : going.run(plan))} />
       {people.now.out.length > 0 && (
         <div className="problem is-news" role="status">
           You aren&apos;t in {people.now.out.join(" or ")} any more. What was here is in the Recycle Bin.

@@ -1,19 +1,22 @@
 import { FilmDots, PlayDots, RunningDots, StopDots } from "./dots";
 import { SureButtons, SureToRun } from "./SureToRun";
 import { NotRun } from "./ToRunRow";
+import { LiveLine } from "./LiveLine";
+import type { Live } from "./testRunApi";
 import type { Alone } from "./useAlone";
 import { useKeys } from "./useKeys";
 import "./styles/alone.css";
 import "./styles/pixel-button.css";
 
 /** Over the lines of a step that Dogear does by itself: what will happen, or what's happening. */
-export function AloneHere({ alone, app }: { alone: Alone; app: string }) {
+export function AloneHere({ alone, app, live }: { alone: Alone; app: string; live?: Live | undefined }) {
   const { isOn, isOpen, keeps, isBack, left, asking } = alone;
   return (
     <section className="alone">
       <h2>
         {isOn ? <RunningDots /> : <FilmDots />} <span className="caps">{isOn ? "Dogear is doing this step" : "Dogear does this step"}</span>
       </h2>
+      {isOn && !isBack && live && <LiveLine live={live} />}
       {asking && <SureToRun asking={asking} />}
       <p role="status" hidden={!!asking}>
         {isOn

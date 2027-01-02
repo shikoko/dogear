@@ -10,7 +10,7 @@ import { WayBack } from "./useBack";
 import { ran, testRun } from "./testRuns";
 import type { TestRun } from "./testRunApi";
 
-const api = vi.hoisted(() => ({ printedInRun: vi.fn(), startTestRun: vi.fn(), stopTestRun: vi.fn() }));
+const api = vi.hoisted(() => ({ printedInRun: vi.fn(), startTestRun: vi.fn(), stopTestRun: vi.fn(), runLive: vi.fn(), onRunLive: vi.fn() }));
 vi.mock("./testRunApi", () => api);
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
 
@@ -28,7 +28,11 @@ const show = (run?: TestRun, rest: Partial<Plan> = {}, running = [LANTERN]) => r
 const panel = (name: string) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
 const row = (text: string) => screen.getByText(text).closest("li, button") as HTMLElement;
 
-beforeEach(() => [api.startTestRun, api.stopTestRun].forEach((command) => command.mockResolvedValue(undefined)));
+beforeEach(() => {
+  [api.startTestRun, api.stopTestRun].forEach((command) => command.mockResolvedValue(undefined));
+  api.runLive.mockResolvedValue(null);
+  api.onRunLive.mockResolvedValue(() => {});
+});
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -83,6 +87,27 @@ it("can't be started without anything to do, or on someone else's plan", async (
   await userEvent.keyboard("{Enter}");
   expect(screen.queryByRole("button", { name: /Start the run/ })).toBeNull();
   expect(api.startTestRun).not.toHaveBeenCalled();
+});
+
+it("says at the step what it's doing there right now", async () => {
+  const its = planOf(STEPS);
+  api.runLive.mockResolvedValue({ project: its.project, name: its.name, step: "Buy a loaf", commands: [], at: 1, of: 2, waited: 0, now: { command: "shop buy bread", place: false, until: null } });
+  show(testRun([ran("Stand at the bakery")], { ended: "", on: "Buy a loaf" }));
+  expect(await within(row("Buy a loaf")).findByText("shop buy bread")).toBeTruthy();
+  expect(row("Buy a loaf").textContent).toContain("1 of 2");
+});
+
+it("says what's left of a step that it did, until you've said how that went", () => {
+  const run = testRun([ran("Stand at the bakery", { commands: [{ command: "go bakery", place: true }] }), ran("Light the lamps", { commands: [{ command: "lamps on" }] })], { of: ["Stand at the bakery", "Light the lamps"] });
+  show(run);
+  expect(row("Stand at the bakery").textContent).toContain("Left for you: Wave");
+  expect(row("Light the lamps").textContent).not.toContain("Left for you");
+  expect(screen.getByText("A part of 1 step is left for you")).toBeTruthy();
+  expect(screen.getByText(/^Dogear never says that a step is fine/)).toBeTruthy();
+  cleanup();
+  show(run, { answers: Object.fromEntries(STEPS.map((it) => [it.key, { verdict: "done" as const }])) });
+  expect(row("Stand at the bakery").textContent).not.toContain("Left for you");
+  expect(screen.queryByText(/^Dogear never says that a step is fine/)).toBeNull();
 });
 
 it("says where it is, and can be stopped", async () => {

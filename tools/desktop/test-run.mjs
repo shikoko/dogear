@@ -1,6 +1,7 @@
 // A test run in the real app: Dogear goes through two test cases by itself, in a window of its own that plays the app, and
-// films each step. Before that, the app puts your story aside, and then it brings it back. In the last run that window closes,
-// and the story is still aside when it opens again. run.mjs runs these steps between its own.
+// films each step. Before that, the app puts your story aside, and then it brings it back. One run starts from the small box
+// over that window. In the last one the window closes, and the story is still aside when it opens again. run.mjs runs these
+// steps between its own.
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { startAi } from "./ai.mjs";
@@ -33,10 +34,10 @@ const IS_KEPT = "story is kept";
 const OPENS_IN = 4000;
 
 /** `openWindow` opens a window with this title that can be recorded, and gives its process. */
-export function testRunSteps({ app, ask, until, isOpen, openWindow, binary, notes, project }) {
+export function testRunSteps({ app, ask, press, front, until, isOpen, openWindow, binary, notes, project }) {
   const its = { project: basename(project) };
   const log = join(notes, "bell.log");
-  let live, plan, shown, opened;
+  let live, plan, shown, opened, film;
   const folder = () => join(project, "plans", `${plan}.run`);
   const run = () => JSON.parse(readFileSync(join(folder(), "run.json"), "utf8"));
   const planWithRun = async (title) => (await ask("plans")).find((it) => it.run && it.title === title)?.name;
@@ -67,6 +68,12 @@ export function testRunSteps({ app, ask, until, isOpen, openWindow, binary, note
     if (given().length !== asked) throw new Error(`The app was asked already: ${JSON.stringify(live.asked)}`);
     await new Promise((resolve) => setTimeout(resolve, 700));
     await app.click("button", "Yes, start it");
+  };
+  /** Only you say how a step went. */
+  const noAnswers = () => {
+    const file = join(project, "plans", `${plan}.json`);
+    const { answers } = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+    if (Object.keys(answers ?? {}).length) throw new Error(`The run answered: ${JSON.stringify(answers)}`);
   };
   const withAi = async (tool, args) => {
     const ai = await startAi(binary, notes);
@@ -137,10 +144,49 @@ export function testRunSteps({ app, ask, until, isOpen, openWindow, binary, note
       const { steps, part, of } = await until("Ending the run of the step", () => existsSync(join(folder(), "run.json")) && run().part && run().ended && run(), 60);
       const isRight = part && of.length === 1 && steps.length === 1 && steps[0].film !== first.film && existsSync(join(folder(), steps[0].film));
       if (!isRight) throw new Error(JSON.stringify({ part, of, steps }, null, 2));
+      film = steps[0].film;
       await app.waitFor("h1", { text: "Ring it three times" });
       await app.waitFor(".step-film .printed", { text: "it's cracked" });
-      const { answers } = JSON.parse(existsSync(join(project, "plans", `${plan}.json`)) ? readFileSync(join(project, "plans", `${plan}.json`), "utf8") : "{}");
-      if (Object.keys(answers ?? {}).length) throw new Error(`The run answered: ${JSON.stringify(answers)}`);
+      await app.waitFor(".alone.is-over", { text: "Dogear is done with this step" });
+      await app.waitFor(".alone.is-over li", { text: "lamp on" });
+      noAnswers();
+    },
+    "runs the step from the small box over the app, and says live how it goes": async () => {
+      const asked = given().length;
+      press("%a", TITLE);
+      await app.goTo(".window-note .now");
+      await app.waitFor(".now", { text: "Ring it three times" });
+      await until("The small box having the keys", () => app.execute("return document.hasFocus();"));
+      // Each thing that it says it's at, as most of them are over soon.
+      await app.execute(`
+        window.saw = [];
+        const look = () => {
+          if (!window.saw) return;
+          const words = document.querySelector('.alone .live-line')?.textContent;
+          if (words && words !== window.saw.at(-1)) window.saw.push(words);
+          setTimeout(look, 20);
+        };
+        look();`);
+      press("a");
+      await app.waitFor(".alone", { text: "Dogear does this step" });
+      press("{ENTER}");
+      await app.waitFor(".alone .asks", { text: "The bell starts to count again" });
+      if (given().length !== asked) throw new Error(`The app was asked already: ${JSON.stringify(live.asked)}`);
+      press("y");
+      await until("The app having the keys during the run", () => front() === TITLE);
+      await app.waitFor(".alone", { text: "Dogear is doing this step" });
+      await app.waitFor(".alone.is-over", { text: "Dogear is done with this step", timeout: 60_000 });
+      await app.waitFor(".alone.is-over li", { text: "lamp on" });
+      await until("The small box having the keys again", () => app.execute("return document.hasFocus();"));
+      const saw = await app.execute("const saw = window.saw; window.saw = undefined; return saw;");
+      for (const part of ["bell ring", "bell is quiet", "bell weight", "bell count"]) {
+        if (!saw.some((words) => words.includes(part))) throw new Error(`It didn't say that it was at "${part}": ${saw.join(" | ")}`);
+      }
+      const { steps, ended } = run();
+      if (!ended || steps.length !== 1 || steps[0].film === film) throw new Error(JSON.stringify({ steps, ended }, null, 2));
+      noAnswers();
+      press("{ESC}");
+      await app.goTo(".notebook");
       rmSync(join(project, "plans", `${plan}.md`));
     },
     "says at which step the app closed": async () => {
