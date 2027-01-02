@@ -12,6 +12,7 @@ use serde_json::{Map, Value};
 use crate::error::Result;
 use crate::note::{Note, Status, nobody, person};
 use crate::plan::{Plan, Step};
+use crate::plan_compare::Checked;
 use crate::plan_each::{Chosen, Own};
 use crate::plan_end::Ended;
 use crate::plan_noted::Noted;
@@ -83,6 +84,9 @@ pub(crate) struct Answers {
     /// The pictures you added to steps, by their files (plan_pictures.rs).
     #[serde(skip_serializing_if = "BTreeMap::is_empty", deserialize_with = "in_their_folder")]
     pub(crate) pictures: BTreeMap<String, Shot>,
+    /// What the app said to the steps' `Check:` lines, by when that was (plan_compare.rs).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) checked: BTreeMap<String, Checked>,
     /// The notes you made at steps that have no answer yet.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) noted: Noted,

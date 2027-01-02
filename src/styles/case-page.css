@@ -1,0 +1,88 @@
+/* An open test case. It's laid out as a page of the wiki, with its history beside it. */
+.wiki-page.case-page .where .status {
+  color: var(--state);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.case-page .go-back {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  margin: 0 0 8px -11px;
+  padding: 0 11px;
+  font-size: 14px;
+}
+
+.case-page .its-text {
+  margin-top: 16px;
+}
+
+.case-page .page-beside .case-history {
+  order: 1;
+}
+
+.case-history h2 {
+  margin: 4px 0 8px;
+}
+
+.a-time {
+  padding: 11px 14px 12px 12px;
+  background: var(--bg-hover);
+}
+
+.a-time + .a-time {
+  margin-top: 6px;
+}
+
+/* All of its first line opens the plan. */
+.its-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+button.its-time:hover:enabled {
+  color: var(--text);
+  background: transparent;
+}
+
+.its-time b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.its-time time {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.a-time .was-wrong {
+  margin: 8px 0 0 23px;
+}
+
+.a-time .chip {
+  margin: 8px 0 0 23px;
+  max-width: calc(100% - 23px);
+}
+
+/* Its words begin where the reason does. */
+.case-page .what-changed .quiet {
+  height: 32px;
+  margin: 4px 0 -4px -11px;
+  padding: 0 11px;
+  font-size: 14px;
+}
+
+.case-page .body .choose section {
+  margin-top: 0;
+}

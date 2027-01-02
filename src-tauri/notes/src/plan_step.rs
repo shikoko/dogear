@@ -97,7 +97,7 @@ fn for_each_note(step: Step, notes: &[String]) -> Vec<Step> {
 /// What a step doesn't have on lines of its own: a command that's the way through a menu, one in its words, or what you
 /// should see. If the agent wrote any part, it said what there is. A picture says nothing about that.
 fn find_parts(step: &mut Step) {
-    if step.parts.iter().any(|part| !matches!(part.what, What::Wait | What::See | What::Picture)) {
+    if step.parts.iter().any(|part| !matches!(part.what, What::Wait | What::See | What::Check | What::Picture)) {
         return;
     }
     let written = step.parts.iter().any(|part| part.what != What::Picture);

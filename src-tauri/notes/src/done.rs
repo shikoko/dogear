@@ -9,6 +9,8 @@ use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
 
 use crate::answer::Answer;
+use crate::case_labels::CaseLabels;
+use crate::case_results::Tested;
 use crate::error::{Error, Result};
 use crate::films::NewFilm;
 use crate::note::{Note, Status};
@@ -32,6 +34,21 @@ pub struct Labels {
     pub id: String,
     pub kind: String,
     pub part: String,
+}
+
+/// A test case, and how its steps went in the plan that they come from.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SentCase {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first: Option<Tested>,
+}
+
+/// What a test case is about (case_labels.rs).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LabelledCase {
+    pub case: String,
+    pub labels: CaseLabels,
 }
 
 /// The server in the cloud can be older or newer than Dogear here. Something new in this, or in what it has, waits there
@@ -74,6 +91,14 @@ pub enum Done {
     PageChanged { project: String, page: String, change: PageChange, pictures: Vec<String>, at: DateTime<Local> },
     /// It took one out of the wiki, into the archive.
     PageRemoved { project: String, page: String, at: DateTime<Local> },
+    /// It sent test cases, or newer ones with the same names.
+    Cases { project: String, cases: Vec<SentCase>, at: DateTime<Local> },
+    /// It said what test cases are about.
+    CasesLabelled { project: String, cases: Vec<LabelledCase> },
+    /// It said that test cases have to be tested again, or without a reason that they haven't.
+    TestAgain { project: String, cases: Vec<String>, why: String, at: DateTime<Local> },
+    /// It took one out of use, into the archive.
+    CaseRemoved { project: String, case: String, at: DateTime<Local> },
 }
 
 /// What this Dogear knows of what's written as before and means more now. An older one would do such a thing wrongly or not
@@ -204,6 +229,16 @@ impl Store {
                 }
             }
             Done::PageRemoved { project, page, at } => was_right(self.archive_page(project, page, Some(*at)))?,
+            Done::Cases { project, cases, at } => {
+                cases.iter().try_for_each(|it| was_right(self.put_case(project, &it.text, it.first.clone(), *at)))?;
+            }
+            Done::CasesLabelled { project, cases } => {
+                cases.iter().try_for_each(|it| was_right(self.label_case_for_you(project, &it.case, &it.labels)))?;
+            }
+            Done::TestAgain { project, cases, why, at } => {
+                cases.iter().try_for_each(|case| was_right(self.test_case_again(project, case, why, *at)))?;
+            }
+            Done::CaseRemoved { project, case, at } => was_right(self.archive_case(project, case, Some(*at)))?,
         }
         Ok(false)
     }

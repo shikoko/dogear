@@ -60,6 +60,15 @@
   left: 0;
 }
 
+/* A command that has no words above it. */
+.page-steps .line > .dots:has(+ .commands) {
+  top: 11px;
+}
+
+.body .page-steps .line > .dots + .commands {
+  margin-top: 0;
+}
+
 .body .page-steps .line p {
   font-size: 15px;
   line-height: 21px;

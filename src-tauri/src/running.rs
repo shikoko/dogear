@@ -41,6 +41,12 @@ pub fn now(settings: &Settings) -> Vec<Running> {
     all
 }
 
+/// The version of this project's app that's running. Empty if none is, or it doesn't say.
+pub fn version(settings: &Settings, project: &str) -> String {
+    let its = now(settings).into_iter().filter(|app| app.project == project).map(|app| app.version);
+    its.into_iter().find(|version| !version.is_empty()).unwrap_or_default()
+}
+
 /// Where you are in an app of this project, as the app calls that. Empty if it doesn't say.
 pub fn area(settings: &Settings, project: &str) -> String {
     let all = told::live_folder().map(|live| listed(&live, settings, target::program)).unwrap_or_default();

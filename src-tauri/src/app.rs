@@ -4,8 +4,8 @@ use tauri::Manager;
 
 use crate::state::Dogear;
 use crate::{
-    cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, needs, note_box, notes,
-    pc_watch, people_page, place, plan_lock, plan_page, run_page, settings, shortcut, speech_page, step_box,
+    case_page, cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, needs, note_box,
+    notes, pc_watch, people_page, place, plan_lock, plan_page, run_page, settings, shortcut, speech_page, step_box,
     step_pictures, there, told, tray, updates, wiki_box, wiki_page, windows,
 };
 
@@ -81,6 +81,7 @@ pub fn run() {
             there::take_me_there,
             there::take_me_to,
             in_app::run_in_app,
+            in_app::check_in_app,
             wiki_page::pages,
             wiki_page::open_page,
             wiki_page::put_page_back,
@@ -88,6 +89,12 @@ pub fn run() {
             wiki_page::note_on_page,
             wiki_page::put_on_page,
             wiki_page::test_page,
+            case_page::cases,
+            case_page::start_cases,
+            case_page::label_case,
+            case_page::test_case_again,
+            case_page::put_case_back,
+            case_page::delete_case,
             wiki_box::turn_page,
             wiki_box::page_in_notebook,
             wiki_box::choose_page,

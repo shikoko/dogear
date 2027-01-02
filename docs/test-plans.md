@@ -131,6 +131,7 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - `Wait:` is how long it takes, in a few words.
   - `Picture:` asks them for a picture of the app at that moment (below).
   - `See:` is one thing they should see. Write one line for each.
+  - `Check:` is a command that the app answers, with the answer it should give (below).
   - `Ask:` is a question that Yes or No answers, once they've done the rest (below).
   - `Commit:`, `Files:` and `Message:` are for a commit (below).
 - **A step that's only needed sometimes starts with `If yes:` or `If no:`.** The step before it that decides asks the question,
@@ -157,6 +158,24 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   the command (`telling-dogear.md`), both run it there, and they don't have to paste anything. If the app then says
   no, Dogear tells them why and copies it, so that they can paste it. Write it the same either way. A step can have as many
   as nine, but one or two are easier.
+- **`Check:` is a command that says something, and what it should say,** with a colon between them:
+
+  ```markdown
+  - Buy two loaves from Ana [id: two-loaves]
+    Do: Empty your bag: `bag clear`
+    See: She puts them in your bag
+    Check: `bag count bread`: 2
+    Check: `shop open bakery`: yes
+  ```
+
+  - It has a button and a number like any other command. Dogear runs it in the app, compares what it said, and shows right or
+    wrong under it. If it's wrong, it shows both.
+  - Capital letters, extra spaces and a full stop at the end make no difference, and `2` is the same as `2.0`.
+  - It decides nothing. They still say whether the step is fine, and can say so while a check is wrong. The results have both.
+  - Use it for what the app knows better than they can see, like a number in a bag. What they can see is a `See:`.
+  - The command only asks, and changes nothing. What changes something goes in a `Do:` before it.
+  - It only compares if the app gives its answer to Dogear (`said` in `telling-dogear.md`). Otherwise Dogear copies the
+    command, and they compare it themselves.
 - **`There:` takes them to a place,** with the command that you'd type in the app for it. They get the button **Go there**
   instead, and never see the command. Write one place on each line, right under the step or under the `Do:` that it's for:
 

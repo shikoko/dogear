@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AddPlan } from "./AddPlan";
 import * as api from "./api";
 import { Arrange } from "./Arrange";
+import { Cases } from "./Cases";
 import { Checking } from "./Checking";
 import { type Copied, CopyNew } from "./CopyNew";
 import { FilmPage } from "./FilmPage";
@@ -9,9 +10,11 @@ import { Home } from "./Home";
 import { Invitation } from "./Invitation";
 import { Known } from "./Known";
 import { copyText } from "./lib/clipboard";
+import { keyOf as caseKey } from "./lib/cases";
 import { fitting, type Group, grouped, groupsBy, stillThere } from "./lib/arrange";
 import { fieldsOf } from "./lib/facts";
 import { filmOf, keyOf as filmKey, nextToSee } from "./lib/films";
+import { wordsOf } from "./lib/caseWords";
 import { partsOf } from "./lib/labels";
 import { testedIn } from "./lib/locks";
 import { type Filter, forClaude, keyOf, shown } from "./lib/notes";
@@ -34,18 +37,20 @@ import { type Overall, Sidebar } from "./Sidebar";
 import { Statistics } from "./Statistics";
 import { TopBar } from "./TopBar";
 import { useArranged } from "./useArranged";
+import { useCaseLook } from "./useCaseList";
 import { useNotebook } from "./useNotebook";
 import { usePeople } from "./usePeople";
 import { useProject } from "./useProject";
 import { Wiki } from "./Wiki";
+import type { Only } from "./WikiList";
 import { YouAreIn } from "./YouAreIn";
 import "./styles/notebook.css";
 
-type Page = Overall | "notes" | "settings" | "plan" | "round" | "film" | "wiki" | "joined";
+type Page = Overall | "notes" | "settings" | "plan" | "round" | "film" | "wiki" | "cases" | "joined";
 
 /** The notebook window: Home, the notes, a plan or a round of them, the statistics or the settings, beside the sidebar. */
 export function Notebook() {
-  const { now, notes, plans, films, pages, fixed, problem, uncounted, change } = useNotebook();
+  const { now, notes, plans, films, pages, cases, fixed, problem, uncounted, change } = useNotebook();
   const people = usePeople();
   const { invitation } = people;
   const [page, setShowing] = useState<Page | null>(null);
@@ -63,6 +68,10 @@ export function Notebook() {
   const [seen, setSeen] = useState({ film: "", from: "" });
   /** The key of the page of the wiki that's open. */
   const [read, setRead] = useState("");
+  const [onlyPages, setOnlyPages] = useState<Only | null>(null);
+  /** The key of the test case that's open. */
+  const [testCase, setTestCase] = useState("");
+  const [look, onLook] = useCaseLook();
   const projects = now && notes && plans ? projectsOf(now.settings, notes, plans, [...people.now.projects, ...pages]) : [];
   const [project, chooseProject] = useProject(projects);
   const arranged = useArranged();
@@ -153,6 +162,12 @@ export function Notebook() {
     setPage("wiki");
   }
 
+  /** At a test case, by its key, or at all of them. */
+  function openCase(key: string) {
+    setTestCase(key);
+    setPage("cases");
+  }
+
   function openOverall(page: Overall) {
     setCopied(null);
     setPage(page);
@@ -220,6 +235,9 @@ export function Notebook() {
             wiki={wiki.length > 0 ? wiki.filter((it) => !it.archived && isNews(it)).length : null}
             wikiOn={showing === "wiki"}
             onWiki={() => openWiki(showing === "wiki" ? "" : read)}
+            cases={ofChosen(cases)}
+            casesOn={showing === "cases"}
+            onCases={() => openCase(showing === "cases" ? "" : testCase)}
             notes={ofChosen(notes)}
             status={showing === "notes" ? status : undefined}
             onStatus={show}
@@ -326,6 +344,10 @@ export function Notebook() {
           <Wiki
             pages={wiki}
             open={read}
+            only={onlyPages}
+            onOnly={setOnlyPages}
+            cases={ofChosen(cases)}
+            onCase={(it) => openCase(caseKey(it))}
             mixed={!project}
             running={now.running}
             change={change}
@@ -334,6 +356,26 @@ export function Notebook() {
             plans={plans}
             onNote={openNote}
             onPlan={(it) => void goOn(it)}
+          />
+        )}
+        {showing === "cases" && (
+          <Cases
+            cases={ofChosen(cases)}
+            pages={wiki}
+            open={testCase}
+            onOpen={setTestCase}
+            onBare={() => {
+              setOnlyPages("bare");
+              openWiki("");
+            }}
+            look={look}
+            onLook={onLook}
+            running={now.running}
+            change={change}
+            notes={notes}
+            plans={plans}
+            onPlan={(it) => void goOn(it)}
+            onNote={openNote}
           />
         )}
         {showing === "film" && film && (
@@ -381,7 +423,7 @@ export function Notebook() {
                 key={keyOf(open)}
                 listed={open}
                 testing={testedIn(plans, open)}
-                parts={partsOf(notes.filter((it) => it.project === open.project))}
+                parts={wordsOf(cases.filter((it) => it.project === open.project), partsOf(notes.filter((it) => it.project === open.project))).part}
                 change={change}
                 running={now.running}
                 onFilm={films.some((it) => filmKey(it) === filmOf(open)) ? () => showFilm(filmOf(open), keyOf(open)) : undefined}

@@ -22,6 +22,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startAi } from "./ai.mjs";
 import { boxSteps, nextPlanSteps } from "./box.mjs";
+import { caseSteps } from "./cases.mjs";
 import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
@@ -326,6 +327,7 @@ const steps = {
   ...there.fromStep,
   ...numberSteps({ app, press, front, until, named, project, window: { title: TITLE, pid: recorded.pid } }),
   ...wikiSteps({ app, ask, press, until, named, binary, notes, project, picture: join(root, "src-tauri", "icons", "icon.png"), window: { title: TITLE, pid: recorded.pid } }),
+  ...caseSteps({ app, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...pictureSteps({ app, ask, press, place, front, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...commandSteps({ app, press, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...talkingSteps({ app, ask, press, hold, until, named, notes, title: TITLE }),

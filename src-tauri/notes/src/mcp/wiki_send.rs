@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use chrono::Local;
 
 use super::Server;
+use super::case_words::of_pages;
 use super::pages::start;
 use super::testing::known;
 use super::wiki_inputs::{ChangePage, OnePage, SendPages};
@@ -81,7 +82,8 @@ impl Server {
                 let _ = write!(words, "\n- {what}: {}", names(which.iter().map(String::as_str)));
             }
         }
-        Ok(words + &self.still_to_write(&project))
+        // Something else is different in the app, so what covers it may not work any more.
+        Ok(words + &of_pages(&self.store, &project, &news) + &self.still_to_write(&project))
     }
 
     fn still_to_write(&self, project: &str) -> String {
@@ -196,7 +198,9 @@ impl Server {
         let mark =
             if sent.is_news { "The person sees it marked as changed." } else { "The person sees no mark for it." };
         let back = if it.archived { " It's out of the archive again." } else { "" };
-        Ok(format!("The page `{name}` is changed. {mark}{back}{}", self.still_to_write(&it.project)))
+        let cases =
+            if sent.is_news { of_pages(&self.store, &it.project, std::slice::from_ref(&name)) } else { String::new() };
+        Ok(format!("The page `{name}` is changed. {mark}{back}{cases}{}", self.still_to_write(&it.project)))
     }
 
     pub(super) fn archive_one(&self, asked: &OnePage) -> Went<String> {
@@ -218,7 +222,7 @@ impl Server {
 }
 
 /// With the start of each line, as the AI didn't send the whole page.
-fn in_its_lines(mistakes: &[Mistake], text: &str) -> String {
+pub(super) fn in_its_lines(mistakes: &[Mistake], text: &str) -> String {
     let lines = lines_of(text);
     let one = |mistake: &Mistake| match lines.get(mistake.line - 1).map(|raw| raw.trim()).filter(|raw| !raw.is_empty())
     {

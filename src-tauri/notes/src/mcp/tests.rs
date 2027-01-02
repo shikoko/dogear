@@ -12,6 +12,7 @@ use crate::plan_answers::Verdict;
 use crate::settings::Settings;
 
 mod archive;
+mod cases;
 mod films;
 mod marked;
 mod moved;
@@ -110,20 +111,26 @@ fn an_agent_of_either_kind_is_told_what_dogear_is() {
             "change_page",
             "change_plan",
             "change_round",
+            "label_cases",
             "label_notes",
+            "list_cases",
             "list_notes",
             "list_pages",
+            "read_case",
             "read_films",
             "read_note",
             "read_page",
             "read_pc",
             "read_results",
             "ready_to_check",
+            "remove_case",
             "remove_page",
             "see_pictures",
+            "send_cases",
             "send_films",
             "send_pages",
             "send_plan",
+            "test_again",
             "wait_for_person"
         ]
     );

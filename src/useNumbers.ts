@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { runInApp } from "./api";
+import { checkInApp, type Compared, runInApp } from "./api";
 import { copyText } from "./lib/clipboard";
 import type { Numbered } from "./lib/numbers";
 import { Refused } from "./lib/refused";
@@ -43,6 +43,8 @@ export interface Numbers {
   went: (key: number) => Went | undefined;
   /** Why the app couldn't, until you press it again, and whether you can paste it. */
   why: (key: number) => string;
+  /** What it should say, if the app's answer to it is checked, and what it said. */
+  check: (key: number) => { should: string; said?: string; right?: boolean } | undefined;
   /** How to get there, if it's a place and not a command. */
   way: (key: number) => Way | undefined;
   /** The place that T goes to: the first one you haven't been to, or the first of all. Undefined if there are none. */
@@ -63,7 +65,7 @@ export interface Numbers {
  * next. In the notebook you click them. What the app doesn't do is copied, also if it only says so once it's asked: some
  * commands only work typed in its console. Only the small box has `onProblem`. */
 export function useNumbers(project: string, all: Numbered[], been: Been, camera: Camera, onProblem?: (why: string) => void): Numbers {
-  const [ran, setRan] = useState<Record<number, { went: Went | undefined; why: string }>>({});
+  const [ran, setRan] = useState<Record<number, { went: Went | undefined; why: string; compared?: Compared | undefined }>>({});
   const [copied, setCopied] = useState(0);
   /** What a picture is being taken for. */
   const [taking, setTaking] = useState<number | null>(null);
@@ -73,14 +75,15 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
   const refused = useRef(false);
   const places = all.flatMap((it, index) => (it.way ? [index + 1] : []));
 
-  const say = (key: number, went: Went | undefined, why = "") => setRan((now) => ({ ...now, [key]: { went, why } }));
+  const say = (key: number, went: Went | undefined, why = "", compared?: Compared) => setRan((now) => ({ ...now, [key]: { went, why, compared } }));
 
-  async function run(key: number, { text, way }: Numbered, then?: () => void) {
+  async function run(key: number, { text, way, check }: Numbered, then?: () => void) {
     try {
-      await (way ? goThere(way, !!onProblem && !then) : runInApp(project, text));
+      const compared = check && (await checkInApp(project, text, check.should, check.at));
+      if (!check) await (way ? goThere(way, !!onProblem && !then) : runInApp(project, text));
       if (way) been.add(key, places);
       been.did(key);
-      say(key, way ? undefined : "worked");
+      say(key, way ? undefined : "worked", "", compared);
       then?.();
     } catch (reason) {
       const why = String(reason);
@@ -164,7 +167,8 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
   const shots = (key: number) => camera.shots[key] ?? [];
   function went(key: number): Went | undefined {
     if (isPicture(key)) return taking === key ? "running" : shots(key).length > 0 ? "worked" : undefined;
-    return ran[key]?.went ?? (copied === key ? "copied" : been.has(key) ? "worked" : undefined);
+    const said = all[key - 1]?.check?.kept && "worked";
+    return ran[key]?.went ?? said ?? (copied === key ? "copied" : been.has(key) ? "worked" : undefined);
   }
 
   return {
@@ -173,6 +177,13 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
     why: (key) => {
       const why = ran[key]?.why ?? "";
       return why && copied === key ? toPaste(why) : why;
+    },
+    check: (key) => {
+      const check = all[key - 1]?.check;
+      const { said, right } = ran[key]?.compared ?? check?.kept ?? {};
+      // While it runs again, and once it couldn't, what it said before doesn't count.
+      const isOver = ran[key]?.went === "running" || !!ran[key]?.why;
+      return check && { should: check.should, ...(said !== undefined && right !== undefined && !isOver && { said, right }) };
     },
     way: (key) => all[key - 1]?.way,
     next: places.find((key) => !been.has(key)) ?? places[0],

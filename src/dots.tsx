@@ -104,7 +104,7 @@ export const StepDots = ({ kind, small = false }: { kind: keyof typeof STEP_LIGH
 
 /**
  * The parts of a step: an arrow for something to do, a command line's sign if it has a command, a pin for a place, a pointer
- * for the menu, an exclamation mark for what has to be so first, an hourglass for the wait, and an eye for what you should see. Then a branch and a letter for a commit, and a fork for a
+ * for the menu, an exclamation mark for what has to be so first, an hourglass for the wait, an eye for what you should see, and an equals sign for what Dogear compares. Then a branch and a letter for a commit, and a fork for a
  * question that decides what comes next.
  */
 const GO = [".......", "...#...", "...##..", "######.", "...##..", "...#...", "......."];
@@ -119,6 +119,7 @@ const PART = {
   menu: [".#.....", ".##....", ".###...", ".####..", ".#####.", ".#.##..", "....##."],
   wait: ["#######", ".#...#.", "..###..", "...#...", "..#.#..", ".#.#.#.", "#######"],
   see: STATUS.check,
+  check: [".......", "#######", "#######", ".......", "#######", "#######", "......."],
   commit: ["##...##", "##...##", ".#...#.", ".#..##.", ".####..", "##.....", "##....."],
   files: GO,
   message: ["#######", "#.....#", "#######", "#.....#", "#.....#", "#######", ".#....."],
@@ -140,7 +141,12 @@ export const ThenDots = () => <Dots rows={["#  ", " # ", "  #", " # ", "#  "]} s
 
 export const PLAN_LIGHTS = ["#.#####", ".......", "#.#####", ".......", "#.###..", ".......", "#.#####"];
 
-export const PlanDots = ({ small = false }: { small?: boolean }) => <Dots rows={PLAN_LIGHTS} size={small ? 13 / 7 : 18 / 7} />;
+export const PlanDots = ({ small = false }: { small?: boolean }) => <Dots rows={small ? litOnly(PLAN_LIGHTS) : PLAN_LIGHTS} size={(small ? 13 : 18) / 7} />;
+
+/** What's tested again and again: a tick that stays. */
+const CASES = ["......#", ".....##", "#...##.", "##.##..", ".###...", ".......", "#######"];
+
+export const CasesDots = ({ small = false }: { small?: boolean }) => <Dots rows={small ? litOnly(CASES) : CASES} size={(small ? 13 : 18) / 7} />;
 
 /** The tick without its unlit lights, which would be a dark square on a coloured button. */
 export const TickDots = () => <Dots rows={litOnly(STATUS.fixed)} size={18 / 7} />;

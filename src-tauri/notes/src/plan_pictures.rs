@@ -164,17 +164,20 @@ impl Store {
         Ok(())
     }
 
-    /// How a step's commands went and which pictures you took there, by the step's key. Only for steps with one of those.
+    /// How a step's commands went, what the app said to its checks and which pictures you took there, by the step's key. Only
+    /// for steps with one of those.
     pub(crate) fn did_in_words(&self, plan: &ListedPlan) -> BTreeMap<String, String> {
         let mut words = self.runs_in_words(plan);
         let who = self.who(&plan.project);
         for step in plan.plan.steps().filter(|step| step.is_first()) {
-            for picture in plan.pictures.get(&step.key).into_iter().flatten() {
+            let pictures = plan.pictures.get(&step.key).into_iter().flatten().map(|it| it.in_words(&who));
+            let checked = plan.checked.get(&step.key).into_iter().flatten().map(|it| it.in_words(&who));
+            for one in checked.chain(pictures) {
                 let all = words.entry(step.key.clone()).or_default();
                 if !all.is_empty() {
                     all.push('\n');
                 }
-                all.push_str(&picture.in_words(&who));
+                all.push_str(&one);
             }
         }
         words

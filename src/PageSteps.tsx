@@ -7,6 +7,7 @@ import { capital, keyAt, linesOf, titleOf } from "./lib/plans";
 import { MenuPath } from "./MenuPath";
 import { Places } from "./Places";
 import type { Part, Section, Step } from "./planApi";
+import { Should } from "./Should";
 import { useNumbers } from "./useNumbers";
 import { Words } from "./Words";
 import "./styles/step-parts.css";
@@ -86,13 +87,14 @@ function Line({ line, step, numbers }: { line: [Part, ...Part[]]; step: Step; nu
       {!bare && <PartDots kind={first.what} small />}
       {first.what === "menu" && <MenuPath menu={first.menu} />}
       {line
-        .filter((part) => part.text)
+        .filter((part) => part.text && part.what !== "check")
         .map((part, index) => (
           <p key={index}>
             <Words text={capital(part.text)} />
           </p>
         ))}
       <Commands commands={own} from={keyAt(step, first)} numbers={numbers} />
+      {first.what === "check" && <Should check={numbers.check(keyAt(step, first))} />}
       {place && <Places from={keyAt(step, place)} count={places.length} numbers={numbers} keys={false} />}
       {toRun.map((command) => (
         <p className="to-copy" key={command}>

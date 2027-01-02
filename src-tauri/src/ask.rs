@@ -25,6 +25,8 @@ const ANSWERS_IN: Duration = Duration::from_secs(5);
 const LOOK_EVERY: Duration = Duration::from_millis(100);
 /// The most of the app's own words that are shown.
 const LONGEST: usize = 200;
+/// The most of what a command said that's kept.
+const MOST_SAID: usize = 2000;
 
 /// The notebook and the small box can both ask, and an app has one file to read it in.
 static ASKING: Mutex<()> = Mutex::new(());
@@ -66,14 +68,30 @@ pub fn first(settings: &Settings, project: &str, can: impl Fn(&Running) -> bool)
     Ok(apps.into_iter().find(|(_, app)| can(app)).map(|(pid, _)| (live, pid)))
 }
 
+/// What the app said to it. Nothing if it only did it.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Answer {
+    Did(Option<String>),
+    /// Why it couldn't.
+    No(String),
+}
+
 /// Asks the app with this process id, and waits until it has done it. If the app says no, this is why, and `couldnt` is what
 /// it couldn't do.
 pub fn ask(live: &Path, pid: u32, kind: &Kind, wants: Value, name: &str, couldnt: &str) -> Result<Option<String>> {
+    Ok(match answer(live, pid, kind, wants, name, couldnt)? {
+        Answer::Did(_) => None,
+        Answer::No(why) => Some(why),
+    })
+}
+
+/// The same, with what the app said if it did it.
+pub fn answer(live: &Path, pid: u32, kind: &Kind, wants: Value, name: &str, couldnt: &str) -> Result<Answer> {
     let _turn = lock(&ASKING);
     let id = Local::now().timestamp_millis().to_string();
     match wait_for(live, pid, kind, &id, wants, ANSWERS_IN)? {
-        Ok(()) => Ok(None),
-        Err(Problem::Said(why)) => Ok(Some(format!("{name} couldn't {couldnt}: {why}"))),
+        Ok(said) => Ok(Answer::Did(said)),
+        Err(Problem::Said(why)) => Ok(Answer::No(format!("{name} couldn't {couldnt}: {why}"))),
         Err(Problem::NoAnswer) => {
             Err(Error::said(format!("{name} didn't answer. Look whether it's still loading, and try again.")))
         }
@@ -87,7 +105,7 @@ fn wait_for(
     id: &str,
     wants: Value,
     wait: Duration,
-) -> Result<std::result::Result<(), Problem>> {
+) -> Result<std::result::Result<Option<String>, Problem>> {
     let file = live.join(format!("{pid}.{}.json", kind.file));
     let mut asks = Map::from_iter([("id".to_string(), Value::from(id))]);
     asks.insert(kind.wants.into(), wants);
@@ -111,14 +129,24 @@ fn wait_for(
 }
 
 /// How it went, once the app says so. An answer to something you asked before doesn't count.
-fn answer_to(kind: &Kind, id: &str, said: &Map<String, Value>) -> Option<std::result::Result<(), Problem>> {
+fn answer_to(kind: &Kind, id: &str, said: &Map<String, Value>) -> Option<std::result::Result<Option<String>, Problem>> {
     let went = said.get(kind.answer)?;
     if went.get("id")?.as_str()? != id {
         return None;
     }
     let why = went.get("problem").and_then(Value::as_str).unwrap_or_default();
     let why: String = why.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(LONGEST).collect();
-    Some(if why.is_empty() { Ok(()) } else { Err(Problem::Said(why)) })
+    Some(if why.is_empty() { Ok(went.get("said").and_then(words)) } else { Err(Problem::Said(why)) })
+}
+
+/// What a command said, if it did. An app can write a number as one.
+fn words(said: &Value) -> Option<String> {
+    let said = match said {
+        Value::String(said) => said.trim().to_string(),
+        Value::Number(_) | Value::Bool(_) => said.to_string(),
+        _ => return None,
+    };
+    Some(said.chars().take(MOST_SAID).collect())
 }
 
 #[cfg(test)]
@@ -158,8 +186,19 @@ mod tests {
         ] {
             let live = tempfile::tempdir().unwrap();
             let app = app(live.path(), &kind, |id| json!({ "id": id }));
-            assert_eq!(wait_for(live.path(), PID, &kind, "7", wants, ANSWERS_IN).unwrap(), Ok(()));
+            assert_eq!(wait_for(live.path(), PID, &kind, "7", wants, ANSWERS_IN).unwrap(), Ok(None));
             assert_eq!(app.join().unwrap(), asks);
+        }
+    }
+
+    #[test]
+    fn a_command_can_say_something() {
+        let said = [json!(" 3 loaves\n"), json!(3), json!(true), json!(""), json!(null), json!({ "count": 3 })];
+        let heard = [Some("3 loaves"), Some("3"), Some("true"), Some(""), None, None];
+        for (said, heard) in said.into_iter().zip(heard) {
+            let went = json!({ "ran": { "id": "7", "problem": "", "said": said } });
+            let answer = answer_to(&RUN, "7", went.as_object().unwrap()).unwrap();
+            assert_eq!(answer, Ok(heard.map(str::to_string)));
         }
     }
 

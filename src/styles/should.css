@@ -1,0 +1,46 @@
+/* Under a command that Dogear checks: what it should say, and what it said. */
+.should,
+.body .step-parts .should {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.should:not(:has(.dots)) {
+  display: block;
+}
+
+.should b {
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.should .dots {
+  flex: none;
+  align-self: start;
+  margin-top: 3px;
+}
+
+.should.is-right .dots {
+  color: var(--fixed);
+}
+
+.should.is-wrong .dots {
+  color: var(--danger);
+}
+
+.should.is-wrong b:first-of-type {
+  color: var(--danger-text);
+}
+
+/* In the small box. */
+.note .should {
+  align-self: center;
+  margin: 0;
+  font-size: 13px;
+}

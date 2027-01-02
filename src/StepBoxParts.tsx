@@ -9,6 +9,7 @@ import { MenuPath } from "./MenuPath";
 import { NeedLines } from "./NeedLines";
 import type { Part, Step } from "./planApi";
 import type { Runs } from "./runApi";
+import { Should } from "./Should";
 import { ShotRow } from "./Shots";
 import type { Needs } from "./useNeeds";
 import type { Numbers } from "./useNumbers";
@@ -101,13 +102,14 @@ function Line({ line, from, numbers, needs, children }: LineProps) {
         <div>
           {what === "commit" && commands.length > 0 && <p>{isNew ? "On a new branch" : "On this branch"}</p>}
           {line
-            .filter((part) => part.text)
+            .filter((part) => part.text && part.what !== "check")
             .map((part, index) => (
               <p key={index}>
                 <Words text={capital(part.text)} />
               </p>
             ))}
           {what !== "run" && <BoxCommands commands={texts} from={from} numbers={numbers} />}
+          {what === "check" && <Should check={numbers.check(from)} />}
           {children}
         </div>
       )}

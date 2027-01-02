@@ -1,0 +1,206 @@
+/* The test cases: a row for each over the whole width, with what tells it apart in columns. */
+.cases-page {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 0 14px 14px 2px;
+  container-type: inline-size;
+}
+
+.cases-page > .page-top {
+  height: 48px;
+}
+
+.find-and-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  gap: 10px;
+  margin: 6px 0 14px;
+}
+
+.find-and-tools .arrange {
+  display: contents;
+}
+
+.find-and-tools :is(.filters, .arrange > .chips) {
+  grid-column: 1 / -1;
+}
+
+.find-and-tools .arrange > .menu {
+  grid-column: 2;
+}
+
+.case-table {
+  --columns: 32px minmax(0, 1fr) 108px 108px 132px 112px;
+}
+
+.case-table header,
+.case-table li {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  column-gap: 12px;
+  padding: 0 14px 0 9px;
+}
+
+.case-table header button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0;
+  font: 500 12.5px/18px var(--font);
+  letter-spacing: var(--caps);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-faint);
+  background: transparent;
+  --arm: 9px;
+}
+
+/* A word this small has no room for the lights. */
+.case-table header button::after {
+  content: none;
+}
+
+.case-table header button:hover:enabled {
+  color: var(--text);
+  background: transparent;
+}
+
+.case-table header button[aria-pressed="true"] {
+  color: var(--text-secondary);
+}
+
+.case-table header .its-title {
+  grid-column: 2;
+}
+
+.case-table .group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 14px 2px 8px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.case-table ul {
+  margin: 0;
+  padding: 5px 0;
+  list-style: none;
+  background: var(--bg-panel);
+  border-radius: 6px;
+}
+
+.case-table li {
+  position: relative;
+  min-height: 42px;
+}
+
+.case-table li:hover {
+  background: var(--bg-raised);
+}
+
+.case-table li > button.its-title {
+  --arm: 13px;
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  height: auto;
+  padding: 7px 0;
+  text-align: left;
+  background: none;
+}
+
+/* All of the row opens it, but for its tick. */
+.case-table li > button.its-title::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.case-table .its-title > span:last-child {
+  min-width: 0;
+}
+
+.case-table li b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+.case-table li small {
+  display: block;
+  overflow: hidden;
+  font: 400 13px/18px var(--font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.case-table li > span {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.case-tick,
+.case-tick:hover:enabled {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+}
+
+.case-tick[aria-checked="true"] {
+  color: var(--accent);
+}
+
+.case-table small.its-project {
+  color: var(--text-faint);
+}
+
+.case-table .none-fit {
+  margin: 20px 14px;
+  color: var(--text-muted);
+}
+
+.case-table .archive ul {
+  margin-bottom: 2px;
+}
+
+.cases-page > .page-top small {
+  color: var(--text-muted);
+}
+
+.cases-page .no-cases {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 14px;
+}
+
+/* In a small window the titles need the room more. */
+@container (max-width: 760px) {
+  .case-table {
+    --columns: 32px minmax(0, 1fr) 92px 84px 106px;
+  }
+
+  .case-table .its-about {
+    display: none;
+  }
+}

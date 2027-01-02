@@ -6,6 +6,7 @@ import { PencilDots } from "./dots";
 import { capital, KINDS, kindOf, partOf, plain } from "./lib/labels";
 import { PageChip } from "./PageChip";
 import { PixelButton } from "./PixelButton";
+import { putOnPage } from "./wikiApi";
 
 interface Props {
   listed: api.Listed;
@@ -82,7 +83,11 @@ function Choose({ listed, parts, change, onEnd }: Props & { onEnd: () => void })
           ))}
         </div>
       </section>
-      <ChoosePage listed={listed} change={change} />
+      <ChoosePage
+        project={listed.project}
+        has={listed.note.page ? [listed.note.page] : []}
+        onPut={(name, on) => change(putOnPage(listed, on ? name : ""))}
+      />
       <section aria-label="Part">
         <h2>Part</h2>
         {parts.length > 0 && (

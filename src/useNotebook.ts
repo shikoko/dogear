@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import * as api from "./api";
+import { type Case, cases as readCases } from "./caseApi";
 import { type Film, films as readFilms } from "./filmApi";
 import { type Plan, plans as readPlans } from "./planApi";
 import { type Page, pages as readPages } from "./wikiApi";
@@ -11,6 +12,7 @@ export function useNotebook() {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [films, setFilms] = useState<Film[]>([]);
   const [pages, setPages] = useState<Page[]>([]);
+  const [cases, setCases] = useState<Case[]>([]);
   const [fixed, setFixed] = useState<api.Fixed[]>([]);
   const [problem, setProblem] = useState("");
   const [uncounted, setUncounted] = useState("");
@@ -23,12 +25,13 @@ export function useNotebook() {
       broken = String(reason);
       return [];
     });
-    const [now, notes, plans, films, pages, fixed] = await Promise.all([api.overview(), api.notes(), readPlans(), readFilms(), readPages(), counted]);
+    const [now, notes, plans, films, pages, cases, fixed] = await Promise.all([api.overview(), api.notes(), readPlans(), readFilms(), readPages(), readCases(), counted]);
     setNow(now);
     setNotes(notes);
     setPlans(plans);
     setFilms(films);
     setPages(pages);
+    setCases(cases);
     setFixed(fixed);
     setUncounted(broken);
   }, []);
@@ -54,5 +57,5 @@ export function useNotebook() {
     [load],
   );
 
-  return { now, notes, plans, films, pages, fixed, problem, uncounted, change };
+  return { now, notes, plans, films, pages, cases, fixed, problem, uncounted, change };
 }

@@ -43,7 +43,9 @@ impl Store {
             // Somebody who comes later doesn't hold it up.
             answers.asked = self.who(&plan.project).members().iter().map(|it| it.number).collect();
         }
-        write_whole(&plan.file.with_extension("json"), &serde_json::to_vec_pretty(&answers)?)
+        write_whole(&plan.file.with_extension("json"), &serde_json::to_vec_pretty(&answers)?)?;
+        // What you said is safe, whether this works or not.
+        self.keep_results(plan)
     }
 
     /// Your answers as they're kept, each under the key that its step has now.

@@ -1,6 +1,10 @@
+import { useRef } from "react";
 import type { Listed } from "./api";
+import type { Case } from "./caseApi";
+import { CaseDots } from "./CaseState";
 import { BookDots } from "./dots";
 import { BinIcon } from "./icons";
+import { PageCases } from "./PageCases";
 import { PageLinks } from "./PageLink";
 import { WhatChanged } from "./PageNews";
 import { PageNotes } from "./PageNotes";
@@ -23,13 +27,18 @@ interface Props extends PageProps {
   plans: Plan[];
   onNote: (note: Listed) => void;
   onPlan: (plan: Plan) => void;
+  /** The ones that belong to it, or null if the project has none at all. */
+  cases: Case[] | null;
+  onCase: (it: Case) => void;
 }
 
 /** A page of the wiki: how something in the app works, with the buttons to try it. */
-export function WikiArticle({ notes, plans, onNote, onPlan, ...its }: Props) {
+export function WikiArticle({ notes, plans, onNote, onPlan, cases, onCase, ...its }: Props) {
   const { page, running, change } = its;
   const { news, buttons, linking, old, from, keys } = usePage(its, false);
   useKeys(keys);
+  const testCases = useRef<HTMLElement>(null);
+  const [first] = cases ?? [];
 
   if (page.unreadable) {
     return (
@@ -56,6 +65,12 @@ export function WikiArticle({ notes, plans, onNote, onPlan, ...its }: Props) {
                 <BookDots small /> <span className="caps">{page.kind}</span>
               </span>
               {page.version && <small>{page.version}</small>}
+              {cases && first && (
+                <button type="button" className="chip its-cases" title="Go to the test cases" onClick={() => testCases.current?.scrollIntoView({ block: "start", behavior: "smooth" })}>
+                  <CaseDots state={first.state} small />
+                  <span>{cases.length === 1 ? "1 test case" : `${cases.length} test cases`}</span>
+                </button>
+              )}
             </div>
             <h1 className={page.title.length > 90 ? "long" : undefined}>{page.title}</h1>
             <WhatChanged news={news.changes} last={page.changed} />
@@ -77,6 +92,7 @@ export function WikiArticle({ notes, plans, onNote, onPlan, ...its }: Props) {
                   {section.steps.length > 0 ? <PageSteps project={page.project} parts={section.steps} running={running} /> : <WikiText text={section.text} />}
                 </section>
               ))}
+            {cases && !page.archived && <PageCases cases={cases} change={change} onPlan={onPlan} onCase={onCase} at={testCases} />}
             {from.length > 0 && (
               <section>
                 <h2>Pages that link here</h2>

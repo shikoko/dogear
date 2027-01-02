@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use super::case_words::without_any;
 use super::testing::known;
 use super::wiki_inputs::{ListPages, OnePage};
 use super::wiki_ties;
@@ -62,7 +63,8 @@ pub(super) fn list(store: &Store, asked: &ListPages) -> Result<String> {
     }
     let s = if there.len() == 1 { "" } else { "s" };
     let mut words = format!("The wiki of {project} has {} page{s}.", there.len());
-    let to_do = wiki_ties::to_do(store, &project);
+    let (to_do, cases) = (wiki_ties::to_do(store, &project), store.cases_of(&project));
+    let has_cases = cases.iter().any(|it| !it.archived);
     for (kind, pages) in &kinds {
         let _ = write!(words, "\n\n{kind}:");
         for it in pages {
@@ -73,10 +75,17 @@ pub(super) fn list(store: &Store, asked: &ListPages) -> Result<String> {
             if let Some(count) = to_do.get(&it.page.name) {
                 let _ = write!(words, ", {count} note{} to do", if *count == 1 { "" } else { "s" });
             }
+            let its = cases.iter().filter(|case| !case.archived && case.about.pages.contains(&it.page.name)).count();
+            if its > 0 {
+                let _ = write!(words, ", {its} test case{}", if its == 1 { "" } else { "s" });
+            }
             if !it.unreadable.is_empty() {
                 let _ = write!(words, ". {}", it.unreadable);
             }
         }
+    }
+    if has_cases {
+        words += &without_any(store, &project, &cases);
     }
     let missing = not_written(&all);
     if !missing.is_empty() {
@@ -114,6 +123,7 @@ pub(super) fn page(store: &Store, asked: &OnePage) -> Result<String> {
     let notes: Vec<_> = store.list().into_iter().filter(|note| note.project == it.project).collect();
     words += &wiki_ties::notes(&it, &notes, store);
     words += &wiki_ties::plans(&it, &notes, store);
+    words += &wiki_ties::cases(&it, store);
     let _ = write!(words, "\n\nIts text, as it was sent:\n\n{}", text.trim_end());
     Ok(words)
 }

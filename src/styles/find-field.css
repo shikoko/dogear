@@ -1,0 +1,31 @@
+/* Where you type to find something in a list. */
+.find-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 13px;
+  color: var(--text-muted);
+  background: var(--bg-raised);
+  cursor: text;
+}
+
+.find-field:focus-within {
+  color: var(--accent);
+  background: var(--bg-raised-hover);
+}
+
+.find-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  /* The looking glass lights up, and the caret shows it's ready. */
+  outline: none;
+}
+
+.find-field input::placeholder {
+  color: var(--text-muted);
+}

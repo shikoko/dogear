@@ -22,6 +22,7 @@ pub(super) enum Whose {
     Answers(String),
     Film(String),
     Page(String),
+    Case(String),
     Note(String),
 }
 
@@ -34,6 +35,7 @@ impl Whose {
             Place::Answers(_) | Place::Runs(_) | Place::PlanPicture(..) => Self::Answers(name),
             Place::Film(_) | Place::FilmFile(..) => Self::Film(name),
             Place::Page(_) | Place::AboutPage(_) | Place::PagePicture(..) => Self::Page(name),
+            Place::Case(_) | Place::AboutCase(_) => Self::Case(name),
         }
     }
 }
@@ -141,6 +143,17 @@ pub(super) fn bundles(store: &Store, project: &str, seen: &Seen) -> Result<(Vec<
         items.push(Item::words(Place::AboutPage(name).path(), about));
         items.push(Item::words(Place::Page(name).path(), text));
         all.push(Bundle { whose, items, missing });
+    }
+    for case in store.cases_of(project) {
+        let (name, whose) = (&case.name, Whose::Case(case.name.clone()));
+        let text = words(&store.place(project, Place::Case(name)))?.filter(|_| case.unreadable.is_empty());
+        let (Some(text), Some(about)) = (text, words(&store.place(project, Place::AboutCase(name)))?) else {
+            unreadable.push(whose);
+            continue;
+        };
+        let items = [(Place::AboutCase(name), about), (Place::Case(name), text)];
+        let items = items.into_iter().map(|(place, words)| Item::words(place.path(), words)).collect();
+        all.push(Bundle { whose, items, missing: Vec::new() });
     }
     // A name that no other PC would take.
     all.iter_mut().for_each(|bundle| bundle.items.retain(|item| Place::of(&item.path).is_some()));

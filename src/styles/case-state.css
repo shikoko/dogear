@@ -1,0 +1,25 @@
+/* Where a test case stands. The same colours as a step's. */
+.case-dots {
+  display: flex;
+  flex: none;
+}
+
+.case-again {
+  --state: var(--accent);
+  color: var(--state);
+}
+
+.case-failed {
+  --state: var(--danger);
+  color: var(--state);
+}
+
+.case-never {
+  --state: var(--text-faint);
+  color: var(--state);
+}
+
+.case-passed {
+  --state: var(--fixed);
+  color: var(--state);
+}

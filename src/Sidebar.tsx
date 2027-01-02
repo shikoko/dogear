@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Listed, Status } from "./api";
-import { BarsDots, BookDots, HomeDots, PeopleDots, StatusDots } from "./dots";
+import { BarsDots, BookDots, CasesDots, HomeDots, PeopleDots, StatusDots } from "./dots";
+import type { Case } from "./caseApi";
 import type { Film } from "./filmApi";
 import { FilmList } from "./FilmList";
 import { AllIcon, PlusIcon } from "./icons";
@@ -23,6 +24,10 @@ interface Props {
   wikiOn: boolean;
   onWiki: () => void;
   /** The project's, or everyone's. */
+  cases: Case[];
+  casesOn: boolean;
+  onCases: () => void;
+  /** The project's, or everyone's. */
   notes: Listed[];
   /** Which notes are showing: null for all of them, and undefined while something else is. */
   status: Status | null | undefined;
@@ -43,7 +48,8 @@ interface Props {
   children: ReactNode;
 }
 
-export function Sidebar({ overall, people, onOverall, wiki, wikiOn, onWiki, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children, ...film }: Props) {
+export function Sidebar({ overall, people, onOverall, wiki, wikiOn, onWiki, cases, casesOn, onCases, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children, ...film }: Props) {
+  const again = cases.filter((it) => !it.archived && it.state === "again").length;
   return (
     <nav className="sidebar" aria-label="Notebook">
       {children}
@@ -61,6 +67,11 @@ export function Sidebar({ overall, people, onOverall, wiki, wikiOn, onWiki, note
       {wiki !== null && (
         <Item on={wikiOn} onClick={onWiki}>
           <BookDots /> <b>Wiki</b> {wiki > 0 && <span title="New or changed">{wiki}</span>}
+        </Item>
+      )}
+      {cases.length > 0 && (
+        <Item on={casesOn} onClick={onCases}>
+          <CasesDots /> <b>Test cases</b> {again > 0 && <span title="To test again">{again}</span>}
         </Item>
       )}
       <h2>Test plans</h2>

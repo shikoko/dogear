@@ -34,6 +34,7 @@ vi.mock("./speechApi", () => ({ speaking: async () => null, onSpeaking: async ()
 vi.mock("./planApi", () => ({ plans: async () => [], backToStep: vi.fn() }));
 vi.mock("./filmApi", () => ({ films: async () => [] }));
 vi.mock("./wikiApi", () => ({ pages: async () => [] }));
+vi.mock("./caseApi", () => ({ cases: async () => [] }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ isMaximized: async () => false }) }));
 vi.mock("./usePeople");
 

@@ -95,7 +95,7 @@ export const WAITS = ".waits.json";
 
 /** Dogear writes a note's page and how to write a plan for AIs that read the files. Here nobody can. */
 const WORDS =
-  /(^|\/)note\.json$|\/films\/[^/]+\/film\.json$|\/pages\/[^/.]+\.(md|json)$|\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/;
+  /(^|\/)note\.json$|\/films\/[^/]+\/film\.json$|\/(pages|cases)\/[^/.]+\.(md|json)$|\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/;
 const isKept = (path: string) =>
   path === WAITS || (WORDS.test(path) && !path.endsWith("/how-to-write-one.md"));
 

@@ -19,6 +19,8 @@ export const BoxCommands = ({ commands, from, numbers }: { commands: string[]; f
 
 function BoxCommand({ text, number, numbers }: { text: string; number: number; numbers: Numbers }) {
   const [runs, went, way, takes] = [numbers.runs(number), numbers.went(number), numbers.way(number), numbers.isPicture(number)];
+  // What it said is beside it, and can be wrong.
+  const isCompared = numbers.check(number)?.said !== undefined;
   const pictures = numbers.shots(number);
   // Where a place is says nothing to you.
   const name = way ? says(way) : takes ? "Take picture" : "";
@@ -40,7 +42,7 @@ function BoxCommand({ text, number, numbers }: { text: string; number: number; n
         onClick={() => numbers.press(number)}
       >
         <kbd>{number}</kbd> {name ? <span className="caps">{name}</span> : <code>{text}</code>}
-        {(went === "running" || went === "worked") && <RunDots state={went} small />}
+        {(went === "running" || (went === "worked" && !isCompared)) && <RunDots state={went} small />}
         {went === "copied" && (
           <>
             <StepDots kind="done" small /> <span className="took">Copied</span>

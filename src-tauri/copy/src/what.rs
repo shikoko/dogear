@@ -1,5 +1,5 @@
-//! What goes to the cloud copy: the open notes, the test plans with their pictures, the words of the wiki's pages, what there
-//! is to know of the preview films, and what's on this computer (on_pc.rs), for the projects that are turned on. Each note is
+//! What goes to the cloud copy: the open notes, the test plans with their pictures, the test cases, the words of the wiki's
+//! pages, what there is to know of the preview films, and what's on this computer (on_pc.rs), for the projects that are turned on. Each note is
 //! sent as a whole, its files before its words, so that an AI never reads about a picture that isn't there.
 
 use std::collections::BTreeMap;
@@ -92,7 +92,10 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
             plan_pictures.push(Parcel { is_note: false, items: items.collect() });
         }
     }
-    words.extend(projects.iter().filter(|project| is_sent(project)).flat_map(|project| pages(store, project)));
+    for project in projects.iter().filter(|project| is_sent(project)) {
+        words.extend(pages(store, project));
+        words.extend(cases(store, project));
+    }
     // Only what they're called and what you said. The films themselves are big, and an AI has made them itself.
     let films = store.films().into_iter().filter(|film| is_sent(&film.project) && film.unreadable.is_empty());
     let films = films.filter_map(|film| {
@@ -109,13 +112,18 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
 
 /// The words of a project's wiki. An AI has made the pictures itself, so those only stay here.
 fn pages(store: &Store, project: &str) -> Vec<Item> {
-    let its = |name: &str| {
-        let places = [Place::AboutPage(name), Place::Page(name)];
-        places.map(|place| {
-            Some(Item::words(format!("{project}/{}", place.path()), words(&store.place(project, place)).ok()??))
-        })
-    };
+    let its = |name: &str| [Place::AboutPage(name), Place::Page(name)].map(|place| in_words(store, project, place));
     store.pages_of(project).iter().flat_map(|page| its(&page.page.name)).flatten().collect()
+}
+
+fn cases(store: &Store, project: &str) -> Vec<Item> {
+    let its = |name: &str| [Place::AboutCase(name), Place::Case(name)].map(|place| in_words(store, project, place));
+    store.cases_of(project).iter().flat_map(|case| its(&case.name)).flatten().collect()
+}
+
+/// None if it was deleted meanwhile.
+fn in_words(store: &Store, project: &str, place: Place) -> Option<Item> {
+    Some(Item::words(format!("{project}/{}", place.path()), words(&store.place(project, place)).ok()??))
 }
 
 /// How much each project would take, whether it's turned on or not.

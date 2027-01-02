@@ -3,6 +3,12 @@
 
 mod after;
 mod answer;
+mod case_check;
+pub mod case_form;
+pub mod case_labels;
+pub mod case_results;
+pub mod case_sets;
+pub mod cases;
 pub mod done;
 mod draft;
 pub mod edit;
@@ -35,6 +41,7 @@ mod plan_buttons;
 pub mod plan_change;
 pub mod plan_check;
 mod plan_commit;
+pub mod plan_compare;
 mod plan_draft;
 pub mod plan_each;
 mod plan_each_words;

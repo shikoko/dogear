@@ -1,4 +1,4 @@
-// What the windows ask the app about test plans. The shapes match plan.rs, plan_parts.rs, plan_before.rs, plans.rs, who.rs and plan_page.rs.
+// What the windows ask the app about test plans. The shapes match plan.rs, plan_parts.rs, plan_before.rs, plan_compare.rs, plans.rs, who.rs and plan_page.rs.
 import { invoke } from "@tauri-apps/api/core";
 
 /** Something that has to be so before a command runs. Dogear only looks at it. */
@@ -12,8 +12,8 @@ export interface Need {
 
 /** One of the things a step takes, in the order they happen. */
 export interface Part {
-  /** `run` is a command that Dogear can run, and `there` one that takes you to a place, which is only a button. `picture` is one to take. `commit` is the branch to commit on, `files` what goes in, and `message` its message. `needs` is what has to be so before the commands after it run. */
-  what: "do" | "run" | "needs" | "there" | "picture" | "menu" | "wait" | "see" | "commit" | "files" | "message";
+  /** `run` is a command that Dogear can run, and `there` one that takes you to a place, which is only a button. `picture` is one to take. `commit` is the branch to commit on, `files` what goes in, and `message` its message. `needs` is what has to be so before the commands after it run. `check` is a command for the app, and its text the answer that it should give. */
+  what: "do" | "run" | "needs" | "there" | "picture" | "menu" | "wait" | "see" | "check" | "commit" | "files" | "message";
   /** Empty for a menu, a command to run, a place, a branch, a message, and a picture that says nothing more. Commands in the middle of a sentence are between backticks. */
   text: string;
   /** The way through a menu, from the first one to what to choose. */
@@ -24,6 +24,14 @@ export interface Part {
   new: boolean;
   /** Only for `needs`. Null if Dogear can't look at it, and then there's only its text. */
   need: Need | null;
+}
+
+/** What the app said to a `check`, and whether it's what it should say. */
+export interface Checked {
+  command: string;
+  should: string;
+  said: string;
+  right: boolean;
 }
 
 export interface Step {
@@ -168,6 +176,8 @@ export interface Plan {
   before: Record<string, Answer>;
   /** The pictures you added, by the steps' keys, the first one first. */
   pictures: Record<string, Picture[]>;
+  /** What the app said at each step that checks something, by the steps' keys. Not there if it said nothing. */
+  checked?: Record<string, Checked[]>;
   /** The ids of the notes you made at each step while you were testing it, the oldest first. */
   noted: Record<string, string[]>;
   /** You've been past its first page, for this version of the app. */

@@ -66,8 +66,7 @@ pub fn put_on_page(app: AppHandle, dogear: State<'_, Dogear>, project: String, i
 /// Makes a test plan of the page's steps, for the version that's running, or gives the one that you're on already.
 #[tauri::command(async)]
 pub fn test_page(app: AppHandle, dogear: State<'_, Dogear>, project: String, name: String) -> Result<ListedPlan> {
-    let running = running::now(&dogear.settings()).into_iter().filter(|app| app.project == project);
-    let version = running.map(|app| app.version).find(|version| !version.is_empty()).unwrap_or_default();
+    let version = running::version(&dogear.settings(), &project);
     let plan = dogear.store.test_page(&project, &name, &version, Local::now())?;
     changed(&app)?;
     Ok(plan)

@@ -59,7 +59,7 @@ export function StepWords(props: Props) {
   const cards = made.filter((it) => each.some((one) => isAt(one, it)) && !each.some((one) => one.note === it.id) && !shown.includes(it));
   const theirs = isForOther(plan, step);
   const yours = !theirs && !isTaken(plan);
-  const numbered = numbersOf(plan.project, step, checks, running);
+  const numbered = numbersOf(plan.project, step, checks, running, plan);
   const camera = {
     shots: shotsAt(step, numbered, plan.pictures[step.key] ?? []),
     take: (key: number) => props.change(takePicture(plan, step.key, afterOf(step, numbered, key))),
