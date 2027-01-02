@@ -12,12 +12,14 @@ interface Props {
   children: ReactNode;
   /** With nothing typed, the button is this, and sends that. Without it, there's nothing to send. */
   empty?: string;
+  /** Hears everything you type, to keep it until it's sent. */
+  onType?: (text: string) => void;
   onSend: (text: string) => Promise<void>;
   onCancel: () => void;
 }
 
 /** Where you type something about a note that's there already. */
-export function WordsBox({ said = "", asks, size, children, empty, onSend, onCancel }: Props) {
+export function WordsBox({ said = "", asks, size, children, empty, onType, onSend, onCancel }: Props) {
   const [text, setText] = useState(said);
   const [sending, setSending] = useState(false);
   const form = useRef<HTMLDivElement>(null);
@@ -55,7 +57,10 @@ export function WordsBox({ said = "", asks, size, children, empty, onSend, onCan
         aria-label={asks}
         placeholder={asks}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+          onType?.(event.target.value);
+        }}
         onKeyDown={onKey}
       />
       <div className="actions">

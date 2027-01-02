@@ -46,6 +46,7 @@ jobs:
         run: |
           npm run build
           npm run setup:build
+          npm run phone:build
       - name: Browser
         run: npx playwright install --with-deps --only-shell chromium
       - name: Browser checks
@@ -113,6 +114,18 @@ jobs:
         run: cargo clippy --locked --package dogear-cloud --target wasm32-wasip1 -- -D warnings
       - name: Test the server
         run: npx vitest run cloud
+      - name: Browser
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Test the page for an iPhone
+        run: npx playwright test --config cloud/playwright.config.ts
+      - name: Keep pictures of what failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 7
+          name: iphone-checks
+          path: test-results
+          if-no-files-found: ignore
       - name: Test the copying
         working-directory: src-tauri
         run: cargo test --locked --package dogear-copy

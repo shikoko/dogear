@@ -14,7 +14,8 @@ interface Props {
   parts: string[];
   /** The versions of the apps that are running. */
   running: api.Running[];
-  change: (asked: Promise<void>) => Promise<boolean>;
+  /** Without it, they're only there to read, as on an iPhone. */
+  change?: (asked: Promise<void>) => Promise<boolean>;
   /** Goes to the film the note is about, if there is one. */
   onFilm?: (() => void) | undefined;
   /** The one the fix is on, if it isn't said already. */

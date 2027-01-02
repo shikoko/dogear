@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StepDots } from "./dots";
-import { type Change, openPage, type Page } from "./wikiApi";
+import type { Change, Page } from "./wikiApi";
 
 export interface News {
   isNew: boolean;
@@ -8,17 +8,17 @@ export interface News {
   changes: Change[];
 }
 
-/** What's new about it, for as long as it's open. Dogear only knows that you opened it. */
-export function useNews(page: Page, change: (asked: Promise<void>) => Promise<boolean>): News {
+/** What's new about it, for as long as it's open. Dogear only knows that you opened it, which `onSeen` says. */
+export function useNews(page: Page, onSeen: () => void): News {
   const [isNew] = useState(page.isNew);
   const [changes, setChanges] = useState(page.news);
   const unseen = page.isNew || page.news.length > 0;
   // It can change while you read it.
   const more = page.news.filter((it) => !changes.some((known) => known.at === it.at));
   if (more.length > 0) setChanges([...changes, ...more]);
-  const see = useRef(() => {});
+  const see = useRef(onSeen);
   useEffect(() => {
-    see.current = () => void change(openPage(page));
+    see.current = onSeen;
   });
   useEffect(() => {
     if (unseen && !page.unreadable) see.current();

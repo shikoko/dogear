@@ -27,6 +27,8 @@ export interface Given {
   env: Record<string, string>;
   /** The folder for what it keeps. Without one, that's gone when it stops. */
   kept?: string;
+  /** Its port on this computer. Without one, any that's free. */
+  port?: number;
 }
 
 export const given = (): Given => ({
@@ -79,11 +81,11 @@ async function storage(env: Given["env"], bucket: () => ReturnType<Miniflare["ge
   return server;
 }
 
-export async function start({ server, tools, env, kept } = given()) {
+export async function start({ server, tools, env, kept, port = 0 } = given()) {
   const files = await storage(env, () => mf.getR2Bucket("FILES"));
   const bucket = new URL(env.FILES_AT).pathname;
   const options = convertV4MiniflareOptions({
-    port: 0,
+    port,
     resourcePersistencePath: kept,
     modules: [
       { type: "ESModule", path: "server.js", contents: server },
@@ -163,6 +165,7 @@ export async function letIn(server: Started) {
   const headers = { ...JSON_BODY, Authorization: `Bearer ${access_token}` };
   const say = (message: unknown) => server.ask("/mcp", { method: "POST", headers, body: JSON.stringify(message) });
   return {
+    token: access_token,
     say,
     async call(name: string, args: unknown) {
       const answer = await say({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });

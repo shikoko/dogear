@@ -1,0 +1,122 @@
+/* What's in front of Dogear on an iPhone. */
+.door {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: 16px 28px calc(20px + var(--bottom));
+}
+
+.door > .wordmark {
+  flex: none;
+}
+
+.door .middle {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  padding-bottom: 50px;
+  text-align: center;
+}
+
+.door h1 {
+  margin: 30px 0 0;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.door p {
+  max-width: 320px;
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--text-secondary);
+}
+
+.door .pixel {
+  margin-top: 26px;
+  height: 48px;
+  padding: 0 22px;
+}
+
+.door .quiet {
+  height: 44px;
+  margin-top: 8px;
+}
+
+.door form {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+.door input {
+  width: 100%;
+  max-width: 300px;
+  height: 48px;
+  margin-top: 24px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.door input + .pixel {
+  margin-top: 12px;
+}
+
+.door .lock {
+  order: -1;
+  color: var(--accent);
+}
+
+.door .lock .dots {
+  width: 84px;
+  height: 84px;
+}
+
+.ways-in {
+  display: grid;
+  gap: 14px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: way;
+  text-align: left;
+}
+
+.ways-in li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--text-secondary);
+}
+
+.ways-in li::before {
+  counter-increment: way;
+  content: counter(way);
+  width: 20px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.ways-in b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ways-in .share {
+  color: var(--text);
+}
+
+.door .letters-too {
+  margin-top: 26px;
+  font-size: 15px;
+}

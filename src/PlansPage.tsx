@@ -22,7 +22,8 @@ interface Props {
   /** Opens the plan, at a step if you chose one. */
   onPlan: (plan: Plan, step?: string) => void;
   onRound: (round: Round) => void;
-  onAdd: () => void;
+  /** Not on an iPhone. */
+  onAdd?: () => void;
 }
 
 /** The test plans, with one row for all the plans of a round. Folded under them are the finished ones, and the archive with
@@ -68,9 +69,11 @@ export function PlansPage({ plans, mixed, onPlan, onRound, onAdd }: Props) {
     <main className="list-page round-page plans-page" ref={scroll}>
       <header className="page-top">
         <h1>Test plans</h1>
-        <button type="button" className="quiet with-dots" onClick={onAdd}>
-          <PlusIcon /> <span className="caps">Add a plan</span>
-        </button>
+        {onAdd && (
+          <button type="button" className="quiet with-dots" onClick={onAdd}>
+            <PlusIcon /> <span className="caps">Add a plan</span>
+          </button>
+        )}
       </header>
       {going.length > 0 ? <ol>{going.map(row)}</ol> : <p className="kept">There&apos;s nothing to test now. A plan that Claude sends comes here.</p>}
       {folded("Finished", done)}

@@ -2,6 +2,7 @@
 // it's told is kept nowhere on the way, and not on the phone either.
 import type { Box } from "./box";
 import type { Env } from "./env";
+import { PAGE } from "./page";
 import type { Told } from "./phone-asks";
 
 /** With this beginning, a browser only takes it over HTTPS from this very server, and no other one can set it. */
@@ -22,7 +23,7 @@ const PRIVATE = {
 const keyIn = (request: Request) => KEY.exec(request.headers.get("Cookie") ?? "")?.[1] ?? "";
 
 function answer({ status, said, key }: Told): Response {
-  const headers = new Headers({ ...PRIVATE, "Content-Type": "application/json" });
+  const headers = new Headers({ ...PRIVATE, "Content-Type": "application/json", "Dogear-Page": PAGE });
   if (key !== undefined) {
     headers.set("Set-Cookie", `${COOKIE}=${key}; Path=/; Max-Age=${key ? KEPT : 0}; Secure; HttpOnly; SameSite=Strict`);
   }

@@ -12,13 +12,13 @@ interface Props {
   /** By its folder. Null for all of them. */
   onChoose: (folder: string | null) => void;
   /** What its name could be. */
-  suggested: string;
-  /** True if it worked. */
-  onName: (name: string) => Promise<boolean>;
+  suggested?: string;
+  /** True if it worked. Without it there's one project at a time and only its name to choose, as on an iPhone. */
+  onName?: (name: string) => Promise<boolean>;
 }
 
 /** Which project the notebook is about. It opens the others to choose from, and a way to name this one. */
-export function ProjectSwitch({ projects, project, onChoose, suggested, onName }: Props) {
+export function ProjectSwitch({ projects, project, onChoose, suggested = "", onName }: Props) {
   const [open, setOpen] = useState(false);
   const [naming, setNaming] = useState(false);
   const several = projects.length > 1;
@@ -32,7 +32,7 @@ export function ProjectSwitch({ projects, project, onChoose, suggested, onName }
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }
 
-  if (naming && project) {
+  if (naming && project && onName) {
     return (
       <div className="project-switch" key={project.folder}>
         <Naming what="The project's name" name={suggested} longest={60} onName={onName} onEnd={() => setNaming(false)} />
@@ -40,9 +40,10 @@ export function ProjectSwitch({ projects, project, onChoose, suggested, onName }
     );
   }
 
+  const title = !onName ? "Choose a project" : several ? "Choose a project, or name this one" : "Name this project";
   return (
     <div className="project-switch" onBlur={onLeave} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
-      <button type="button" className="pixel" title={several ? "Choose a project, or name this one" : "Name this project"} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="pixel" title={title} aria-expanded={open} onClick={() => setOpen(!open)}>
         <b>{project?.name ?? "All projects"}</b>
         <ChooseDots />
       </button>
@@ -60,12 +61,14 @@ export function ProjectSwitch({ projects, project, onChoose, suggested, onName }
                   )}
                 </button>
               ))}
-              <button type="button" aria-pressed={!project} onClick={() => choose(null)}>
-                <b>All projects</b>
-              </button>
+              {onName && (
+                <button type="button" aria-pressed={!project} onClick={() => choose(null)}>
+                  <b>All projects</b>
+                </button>
+              )}
             </>
           )}
-          {project && (
+          {project && onName && (
             <button
               type="button"
               className="to-name"

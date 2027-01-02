@@ -5,7 +5,7 @@ import { linksTo } from "./lib/wiki";
 import { useNews } from "./PageNews";
 import { PLACE, useActions } from "./useActions";
 import type { Keys } from "./useKeys";
-import type { Page } from "./wikiApi";
+import { openPage, type Page } from "./wikiApi";
 
 export interface PageProps {
   page: Page;
@@ -18,7 +18,7 @@ export interface PageProps {
 
 /** What a page shows and does in the notebook and in the small box. `stays` is for the box, which stays open. */
 export function usePage({ page, pages, running, change, onPage }: PageProps, stays: boolean) {
-  const news = useNews(page, change);
+  const news = useNews(page, () => void change(openPage(page)));
   const buttons = useActions(page, stays);
   const titles = useMemo(() => new Map(pages.filter((it) => !it.archived).map((it) => [it.name, it.title])), [pages]);
   const linking = useMemo(() => ({ titles, onPage }), [titles, onPage]);

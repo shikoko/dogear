@@ -12,7 +12,8 @@ interface Props {
   listed: api.Listed;
   /** The ones the project has, to choose from. */
   parts: string[];
-  change: (asked: Promise<void>) => Promise<boolean>;
+  /** Without it, they're only there to read. */
+  change?: ((asked: Promise<void>) => Promise<boolean>) | undefined;
 }
 
 /** What the open note is about, with the page of the wiki that it belongs to, and a way to say it yourself. */
@@ -20,7 +21,7 @@ export function Labels({ listed, parts, change }: Props) {
   const [changing, setChanging] = useState(false);
   const { note } = listed;
   const [kind, part] = [kindOf(note), partOf(note)];
-  if (changing) return <Choose listed={listed} parts={parts} change={change} onEnd={() => setChanging(false)} />;
+  if (changing && change) return <Choose listed={listed} parts={parts} change={change} onEnd={() => setChanging(false)} />;
   const none = !kind && !part;
   // It's Claude's turn only for these. The others are done, so it won't look at them by itself.
   const waiting = none && (note.status === "new" || note.status === "claude");
@@ -30,15 +31,17 @@ export function Labels({ listed, parts, change }: Props) {
       {part && <Label words={part} />}
       <PageChip project={listed.project} name={note.page} />
       {waiting && <span className="wait">Claude adds the labels when it looks at your notes.</span>}
-      <button type="button" className="chip quiet" title="Change the labels" onClick={() => setChanging(true)}>
-        <PencilDots />
-        <span>{waiting ? "Do it yourself" : none ? "Add labels" : "Change"}</span>
-      </button>
+      {change && (
+        <button type="button" className="chip quiet" title="Change the labels" onClick={() => setChanging(true)}>
+          <PencilDots />
+          <span>{waiting ? "Do it yourself" : none ? "Add labels" : "Change"}</span>
+        </button>
+      )}
     </div>
   );
 }
 
-function Choose({ listed, parts, change, onEnd }: Props & { onEnd: () => void }) {
+function Choose({ listed, parts, change, onEnd }: Required<Props> & { change: NonNullable<Props["change"]>; onEnd: () => void }) {
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const [kind, part] = [kindOf(listed.note) ?? "", partOf(listed.note)];

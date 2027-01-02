@@ -17,6 +17,8 @@ const SHOWN = 1;
 
 interface Props {
   round: Round;
+  /** On an iPhone it's only there to read, so there's nothing to go on with. */
+  reads?: boolean;
   /** Opens the plan, at a step if you chose one. */
   onPlan: (plan: Plan, step?: string) => void;
 }
@@ -36,7 +38,7 @@ function WhoIsOn({ plan: { held }, plan }: { plan: Plan }) {
 }
 
 /** A round of testing: its plans in their order, and how far you are in each and in all of them. */
-export function RoundPage({ round, onPlan }: Props) {
+export function RoundPage({ round, reads = false, onPlan }: Props) {
   const next = nextIn(round);
   const steps = stepsIn(round);
   useKeys(next ? { enter: () => onPlan(next) } : null);
@@ -46,7 +48,7 @@ export function RoundPage({ round, onPlan }: Props) {
         <small className="far">
           {doneIn(round)} of {round.plans.length} plans, {steps.done} of {steps.all} steps
         </small>
-        {next && (
+        {next && !reads && (
           <button type="button" className="pixel accent" title={nameOf(next)} aria-keyshortcuts="Enter" onClick={() => onPlan(next)}>
             <span className="caps">Go on</span>
             <kbd aria-hidden="true">Enter</kbd>
