@@ -1,6 +1,7 @@
-//! What goes to the cloud copy: the open notes, the test plans with their pictures and test runs, the test cases, the words of the wiki's
-//! pages, what there is to know of the preview films, and what's on this computer (on_pc.rs), for the projects that are turned on. Each note is
-//! sent as a whole, its files before its words, so that an AI never reads about a picture that isn't there.
+//! What goes to the cloud copy: the open notes, the test plans with their pictures and test runs, the test cases, the words of
+//! the wiki's pages, what there is to know of the preview films, and what's on this computer (on_pc.rs), for the projects that
+//! are turned on. Each note is sent as a whole, its files before its words, so that an AI never reads about a picture that
+//! isn't there.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -17,6 +18,7 @@ use dogear_notes::settings::Settings;
 use dogear_notes::shared::place::Place;
 use dogear_notes::shared::words;
 use dogear_notes::store::{Listed, Store};
+use dogear_notes::wiki;
 use serde_json::json;
 
 /// A picture as small as this is shown to an AI as it is. The moments from a video are.
@@ -74,6 +76,12 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
     words.extend(on_pc.filter_map(|(project, pc)| {
         Some(Item::words(format!("{project}/{}", on_pc::THERE), serde_json::to_string(&pc).ok()?))
     }));
+    // Which pages you've read is only about you too. Your iPhone shows the others as new.
+    words.extend(
+        projects.iter().filter_map(|project| {
+            Some(Item::words(format!("{project}/{}", wiki::READ), store.what_you_read(project)?))
+        }),
+    );
     let is_sent = |project: &String| projects.contains(project) && !shared.contains(project);
     // Each plan's are sent on their own, so that the words go whether there's room for those or not.
     let mut plan_pictures = Vec::new();

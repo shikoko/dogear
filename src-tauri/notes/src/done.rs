@@ -1,11 +1,11 @@
-//! What an AI did in the cloud copy, and doing the same here. The notes on this computer are the real ones: the cloud
-//! copy only keeps a list of these, and each goes through the same checks as if the AI had been here. An answer to
-//! something you've changed since isn't taken, and the AI is told to read the note again.
+//! What an AI did in the cloud copy, or you with your iPhone, and doing the same here. The notes on this computer are the
+//! real ones: the cloud copy only keeps a list of these, and each goes through the same checks as if the AI had been here.
+//! An answer to something you've changed since isn't taken, and the AI is told to read the note again.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use chrono::{DateTime, Local};
+use chrono::{DateTime, FixedOffset, Local};
 use serde::{Deserialize, Serialize};
 
 use crate::answer::Answer;
@@ -99,6 +99,17 @@ pub enum Done {
     TestAgain { project: String, cases: Vec<String>, why: String, at: DateTime<Local> },
     /// It took one out of use, into the archive.
     CaseRemoved { project: String, case: String, at: DateTime<Local> },
+    /// The rest is what you did yourself on your iPhone (phone.rs). You said that a note is fixed. `fix` is what the AI said
+    /// about it then.
+    Closed { project: String, note: Seen, fix: String, at: DateTime<Local> },
+    /// You said what's still wrong.
+    SentBack { project: String, note: Seen, fix: String, text: String, at: DateTime<Local> },
+    /// You made a note. It gets the same name here.
+    Noted { project: String, id: String, text: String, at: DateTime<FixedOffset> },
+    /// The picture that you chose for one: a file that the phone sent.
+    Pictured { project: String, id: String, picture: String },
+    /// You opened a page of the wiki.
+    PageOpened { project: String, page: String },
 }
 
 /// What this Dogear knows of what's written as before and means more now. An older one would do such a thing wrongly or not
@@ -151,11 +162,12 @@ pub(crate) fn stand_in_of(bytes: impl IntoIterator<Item = u8>) -> String {
 }
 
 impl Done {
-    /// The names of the files that the AI sent for it.
+    /// The names of the files that were sent for it.
     pub fn files(&self) -> Vec<&str> {
         match self {
             Self::Ready { answer, .. } => vec![&answer.picture, &answer.video],
             Self::Film { film, .. } => vec![&film.video],
+            Self::Pictured { picture, .. } => vec![picture],
             Self::Page { pictures, .. } | Self::PageChanged { pictures, .. } => {
                 pictures.iter().map(String::as_str).collect()
             }
@@ -239,6 +251,11 @@ impl Store {
                 cases.iter().try_for_each(|case| was_right(self.test_case_again(project, case, why, *at)))?;
             }
             Done::CaseRemoved { project, case, at } => was_right(self.archive_case(project, case, Some(*at)))?,
+            Done::Closed { .. }
+            | Done::SentBack { .. }
+            | Done::Noted { .. }
+            | Done::Pictured { .. }
+            | Done::PageOpened { .. } => return self.catch_up_with_a_phone(done, sent),
         }
         Ok(false)
     }

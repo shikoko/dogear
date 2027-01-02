@@ -1,13 +1,14 @@
 // Dogear's cloud copy: your notes, for an AI that can't reach your computer. It runs in your own Cloudflare account, where
 // Dogear puts it (src-tauri/copy). An AI comes in at /mcp once you've let it in, and Dogear itself at /dogear. The Dogears of
 // the people you share a project with come in at /shared, as yours does for that project. The link of an invitation is a page
-// at /join.
+// at /join. Your iPhone, and theirs, comes in at /phone.
 import { WorkerEntrypoint } from "cloudflare:workers";
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import type { Box } from "./box";
 import { consent } from "./consent";
 import { type Env, hash, isRight, Refused } from "./env";
 import { type About, joining } from "./join";
+import { phone } from "./phone";
 
 export { Box } from "./box";
 
@@ -90,9 +91,10 @@ const everythingElse = {
     // The codes that an invitation can have, and nothing else.
     const code = /^\/join\/([0-9a-f]{32})$/.exec(pathname)?.[1];
     if (code) return invitation(env, code);
-    const [, who, what] = /^\/(dogear|shared)\/(.+)$/.exec(pathname) ?? [];
+    const [, who, what] = /^\/(dogear|shared|phone)\/(.+)$/.exec(pathname) ?? [];
     if (what) {
-      return (who === "dogear" ? dogear : shared)(request, env, what).catch((problem: unknown) => {
+      const answer = who === "phone" ? phone(request, env, box(env), what) : (who === "dogear" ? dogear : shared)(request, env, what);
+      return answer.catch((problem: unknown) => {
         if (isRefused(problem)) return said(problem.message, 409);
         console.error(problem);
         return said("Something went wrong in the cloud copy.", 500);

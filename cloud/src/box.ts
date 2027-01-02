@@ -1,18 +1,20 @@
 // The cloud copy itself. There's one, and it does one thing at a time, so nothing is changed from two sides at once.
 //
-// The notes on your computer are the real ones. Dogear sends them here, and what an AI does here is kept as a list, which
-// Dogear does again with the real notes. Until it has, it can't change anything here.
+// The notes on your computer are the real ones. Dogear sends them here, and what an AI does here, or you with your iPhone, is
+// kept as a list, which Dogear does again with the real notes. Until it has, it can't change anything here.
 //
 // A project that's shared is the other way around: what's here is what counts (shared.ts).
 import { DurableObject } from "cloudflare:workers";
 import { ask, type Asked } from "./asks";
 import { type Env, random, Refused } from "./env";
 import { FOR_AN_AI, FOR_DOGEAR, KEPT, toDownload, toSend } from "./links";
+import { type FromAPhone, PhoneAsks, type Told } from "./phone-asks";
+import { Phones } from "./phones";
 import { Counter, MOST } from "./room";
 import { look, type Pieces } from "./sent";
 import { Shared } from "./shared";
 import { type Change, newKey, Shelf } from "./shelf";
-import { type Reply, run, WAITS, type Wanted } from "./tools";
+import { type Ran, type Reply, run, WAITS, type Wanted } from "./tools";
 
 const SENT = "sent/";
 /** Cloudflare lets a server ask its storage for 1,000 things in one call, and a video takes up to three. */
@@ -62,6 +64,8 @@ export class Box extends DurableObject<Env> {
   private shelf!: Shelf;
   private counter!: Counter;
   private shared!: Shared;
+  private phones!: Phones;
+  private asks!: PhoneAsks;
   /** How often something changed since the server started. */
   private changes = 0;
 
@@ -75,6 +79,12 @@ export class Box extends DurableObject<Env> {
     this.shelf = new Shelf(sql);
     this.counter = new Counter(sql);
     this.shared = new Shared(sql, this.shelf, this.counter, this.env);
+    this.phones = new Phones(sql);
+    this.asks = new PhoneAsks(this.phones, this.shelf, this.shared, this.counter, this.env, {
+      changes: () => this.changes,
+      keep: (ran, sent) => this.ctx.storage.transactionSync(() => this.keep(ran, sent)),
+      tidy: () => this.tidyLater(),
+    });
     sql.exec("CREATE TABLE IF NOT EXISTS done (number INTEGER PRIMARY KEY AUTOINCREMENT, did TEXT)");
     sql.exec("CREATE TABLE IF NOT EXISTS about (name TEXT PRIMARY KEY, value TEXT)");
     sql.exec("CREATE TABLE IF NOT EXISTS looked (wait TEXT PRIMARY KEY, answer TEXT)");
@@ -131,7 +141,8 @@ export class Box extends DurableObject<Env> {
       // Nothing waits from here until what changed is saved, so nothing comes in between.
       const question = { message, code: random(), fresh: random().slice(0, 12), files: this.shelf.sizes(), coming };
       const there = new Map([...this.shelf.texts(), ...this.shared.who()]).set(WAITS, { text: this.about("waits") ?? "{}", at: 0 });
-      const { reply, texts, taken } = run(there, sent, question);
+      const ran = run(there, sent, question);
+      const { reply, texts } = ran;
       this.ctx.storage.transactionSync(() => {
         const waits = texts.get(WAITS);
         if (waits !== undefined) {
@@ -139,15 +150,7 @@ export class Box extends DurableObject<Env> {
           this.lookAgain();
         }
         texts.delete(WAITS);
-        for (const [path, text] of texts) this.shelf.write(path, text, "cloud");
-        this.shelf.share([...taken].map(([path, name]) => ({ path, key: SENT + name })), "cloud");
-        const paths = [...taken.keys(), ...texts.keys()];
-        const own = this.shared.touch(paths);
-        // Everyone gets what changed in a shared project, so there's nothing to do again.
-        const done = reply.done.filter(({ project }) => this.shared.people.shared(project) === undefined);
-        for (const did of done) this.ctx.storage.sql.exec("INSERT INTO done (did) VALUES (?)", JSON.stringify(did));
-        if (done.length || own.length) this.changed();
-        else if (paths.length) this.lookAgain();
+        this.keep(ran, [...ran.taken].map(([path, name]) => ({ path, key: SENT + name })));
       });
       await this.tidyLater();
       return { answer: await this.filledIn(reply, question.code), soon: reply.soon };
@@ -156,6 +159,27 @@ export class Box extends DurableObject<Env> {
       const result = { isError: true, content: [{ type: "text", text: problem.message }] };
       return { answer: { jsonrpc: "2.0", id: message.id, result }, soon: false };
     }
+  }
+
+  /** Keeps what Dogear's code changed, with the files that were sent for it, and for the PC what was done. */
+  private keep({ reply, texts, moved }: Ran<Pick<Reply, "done">>, sent: { path: string; key: string }[]) {
+    for (const [from, to] of moved) this.shelf.move(from, to);
+    for (const [path, text] of texts) this.shelf.write(path, text, "cloud");
+    this.shelf.share(sent, "cloud");
+    // The files before the words that name them.
+    const paths = [...moved.values(), ...sent.map(({ path }) => path), ...texts.keys(), ...moved.keys()];
+    const own = this.shared.touch(paths);
+    // Everyone gets what changed in a shared project, so there's nothing to do again. But what you've read is only yours.
+    const isShared = (project: string) => this.shared.people.shared(project) !== undefined;
+    const done = reply.done.filter(({ project, did }) => did === "page_opened" || !isShared(project));
+    for (const did of done) this.ctx.storage.sql.exec("INSERT INTO done (did) VALUES (?)", JSON.stringify(did));
+    if (done.length || own.length) this.changed();
+    else if (paths.length) this.lookAgain();
+  }
+
+  /** What an iPhone wants (phone.ts). */
+  async phone(asked: FromAPhone): Promise<Told> {
+    return this.asks.ask(asked);
   }
 
   /**
@@ -239,7 +263,11 @@ export class Box extends DurableObject<Env> {
 
   /** What someone's Dogear wants of a shared project. */
   async share(asked: Asked): Promise<unknown> {
-    const answer = await ask(asked, this.shared, {
+    const answer = await ask(asked, this.shared, this.phones, {
+      newCode: async (person) => {
+        const { code, letters, until } = await this.phones.code(person);
+        return { letters, until, link: `${this.env.ADDRESS}/phone#${code}` };
+      },
       room: (sizes) => this.room({ sizes }),
       haveCome: (keys) => this.haveCome(keys),
       atOnce: (change) => this.ctx.storage.transactionSync(change),

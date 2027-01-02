@@ -25,8 +25,10 @@ use crate::wiki_links::{page_name, wrong_name};
 pub(crate) const FOLDER: &str = "pages";
 /// The ending of a page's folder with its pictures.
 pub(crate) const PICTURES: &str = "pictures";
-/// What you've seen, by the pages' names. It stays on this computer.
+/// What you've seen, by the pages' names. Only your own cloud copy has it too, for your iPhone.
 const SEEN: &str = ".seen.json";
+/// Where that is in a project's folder.
+pub const READ: &str = "pages/.seen.json";
 const GONE: &str = "That page isn't there any more.";
 /// A page that you never open doesn't need all of them.
 const MOST_CHANGES: usize = 20;
@@ -149,6 +151,17 @@ impl Store {
         self.page_file(project, name)?;
         let folder = self.pages_folder(project);
         listed(project, &folder, name, &kept(&folder.join(SEEN))).ok_or_else(|| Error::said(GONE))
+    }
+
+    /// Dogear keeps which changes you saw of this project's pages. In the cloud copy it only has that of the one whose it is.
+    pub fn knows_what_you_read(&self, project: &str) -> bool {
+        self.pages_folder(project).join(SEEN).is_file()
+    }
+
+    /// What it keeps of that, as it's sent to the cloud copy. None if the project has no wiki.
+    pub fn what_you_read(&self, project: &str) -> Option<String> {
+        let folder = self.pages_folder(project);
+        folder.is_dir().then(|| fs::read_to_string(folder.join(SEEN)).unwrap_or_else(|_| "{}".into()))
     }
 
     /// Its text as it was sent.

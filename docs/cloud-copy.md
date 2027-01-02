@@ -25,7 +25,7 @@ Nothing, until you choose a project. Then its open notes and its test plans:
 - the pictures and videos,
 - what the app told Dogear about where you were, and the last 300 lines of its log,
 - how the commands you ran from a test plan went, with at most 60 lines of what each one printed,
-- the words of the wiki's pages. Their pictures stay on your PC,
+- the words of the wiki's pages, and which ones you've read. Their pictures stay on your PC,
 - the test cases, with how each one went every time,
 - the last [test run](test-cases.md#a-test-run-without-you) of each test plan: what happened at each step, and for 30 days its
   films and what the app wrote in its log,

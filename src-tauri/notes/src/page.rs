@@ -4,7 +4,11 @@ use serde_json::{Map, Value};
 
 use crate::note::{Note, version_of, words};
 use crate::performance::Performance;
+use crate::phone;
 use crate::who::Who;
+
+/// What the picture is called if Dogear took it.
+const PICTURE: &str = "picture.png";
 
 const SHOW_A_VIDEO: &str = "The person made a video, so show the fix in one too: they're played side by side. Record the \
      fixed app really running, at the same spot and from the same side as `clip.mp4`, with the same thing happening, for \
@@ -66,13 +70,20 @@ pub fn what_happened(note: &Note, who: &Who) -> String {
     if !note.still_wrong.is_empty() {
         page += "## Where it was\n\n";
     }
+    let picture = if note.picture.is_empty() { PICTURE } else { &note.picture };
     let its = if let Some(moment) = &note.film {
         page += &format!("- **Preview film:** {}\n- **When:** {}\n", moment.in_words(), note.at);
-        page += "- **Picture:** `picture.png`, the film at that moment\n";
+        page += &format!("- **Picture:** `{picture}`, the film at that moment\n");
         "film"
+    } else if phone::is_from_one(note) {
+        page += &format!("- **When:** {}, on the person's iPhone\n", note.at);
+        if !note.picture.is_empty() {
+            page += &format!("- **Picture:** `{picture}`, chosen on the iPhone\n");
+        }
+        "app"
     } else {
         page += &format!("- **App:** {} (window: \"{}\")\n- **When:** {}\n", note.app, note.window, note.at);
-        page += "- **Picture:** `picture.png`, the window when the shortcut was pressed\n";
+        page += &format!("- **Picture:** `{picture}`, the window when the shortcut was pressed\n");
         "app"
     };
     if let Some(made) = who.name(note.by) {
@@ -85,7 +96,7 @@ pub fn what_happened(note: &Note, who: &Who) -> String {
     if !note.marks.is_empty() {
         page += &format!(
             "- **The same picture, marked:** `marked.png`. Look at this one first: the person drew on it to show what \
-             they mean. The yellow lines aren't part of the {its}, and `picture.png` shows what's under them. They drew:\n"
+             they mean. The yellow lines aren't part of the {its}, and `{picture}` shows what's under them. They drew:\n"
         );
         for mark in &note.marks {
             page += &format!("  - {}\n", mark.in_words());

@@ -3,21 +3,11 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { FAST } from "./fast";
 import { given, letIn, start, type Started } from "./server";
 import { type Wait, waiting } from "./waiting";
 
 const built = existsSync(fileURLToPath(new URL("../dist/server.js", import.meta.url)));
-/** On this server a minute takes a second. Until it's asked something, it's 1970 there. */
-const FAST = `{
-  const real = Date;
-  let began = 0;
-  const now = () => (began ||= real.now()) + (real.now() - began) * 60;
-  globalThis.Date = class extends real {
-    constructor(...at) { super(...(at.length ? at : [now()])); }
-    static now = now;
-  };
-}
-`;
 const PLAN = "# Rain\nBranch: rain\n\n- Build\n- Look up\n";
 const NOTE = "2026-12-28 201500 the-lamps";
 

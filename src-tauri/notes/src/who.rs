@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::plans::ListedPlan;
 use crate::store::{Store, is_plain, write_whole};
 
@@ -133,6 +133,21 @@ impl Who {
             last: lock.last,
             lost: self.lost.iter().any(|lost| lost == plan),
         })
+    }
+}
+
+/// What you say about a note is the answer to the step that checks it, too. So it waits for whoever is on that plan.
+pub fn note_not_taken(store: &Store, project: &str, note: &str) -> Result<()> {
+    if !store.who(project).is_shared() {
+        return Ok(());
+    }
+    let plans = store.plans();
+    let checks = |plan: &&ListedPlan| plan.project == project && plan.plan.steps().any(|step| step.note == note);
+    match plans.iter().filter(checks).find(|plan| plan.is_taken()) {
+        Some(ListedPlan { held: Some(Held { name, .. }), plan, .. }) => {
+            Err(Error::said(format!("{name} is testing this, in \"{}\".", plan.title)))
+        }
+        _ => Ok(()),
     }
 }
 

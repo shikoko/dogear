@@ -93,6 +93,12 @@ export class People {
     return [...this.sql.exec<{ project: string }>("SELECT project FROM shared")].map(({ project }) => project);
   }
 
+  /** The shared projects that someone is in. */
+  projectsOf(person: number): string[] {
+    const all = "SELECT project FROM members JOIN shared USING (project) WHERE person = ? AND gone = 0 ORDER BY shared.name";
+    return [...this.sql.exec<{ project: string }>(all, person)].map(({ project }) => project);
+  }
+
   /** What a shared project is called. Nothing if it isn't shared. */
   shared(project: string): string | undefined {
     return this.sql.exec<{ name: string }>("SELECT name FROM shared WHERE project = ?", project).toArray()[0]?.name;

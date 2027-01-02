@@ -123,7 +123,7 @@ pub(super) enum Answered {
 struct Done {}
 
 impl Server {
-    fn done(&self, what: &str, with: &Value) -> Result<()> {
+    pub(crate) fn done(&self, what: &str, with: &Value) -> Result<()> {
         self.ask_at::<Done>(&format!("shared/{what}"), with).map(|Done {}| ())
     }
 

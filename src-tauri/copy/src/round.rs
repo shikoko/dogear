@@ -1,16 +1,19 @@
-//! One round of copying: first what an AI did there is done here, and then what's different here is sent there. So the
-//! notes on this computer are always the ones that count, and nothing an AI did is written over before it's here.
+//! One round of copying: first what an AI did there, or you with your iPhone, is done here, and then what's different here is
+//! sent there. So the notes on this computer are always the ones that count, and nothing that was done there is written over
+//! before it's here.
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
-use dogear_notes::done::Done;
+use dogear_notes::done::{Done, Seen};
 use dogear_notes::error::Error;
 use dogear_notes::mcp::pictures::small;
+use dogear_notes::note::Note;
 use dogear_notes::on_pc;
 use dogear_notes::settings::Settings;
 use dogear_notes::store::{Store, is_plain};
+use dogear_notes::wiki;
 use reqwest::blocking::Body;
 use serde::{Deserialize, Serialize};
 
@@ -127,11 +130,16 @@ impl Copying {
                 }
             }
             if do_here(store, &done, &folder)?
-                && let Done::Ready { project, note, .. } = &done
+                && let Done::Ready { project, note: Seen { id, .. }, .. } | Done::Pictured { project, id, .. } = &done
             {
-                let fixed = store.one(project, &note.id)?.note;
-                let names = [fixed.fix_picture, fixed.fix_video].into_iter().filter(|name| !name.is_empty());
-                self.came.extend(names.map(|name| format!("{project}/{}/{name}", note.id)));
+                let Note { picture, fix_picture, fix_video, .. } = store.one(project, id)?.note;
+                let its = if matches!(done, Done::Ready { .. }) {
+                    [fix_picture, fix_video]
+                } else {
+                    [picture, String::new()]
+                };
+                let names = its.into_iter().filter(|name| !name.is_empty());
+                self.came.extend(names.map(|name| format!("{project}/{id}/{name}")));
             }
             done_here.add(did)?;
             after = did.number;
@@ -267,9 +275,10 @@ impl Copying {
     }
 }
 
-/// It's in one of these projects, and isn't only about this PC.
+/// It's in one of these projects, and isn't only about this PC or about you.
 fn is_shared(path: &str, shared: &[String]) -> bool {
-    path.split_once('/').is_some_and(|(project, name)| name != on_pc::THERE && shared.iter().any(|it| it == project))
+    let is_yours = |name: &str| [on_pc::THERE, wiki::READ].contains(&name);
+    path.split_once('/').is_some_and(|(project, name)| !is_yours(name) && shared.iter().any(|it| it == project))
 }
 
 /// A note that can't be read, or a plan that isn't one, mustn't keep the rest from being done.
