@@ -165,7 +165,7 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
     Do: Empty your bag: `bag clear`
     See: She puts them in your bag
     Check: `bag count bread`: 2
-    Check: `shop open bakery`: yes
+    Check: `door is open bakery`: yes
   ```
 
   - It has a button and a number like any other command. Dogear runs it in the app, compares what it said, and shows right or
@@ -173,7 +173,9 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
   - Capital letters, extra spaces and a full stop at the end make no difference, and `2` is the same as `2.0`.
   - It decides nothing. They still say whether the step is fine, and can say so while a check is wrong. The results have both.
   - Use it for what the app knows better than they can see, like a number in a bag. What they can see is a `See:`.
-  - The command only asks, and changes nothing. What changes something goes in a `Do:` before it.
+  - The command only asks, and changes nothing. What changes something goes in a `Do:` before it. The ones here are made up, so
+    look up which commands the app answers, and write the answer as the app gives it.
+  - If the app can't answer, it says why, and the check is neither right nor wrong.
   - It only compares if the app gives its answer to Dogear (`said` in `telling-dogear.md`). Otherwise Dogear copies the
     command, and they compare it themselves.
 - **`There:` takes them to a place,** with the command that you'd type in the app for it. They get the button **Go there**

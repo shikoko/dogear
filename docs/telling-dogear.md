@@ -212,6 +212,8 @@ command, and what it should say. Dogear compares the two, and shows whether it's
 - Put it in at the same moment as `id`, so wait for the answer before you write that the command ran. It has to be there within
   the 5 seconds.
 - Leave it out for a command that says nothing. If a `Check:` has one like that, Dogear says that it didn't say what came of it.
+- If it can't be answered, say why in `problem`, like `There's no stall 7.` Don't put that in `said`, as Dogear would compare it
+  and call it wrong.
 - A few commands that only ask are worth adding for this, like how many of a thing you have, where a quest is, or whether a shop
   is open. They should change nothing.
 
