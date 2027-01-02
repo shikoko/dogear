@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Additions, type Edit } from "./Additions";
 import type { Listed } from "./api";
 import { ByYou } from "./By";
+import { FirstThere } from "./FirstThere";
 import { address } from "./lib/address";
 import { PreviewLabel } from "./PreviewLabel";
 
@@ -26,9 +27,7 @@ export function Tries({ listed, edit }: Props) {
             {again.fixVideo ? (
               <video src={address(listed, again.fixVideo)} aria-label="That fix" controls preload="metadata" />
             ) : (
-              again.fixPicture && (
-                <img src={address(listed, again.fixPicture)} alt="That fix" loading="lazy" />
-              )
+              again.fixPicture && <FirstThere from={[address(listed, again.fixPicture)]} alt="That fix" loading="lazy" />
             )}
           </>
         )}
@@ -39,7 +38,7 @@ export function Tries({ listed, edit }: Props) {
         {again.clip ? (
           <video src={address(listed, again.clip)} aria-label="The app then" controls preload="metadata" />
         ) : (
-          again.picture && <img src={address(listed, again.picture)} alt="The app then" loading="lazy" />
+          again.picture && <FirstThere from={[address(listed, again.picture)]} alt="The app then" loading="lazy" />
         )}
       </section>
     </Fragment>

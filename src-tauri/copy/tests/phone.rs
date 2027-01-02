@@ -7,7 +7,7 @@ use std::fs;
 
 use chrono::{Local, Utc};
 use dogear_copy::round::{Copying, Standing};
-use dogear_notes::note::{Note, Status};
+use dogear_notes::note::{Again, Note, Status};
 use dogear_notes::settings::Settings;
 use dogear_notes::store::Store;
 use reqwest::blocking::{Body, Client};
@@ -42,6 +42,16 @@ impl IPhone {
         let asked =
             self.client.post(format!("{}/phone/{what}", self.address)).header(ORIGIN, AT).header(COOKIE, &self.key);
         asked.body(body).send().unwrap().json().unwrap()
+    }
+
+    /// What kind of file it gets, or why there's none.
+    fn file(&self, path: &str) -> String {
+        let place = format!("{}/phone/file/{}?small=", self.address, path.replace(' ', "%20"));
+        let answer = self.client.get(place).header(COOKIE, &self.key).send().unwrap();
+        match answer.status().as_u16() {
+            200 => answer.headers()["content-type"].to_str().unwrap().into(),
+            other => other.to_string(),
+        }
     }
 
     fn does(&self, what: &str, with: &Value) -> Value {
@@ -134,6 +144,45 @@ fn what_you_say_on_your_iphone_gets_to_the_pc() {
 
     there.server().remove_phone(1).unwrap();
     assert_eq!(phone.send("look", "{}"), json!({ "out": true }));
+}
+
+#[test]
+fn an_iphone_gets_every_picture_and_video_of_a_note() {
+    let Some(there) = There::start() else { return };
+    let mut pc = Pc::new(&there);
+    let again = Again {
+        fix_picture: "fix-1.png".into(),
+        fix_video: "fix-1.mp4".into(),
+        picture: "picture-2.png".into(),
+        clip: "clip-2.mp4".into(),
+        ..Again::default()
+    };
+    let note = Note {
+        status: Status::Check,
+        picture: "picture.png".into(),
+        marked_picture: "marked.png".into(),
+        thumbnail: "thumbnail.jpg".into(),
+        clip: "clip.mp4".into(),
+        frames: vec!["frame-1.jpg".into()],
+        fix_picture: "fix.png".into(),
+        fix_video: "fix.mp4".into(),
+        still_wrong: vec![again],
+        ..Note::default()
+    };
+    let made = pc.store.create("Town", &note, Local::now()).unwrap();
+    let file = pc.folder.path().join("made.png");
+    picture(&file, 1);
+    for name in note.files_to_send() {
+        fs::copy(&file, made.folder.join(name)).unwrap();
+    }
+    pc.round();
+    let phone = IPhone::comes_in(&there);
+    let got: Vec<_> =
+        note.files_to_send().into_iter().map(|name| (name, phone.file(&format!("Town/{}/{name}", made.id)))).collect();
+    let kind = |name: &str| if name.ends_with(".mp4") { "video/mp4" } else { "image/jpeg" };
+    // The app as it was when it was still wrong isn't made smaller, as no AI is shown it.
+    let is_right = |(name, got): &(&str, String)| got == kind(name) || (*name == "picture-2.png" && got == "image/png");
+    assert!(got.len() == 11 && got.iter().all(is_right), "{got:?}");
 }
 
 #[test]

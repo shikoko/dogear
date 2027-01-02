@@ -7,3 +7,6 @@ export function address(listed: Listed, file: string): string {
   const version = file.startsWith("fix") && listed.fixStamp ? `?v=${listed.fixStamp}` : "";
   return convertFileSrc(inFolder(listed, file)) + version;
 }
+
+/** The same for the ones that the note has, in this order. */
+export const addresses = (listed: Listed, files: (string | undefined)[]) => files.flatMap((file) => (file ? [address(listed, file)] : []));

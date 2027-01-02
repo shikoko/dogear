@@ -119,9 +119,9 @@ impl Store {
         if matches!(place, Place::Note(_)) {
             let note = read_note(folder)?;
             let had: Note = here.and_then(|here| serde_json::from_str(here).ok()).unwrap_or_default();
-            let names = note.files_to_share();
+            let names = note.files_to_send();
             // Nothing else would ever tidy up what no note names any more, such as an old video.
-            for name in had.files_to_share().into_iter().filter(|name| !names.contains(name)) {
+            for name in had.files_to_send().into_iter().filter(|name| !names.contains(name)) {
                 inside(folder, name).map_or(Ok(()), fs::remove_file)?;
             }
             write_page(folder, &note)?;
@@ -237,7 +237,7 @@ impl Store {
         match place {
             Place::NoteFile(id, name) => self
                 .one(project, id)
-                .is_ok_and(|it| !it.unreadable.is_empty() || it.note.files_to_share().contains(&name)),
+                .is_ok_and(|it| !it.unreadable.is_empty() || it.note.files_to_send().contains(&name)),
             Place::FilmFile(name, file) => self.film(project, name).is_ok_and(|film| {
                 !film.unreadable.is_empty() || film.film.versions.iter().any(|version| version.file == file)
             }),

@@ -3,6 +3,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import type { Listed } from "../api";
 import { Crumb } from "../Crumb";
 import { StepDots } from "../dots";
+import { FirstThere } from "../FirstThere";
 import { Lights } from "../Lights";
 import { MenuPath } from "../MenuPath";
 import { keyOf, when } from "../lib/notes";
@@ -178,7 +179,7 @@ function Inside({ plan, step, notes, onNote }: Props & { step: Step }) {
         </button>
       ))}
       {pictures.map((it) => (
-        <img key={it.name} src={convertFileSrc(it.small || it.file)} alt={it.words || "The picture you took at this step"} loading="lazy" />
+        <FirstThere key={it.name} from={[convertFileSrc(it.small || it.file)]} alt={it.words || "The picture you took at this step"} loading="lazy" />
       ))}
     </div>
   );

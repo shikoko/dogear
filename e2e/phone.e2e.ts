@@ -25,7 +25,9 @@ const oil = wikiPage("oil", {
   ],
 });
 const sale = testCase("sale", { title: LONG, state: "again", why: LONG, pages: ["oil"], text: LONG, steps: PLAN.sections[1]!.steps, results: [failed("0.4.11-nightly.20261224", "2026-12-24T10:00:00+00:00")] });
-const words = { ...NOTES[2]!.note, by: 2, stillWrong: [{ fix: "Made the sun brighter", fixBranch: "", text: LONG }] };
+const words = { ...NOTES[2]!.note, thumbnail: "gone.jpg", by: 2, stillWrong: [{ fix: "Made the sun brighter", fixBranch: "", text: LONG }] };
+
+const old = { name: "old.png", file: "/notes/Lantern/plans/rain.pictures/gone.png", small: "/notes/Lantern/plans/rain.pictures/gone.png", after: 0, did: "", words: "" };
 
 /** As much as there can be, with the longest names. */
 const LOOK: Look = {
@@ -36,7 +38,7 @@ const LOOK: Look = {
   people: [{ number: 1, name: "Bogdan" }, { number: 2, name: "Maximiliana-Alexandra" }],
   seen: {
     notes: [{ ...NOTES[2]!, note: words }, ...NOTES.filter((it) => it.id !== "3" && it.note.status !== "fixed"), ...Array.from({ length: 95 }, (_, at): Listed => note(`n${at}`, "check", at % 2 ? LONG : WHOLE))],
-    plans: [PLAN, ...Array.from({ length: 115 }, (_, at) => inRound(at))],
+    plans: [{ ...PLAN, pictures: { [PLAN.on]: [old] } }, ...Array.from({ length: 115 }, (_, at) => inRound(at))],
     pages: [oil, ...Array.from({ length: 174 }, (_, at) => wikiPage(`p${at}`, { title: at % 3 ? `Page ${at}` : LONG, isNew: true }))],
     cases: [sale, ...Array.from({ length: 150 }, (_, at) => testCase(`c${at}`, { title: at % 3 ? `Case ${at}` : LONG, state: "again" }))],
   },
@@ -46,7 +48,8 @@ const LOOK: Look = {
 async function open(page: Page, look: Look | null = LOOK) {
   await page.route("**/phone/look", (route) => (look ? route.fulfill({ json: look }) : route.fulfill({ status: 401, json: { out: true } })));
   await page.route("**/phone/do", (route) => route.fulfill({ json: { done: true } }));
-  await page.route("**/phone/file/**", (route) => route.fulfill({ contentType: "image/svg+xml", body: PICTURE }));
+  // A picture can be only on the PC: it's too old for the cloud copy, or there was no room for it.
+  await page.route("**/phone/file/**", (route) => route.fulfill(route.request().url().includes("gone") ? { status: 404, json: {} } : { contentType: "image/svg+xml", body: PICTURE }));
   await page.goto("http://localhost:4175/phone/");
 }
 
@@ -63,6 +66,14 @@ const tooSmall = (page: Page) =>
       .filter(({ box }) => box.height < 36 || box.left < 0 || box.right > window.innerWidth + 1)
       .map(({ it, box }) => `${it.textContent || it.getAttribute("aria-label")}: ${Math.round(box.width)} x ${Math.round(box.height)}`),
   );
+
+/** Pictures that couldn't be read. An iPhone shows a question mark for those. */
+const broken = (page: Page) =>
+  page.evaluate(async () => {
+    const shown = [...document.images].filter((it) => it.getBoundingClientRect().top < window.innerHeight);
+    await Promise.all(shown.map((it) => it.decode().catch(() => {})));
+    return [...document.images].filter((it) => it.complete && it.naturalWidth === 0).map((it) => new URL(it.src).pathname);
+  });
 
 /** What an iPhone without a button has at the top and at the bottom. */
 const EDGES = { top: 59, bottom: 34 };
@@ -95,6 +106,7 @@ for (const [name, viewport] of Object.entries({ "a small iPhone": { width: 375, 
       const where = await page.locator("h1, .go-back").allTextContents();
       expect.soft(await cutOff(page), where.join()).toEqual([]);
       expect.soft(await tooSmall(page), where.join()).toEqual([]);
+      await expect.soft.poll(() => broken(page), where.join()).toEqual([]);
       if (hasLine) expect.soft(await underTheLine(page), where.join()).toEqual([]);
     };
     const press = (page: Page, what: string | RegExp) => page.getByRole("button", { name: what }).first().click();

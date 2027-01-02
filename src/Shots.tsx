@@ -2,6 +2,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { By } from "./By";
 import { ImageDots, PartDots, RunningDots, StepDots } from "./dots";
+import { FirstThere } from "./FirstThere";
 import { BinIcon } from "./icons";
 import type { Picture, Plan, Step } from "./planApi";
 import { deletePicture } from "./planApi";
@@ -10,21 +11,10 @@ import { Words } from "./Words";
 import "./styles/pixel-button.css";
 import "./styles/shots.css";
 
-/** The first of its files that can be read. In a shared project it can be on its way still, and then there's nothing. With
- *  `shows`, the page scrolls to it. */
+/** The first of its files that can be read. With `shows`, the page scrolls to it. */
 function Shot({ files, alt, shows = false }: { files: string[]; alt: string; shows?: boolean }) {
-  const [failed, setFailed] = useState<string[]>([]);
-  const file = files.find((it) => !failed.includes(it));
-  if (!file) return null;
-  return (
-    <img
-      src={convertFileSrc(file)}
-      alt={alt}
-      decoding="async"
-      onLoad={shows ? ({ currentTarget }) => currentTarget.scrollIntoView({ block: "nearest" }) : undefined}
-      onError={() => setFailed([...failed, file])}
-    />
-  );
+  const show = shows ? ({ currentTarget }: { currentTarget: HTMLElement }) => currentTarget.scrollIntoView({ block: "nearest" }) : undefined;
+  return <FirstThere from={files.map((file) => convertFileSrc(file))} alt={alt} decoding="async" onLoad={show} />;
 }
 
 /** In the small box, beside what they were taken after. */

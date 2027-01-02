@@ -891,6 +891,8 @@ chose a bar at the bottom, over the PC's menu on Home.
   video is asked for with it, and taking the iPhone out stops all of it at once.
 - Face ID is a passkey (`passkey.ts`). The server asks for it when an iPhone was away for 5 minutes, and sends nothing until then.
 - An invitation alone doesn't let an iPhone in. Whoever joined on their PC adds theirs there, and it sees what they see.
+- A picture that isn't in the cloud copy is left out, or the note's next one shows (`FirstThere.tsx`), as an iPhone puts a
+  question mark in its place. That's so for a picture at a plan's step after 30 days, and while a note's small one isn't sent.
 - What's done on the phone is done on the PC too, the next time it's on (`phone.rs`, `done.rs`). A tap on **Fixed** can be taken
   back, also after the PC has done it.
 - Nothing is kept on the phone but words that aren't sent yet. Every answer says which page is the newest (`Dogear-Page`), and an
@@ -1042,8 +1044,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 ## Not checked yet
 
 - Dogear on a real iPhone: whether the page on the Home Screen gets the code from the address or asks for the letters, Face ID,
-  playing videos, the room that the keyboard takes, and a picture from its camera. It was tried in Chromium at an iPhone's size,
-  with the real server on the same computer and a stand-in for Face ID.
+  playing videos, the room that the keyboard takes, and a picture from its camera. Bogdan got in with theirs on 2027-01-02. The
+  rest was tried in Chromium at an iPhone's size, with the real server on the same computer and a stand-in for Face ID.
 - Sharing a project with the real Cloudflare account, on two real PCs, and how much of what's free it takes there. The tests have
   the real server on one computer, with three made-up people and an AI. On GitHub's Windows machine the real app invites
   someone, joins as them with another folder of notes, says **Same here**, starts a plan, takes it over from them, and takes them
