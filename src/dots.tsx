@@ -257,12 +257,13 @@ export const LockDots = ({ small = false }: { small?: boolean }) => (
 /** Two people. */
 const PEOPLE = [".##....", ".##.##.", "....##.", "####...", "####.##", "####.##", "####.##"];
 
-/** The pages of the settings: a window, a pencil, a plug, a cloud, the people, and something that comes down. */
+/** The pages of the settings: a window, a pencil, a plug, a cloud, an iPhone, the people, and something that comes down. */
 const SETTINGS: Record<SettingsPage, string[]> = {
   apps: ["#######", "#.....#", "#######", "#.....#", "#.....#", "#.....#", "#######"],
   noting: [".....##", "....###", "...###.", "..###..", ".###...", "###....", "##....."],
   ai: ["..#.#..", "..#.#..", ".#####.", ".#####.", "..###..", "...#...", "...#..."],
   cloud: [".......", "..###..", ".####..", "######.", "#######", ".#####.", "......."],
+  phones: [".#####.", ".#...#.", ".#...#.", ".#...#.", ".#...#.", ".##.##.", ".#####."],
   people: PEOPLE,
   updates: ["...#...", "...#...", ".#####.", "..###..", "...#...", ".......", "#######"],
 };

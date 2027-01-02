@@ -5,8 +5,8 @@ use tauri::Manager;
 use crate::state::Dogear;
 use crate::{
     case_page, cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, needs, note_box,
-    notes, pc_watch, people_page, place, plan_lock, plan_page, run_alone, run_page, settings, shortcut, speech_page,
-    step_box, step_pictures, there, told, tray, updates, wiki_box, wiki_page, windows,
+    notes, pc_watch, people_page, phones_page, place, plan_lock, plan_page, run_alone, run_page, settings, shortcut,
+    speech_page, step_box, step_pictures, there, told, tray, updates, wiki_box, wiki_page, windows,
 };
 
 pub fn run() {
@@ -55,6 +55,10 @@ pub fn run() {
             people_page::does_git,
             people_page::stop_sharing,
             people_page::leave_project,
+            phones_page::phones,
+            phones_page::phone_code,
+            phones_page::hide_phone_code,
+            phones_page::remove_phone,
             invitation::invitation,
             invitation::join_project,
             invitation::not_now,

@@ -17,6 +17,32 @@ Nobody else runs a server for it.
 
 Then say "check Dogear" in any chat with Claude, or in a session in the cloud.
 
+## On your iPhone
+
+Dogear itself goes on your iPhone too, as a web page on the Home Screen. It comes from your own server, so there's nothing to get
+from the App Store. It needs iOS 17 or newer.
+
+1. In Dogear's settings, go to **Your iPhone** and press **Show the code**.
+2. Scan it with the iPhone's camera, and open the link in Safari.
+3. Tap **Share**, then **Add to Home Screen**.
+4. Open **Dogear** from the Home Screen. If it asks for letters, type the ones under the code.
+5. Choose whether it's locked with Face ID.
+
+There you can read your notes with their pictures and videos, mark them **Fixed** or **Still wrong**, and make a new note with a
+picture. You can also read your test plans, the wiki and the test cases. Testing a plan, its commands, going to a place in the
+app, and the preview films are only on your PC. What you do on the iPhone comes to your PC the next time that's on.
+
+- **Only an iPhone that used a code gets in.** A code lets in one iPhone, within 5 minutes. Anyone else who finds the address
+  sees no notes, no names and no pictures.
+- **With Face ID on,** it's asked when you come back after 5 minutes, and the server sends nothing until then. The iPhone's
+  passcode opens it too.
+- **Nothing of your notes is kept on the iPhone,** so it shows nothing without the internet. Only words that you've typed and not
+  sent yet stay there, until you send them.
+- **To take an iPhone out,** press **Remove** beside it in the settings on your PC. It's told nothing any more from then on. The
+  iPhone can also take itself out.
+- **The people you [share a project](sharing.md) with** add theirs in their own Dogear. It only sees the projects you share with
+  them.
+
 ## What leaves your PC
 
 Nothing, until you choose a project. Then its open notes and its test plans:
@@ -55,7 +81,9 @@ Everything else it uses is on Cloudflare's free plan, which stops instead of cha
 - The address can't be guessed, and it gives nothing without the code.
 - The key from Cloudflare can only change servers and storage in your account, and see its name. Dogear keeps it with your
   Windows passwords, not in a file.
-- Links to pictures and videos work for 15 minutes.
+- The links to pictures and videos that your AI gets work for 15 minutes, for anyone who has one. Your iPhone gets none: its
+  pictures and videos are only sent to an iPhone that's let in.
+- On an iPhone it's only for the ones you let in, until you take them out.
 - What your AI reads becomes part of your conversation with it.
 
 ## Turn it off

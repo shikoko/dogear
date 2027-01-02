@@ -13,7 +13,8 @@ interface Props {
   mixed: boolean;
   look: CaseLook;
   onLook: (next: Partial<CaseLook>) => void;
-  onTick: (it: Case) => void;
+  /** Not on an iPhone, where nothing is tested. */
+  onTick?: (it: Case) => void;
   onOpen: (it: Case) => void;
 }
 
@@ -30,7 +31,7 @@ export function CaseTable({ list: { groups, by, listed, out }, mixed, look: { or
   const nameOf = useNameOf();
   const row = (it: Case) => (
     <li key={keyOf(it)}>
-      {it.archived ? <span /> : <CaseTick title={it.title} on={ticked.includes(keyOf(it))} onTick={() => onTick(it)} />}
+      {it.archived || !onTick ? <span /> : <CaseTick title={it.title} on={ticked.includes(keyOf(it))} onTick={() => onTick(it)} />}
       <button type="button" className="its-title" title={it.title} onClick={() => onOpen(it)}>
         {(by.key !== "state" || it.archived) && <CaseDots state={it.state} small />}
         <span>

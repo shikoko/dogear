@@ -143,6 +143,7 @@ describe.skipIf(!built)("letting an iPhone in", () => {
     await phone(server).comesIn(await code(owner));
     const ai = await letIn(server);
     expect((await ai.call("list_notes", {})).text).toContain("2 waiting for the person to check");
-    expect((await server.ask("/phone", {})).status).toBe(404);
+    // Its key opens nothing of them either.
+    expect(await phone(server).ask("look", {}, { Authorization: `Bearer ${ai.token}` })).toEqual(OUT);
   });
 });

@@ -1,0 +1,232 @@
+/* The notes on an iPhone. */
+.phone .rows + h2,
+.phone .list-page > section > h2 {
+  margin: 22px 2px 10px;
+}
+
+.phone .tabs {
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin: 0 -4px 12px;
+}
+
+.phone .tabs button {
+  height: 44px;
+  padding: 0 11px 0 10px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* The smallest iPhones. */
+@media (max-width: 380px) {
+  .phone .tabs button {
+    gap: 6px;
+    padding: 0 8px 0 7px;
+  }
+}
+
+.phone .note-row,
+.phone .note-row:hover:enabled {
+  grid-template: "picture words words" auto "picture part when" 20px / 112px minmax(0, 1fr) auto;
+  gap: 3px 13px;
+  align-content: center;
+  min-height: 84px;
+  padding: 9px 14px 9px 9px;
+  line-height: 20px;
+}
+
+.phone .note-row .thumbnail {
+  grid-area: picture;
+  width: 112px;
+  height: 66px;
+}
+
+.phone .note-row .said-and-who {
+  grid-area: words;
+  align-self: start;
+}
+
+.phone .note-row .said-and-who small {
+  display: none;
+}
+
+.phone .note-row strong {
+  -webkit-line-clamp: 2;
+  font-size: 16px;
+  line-height: 21px;
+}
+
+.phone .note-row .its-tags {
+  display: none;
+}
+
+.phone .note-row .its-part {
+  display: block;
+  grid-area: part;
+  font-size: 14px;
+  color: var(--text-faint);
+}
+
+.phone .note-row time {
+  display: block;
+  grid-area: when;
+  font-size: 14px;
+}
+
+.phone .steer button {
+  width: 44px;
+  height: 40px;
+}
+
+/* All of it scrolls, as the pictures take most of the screen, and the two buttons stay under your thumb. */
+.phone .one-note {
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.phone .one-note .pair {
+  grid-template-columns: 1fr;
+  border-radius: 0;
+}
+
+.phone .one-note .pair .side,
+.phone .one-note .pair.alone .side {
+  max-height: none;
+}
+
+/* On the line between the two, as on the PC, and on the right, where your thumb is. */
+.phone .images-or-videos {
+  top: 50%;
+  right: 12px;
+  left: auto;
+  translate: 0 -50%;
+}
+
+.phone .one-note > .body {
+  flex: 1 0 auto;
+  padding: 4px 18px 14px;
+  overflow: visible;
+}
+
+.phone .one-note > .body:first-child {
+  padding-top: 14px;
+}
+
+.phone .answer {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding: 10px 14px calc(12px + var(--bottom));
+  border-radius: 0;
+}
+
+.phone .answer .actions {
+  gap: 8px;
+}
+
+.phone .answer .verdict {
+  flex: 1;
+  justify-content: center;
+  height: 50px;
+}
+
+/* You're typing: the pictures make room for the keyboard. */
+.phone .typing-now .pair .side.before,
+.phone .typing-now .images-or-videos,
+.phone .typing-now .note-details,
+.phone .typing-now .do-first {
+  display: none;
+}
+
+.phone .words-box textarea {
+  height: 78px;
+  margin: 0;
+  font-size: 17px;
+  resize: none;
+}
+
+.phone .words-box .actions {
+  margin-top: 10px;
+}
+
+.new-note {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px 14px calc(12px + var(--bottom));
+}
+
+.phone .new-note .words-box textarea {
+  height: 110px;
+  padding: 12px 14px;
+}
+
+.new-note .its-picture {
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+}
+
+.new-note .its-picture img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+}
+
+.new-note .actions {
+  margin-top: 12px;
+}
+
+.new-note .kept {
+  margin: 12px 2px 0;
+  font-size: 14px;
+  color: var(--text-faint);
+}
+
+/* Under one another, both names are on the left. */
+.phone .pair:not(.alone) .after .corner {
+  right: auto;
+  left: 14px;
+  flex-direction: row;
+}
+
+/* The branch is under Details: you don't build on a phone. */
+.phone .do-first p,
+.phone .typing-now .body section {
+  display: none;
+}
+
+.phone .typing-now .words-box textarea {
+  height: 104px;
+}
+
+/* What you said about the note before. It has its own line, over the two buttons or over the bar. */
+.phone .done {
+  flex: none;
+  justify-content: space-between;
+  margin: -4px 0 6px;
+  padding: 0 0 0 4px;
+}
+
+.phone .list-page + .done {
+  margin: 0;
+  padding: 6px 10px 6px 18px;
+  background: var(--bg-panel);
+}
+
+.phone .done button {
+  height: 40px;
+}
+
+.phone .images-or-videos .switch button {
+  height: 38px;
+  padding: 0 13px;
+}
+
+.phone .note-details > .quiet {
+  height: 40px;
+}

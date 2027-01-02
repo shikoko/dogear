@@ -11,6 +11,8 @@ on:
     # What the server is made of, and what puts it there.
     paths:
       - cloud/**
+      # Its page for an iPhone is made of the app's own parts.
+      - src/**
       - src-tauri/cloud/**
       - src-tauri/copy/**
       - src-tauri/notes/**

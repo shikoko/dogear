@@ -15,12 +15,14 @@ interface Props {
   /** Null until it's known. */
   connection: Connection | null;
   copy: CloudCopy | null;
+  /** How many iPhones are in. */
+  phones: number;
   /** How many you test with. */
   people: number;
 }
 
 /** The pages of the settings, and how each one is. */
-export function SettingsSidebar({ page, onPage, onBack, now, connection, copy, people }: Props) {
+export function SettingsSidebar({ page, onPage, onBack, now, connection, copy, phones, people }: Props) {
   const { settings, update } = now;
   const to = (which: SettingsPage, name: string, how?: ReactNode) => (
     <Item on={page === which} onClick={() => onPage(which)}>
@@ -37,6 +39,7 @@ export function SettingsSidebar({ page, onPage, onBack, now, connection, copy, p
       {to("noting", "Making a note", <span>{settings.shortcut}</span>)}
       {to("ai", "Your AI", connection && (connection.claude === "on" || connection.another ? <Good>Connected</Good> : <span>Off</span>))}
       {to("cloud", "Cloud copy", copy && howCopying(copy))}
+      {to("phones", "Your iPhone", phones > 0 && <span>{phones}</span>)}
       {to("people", "People", people > 0 && <span>{people}</span>)}
       {to("updates", "Updates", update.stage === "ready" && <span className="needs-you">New</span>)}
     </nav>

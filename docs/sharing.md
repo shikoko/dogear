@@ -21,6 +21,13 @@ An invitation works for one person, for 7 days. **Take it back** stops it before
 
 The app you choose is recorded for your notes, like any app you add yourself.
 
+## On an iPhone
+
+Everyone can add their own iPhone, once they've joined on their PC: in their Dogear's settings, under **Your iPhone**. It only
+shows the projects that are shared with them, and an invitation alone doesn't let an iPhone in. Whoever shares the projects sees
+all the iPhones there, and can take each of them out. Someone who's removed from a project doesn't see it on their iPhone either.
+[Dogear on your iPhone](cloud-copy.md#on-your-iphone) says what it can do.
+
 ## Who is on a test plan
 
 Press **Start** on a plan's first page, or show its step with the shortcut (Alt+A). You're on it then, and the others can't

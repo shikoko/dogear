@@ -77,6 +77,8 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
 | `../cloud/`, `cloud/` | The cloud copy's server: what runs at Cloudflare, and the notes code in it as WebAssembly |
 | `../cloud/src/shared.ts`, `people.ts`, `locks.ts`, `versions.ts`, `asks.ts` | In that server, a project that several people work on: who's in it, who's on which plan, and what changed when |
+| `phones_page.rs`, `src/Phones.tsx`, `src/PhoneCode.tsx` | **Your iPhone** in the settings: the code that lets one in, and the ones that are in |
+| `../src/phone/`, `../cloud/page/`, `../cloud/src/page.ts` | Dogear's page for an iPhone, made of the notebook's parts, and how the server carries it |
 | `phone.rs`, `../cloud/src/phone.ts`, `phone-asks.ts`, `phones.ts`, `passkey.ts` | What an iPhone sees and does in the cloud copy, doing that on the PC too, and there who gets in: the code, the iPhone's key and Face ID |
 | `together.rs`, `people_page.rs`, `person_key.rs`, `src/PeoplePage.tsx`, `src/Members.tsx`, `src/Roster.tsx` | The people in a project, everyone you test with, and keeping the shared projects up to date in the background |
 | `invitation.rs`, `src/Invitation.tsx`, `src/YouAreIn.tsx`, `../cloud/src/join.ts` | An invitation: its page in the browser, the one in Dogear, and joining |
@@ -123,7 +125,7 @@ a menu along the top and over a list that takes the menu's place.
   three dots (`More.tsx`).
 
 **The settings have a sidebar of their own** (`SettingsSidebar.tsx`), with a page each for the apps, making a note, your AI,
-the cloud copy and updates. Bogdan chose that on 2026-12-25 over an overview and over tabs, as everything was on one page.
+the cloud copy, your iPhone, the people and updates. Bogdan chose that on 2026-12-25 over an overview and over tabs, as everything was on one page.
 Beside each page's name is how it is: how many apps there are, the shortcut, a green tick for what's on, and a yellow sign
 if the cloud copy isn't copying. A shortcut that doesn't fit there isn't shown. **Back**, and the gear, go to where you were.
 
@@ -853,6 +855,26 @@ How the app does it (`people_page.rs`, `invitation.rs`, `together.rs`):
 - Leaving, or being removed, puts the project's folder in the Recycle Bin on that PC. If you were removed, the notebook says so.
 - About each PC the others see its version of the app, the branch, the commit and how far behind it is, and nothing else.
 
+**Dogear on an iPhone** is a web page on the Home Screen, from the owner's own server. Bogdan asked for it on 2027-01-02, with one
+condition: nobody gets in but them and the people they invite. It isn't in the App Store, which would cost $99 a year. They
+chose a bar at the bottom, over the PC's menu on Home.
+
+- It shows one project: what needs you, the notes, the test plans, the wiki and the test cases. It answers notes, and makes new
+  ones with a picture. Commands, places and testing stay on the PC. The films and the wiki's pictures aren't in it.
+- It's made of the notebook's own parts (`src/phone/`). `cloud/page/vite.config.ts` puts stand-ins in the place of Tauri, and
+  turns `:hover` into `:active`, as an iPhone goes on showing what was tapped last as if a mouse was over it.
+- A code from the PC lets in one iPhone, once, within 5 minutes. iOS opens what its camera scans in Safari, and the page on the Home
+  Screen is another browser with its own cookies. So Safari only says that the code was scanned, and the page on the Home Screen
+  uses it. If iOS doesn't keep the code in the address, it asks for the letters.
+- Each iPhone has a key of its own, in a cookie that the page can't read. The server only has its fingerprint. Every picture and
+  video is asked for with it, and taking the iPhone out stops all of it at once.
+- Face ID is a passkey (`passkey.ts`). The server asks for it when an iPhone was away for 5 minutes, and sends nothing until then.
+- An invitation alone doesn't let an iPhone in. Whoever joined on their PC adds theirs there, and it sees what they see.
+- What's done on the phone is done on the PC too, the next time it's on (`phone.rs`, `done.rs`). A tap on **Fixed** can be taken
+  back, also after the PC has done it.
+- Nothing is kept on the phone but words that aren't sent yet. Every answer says which page is the newest (`Dogear-Page`), and an
+  older one loads that when you come back to it.
+
 How the app locks a plan (`plan_lock.rs`, `notes/src/who.rs`):
 
 - Start asks the server for the plan, and so does the first answer, a command, ending it, or its step in the small box. The step
@@ -998,6 +1020,9 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
 
 ## Not checked yet
 
+- Dogear on a real iPhone: whether the page on the Home Screen gets the code from the address or asks for the letters, Face ID,
+  playing videos, the room that the keyboard takes, and a picture from its camera. It was tried in Chromium at an iPhone's size,
+  with the real server on the same computer and a stand-in for Face ID.
 - Sharing a project with the real Cloudflare account, on two real PCs, and how much of what's free it takes there. The tests have
   the real server on one computer, with three made-up people and an AI. On GitHub's Windows machine the real app invites
   someone, joins as them with another folder of notes, says **Same here**, starts a plan, takes it over from them, and takes them
@@ -1097,7 +1122,8 @@ The code is for Windows only, but most checks run on Linux with `gcc-mingw-w64-x
   stops with "free(): invalid pointer", start it with few environment variables (`env -i`), and `LANG=C.UTF-8` among them.
 
 The cloud copy can be tested there completely, with Node and `rustup target add wasm32-wasip1`: `npm run cloud:build`, then
-`npx vitest run cloud` for the server, and `cargo test -p dogear-copy` for the copying.
+`npx vitest run cloud` for the server, and `cargo test -p dogear-copy` for the copying. `npx playwright test --config
+cloud/playwright.config.ts` goes through Dogear on an iPhone with that server, from the code to being taken out.
 
 The program that listens isn't in the workspace. `node tools/hear.mjs check x86_64-unknown-linux-gnu` checks it, and with
 `build` it can be tried with `DOGEAR_HEAR_FILE`, from the folder with the model. What's for the microphone is only compiled for

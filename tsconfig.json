@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "src-tauri/setup/ui", "src-tauri/setup/vite.config.ts", "e2e", "cloud/tests", "cloud/vite.config.ts", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "src-tauri/setup/ui", "src-tauri/setup/vite.config.ts", "e2e", "cloud/tests", "cloud/vite.config.ts", "cloud/page/vite.config.ts", "vite.config.ts", "playwright.config.ts"]
 }

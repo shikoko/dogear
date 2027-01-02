@@ -33,6 +33,8 @@ seconds of video, kept as files Claude can read. `docs/plan.md` has the design, 
 - **For a shared project, the owner's cloud copy is the real one,** and every PC follows it. People belong to a project and not
   to the app, and only its owner invites and removes them. A name is always shown as a label in that person's colour
   (`Name.tsx`). The others need no account at Cloudflare.
+- **An iPhone only gets in with a code from the PC,** one at a time. It's a web page from the user's own server. Nothing of the
+  notes is kept on it, and commands and places stay on the PC.
 - **The cloud copy's server can be newer than the Dogear that uses it,** as GitHub puts it there after a merge. So it has to
   go on working with the last betas, and nothing can be taken out of what it tells Dogear (`notes/src/done.rs`).
 - **Built like Tributary** (`shikoko/tributary`): Tauri 2, Rust, React and TypeScript.
@@ -47,8 +49,8 @@ seconds of video, kept as files Claude can read. `docs/plan.md` has the design, 
 - Everything the user reads is in plain, short sentences: the app, commit messages and pull requests.
 - `unsafe` is only allowed in `src-tauri/src/target.rs` and `src-tauri/src/gpu.rs`. App code returns errors instead of panicking.
 - Before pushing, from `src-tauri`: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and
-  `cargo test --workspace`. Then `npm run lint`, `npm test`, `npm run build`, `npm run setup:build` and
-  `npm run test:browser`. If you changed `src-tauri/hear`, which isn't in the workspace, also run
+  `cargo test --workspace`. Then `npm run lint`, `npm test`, `npm run build`, `npm run setup:build`,
+  `npm run phone:build` and `npm run test:browser`. If you changed `src-tauri/hear`, which isn't in the workspace, also run
   `node tools/hear.mjs check <your Rust target>`. The Checks workflow runs them all, and tests the real app on Windows (`npm run test:desktop`).
 - Test recording on a window you opened yourself, not on the user's own windows.
 - The pipelines stay free. Use only GitHub's standard machines (`ubuntu-24.04`, `windows-latest` and `windows-11-arm`), which

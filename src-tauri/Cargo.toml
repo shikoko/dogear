@@ -44,6 +44,8 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 jpeg-encoder = { version = "0.7", features = ["simd"] }
 fast_image_resize = "5"
 base64 = "0.22"
+# Draws the code that an iPhone scans (phones_page.rs).
+qrcodegen = "1.8"
 # Unpack the speech model while it downloads, and check that it's the right one (speech_model.rs).
 flate2 = "1"
 sha2 = "0.11"

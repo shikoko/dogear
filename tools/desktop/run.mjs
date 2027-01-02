@@ -28,6 +28,7 @@ import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
 import { watch } from "./frozen.mjs";
 import { goTo, more, openNote } from "./going.mjs";
+import { iphoneSteps } from "./iphone.mjs";
 import { notedSteps } from "./noted.mjs";
 import { numberSteps } from "./numbers.mjs";
 import { onPcSteps } from "./on-pc.mjs";
@@ -403,7 +404,7 @@ const steps = {
     if (used < 1000 || waiting || problem) throw new Error(JSON.stringify({ used, waiting, problem }));
     await onPc.isReadByItself();
   },
-  ...(cloudflare ? people : {}),
+  ...(cloudflare ? { ...iphoneSteps({ app: () => app, ask, until, named, cloudflare }), ...people } : {}),
   "deletes the copy in the cloud": async () => {
     if (!cloudflare) return "There's none";
     await app.click(".about-cloud button", "Turn off and delete the copy");

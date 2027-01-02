@@ -1,4 +1,5 @@
-// Draws Dogear's icon, and writes it to src-tauri/icons at every size Windows shows it:
+// Draws Dogear's icon, and writes it to src-tauri/icons at every size Windows shows it, and for an iPhone's Home Screen to
+// src/phone:
 //
 //   node tools/icons/draw.mjs
 //
@@ -18,8 +19,7 @@ const LOOKS = 8;
 const rgb = (colour) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
 
 /** How much of a pixel the tile covers, from 0 to 1. */
-function covered(x, y, size) {
-  const round = size * ROUND;
+function covered(x, y, size, round) {
   let inside = 0;
   for (let n = 0; n < LOOKS * LOOKS; n++) {
     const [px, py] = [x + ((n % LOOKS) + 0.5) / LOOKS, y + (Math.floor(n / LOOKS) + 0.5) / LOOKS];
@@ -32,18 +32,18 @@ function covered(x, y, size) {
 
 /** The squares of the icon at `size`, as [x, y, width, colour]. */
 function squares(size) {
-  const [grid, cell] = SIZES[size] ?? [DOTS.grid, (size * DOTS.cell) / DOTS.size];
-  const gap = SIZES[size] ? 0 : (size * DOTS.gap) / DOTS.size;
+  const [grid, cell] = SIZES[size] ?? [DOTS.grid, Math.round((size * DOTS.cell) / DOTS.size)];
+  const gap = SIZES[size] ? 0 : Math.round((size * DOTS.gap) / DOTS.size);
   const start = Math.floor((size - grid.length * cell + gap) / 2);
   return grid.flatMap((row, y) =>
     [...row].flatMap((c, x) => (COLOURS[c] ? [[start + x * cell, start + y * cell, cell - gap, COLOURS[c]]] : [])),
   );
 }
 
-function draw(size) {
+function draw(size, round = size * ROUND) {
   const pixels = Buffer.alloc(size * size * 4);
   for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) pixels.set([...rgb(TILE), Math.round(covered(x, y, size) * 255)], (y * size + x) * 4);
+    for (let x = 0; x < size; x++) pixels.set([...rgb(TILE), Math.round(covered(x, y, size, round) * 255)], (y * size + x) * 4);
   }
   for (const [left, top, width, colour] of squares(size)) {
     for (let y = Math.round(top); y < Math.round(top + width); y++) {
@@ -72,8 +72,10 @@ write("icon.png", png(draw(512)));
 write("128x128@2x.png", png(draw(256)));
 write("128x128.png", png(draw(128)));
 write("32x32.png", png(draw(32)));
-write("icon.ico", ico([32, ...small.filter((size) => size !== 32), 256].map(draw)));
-write("icon.icns", icns(draw));
+write("icon.ico", ico([32, ...small.filter((size) => size !== 32), 256].map((size) => draw(size))));
+write("icon.icns", icns((size) => draw(size)));
+// An iPhone rounds the corners by itself.
+write("../../src/phone/icon.png", png(draw(180, 0)));
 // The ones Dogear picks from itself, for the clock and its windows (src-tauri/src/icon.rs).
 mkdirSync(new URL("small/", out), { recursive: true });
 for (const size of small.filter((size) => size <= 48)) write(`small/${size}.png`, png(draw(size)));

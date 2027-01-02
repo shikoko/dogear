@@ -8,6 +8,7 @@ import type { Box } from "./box";
 import { consent } from "./consent";
 import { type Env, hash, isRight, Refused } from "./env";
 import { type About, joining } from "./join";
+import { page } from "./page";
 import { phone } from "./phone";
 
 export { Box } from "./box";
@@ -91,6 +92,8 @@ const everythingElse = {
     // The codes that an invitation can have, and nothing else.
     const code = /^\/join\/([0-9a-f]{32})$/.exec(pathname)?.[1];
     if (code) return invitation(env, code);
+    const its = /^\/phone(?:\/(a\/.+))?$/.exec(pathname);
+    if (its && request.method === "GET") return page(its[1]) ?? said("There's no such thing here.", 404);
     const [, who, what] = /^\/(dogear|shared|phone)\/(.+)$/.exec(pathname) ?? [];
     if (what) {
       const answer = who === "phone" ? phone(request, env, box(env), what) : (who === "dogear" ? dogear : shared)(request, env, what);

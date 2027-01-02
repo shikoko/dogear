@@ -1,0 +1,305 @@
+/* Dogear on an iPhone. The parts are the app's own: this only gives them a narrow screen, and room for a thumb. */
+.phone {
+  --top: max(10px, env(safe-area-inset-top, 0px));
+  --bottom: env(safe-area-inset-bottom, 0px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--left-over, 100dvh);
+  max-width: 480px;
+  margin: 0 auto;
+  padding-top: var(--top);
+  overflow: hidden;
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.with-keyboard .phone {
+  --bottom: 0px;
+}
+
+/* What scrolls: a place, and everything that's opened. */
+.phone .list-page,
+.phone .home,
+.phone .settings,
+.phone .round-page,
+.phone .open {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 14px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* These don't have the bar with the places under them. */
+.phone .settings,
+.phone .round-page {
+  padding-bottom: calc(20px + var(--bottom));
+}
+
+/* Nothing stays lit after a finger. */
+@media (hover: none) {
+  .phone button:hover:enabled:not([aria-pressed="true"], [aria-current="true"])::after {
+    content: none;
+  }
+}
+
+.phone .page-top {
+  height: auto;
+  min-height: 40px;
+  margin: 6px 0 12px;
+}
+
+.phone .page-top h1 {
+  font-size: 26px;
+}
+
+.phone .page-top .quiet {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  margin-right: -12px;
+  padding: 0 12px;
+}
+
+.phone-bar {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  padding: 7px 8px calc(7px + var(--bottom));
+  background: var(--bg-sunk);
+}
+
+.phone-bar button {
+  --arm: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0;
+  font-weight: 400;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.phone-bar button[aria-pressed="true"] {
+  font-weight: 500;
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.phone-bar b {
+  font-size: 12.5px;
+  font-weight: inherit;
+  text-box: trim-both cap alphabetic;
+}
+
+.with-number {
+  position: relative;
+  display: block;
+}
+
+.with-number em {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  font: 500 13px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+}
+
+.phone-bar button[aria-pressed="true"] em {
+  color: var(--accent);
+}
+
+.phone .home {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
+.phone .top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+}
+
+.phone .gear {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  padding: 0;
+}
+
+.phone .project-switch {
+  flex: none;
+  margin: 0;
+}
+
+.phone .project-switch .pixel {
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+/* The room is for letters like g. */
+.phone .project-switch .pixel b {
+  overflow: hidden;
+  padding: 5px 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The projects, as in the PC's menu. */
+.phone .project-switch .menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.phone .project-switch .menu button[aria-pressed="true"] {
+  font-weight: 500;
+  color: var(--text);
+  background: var(--bg-raised-hover);
+}
+
+.phone .project-switch .menu b {
+  overflow: hidden;
+  font-weight: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone .project-switch .to-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+}
+
+.phone .big-picture {
+  flex: 1;
+  min-height: 250px;
+  padding: 18px 18px 20px;
+  border-radius: 6px;
+}
+
+.phone .big-picture .over h1 {
+  font-size: 25px;
+}
+
+.phone .next-things {
+  display: block;
+  flex: none;
+}
+
+.phone .next-things .card {
+  margin: 0;
+}
+
+.phone .so-it-goes {
+  flex: none;
+  margin: 2px 4px 4px;
+}
+
+.phone .crumb {
+  flex: none;
+  height: auto;
+  padding: 2px 14px 10px;
+  margin: 0;
+}
+
+.phone .crumb h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* A round's name is long, so it has a line of its own. */
+.phone .crumb:has(.far) {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.phone .crumb:has(.far) h1 {
+  flex: 1 0 100%;
+  order: 1;
+  font-size: 23px;
+  white-space: normal;
+}
+
+.phone .crumb small {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.phone .body h1 {
+  font-size: 23px;
+  line-height: 1.22;
+}
+
+/* Keys, and what you'd copy to paste on the PC. */
+.phone kbd,
+.phone code + .quiet {
+  display: none;
+}
+
+/* A label to press is as big as a thumb needs it. */
+.phone button.chip {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 14.5px;
+}
+
+/* That what you see is from before, or that something couldn't be done. */
+.cut-off,
+.phone .problem {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px 8px;
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.cut-off {
+  color: var(--text-secondary);
+  background: var(--bg-raised);
+  border-radius: 6px;
+}
+
+.phone .problem button {
+  flex: none;
+  height: 32px;
+  margin: -6px -6px -6px auto;
+  color: inherit;
+  background: transparent;
+}
+
+.phone p.wrong {
+  margin: 10px 2px 0;
+  color: var(--danger-text);
+}
+
+.phone .this-phone .cards {
+  grid-template-columns: 1fr;
+}
