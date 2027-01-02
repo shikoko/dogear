@@ -10,7 +10,7 @@ vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asse
 const planOf = (...steps: Step[]) => plan({ sections: [{ name: "", about: "", steps }] });
 const BUY = step("Buy a loaf", {
   commands: ["bag clear"],
-  parts: [part("run", "", ["npm run build"]), part("do", "Buy it", ["shop buy bread"]), part("do", "Talk to Ana"), part("there", "", ["go bakery"]), part("check", "1", ["bag count bread"]), part("see", "Ana waves")],
+  parts: [part("run", "", ["npm run build"]), part("do", "Buy it", ["shop buy bread"]), part("there", "", ["go bakery"]), part("do", "Talk to Ana"), part("check", "1", ["bag count bread"]), part("see", "Ana waves")],
 });
 
 it("gives the app its commands and places in order, and none for a terminal", () => {
@@ -18,6 +18,11 @@ it("gives the app its commands and places in order, and none for a terminal", ()
   expect(allOf(lamps)).toEqual(["bag clear", "shop buy bread", "go bakery", "bag count bread"]);
   expect(partedIn(lamps).skipped.map((it) => it.key)).toEqual(["Look up"]);
   expect(byHand(BUY)).toEqual(["npm run build", "Talk to Ana"]);
+});
+
+it("doesn't leave out what a place does", () => {
+  const parts = [part("do", "Go to the harbour"), part("there", "", ["go harbour"]), part("do", "Look around"), part("do", "Make it night", ["day 22:00"]), part("there", "", ["go bakery"]), part("do", "Build it"), part("run", "", ["npm run build"])];
+  expect(byHand(step("Walk", { parts }))).toEqual(["Look around", "Build it", "npm run build"]);
 });
 
 it("does a step for several notes once, and leaves out what depends on an answer", () => {
