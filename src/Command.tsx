@@ -1,9 +1,12 @@
 import { CopyDots, PlayDots, StepDots } from "./dots";
 import { RunDots } from "./RunState";
-import { type Numbers, SAID } from "./useNumbers";
+import { useKeys } from "./useKeys";
+import { type AskingAt, type Numbers, SAID } from "./useNumbers";
+import { Words } from "./Words";
 import "./styles/open-note.css";
 import "./styles/plan.css";
 import "./styles/in-app.css";
+import "./styles/pixel-button.css";
 
 interface Props {
   commands: string[];
@@ -15,6 +18,7 @@ interface Props {
 /** Commands for the app's own console. A click runs one in the app if it can do that, and copies it if it can't. */
 export function Commands({ commands, from, numbers }: Props) {
   if (commands.length === 0) return null;
+  const { asking } = numbers;
   const problems = new Set(commands.map((_, index) => numbers.why(from + index)).filter(Boolean));
   return (
     <>
@@ -23,12 +27,34 @@ export function Commands({ commands, from, numbers }: Props) {
           <Command key={index} text={text} number={from + index} numbers={numbers} />
         ))}
       </div>
+      {asking && asking.key >= from && asking.key < from + commands.length && <AskFirst {...asking} />}
       {[...problems].map((why) => (
         <p className="why-not" role="alert" key={why}>
           {why}
         </p>
       ))}
     </>
+  );
+}
+
+/** Under the command that you pressed. Nothing goes to the app before you say yes. */
+function AskFirst({ words, answer }: AskingAt) {
+  const no = () => answer(false);
+  useKeys({ y: () => answer(true), n: no, escape: no }, true);
+  return (
+    <div className="ask-first" role="alert">
+      <p>
+        <Words text={words} />
+      </p>
+      <div className="actions">
+        <button type="button" className="pixel accent" aria-keyshortcuts="Y" onClick={(event) => event.detail < 2 && answer(true)}>
+          <span className="caps">Yes</span> <kbd aria-hidden="true">Y</kbd>
+        </button>
+        <button type="button" className="pixel" aria-keyshortcuts="N" onClick={no}>
+          <span className="caps">No</span> <kbd aria-hidden="true">N</kbd>
+        </button>
+      </div>
+    </div>
   );
 }
 

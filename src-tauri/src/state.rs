@@ -24,6 +24,7 @@ use crate::speech::Speech;
 use crate::speech_page::Getting;
 use crate::step_box::Ready;
 use crate::store::Store;
+use crate::story::Stories;
 use crate::strip::Strip;
 use crate::target::Target;
 use crate::turns::lock;
@@ -71,6 +72,8 @@ pub struct Dogear {
     pub command: Now,
     /// The test run that's going on, if there is one.
     pub alone: Alone,
+    /// Whether the apps that are running have your story put aside.
+    pub stories: Stories,
     /// How the last one ended, while the line that says it is over your app.
     pub strip: Strip,
     /// What the test plan's shortcut shows.
@@ -118,6 +121,7 @@ impl Dogear {
             updates: Updates::default(),
             command: Now::default(),
             alone: Alone::default(),
+            stories: Stories::default(),
             strip: Strip::default(),
             ready: Mutex::new(Ready::default()),
             shown: Mutex::default(),

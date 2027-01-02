@@ -13,7 +13,7 @@ const api = vi.hoisted(() => ({ startTestRun: vi.fn(), stopTestRun: vi.fn() }));
 vi.mock("./testRunApi", () => api);
 
 const RAIN = step("Rain", { parts: [part("do", "Turn on the numbers", ["fps on"]), part("do", "", ["weather rain"]), part("do", "Look up")] });
-const LANTERN: Running = { project: "Lantern", version: "", takesYouThere: true, runsCommands: ["weather"] };
+const LANTERN: Running = { project: "Lantern", version: "", takesYouThere: true, runsCommands: ["weather", "story"] };
 
 function Page({ at = RAIN, running = [LANTERN], run }: { at?: Step; running?: Running[]; run?: TestRun }) {
   const its = { ...plan({ sections: [{ name: "", about: "", steps: [RAIN, step("Look around")] }] }), ...(run && { run }) };
@@ -38,10 +38,10 @@ it("says what it will do, and starts only this step", async () => {
   await userEvent.keyboard("{Enter}");
   await userEvent.click(screen.getByRole("button", { name: "Ask" }));
   expect(api.startTestRun).not.toHaveBeenCalled();
-  expect(screen.getByRole("status").textContent).toBe("Press Start, and it goes through these lines in Lantern and films them.");
+  expect(screen.getByRole("status").textContent).toBe("Press Start, and it goes through these lines in Lantern and films them. Your story stays as it is: Dogear gives story keep first, and story back at the end.");
   expect(document.body.textContent).toContain("Lantern doesn't run fps on for Dogear.");
   await userEvent.keyboard("{Enter}");
-  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["weather rain"], "Rain");
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["story keep", "weather rain", "story back"], "Rain");
   expect(screen.queryByRole("status")).toBeNull();
 });
 
@@ -84,5 +84,19 @@ it("asks first if the step changes something, and No starts nothing", async () =
   expect(screen.queryByText("This floods the square. Is that fine?")).toBeNull();
   expect(api.startTestRun).not.toHaveBeenCalled();
   await userEvent.keyboard("{Enter}y");
-  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["This floods the square. Is that fine?", "weather rain"], "Rain");
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["story keep", "This floods the square. Is that fine?", "weather rain", "story back"], "Rain");
+});
+
+it("says that your story is coming back, and can't be stopped then", () => {
+  render(<Page run={testRun([], { on: "Rain", of: ["Rain"], part: true, ended: "", back: true })} />);
+  expect(screen.getByRole("status").textContent).toBe("The step is over. Leave Lantern open until your story is back.");
+  expect(screen.getByRole("button", { name: "Stop it" }).hasAttribute("disabled")).toBe(true);
+});
+
+it("asks first if the app can't keep your story safe", async () => {
+  render(<Page running={[{ ...LANTERN, runsCommands: ["weather"] }]} />);
+  await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+  await userEvent.keyboard("{Enter}");
+  expect(screen.getByText(/This version can't keep your story safe/)).toBeTruthy();
+  expect(api.startTestRun).not.toHaveBeenCalled();
 });

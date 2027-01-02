@@ -21,7 +21,7 @@ const all: RanStep[] = [
 ];
 const book = (run?: TestRun) => ({
   label: "notebook" as const,
-  overview: { ...OVERVIEW, running: [{ project: "Lantern", version: "0.5.2", takesYouThere: true, runsCommands: ["go", "bell", "shop", "bag", "lamps"] }] },
+  overview: { ...OVERVIEW, running: [{ project: "Lantern", version: "0.5.2", takesYouThere: true, runsCommands: ["go", "bell", "shop", "bag", "lamps", "story"] }] },
   notes: structuredClone(NOTES),
   plans: [{ ...PLAN, project: "Lantern", begun: false, answers: {}, before: {}, on: bell.key, sections: [{ name: "Bells and bread in the evening", about: "", steps: STEPS }], ...(run && { run }) }],
   cases: [testCase("bell", { title: "Ring the bell" })],
@@ -64,7 +64,7 @@ test("a run starts with everything that was on the page, and can be stopped", as
   await page.keyboard.press("Enter");
   await expect(page.getByText("The run goes on")).toBeVisible();
   const [, args] = (await sent(page)).find(([command]) => command === "start_test_run") ?? [];
-  expect(args).toEqual({ project: "Lantern", name: PLAN.name, step: undefined, seen: ["go tower", "bell ring", "bell count", COMMAND, "bag say bread", "lamps on"] });
+  expect(args).toEqual({ project: "Lantern", name: PLAN.name, step: undefined, seen: ["story keep", "go tower", "bell ring", "bell count", COMMAND, "bag say bread", "lamps on", "story back"] });
   await page.getByRole("button", { name: "Stop it" }).click();
   await expect(page.getByText("You stopped it at step 1")).toBeVisible();
 });
@@ -78,7 +78,7 @@ test("the lights leave a film and what's under it clear", async ({ page }) => {
 for (const [width, height] of [[900, 520], [1240, 800]] as const) {
   test(`only the step you're on runs, in a window ${width} wide`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await openBell(page, ["go", "bell"]);
+    await openBell(page, ["go", "bell", "story"]);
     const heading = page.getByRole("heading", { level: 1, name: "Ring the bell" });
     await more(page, "Run this step without you");
     // You're still where you were, and nothing has started.
@@ -94,7 +94,7 @@ for (const [width, height] of [[900, 520], [1240, 800]] as const) {
     await page.keyboard.press("Enter");
     await expect(page.locator(".alone")).toContainText("Dogear is doing this step");
     const [, args] = (await sent(page)).find(([command]) => command === "start_test_run") ?? [];
-    expect(args).toEqual({ project: "Lantern", name: PLAN.name, step: bell.key, seen: ["go tower", "bell ring", "bell count"] });
+    expect(args).toEqual({ project: "Lantern", name: PLAN.name, step: bell.key, seen: ["story keep", "go tower", "bell ring", "bell count", "story back"] });
     await page.getByRole("button", { name: "Stop it" }).click();
     await expect(page.getByRole("button", { name: /^Done/ })).toBeVisible();
     await expect(heading).toBeVisible();

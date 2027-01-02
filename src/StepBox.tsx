@@ -156,7 +156,10 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
   // Enter never runs anything.
   const command = step && !theirs ? nextToRun(runs, step) : undefined;
   if (command !== undefined) keys.r = () => runIfSeen(() => run(command));
-  useKeys(keys);
+  const { asking } = numbers;
+  const yes = () => asking?.answer(true);
+  const no = () => asking?.answer(false);
+  useKeys(asking ? { y: yes, n: no, escape: no } : keys);
 
   const place = !step ? "Test plan" : step.kind === "stop" ? "Stop" : placeOf(plan, step) || sectionOf(plan, step)?.name || "Test plan";
   const words = step ? titleOf(step) : waits ? "You're done with this one" : "That's the whole plan";
@@ -229,39 +232,56 @@ export function StepBox({ plan, checks, notes = [], made = [], version, shortcut
           </div>
           {step?.kind === "ask" && !theirs && <Reply key={step.key} text={reply} onText={onDraft} onSend={said} />}
           {step?.parts.length === 0 && !theirs && <BoxCommands commands={step.commands} from={1} numbers={numbers} />}
+          {asking && (
+            <div className="part asks" role="alert">
+              <PartDots kind="asks" small />
+              <p>
+                <Words text={asking.words} />
+              </p>
+            </div>
+          )}
         </div>
       </div>
-      <footer className={[way && "full", numbers.taking && "taking"].filter(Boolean).join(" ")}>
-        {alert && <span role="alert">{alert}</span>}
-        {/* The app has them for the picture, and the box gets them back by itself. */}
-        {!numbers.taking && <NoKeys shortcut={shortcut} />}
-        {theirs && <BoxKey name="Enter" words="Go on without it" onClick={keys.enter} />}
-        {step?.kind === "step" && !theirs && (
-          <>
-            {step.asks ? (
-              <>
-                <BoxKey name="Y" words="Yes" onClick={keys.y} />
-                <BoxKey name="N" words="No" onClick={keys.n} />
-              </>
-            ) : (
-              <BoxKey name="Enter" words={here ? tickSays(plan, here, fix, true) : "Done"} onClick={keys.enter} />
-            )}
-            <BoxKey name="W" words={wrongSays(step, fix, true)} title={saysWhy ? "Your notes say why" : undefined} onClick={keys.w} />
-            <BoxKey name="P" words={crowded ? <ImageDots /> : "Picture"} label={crowded ? "Picture" : undefined} title="Take a picture of the app and keep it at this step" busy={numbers.taking} onClick={keys.p} />
-          </>
-        )}
-        {step?.kind === "ask" && <BoxKey name={reply.trim() ? "Enter" : ""} words={reply.trim() ? "Next" : "Skip it"} onClick={said} />}
-        {goesOn && <BoxKey name="Enter" words="Next plan" title={nextPlan.title} onClick={goOn} />}
-        {(!step || step.kind === "stop") && <BoxKey name={goesOn ? "C" : "Enter"} words={goesOn && copied ? "Copy again" : "Copy results"} onClick={results} />}
-        {nextPlan && !goesOn && <BoxKey name="N" words="Next plan" title={nextPlan.title} onClick={goOn} />}
-        {step?.kind === "stop" && <BoxKey name="G" words="Go on" onClick={keys.g} />}
-        {way && <BoxKey name="T" words={says(way)} busy={going || (next !== undefined && numbers.went(next) === "running")} onClick={keys.t} />}
-        <BoxKey name="Esc" words={full ? "" : "Close"} label={full ? "Close" : undefined} onClick={onClose} />
-        <span className="end">
-          <BoxKey name="←" label="Back" onClick={back && keys.arrowleft} />
-          <BoxKey name="→" label="Next step" onClick={step && after !== undefined ? keys.arrowright : undefined} />
-        </span>
-      </footer>
+      {asking ? (
+        <footer>
+          {alert && <span role="alert">{alert}</span>}
+          <NoKeys shortcut={shortcut} />
+          <BoxKey name="Y" words="Yes" onClick={yes} />
+          <BoxKey name="N" words="No" onClick={no} />
+        </footer>
+      ) : (
+        <footer className={[way && "full", numbers.taking && "taking"].filter(Boolean).join(" ")}>
+          {alert && <span role="alert">{alert}</span>}
+          {/* The app has them for the picture, and the box gets them back by itself. */}
+          {!numbers.taking && <NoKeys shortcut={shortcut} />}
+          {theirs && <BoxKey name="Enter" words="Go on without it" onClick={keys.enter} />}
+          {step?.kind === "step" && !theirs && (
+            <>
+              {step.asks ? (
+                <>
+                  <BoxKey name="Y" words="Yes" onClick={keys.y} />
+                  <BoxKey name="N" words="No" onClick={keys.n} />
+                </>
+              ) : (
+                <BoxKey name="Enter" words={here ? tickSays(plan, here, fix, true) : "Done"} onClick={keys.enter} />
+              )}
+              <BoxKey name="W" words={wrongSays(step, fix, true)} title={saysWhy ? "Your notes say why" : undefined} onClick={keys.w} />
+              <BoxKey name="P" words={crowded ? <ImageDots /> : "Picture"} label={crowded ? "Picture" : undefined} title="Take a picture of the app and keep it at this step" busy={numbers.taking} onClick={keys.p} />
+            </>
+          )}
+          {step?.kind === "ask" && <BoxKey name={reply.trim() ? "Enter" : ""} words={reply.trim() ? "Next" : "Skip it"} onClick={said} />}
+          {goesOn && <BoxKey name="Enter" words="Next plan" title={nextPlan.title} onClick={goOn} />}
+          {(!step || step.kind === "stop") && <BoxKey name={goesOn ? "C" : "Enter"} words={goesOn && copied ? "Copy again" : "Copy results"} onClick={results} />}
+          {nextPlan && !goesOn && <BoxKey name="N" words="Next plan" title={nextPlan.title} onClick={goOn} />}
+          {step?.kind === "stop" && <BoxKey name="G" words="Go on" onClick={keys.g} />}
+          {way && <BoxKey name="T" words={says(way)} busy={going || (next !== undefined && numbers.went(next) === "running")} onClick={keys.t} />}
+          <BoxKey name="Esc" words={full ? "" : "Close"} label={full ? "Close" : undefined} onClick={onClose} />
+          <span className="end">
+            <BoxKey name="←" label="Back" onClick={back && keys.arrowleft} />
+            <BoxKey name="→" label="Next step" onClick={step && after !== undefined ? keys.arrowright : undefined} />
+          </span>
+        </footer>
+      )}
     </>
   );
 }

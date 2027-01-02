@@ -30,6 +30,10 @@
   color: var(--text);
 }
 
+.sure-to-run code {
+  font: 500 0.95em var(--mono);
+}
+
 .sure-to-run li small {
   display: block;
   font-size: 14px;

@@ -19,6 +19,7 @@ use crate::plan_there;
 use crate::plan_ways;
 use crate::run_line;
 use crate::store::{Store, folder_name};
+use crate::test_run_steps::is_for_the_story;
 use crate::wiki_links::wrong_name;
 
 /// What's wrong in a plan, in plain words, and in which line, from 1.
@@ -299,6 +300,11 @@ fn in_words(words: &str) -> Vec<String> {
     if !marks.is_multiple_of(2) {
         found.push("A backtick is missing, so the command can't be copied.".into());
     }
+    if words.split('`').skip(1).step_by(2).any(is_for_the_story) {
+        found.push(
+            "Dogear gives `story keep` and `story back` by itself, before and after a test run. Leave them out.".into(),
+        );
+    }
     if length > LONGEST {
         found.push(format!(
             "This step is {length} letters long, and {LONGEST} is the most that fits over the app. Split it."
@@ -403,6 +409,15 @@ mod tests {
         let found: Vec<_> = mistakes(&text).into_iter().map(|it| (it.line, it.words)).collect();
         assert_eq!(found.iter().map(|(line, _)| *line).collect::<Vec<_>>(), [3, 10], "{found:#?}");
         assert_eq!(found[0].1, "This step has 41 commands, and 40 is the most. Split it.");
+    }
+
+    #[test]
+    fn the_storys_own_commands_are_left_out() {
+        let found = mistakes(
+            "- Keep it: `story keep`\n- Buy bread\n  Do: `bag`, `Story back`\n  Write down: `story is kept`\n  See: The story",
+        );
+        assert_eq!(found.iter().map(|it| it.line).collect::<Vec<_>>(), [1, 3], "{found:#?}");
+        assert!(found[0].words.starts_with("Dogear gives `story keep` and `story back` by itself"));
     }
 
     #[test]

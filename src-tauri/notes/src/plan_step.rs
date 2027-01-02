@@ -2,6 +2,7 @@
 
 use crate::plan::{Kind, Step, plain};
 use crate::plan_parts::{Part, What, found_in, is_path, menus, shown_in};
+use crate::plan_sure::ask_first;
 use crate::plan_there;
 use crate::plan_ways::only_if;
 use crate::wiki_links::page_said;
@@ -73,6 +74,7 @@ pub(crate) fn understood(mut step: Step, asks: bool) -> Vec<Step> {
 
 fn with_places(mut step: Step) -> Step {
     plan_there::find(&mut step);
+    ask_first(&mut step);
     step
 }
 

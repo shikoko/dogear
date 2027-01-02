@@ -16,7 +16,8 @@ const CUT = { closed: "The app closed here", hung: "The app stopped answering he
 /** A step during the run, and after it: its film, and what didn't go right. */
 export function RanTile({ step, run, onOpen }: Props) {
   const ran = ranAt(run, step);
-  const over = !isGoing(run);
+  // While your story comes back there's nothing more to film.
+  const over = !isGoing(run) || !!run.back;
   const isOn = !over && step.key === run.on;
   const cut = step.key === run.on ? run.cut : undefined;
   const wrong = ran ? wrongIn(ran) : [];

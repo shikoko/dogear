@@ -102,3 +102,29 @@ it("runs the commands of a step without lines, but never a commit's message", as
   open([lantern], step("Commit it", { parts: [part("message", "", ["Sit on the nearest bench"])] }));
   expect(button("Copy Sit on the nearest bench")).toBeTruthy();
 });
+
+it("asks before it starts something over, and then tells the app that you said yes", async () => {
+  const mill = { ...lantern, runsCommands: ["mill", "sit"] };
+  const { user } = open([mill], step("Start over", { sure: "This starts the mill's quest over. Is that fine?", parts: [part("do", "", ["mill reset"]), part("do", "", ["sit near"])] }));
+  await user.click(button("Run mill reset in the app"));
+  expect(screen.getByRole("alert").textContent).toContain("This starts the mill's quest over. Is that fine?");
+  await user.keyboard("n");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(api.runInApp).not.toHaveBeenCalled();
+  await user.click(button("Run mill reset in the app"));
+  await user.keyboard("y");
+  expect(await screen.findByRole("button", { name: "mill reset worked" })).toBeTruthy();
+  await user.click(button("Run sit near in the app"));
+  expect(api.runInApp.mock.calls).toEqual([["Lantern", "mill reset", true], ["Lantern", "sit near"]]);
+  // It asks each time.
+  await user.click(button("mill reset worked"));
+  expect(screen.getByRole("button", { name: "Yes" })).toBeTruthy();
+  expect(api.runInApp).toHaveBeenCalledTimes(2);
+});
+
+it("only copies what starts something over if the app doesn't run it", async () => {
+  const { user } = open([lantern], step("Start over", { commands: ["mill reset"] }));
+  await user.click(button("Copy mill reset"));
+  expect(writeText).toHaveBeenCalledWith("mill reset");
+  expect(screen.queryByRole("alert")).toBeNull();
+});

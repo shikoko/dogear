@@ -6,7 +6,7 @@ use crate::state::Dogear;
 use crate::{
     case_page, cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, needs, note_box,
     notes, pc_watch, people_page, phones_page, place, plan_lock, plan_page, run_alone, run_page, settings, shortcut,
-    speech_page, step_box, step_pictures, there, told, tray, updates, wiki_box, wiki_page, windows,
+    speech_page, step_box, step_pictures, story, there, told, tray, updates, wiki_box, wiki_page, windows,
 };
 
 pub fn run() {
@@ -149,6 +149,8 @@ pub fn run() {
             run_alone::start_test_run,
             run_alone::stop_test_run,
             run_alone::printed_in_run,
+            story::bring_story_back,
+            story::leave_story,
             speech_page::speaking,
             speech_page::turn_on_speaking,
             speech_page::turn_off_speaking,
@@ -177,6 +179,7 @@ pub fn run() {
             notes::watch(app.handle().clone());
             updates::start(app.handle().clone());
             pc_watch::start(app.handle().clone());
+            story::watch(app.handle().clone());
             cloud::start(app.handle().clone());
             place::open(app.handle());
             invitation::from(app.handle(), &std::env::args().collect::<Vec<_>>());

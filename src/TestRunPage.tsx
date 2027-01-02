@@ -3,9 +3,10 @@ import type { Running } from "./api";
 import { BeforeRun } from "./BeforeRun";
 import { Crumb } from "./Crumb";
 import { FilmDots, PlanDots, PlayDots, RunningDots, StepDots, StopDots } from "./dots";
-import { allOf, commandsAt, doesIn, isGoing, isOpen, ofRun, onceIn, partedIn, questionsOf, wrongIn } from "./lib/testRun";
+import { allOf, askedFirst, commandsAt, doesIn, isGoing, isOpen, ofRun, onceIn, partedIn, wrongIn } from "./lib/testRun";
 import { isTaken, stateOf, stepsToSee, titleOf } from "./lib/plans";
 import { startOf } from "./lib/shared";
+import { roundTheStory } from "./lib/story";
 import type { Plan, Step } from "./planApi";
 import { RanTile } from "./RanTile";
 import { SureButtons, SureToRun } from "./SureToRun";
@@ -48,9 +49,9 @@ export function TestRunPage({ plan, running, change, onStep }: Props) {
   /** You came from a step, so that's what the way back is called. */
   const at = plan.begun && way?.is === "plan" ? steps.findIndex((step) => step.key === plan.on || step.was.includes(plan.on)) + 1 : 0;
   const start = async () => {
-    if (await change(startTestRun(plan, allOf(runs, does)))) setAgain(false);
+    if (await change(startTestRun(plan, roundTheStory(plan.project, running, allOf(runs, does))))) setAgain(false);
   };
-  const { press, asking } = useSure(canStart ? questionsOf(runs, does) : [], () => void start());
+  const { press, asking, isStarting } = useSure(canStart ? askedFirst(plan.project, running, runs, does) : [], start);
   /** The first one that you haven't said anything about. */
   function goThrough() {
     const first = steps.find((step) => stateOf(plan, step) === "open") ?? steps[0];
@@ -60,14 +61,14 @@ export function TestRunPage({ plan, running, change, onStep }: Props) {
   const back = again && !run ? { to: "The films", onBack: () => setAgain(false) } : at > 0 && way ? { ...way, to: `Step ${at}` } : undefined;
   return (
     <>
-      <Crumb back={back} title={<h1>{!run ? "Run the whole plan without you" : isOn ? "The run goes on" : "The run is over"}</h1>}>
+      <Crumb back={back} title={<h1>{!run ? "Run the whole plan without you" : !isOn ? "The run is over" : run.back ? "Your story is coming back" : "The run goes on"}</h1>}>
         {asking && <SureButtons asking={asking} />}
         {offers && !asking && (
-          <button type="button" className={whole.length > 0 ? "pixel accent" : "pixel"} aria-keyshortcuts="Enter" disabled={!canStart} onClick={press}>
+          <button type="button" className={whole.length > 0 ? "pixel accent" : "pixel"} aria-keyshortcuts="Enter" disabled={!canStart || isStarting} onClick={press}>
             <PlayDots /> <span className="caps">Start the run</span> <kbd aria-hidden="true">Enter</kbd>
           </button>
         )}
-        {isOn && (
+        {isOn && !run?.back && (
           <button type="button" className="pixel" onClick={() => void change(stopTestRun())}>
             <StopDots /> <span className="caps">Stop it</span>
           </button>
@@ -107,7 +108,7 @@ function Films({ plan, run, app, onStep }: { plan: Plan; run: TestRun; app: stri
     <>
       {isOn ? (
         <p className="about-run">
-          It&apos;s at step {Math.max(at, 1)} of {does.length}. Leave {app} in front, and don&apos;t touch it.
+          {run.back ? `The steps are over. Leave ${app} open until your story is there.` : `It's at step ${Math.max(at, 1)} of ${does.length}. Leave ${app} in front, and don't touch it.`}
         </p>
       ) : (
         <After run={run} app={app} at={at} left={yours.length} />
@@ -117,7 +118,7 @@ function Films({ plan, run, app, onStep }: { plan: Plan; run: TestRun; app: stri
           {(section.name || sections.length > 1) && (
             <h2>
               {section.name || "First"}
-              {isOn && steps.some((step) => step.key === run.on) && <RunningDots small />}
+              {isOn && !run.back && steps.some((step) => step.key === run.on) && <RunningDots small />}
             </h2>
           )}
           <div className="ran">

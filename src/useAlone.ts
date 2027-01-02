@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Running } from "./api";
-import { allOf, type Does, doesIn, isGoing, isOpen, partedAt, questionsOf } from "./lib/testRun";
+import { keepsStory, roundTheStory } from "./lib/story";
+import { allOf, askedFirst, type Does, doesIn, isGoing, isOpen, partedAt } from "./lib/testRun";
 import type { Plan, Step } from "./planApi";
 import { startTestRun, stopTestRun } from "./testRunApi";
 import { type Asking, useSure } from "./useSure";
@@ -11,11 +12,17 @@ export interface Alone {
   isOn: boolean;
   /** The app is there to do it in. */
   isOpen: boolean;
+  /** The app puts your story aside for it. */
+  keeps: boolean;
+  /** It's done, and your story is coming back. */
+  isBack: boolean;
   does: Does;
   /** The commands that the app doesn't run. */
   left: string[];
   /** What the step changes, and you haven't said yes to it yet. */
   asking: Asking | undefined;
+  /** You pressed Start, and the app is getting ready for it. */
+  isStarting: boolean;
   start: () => void;
   stop: () => void;
   onNotNow: () => void;
@@ -27,15 +34,21 @@ export function useAlone(plan: Plan, step: Step | undefined, running: Running[],
   const [asked, setAsked] = useState("");
   const does = doesIn(plan.project, running);
   const shows = !!step && asked === step.key;
-  const sure = useSure(shows ? questionsOf([step], does) : [], () => step && void change(startTestRun(plan, allOf([step], does), step.key)).then((started) => started && setAsked("")));
+  async function startIt() {
+    if (step && (await change(startTestRun(plan, roundTheStory(plan.project, running, allOf([step], does)), step.key)))) setAsked("");
+  }
+  const sure = useSure(shows ? askedFirst(plan.project, running, [step], does) : [], startIt);
   if (!step) return { alone: undefined, ask: undefined };
   const isOn = isGoing(plan.run) && plan.run?.on === step.key;
   const alone: Alone = {
     isOn,
     isOpen: isOpen(plan.project, running),
+    keeps: keepsStory(plan.project, running),
+    isBack: !!plan.run?.back,
     does,
     left: partedAt(step, does).left,
     asking: sure.asking,
+    isStarting: sure.isStarting,
     start: sure.press,
     stop: () => void change(stopTestRun()),
     onNotNow: () => setAsked(""),

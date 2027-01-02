@@ -132,6 +132,9 @@ pub struct TestRun {
     /// You only chose those, so what the other steps have is from an earlier run.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub part: bool,
+    /// Its steps are over, and the app is bringing your story back.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub back: bool,
     pub steps: Vec<RanStep>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cut: Option<Cut>,
@@ -307,9 +310,14 @@ impl Store {
         })
     }
 
+    /// There's nothing left to do but bring the story back.
+    pub fn run_brings_back(&self, project: &str, name: &str) -> Result<()> {
+        self.change_test_run(project, name, |run| run.back = true)
+    }
+
     /// `cut` if it didn't get to its last step.
     pub fn end_test_run(&self, project: &str, name: &str, cut: Option<Cut>, now: DateTime<Local>) -> Result<()> {
-        self.change_test_run(project, name, |run| (run.ended, run.cut) = (now.to_rfc3339(), cut))
+        self.change_test_run(project, name, |run| (run.ended, run.cut, run.back) = (now.to_rfc3339(), cut, false))
     }
 
     /// Dogear was closed while one was going on, and has just started again. Someone else's can still go on.

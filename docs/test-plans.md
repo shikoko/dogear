@@ -222,7 +222,10 @@ It can rain in Lantern Town now. Look at the lamps and the puddles, and at the o
     gets [`"sure": true`](telling-dogear.md#running-a-command) with each command of those steps, so it doesn't ask again.
   - Write the same words in each step that undoes the same thing. They then see the question once, with the names of those steps.
   - It's a question that Yes or No answers, in at most 200 letters. A step can have one.
-  - When they do the step themselves, Dogear doesn't ask, and the app does what it always does.
+  - **A command with the word `reset` in it is always asked about,** like `mill reset`, also without a `Sure:`. When they do the
+    step themselves, Dogear asks at that command, each time. At the others it doesn't, and the app does what it always does.
+- **Never write `story keep` or `story back`.** Dogear gives them by itself, before and after a run without them, so that [their
+  story stays as it is](telling-dogear.md#your-story-during-a-test-run). It refuses a plan that has them.
 - These lines and `Check:` go between the other lines of a step, in the order things happen.
 - **`There:` takes them to a place,** with the command that you'd type in the app for it. They get the button **Go there**
   instead, and never see the command. Write one place on each line, right under the step or under the `Do:` that it's for:

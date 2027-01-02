@@ -61,13 +61,22 @@ export interface Numbers {
   toTake: number;
   takeNext: () => void;
   taking: boolean;
+  /** What one of them does first needs your yes. */
+  asking: AskingAt | undefined;
+}
+
+/** The command with this number would start something over. */
+export interface AskingAt {
+  key: number;
+  words: string;
+  answer: (yes: boolean) => void;
 }
 
 /** Runs it as often as its line says, and stops at the first time that the app refuses. */
-async function runTimes(project: string, text: string, times = 1) {
+async function runTimes(project: string, text: string, times = 1, sure = "") {
   for (let did = 0; did < times; did++) {
     try {
-      await runInApp(project, text);
+      await (sure ? runInApp(project, text, true) : runInApp(project, text));
     } catch (reason) {
       throw did > 0 && reason instanceof Refused ? new Refused(`It worked ${did === 1 ? "once" : `${did} times`}, and then: ${String(reason)}`) : reason;
     }
@@ -82,6 +91,8 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
   const [copied, setCopied] = useState(0);
   /** What a picture is being taken for. */
   const [taking, setTaking] = useState<number | null>(null);
+  /** The one that waits for your yes, and its command: the step can have changed since. */
+  const [asked, setAsked] = useState<Pick<Numbered, "text"> & { key: number }>();
   /** They run one after another, however quickly you press. */
   const before = useRef<Promise<void>>(Promise.resolve());
   /** The app wouldn't do one of them, and you can paste it. */
@@ -90,10 +101,10 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
 
   const say = (key: number, went: Went | undefined, why = "", compared?: Compared) => setRan((now) => ({ ...now, [key]: { went, why, compared } }));
 
-  async function run(key: number, { text, way, check, times }: Numbered, then?: () => void) {
+  async function run(key: number, { text, way, check, times, sure }: Numbered, then?: () => void) {
     try {
       const compared = check && (await checkInApp(project, text, check.should, check.at));
-      if (!check) await (way ? goThere(way, !!onProblem && !then) : runTimes(project, text, times));
+      if (!check) await (way ? goThere(way, !!onProblem && !then) : runTimes(project, text, times, sure));
       if (way) been.add(key, places);
       been.did(key);
       say(key, way ? undefined : "worked", "", compared);
@@ -172,8 +183,23 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
       void copy(key, command, then);
       return;
     }
+    if (command.sure) setAsked({ key, text: command.text });
+    else start(key, command, then);
+  }
+
+  function start(key: number, command: Numbered, then?: () => void) {
     say(key, "running");
     inTurn(() => run(key, command, then));
+  }
+
+  const waits = asked && all[asked.key - 1];
+  function asking(): AskingAt | undefined {
+    if (!asked || !waits?.sure || waits.text !== asked.text) return undefined;
+    const answer = (yes: boolean) => {
+      setAsked(undefined);
+      if (yes) start(asked.key, waits);
+    };
+    return { key: asked.key, words: waits.sure, answer };
   }
 
   const isPicture = (key: number) => all[key - 1]?.picture ?? false;
@@ -216,5 +242,6 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
     toTake: toTake(all, been.last(), camera.shots),
     takeNext: () => take(),
     taking: taking !== null,
+    asking: asking(),
   };
 }

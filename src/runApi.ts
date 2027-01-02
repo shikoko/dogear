@@ -54,8 +54,9 @@ export interface Told {
   seconds: number;
   /** What opens its step, or stops the test run. */
   shortcut: string;
-  /** The step that a test run is at, from 1. It says this as long as the run goes on, and is at 0 once that's over. */
-  step?: { at: number; of: number; title: string };
+  /** The step that a test run is at, from 1. It says this as long as the run goes on, and is at 0 once that's over. While
+   *  the app brings your story back, it's `back`. */
+  step?: { at: number; of: number; title: string; back?: boolean };
 }
 
 type Which = Pick<Plan, "project" | "name">;

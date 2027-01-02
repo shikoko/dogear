@@ -21,6 +21,7 @@ use crate::run_speed::Speeds;
 use crate::run_step::{InTheApp, do_all};
 use crate::running::{self, Running};
 use crate::state::{Dogear, Recording};
+use crate::story_kept::Its;
 use crate::target::{self, Target};
 use crate::test_run::{Cut, RanStep};
 use crate::test_run_steps::Task;
@@ -50,6 +51,8 @@ pub struct InApp {
     pub live: PathBuf,
     pub pid: u32,
     pub window: Target,
+    /// Your story is aside, and comes back at the end.
+    pub keeps: bool,
     /// Where the films go.
     pub folder: PathBuf,
     pub at: AtStep,
@@ -80,11 +83,14 @@ impl InApp {
         let saving = dogear.saving.start();
         target::bring_up(self.window.hwnd);
         let cut = self.each(&dogear, steps).err();
+        let usual = Duration::from_secs(dogear.settings().seconds);
+        dogear.recorder.keep_for(usual + AFTER);
+        if self.keeps {
+            self.brings_back(&dogear, cut);
+        }
         let Going { project, name, .. } = &*self.going;
         // If the plan is gone, nobody asks how it went.
         let _ = dogear.store.end_test_run(project, name, cut, Local::now());
-        let usual = Duration::from_secs(dogear.settings().seconds);
-        dogear.recorder.keep_for(usual + AFTER);
         drop(saving);
         dogear.alone.is_over();
         let _ = changed(&app);
@@ -96,6 +102,22 @@ impl InApp {
         } else {
             strip::run_is_over(&app, steps.len());
         }
+    }
+
+    /// Your story comes back, however the run went. Until the app is open again there's nothing else to do in it.
+    fn brings_back(&self, dogear: &Dogear, cut: Option<Cut>) {
+        let Going { project, name, leaves, .. } = &*self.going;
+        if cut == Some(Cut::Closed) {
+            // There's nobody to ask. Once it's open again, you're offered it.
+            dogear.stories.look_again(self.pid);
+            return;
+        }
+        let _ = dogear.store.run_brings_back(project, name);
+        let _ = changed(&self.app);
+        strip::story_comes_back(&self.app);
+        let its = Its { live: &self.live, pid: self.pid, name: &self.name };
+        let came = its.back(&dogear.settings(), || !leaves.load(Ordering::Acquire));
+        dogear.stories.came_back(self.pid, project, came);
     }
 
     fn each(&mut self, dogear: &Dogear, steps: &[Todo]) -> std::result::Result<(), Cut> {

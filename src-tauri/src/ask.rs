@@ -20,8 +20,8 @@ use crate::store::write_whole;
 use crate::turns::lock;
 use crate::{target, told};
 
-/// An app writes its live file twice a second. This leaves time for a slow moment.
-const ANSWERS_IN: Duration = Duration::from_secs(5);
+/// An app writes its live file twice a second. This leaves time for one that's still busy with the command before it.
+const ANSWERS_IN: Duration = Duration::from_secs(10);
 const LOOK_EVERY: Duration = Duration::from_millis(100);
 /// The most of the app's own words that are shown.
 const LONGEST: usize = 200;

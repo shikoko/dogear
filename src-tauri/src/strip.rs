@@ -20,12 +20,14 @@ const SAYS: &str = "strip";
 const SHOWN_FOR: Duration = Duration::from_secs(7);
 
 /// The step that a test run is at.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 struct Step {
-    /// Its number in the run, from 1. 0 once the run is over.
+    /// Its number in the run, from 1. 0 once its steps are over.
     at: usize,
     of: usize,
     title: String,
+    /// The app is bringing your story back.
+    back: bool,
 }
 
 /// How a command ended, and at which step. Or where a test run is.
@@ -103,10 +105,19 @@ fn say_for_a_while(app: &AppHandle, dogear: &Dogear, told: Told, front: Option<t
     }
 }
 
-/// A test run is at this step. The line stays where it came up first.
+/// A test run is at this step.
 pub fn run_is_at(app: &AppHandle, (at, of): (usize, usize), title: &str) {
+    run_says(app, Step { at, of, title: title.to_string(), back: false });
+}
+
+pub fn story_comes_back(app: &AppHandle) {
+    run_says(app, Step { back: true, ..Step::default() });
+}
+
+/// The line stays where it came up first.
+fn run_says(app: &AppHandle, step: Step) {
     let dogear = app.state::<Dogear>();
-    let run = Some(Step { at, of, title: title.to_string() });
+    let run = Some(step);
     let told = Told { state: State::Running, shortcut: dogear.settings().plan_shortcut, run, ..Told::default() };
     let was = lock(&dogear.strip.0).replace(told);
     if was.is_some_and(|was| was.run.is_some()) && app.get_webview_window(LABEL).is_some() {
@@ -120,7 +131,7 @@ pub fn run_is_at(app: &AppHandle, (at, of): (usize, usize), title: &str) {
 /// It ended while you were in another app.
 pub fn run_is_over(app: &AppHandle, of: usize) {
     let dogear = app.state::<Dogear>();
-    let run = Some(Step { at: 0, of, title: String::new() });
+    let run = Some(Step { of, ..Step::default() });
     say_for_a_while(app, &dogear, Told { run, ..Told::default() }, target::front());
 }
 

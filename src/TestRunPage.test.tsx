@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Running } from "./api";
@@ -23,7 +23,7 @@ const STEPS = [
 const planOf = (steps: Step[]) => plan({ sections: [{ name: "", about: "", steps }] });
 const [onBack, onStep] = [vi.fn(), vi.fn()];
 const change = (asked: Promise<void>) => asked.then(() => true);
-const LANTERN: Running = { project: "Lantern", version: "", takesYouThere: true, runsCommands: ["go", "shop", "coins", "lamps"] };
+const LANTERN: Running = { project: "Lantern", version: "", takesYouThere: true, runsCommands: ["go", "shop", "coins", "lamps", "story"] };
 const show = (run?: TestRun, rest: Partial<Plan> = {}, running = [LANTERN]) => render(<TestRunPage plan={{ ...planOf(STEPS), ...(run && { run }), ...rest }} running={running} change={change} onStep={onStep} />);
 const panel = (name: string) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
 const row = (text: string) => screen.getByText(text).closest("li, button") as HTMLElement;
@@ -43,9 +43,10 @@ it("shows everything it will do before it starts, and never the command of a pla
   expect(within(row("Stand at the bakery")).getByText("Goes there")).toBeTruthy();
   expect(within(row("Stand at the bakery")).getByText("Yours: Wave")).toBeTruthy();
   expect(screen.queryByText("go bakery")).toBeNull();
+  expect(row("Your story stays as it is.").textContent).toContain("story keep before the first step, and story back after the last");
   expect(row("Buy a loaf").textContent).toContain("coinsshould say 16");
   await userEvent.keyboard("{Enter}");
-  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: planOf(STEPS).name }), ["go bakery", "shop buy bread", "coins", "lamps on"]);
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: planOf(STEPS).name }), ["story keep", "go bakery", "shop buy bread", "coins", "lamps on", "story back"]);
 });
 
 it("says what the app doesn't run, and leaves it out", async () => {
@@ -54,7 +55,7 @@ it("says what the app doesn't run, and leaves it out", async () => {
   expect(panel("Only you can do it 1").textContent).toContain("Only the numbersLantern doesn't run fps on for Dogear.");
   expect(screen.getByText(/Every step needs your hands too/)).toBeTruthy();
   await userEvent.keyboard("{Enter}");
-  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["lamps on"]);
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["story keep", "lamps on", "story back"]);
 });
 
 it("waits for the app to be open", async () => {
@@ -173,7 +174,39 @@ it("asks once for everything that the steps change, and only starts after a yes"
   expect(api.startTestRun).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: /Start the run/ }));
   await userEvent.click(screen.getByRole("button", { name: /Yes, start it/ }));
-  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), [sure, "shop reset", sure, "shop buy bread (3 times)", "This empties your bag. Is that fine?", "lamps on"]);
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), ["story keep", sure, "shop reset", sure, "shop buy bread (3 times)", "This empties your bag. Is that fine?", "lamps on", "story back"]);
+});
+
+it("asks first if the app can't keep your story safe", async () => {
+  const old = { ...LANTERN, runsCommands: ["lamps"] };
+  show(undefined, planOf([STEPS[3] as Step]), [old]);
+  expect(screen.getByText("This version can't keep your story safe.")).toBeTruthy();
+  await userEvent.keyboard("{Enter}");
+  const sure = "This version can't keep your story safe, so what the run changes stays changed. Start it anyway?";
+  expect(within(panel("Before it starts")).getByRole("listitem").textContent).toBe(sure);
+  expect(api.startTestRun).not.toHaveBeenCalled();
+  await userEvent.keyboard("y");
+  expect(api.startTestRun).toHaveBeenCalledExactlyOnceWith(expect.anything(), [sure, "lamps on"]);
+});
+
+it("can only be started once, while the app puts your story aside", async () => {
+  let keeps = () => {};
+  api.startTestRun.mockReturnValueOnce(new Promise<void>((done) => (keeps = done)));
+  show();
+  await userEvent.keyboard("{Enter}{Enter}");
+  expect(api.startTestRun).toHaveBeenCalledOnce();
+  expect(screen.getByRole("button", { name: /Start the run/ }).hasAttribute("disabled")).toBe(true);
+  await act(async () => keeps());
+  expect(screen.getByRole("button", { name: /Start the run/ }).hasAttribute("disabled")).toBe(false);
+});
+
+it("says that your story is coming back once the steps are done", () => {
+  show(testRun([ran("Stand at the bakery")], { ended: "", on: "Light the lamps", back: true }));
+  expect(screen.getByRole("heading", { level: 1, name: "Your story is coming back" })).toBeTruthy();
+  expect(screen.getByText("The steps are over. Leave Lantern open until your story is there.")).toBeTruthy();
+  // It was stopped before that one.
+  expect(within(row("Light the lamps")).getByText("It didn't get here")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Stop it" })).toBeNull();
 });
 
 it("says what was written down, and how fast it ran", () => {

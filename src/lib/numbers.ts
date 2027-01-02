@@ -3,6 +3,7 @@ import type { Checked, Part, Plan, Step } from "../planApi";
 import type { RanCommand } from "../testRunApi";
 import { runsIn } from "./inApp";
 import { numberedIn } from "./plans";
+import { sureOf } from "./startsOver";
 import { type Way, wayTo } from "./there";
 
 /** A command, a place or a picture to take, with a number of its own. */
@@ -16,6 +17,8 @@ export interface Numbered {
   picture?: boolean;
   /** What it should say, and what it said the last time. */
   check?: Check;
+  /** What you say yes to before the app gets it. */
+  sure?: string;
   /** One press does it this many times. */
   times?: number;
   /** What came of it in a test run. */
@@ -45,9 +48,13 @@ export function numbersOf(project: string, step: Step, checks: Listed | null | u
     const kept = plan?.checked?.[step.key]?.filter((it) => it.command === text && it.should === should).at(-1);
     return { ...run(text), check: { should, ...(plan && { at: { plan: plan.name, step: step.key } }), kept } };
   };
+  const give = (text: string) => {
+    const sure = sureOf(step, text);
+    return { ...run(text), ...(sure && { sure }) };
+  };
   // By hand, each press asks once whether it's so by now.
   const wait = (text: string) => ({ ...run(text), check: { should: "yes" } });
-  const repeat = (text: string, { times = 1 }: Part) => ({ ...run(text), times });
-  const kinds: Partial<Record<Part["what"], (text: string, part: Part) => Numbered>> = { do: run, there: go, picture: take, check: compare, write: compare, until: wait, repeat };
-  return [...step.commands.map(run), ...step.parts.flatMap((part) => numberedIn(part).map((text) => (kinds[part.what] ?? copy)(text, part)))];
+  const repeat = (text: string, { times = 1 }: Part) => ({ ...give(text), times });
+  const kinds: Partial<Record<Part["what"], (text: string, part: Part) => Numbered>> = { do: give, there: go, picture: take, check: compare, write: compare, until: wait, repeat };
+  return [...step.commands.map(give), ...step.parts.flatMap((part) => numberedIn(part).map((text) => (kinds[part.what] ?? copy)(text, part)))];
 }

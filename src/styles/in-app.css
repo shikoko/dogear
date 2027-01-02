@@ -47,3 +47,25 @@
   line-height: 20px;
   color: var(--danger-text);
 }
+
+/* What a command asks first, with its answers under it. */
+.ask-first {
+  margin-top: 12px;
+}
+
+.ask-first p,
+.body .step-parts li .ask-first p {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 23px;
+  color: var(--text);
+}
+
+.ask-first .actions {
+  display: flex;
+  gap: 10px;
+}
+
+.ask-first code {
+  font: 500 0.95em var(--mono);
+}
