@@ -6,6 +6,7 @@ import { ForOther } from "./ForOther";
 import { numbersOf } from "./lib/numbers";
 import { answerable, isAt, isTaken, placeOf, sectionOf, titleOf, whyWrong } from "./lib/plans";
 import { forEachNote } from "./lib/shared";
+import { ranAt, withRun } from "./lib/testRun";
 import { toRun } from "./lib/runs";
 import { runningFor } from "./lib/version";
 import { afterOf, shotsAt } from "./lib/shots";
@@ -16,6 +17,7 @@ import { type Plan, type Step, takePicture } from "./planApi";
 import type { Runs } from "./runApi";
 import { RunsIn } from "./RunsIn";
 import { SaidBy } from "./SaidBy";
+import { StepFilm } from "./StepFilm";
 import { StepParts } from "./StepParts";
 import { useBeen } from "./useBeen";
 import { useKeys } from "./useKeys";
@@ -46,6 +48,8 @@ interface Props {
   keys: boolean;
   onNote: (note: Listed) => void;
   onStep: (key: string) => void;
+  /** To all that the test run filmed. */
+  onRunPage?: (() => void) | undefined;
 }
 
 /** What a step says, and everything there is to know about it. */
@@ -59,7 +63,8 @@ export function StepWords(props: Props) {
   const cards = made.filter((it) => each.some((one) => isAt(one, it)) && !each.some((one) => one.note === it.id) && !shown.includes(it));
   const theirs = isForOther(plan, step);
   const yours = !theirs && !isTaken(plan);
-  const numbered = numbersOf(plan.project, step, checks, running, plan);
+  const ran = ranAt(plan.run, step);
+  const numbered = withRun(numbersOf(plan.project, step, checks, running, plan), ran);
   const camera = {
     shots: shotsAt(step, numbered, plan.pictures[step.key] ?? []),
     take: (key: number) => props.change(takePicture(plan, step.key, afterOf(step, numbered, key))),
@@ -101,6 +106,7 @@ export function StepWords(props: Props) {
           <p>{step.again}</p>
         </section>
       )}
+      {plan.run && ran && <StepFilm key={step.key} plan={plan} run={plan.run} ran={ran} change={props.change} onAll={() => props.onRunPage?.()} />}
       <StepParts {...props} runs={runs} here={here} numbers={numbers} yours={yours} />
       {last && (
         <section>

@@ -35,6 +35,7 @@ import { peopleSteps } from "./people.mjs";
 import { pictureSteps } from "./pictures.mjs";
 import { end, opensWhereItWas } from "./reopen.mjs";
 import { SAID, talkingSteps } from "./talking.mjs";
+import { testRunSteps } from "./test-run.mjs";
 import { thereSteps } from "./there.mjs";
 import { startSession } from "./webdriver.mjs";
 import { wikiSteps } from "./wiki.mjs";
@@ -330,6 +331,7 @@ const steps = {
   ...numberSteps({ app, press, front, until, named, project, window: { title: TITLE, pid: recorded.pid } }),
   ...wikiSteps({ app, ask, press, until, named, binary, notes, project, picture: join(root, "src-tauri", "icons", "icon.png"), window: { title: TITLE, pid: recorded.pid } }),
   ...caseSteps({ app, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
+  ...testRunSteps({ app, ask, until, isOpen, openWindow: (title) => start("powershell", powershell("window.ps1", "-Title", title)), binary, notes, project }),
   ...pictureSteps({ app, ask, press, place, front, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...commandSteps({ app, press, until, binary, notes, project, window: { title: TITLE, pid: recorded.pid } }),
   ...talkingSteps({ app, ask, press, hold, until, named, notes, title: TITLE }),

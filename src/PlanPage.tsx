@@ -7,6 +7,7 @@ import { toChoose } from "./lib/each";
 import { nothingElse } from "./lib/locks";
 import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isApart, isTaken, isWaiting, left, madeOn, notedAt, stepsToSee, waitsForOthers, wentBack } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
+import { allOf } from "./lib/testRun";
 import { runIfSeen } from "./lib/runIfSeen";
 import { eachOf, eachToSee, startOf, tickedIn, toTick, toUndo, wholeOf } from "./lib/shared";
 import { wayAt } from "./lib/there";
@@ -42,6 +43,8 @@ interface Props {
   /** The round it's in, if it's in one. */
   round?: Round | undefined;
   onRound?: (round: Round) => void;
+  /** To what Dogear does of it by itself, or to its films. */
+  onRunPage?: () => void;
   /** The plan to go on with. */
   next?: Plan | undefined;
   /** Goes on with it, or to Home. */
@@ -55,7 +58,7 @@ interface Props {
 }
 
 /** A test plan: the step you're on, or the page with all of them. */
-export function PlanPage({ plan, others, newer = [], round, onRound, next, onNext, notes, running, change, onPlan, onNote }: Props) {
+export function PlanPage({ plan, others, newer = [], round, onRound, onRunPage, next, onNext, notes, running, change, onPlan, onNote }: Props) {
   const [on, setOn] = useStep(plan, change);
   const waiting = isWaiting(plan);
   /** Somebody else is on it. You can still read it. */
@@ -197,6 +200,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
         onHandBack={plan.held?.mine && left(plan) > 0 ? () => void change(handBack(plan)) : undefined}
         round={round}
         onRound={onRound}
+        onRunPage={plan.run || (!plan.archived && !waiting && allOf(plan).length > 0) ? onRunPage : undefined}
         onStep={go}
         onSteps={wrong || atTaken ? undefined : () => setListing(true)}
         onCopy={() => void copy()}
@@ -214,7 +218,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
           onTakeOver={() => void begin(plan.held?.number)}
         />
       )}
-      {atIntro && <PlanIntro plan={plan} others={others} notes={notes} running={running} onStart={() => void begin()} onTesters={(testers) => void change(setTesters(plan, testers))} />}
+      {atIntro && <PlanIntro plan={plan} others={others} notes={notes} running={running} onStart={() => void begin()} onRunPage={onRunPage} onTesters={(testers) => void change(setTesters(plan, testers))} />}
       {atArchive && <Archived plan={plan} newer={newer} onPlan={onPlan} onRound={onRound} onPutBack={() => void change(putPlanBack(plan))} />}
       {atEnd && settles && <Settle plan={plan} change={change} onDone={() => setSettling(false)} />}
       {atEnd && !settles && (
@@ -258,6 +262,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
                 keys={!wrong}
                 onNote={onNote}
                 onStep={go}
+                onRunPage={onRunPage}
               />
             )}
             {step?.kind === "ask" && yours && (

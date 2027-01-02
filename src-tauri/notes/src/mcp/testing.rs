@@ -19,6 +19,7 @@ use crate::plan_ways::has_an_if;
 use crate::plans::ListedPlan;
 use crate::settings;
 use crate::store::{Listed, Store};
+use crate::test_run_words;
 
 pub fn send(store: &Store, project: &str, text: &str, now: DateTime<Local>) -> Result<String> {
     let mut mistakes = store.check_plan(project, text);
@@ -284,6 +285,11 @@ pub fn results(store: &Store, project: &str, name: &str, without_text: bool) -> 
     if !without_text && plan.plan.steps().any(|step| step.id.is_empty() && plan.answers.contains_key(&step.key)) {
         words += "\nSome steps with an answer have no `[id: …]`. To change the words of one and keep its answer, end it with \
                   `[id: …]` and its words until now.\n";
+    }
+    if let Some(run) = plan.run.as_ref().filter(|run| !run.is_going()) {
+        let how = test_run_words::in_short(&plan, run);
+        words +=
+            &format!("\nDogear also did steps of it by itself, and filmed them. {how} `read_run` has the films.\n");
     }
     if plan.is_waiting() {
         words += &format!("\n{}\n", waiting(&plan));

@@ -22,6 +22,7 @@ import { PlanPage } from "./PlanPage";
 import { PlansPage } from "./PlansPage";
 import { RoundPage } from "./RoundPage";
 import { Statistics } from "./Statistics";
+import { TestRunPage } from "./TestRunPage";
 import type { CaseLook } from "./useCaseList";
 import type { Notebook } from "./useNotebook";
 import type { NoteList, NoteLook } from "./useNoteLook";
@@ -159,11 +160,16 @@ export function OnPage({ at, going, project, people, ...its }: Props) {
             newer={plan.archived ? replacing(plan, ofProject) : []}
             round={plan.archived ? undefined : roundOf(plan, inUse)}
             onRound={going.round}
+            onRunPage={() => going.run(plan)}
             next={next}
             onNext={() => (next ? onPlan(next) : going.place("home"))}
           />
         </LinksToPages>
       );
+    }
+    case "run": {
+      const plan = plans.find((it) => planKey(it) === at.key);
+      return plan ? <TestRunPage key={at.key} plan={plan} change={change} onStep={(step) => onPlan(plan, step.key)} /> : null;
     }
     case "films":
       return <FilmsPage films={ofChosen(films)} notes={notes} mixed={!project} onFilm={going.film} />;
@@ -202,6 +208,7 @@ export function OnPage({ at, going, project, people, ...its }: Props) {
           pages={at.is === "case" ? pages : ofChosen(pages)}
           one={at.is === "case" ? cases.find((it) => caseKey(it) === at.key) : undefined}
           onOpen={going.testCase}
+          onRun={going.run}
           onBare={() => {
             onWikiLook({ only: "bare", said: "" });
             going.place("wiki");

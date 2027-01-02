@@ -635,6 +635,29 @@ plan is for checking one build, once, and a page stays. `docs/wiki.md` says how 
   that isn't being tested, nothing is kept.
 - If the app runs the command and gives no answer, Dogear says so, and doesn't call it wrong.
 
+**Dogear can go through a test plan by itself** (a test run): it does the commands and the places in the running app, and films
+each step. Bogdan asked for it on 2027-01-01. `docs/test-cases.md` says what it does and what it keeps.
+
+- **One press starts all of its commands,** once every one of them was on the page. Bogdan picked that on 2027-01-01. The page sends
+  what it showed (`seen`), and if the plan has changed since, nothing starts (`run_alone.rs`). An AI can't start a run, and
+  there's no tool for it.
+- Only the app's own commands, places and checks run (`test_run_steps.rs`). A command for a terminal never does, and is listed with
+  what needs your hands.
+- **It answers nothing.** What a `Check:` said is kept with the run and not with your answers, and a step stays open until you
+  say how it went.
+- The app is brought in front once, when it starts. If you go elsewhere the run goes on, as the app is recorded in its own window.
+  It never records another one.
+- Its film comes from the same memory as a note's clip, which holds 45 seconds as long as the run goes on. So nothing is on the disk
+  until a step is over. The films have 4 Mbit/s, which is about 23 MB for 45 seconds.
+- An app that's loading can take 15 seconds for an answer, and not 5. The run ends once it has said nothing for a minute, or
+  its window is gone for 3 seconds (`run_in_app.rs`).
+- It's kept in `plans/<name>.run`: `run.json` and its files (`test_run.rs`). Only the last one is, as the films are big. What's
+  wrong in it goes into notes, which stay.
+- An AI reads it with `read_run`. As it can't watch a film, each has up to 8 pictures. `wait_for_person` ends when a run does.
+- The cloud copy has it with the films for 30 days, and so has everyone in a shared project. Dogears from before that leave it
+  alone.
+- The look of its pages was shown to Bogdan first, and picked on 2027-01-01.
+
 **An AI can use Dogear by itself,** over MCP. Bogdan asked for it on 2026-12-24, to stop copying things between Dogear and
 Claude. It's connected once, in the settings. After that, "check Dogear" is enough.
 
@@ -647,8 +670,8 @@ Claude. It's connected once, in the settings. After that, "check Dogear" is enou
 - It has tools for the notes (`list_notes`, `label_notes`, `read_note`, `see_pictures` and `ready_to_check`), for the test
   plans (`send_plan`, `change_plan`, `change_round`, `wait_for_person` and `read_results`), for preview films (`send_films`
   and `read_films`), for the wiki (`send_pages`, `change_page`, `list_pages`, `read_page` and `remove_page`), for the
-  test cases (`send_cases`, `label_cases`, `test_again`, `list_cases`, `read_case` and `remove_case`), and `read_pc` for what's on
-  this PC. None of them can mark a note as fixed, or say that a film looks right or that a test case passed.
+  test cases (`send_cases`, `label_cases`, `test_again`, `list_cases`, `read_case` and `remove_case`), for a test run (`read_run`), and
+  `read_pc` for what's on this PC. None of them can mark a note as fixed, or say that a film looks right or that a test case passed.
 - `read_note` moves a new note to With Claude, as copying it does.
 - `ready_to_check` takes as many notes as the AI has fixed, because one round had 57. Each is saved or refused by itself, and
   the AI is told which weren't saved and why.
@@ -999,6 +1022,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   `sure`. On GitHub's Windows machine it's one small page, over a small window that plays the game.
 - Test cases from a real Claude: whether each can be tested by itself in any version, and whether it marks the right ones after a
   change. Also a table with hundreds of them on Bogdan's PC.
+- A test run in Feast of the Forgotten: whether its films are smooth in 4K, how much the game slows down meanwhile, and how long a
+  place takes to load. On GitHub's Windows machine it goes through two steps in a small window.
 - `Check:` with Feast of the Forgotten, which doesn't give `said` yet. On GitHub's Windows machine the test itself plays the app.
 - A preview film from a real Claude, on Bogdan's PC. In Chromium, and in the real app on GitHub's Windows machine, a note had
   exactly the frame that showed.

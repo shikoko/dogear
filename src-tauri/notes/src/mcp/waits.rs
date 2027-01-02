@@ -23,7 +23,7 @@ use super::inputs::WaitForPerson;
 use super::new_notes::{self, KnownNotes, NewNotes};
 use super::testing::{known, named};
 use crate::error::Result;
-use crate::plan_needs::Known;
+use crate::plan_needs::{Known, ran};
 use crate::plans::ListedPlan;
 use crate::store::{Listed, Store, write_whole};
 use crate::turns;
@@ -119,6 +119,17 @@ pub(super) fn has_read(store: &Store, plan: &ListedPlan) -> Result<()> {
         for known in all.live(&plan.project).filter_map(|wait| wait.plans.get_mut(&plan.name)) {
             known.extend(now.iter().cloned());
         }
+    })
+}
+
+/// The same for the plan's last test run only.
+pub(super) fn has_read_run(store: &Store, plan: &ListedPlan) -> Result<()> {
+    let Some(ran) = plan.run.as_ref().and_then(ran) else { return Ok(()) };
+    change(store, Local::now(), |all| {
+        for known in all.live(&plan.project).filter_map(|wait| wait.plans.get_mut(&plan.name)) {
+            known.insert(ran.clone());
+        }
+        all.known.entry(path(&plan.project, &plan.name)).or_default().insert(ran);
     })
 }
 

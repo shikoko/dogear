@@ -178,6 +178,16 @@ function standIn(answers: Answers) {
     return { refused: null, said, right };
   }
 
+  /** What the app does with a test run. It stays at its first step until you stop it. */
+  function testRun(command: string, args: Record<string, unknown>): null {
+    const found = plans.find((it) => it.name === args.name);
+    const [first] = found?.sections.flatMap((section) => section.steps) ?? [];
+    if (command === "start_test_run" && found) found.run = { at: new Date().toISOString(), ended: "", version: found.version, on: first?.key ?? "", steps: [], folder: "C:\\run" };
+    for (const { run } of plans) if (command === "stop_test_run" && run && !run.ended) [run.ended, run.cut] = [new Date().toISOString(), "stopped"];
+    changed();
+    return null;
+  }
+
   /** What the app does with a plan's commands. One you run is still running until you stop it. */
   function run(command: string, args: Record<string, unknown>): unknown {
     const runs = answers.runs;
@@ -275,6 +285,7 @@ function standIn(answers: Answers) {
     if (CASES.test(command)) return testCase(command, args);
     if (/^(listen_to_me|write_it_down)$/.test(command)) hear(command, args);
     if (command === "check_in_app") return compare(args);
+    if (/^(start|stop)_test_run$/.test(command)) return testRun(command, args);
     if (command === "note_box") return structuredClone(box);
     if (command === "switch_about" && box) {
       box.aside = !box.aside;

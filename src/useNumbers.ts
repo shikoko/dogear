@@ -167,7 +167,8 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
   const shots = (key: number) => camera.shots[key] ?? [];
   function went(key: number): Went | undefined {
     if (isPicture(key)) return taking === key ? "running" : shots(key).length > 0 ? "worked" : undefined;
-    const said = all[key - 1]?.check?.kept && "worked";
+    const { check, ran: inRun } = all[key - 1] ?? {};
+    const said = check?.kept || (inRun && !inRun.refused) ? "worked" : undefined;
     return ran[key]?.went ?? said ?? (copied === key ? "copied" : been.has(key) ? "worked" : undefined);
   }
 
@@ -175,7 +176,7 @@ export function useNumbers(project: string, all: Numbered[], been: Been, camera:
     runs: (key) => all[key - 1]?.runs ?? false,
     went,
     why: (key) => {
-      const why = ran[key]?.why ?? "";
+      const why = ran[key]?.why ?? all[key - 1]?.ran?.refused ?? "";
       return why && copied === key ? toPaste(why) : why;
     },
     check: (key) => {

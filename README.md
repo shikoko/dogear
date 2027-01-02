@@ -112,6 +112,9 @@ since you read it last. It has its notes, and **Test this** makes a test plan of
 A test plan is for what was just built. A test case stays, for what has to work in every version, like each quest of a game. They're
 in a table with how each one stands and the version it last worked in. For a new version, choose the ones to test and press
 **Test these**. When Claude changes something that one of them covers, it marks it to be tested again and says why.
+
+If your app [runs commands](docs/telling-dogear.md#running-a-command), Dogear can also go through them without you. Press **Run
+without you**, look at what it will do, and start it. It films every step that needs no hands, and you say afterwards what passed.
 [How to write a test case](docs/test-cases.md).
 
 ### See how it's going

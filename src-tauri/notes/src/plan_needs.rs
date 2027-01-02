@@ -1,5 +1,5 @@
-//! When your coding agent has to hear something about a test plan by itself: you're at a stop, a command failed, or you're at
-//! the end. An AI can wait for that (mcp/waits.rs), and hears each thing once.
+//! When your coding agent has to hear something about a test plan by itself: you're at a stop, a command failed, a test run
+//! has ended, or you're at the end. An AI can wait for that (mcp/waits.rs), and hears each thing once.
 
 use std::collections::BTreeSet;
 
@@ -9,6 +9,8 @@ use crate::plans::ListedPlan;
 use crate::run_words;
 use crate::runs::{Run, State, commands, run_of};
 use crate::store::Store;
+use crate::test_run::TestRun;
+use crate::test_run_words;
 use crate::who::Who;
 
 /// What an AI was told about a plan: which steps had an answer, and what it heard of.
@@ -33,6 +35,11 @@ impl Fact<'_> {
 /// A number starts over if the plan was deleted, so the time is there too.
 fn failure(run: &Run) -> String {
     format!("failed {} {}", run.number, run.at)
+}
+
+/// A test run that has ended. None while it goes on.
+pub(crate) fn ran(run: &TestRun) -> Option<String> {
+    (!run.is_going()).then(|| format!("ran {}", run.at))
 }
 
 impl ListedPlan {
@@ -83,6 +90,7 @@ impl Store {
             .chain(theirs)
             .chain(over.map(|(word, _)| word.into()))
             .chain(failures(plan, &runs).map(|(_, run)| failure(run)))
+            .chain(plan.run.as_ref().and_then(ran))
             .collect()
     }
 
@@ -99,6 +107,12 @@ impl Store {
                 format!("A command failed at \"{}\".\n{}", step.in_words(", "), run_words::in_words(run, &file))
             })
             .collect();
+        if let Some(run) = plan.run.as_ref().filter(|run| ran(run).is_some_and(|ran| !known.contains(&ran))) {
+            let how = test_run_words::in_short(plan, run);
+            words.push(format!(
+                "The test run that Dogear did by itself has ended. {how} `read_run` has all of it, with the films."
+            ));
+        }
         // You can come to the same stop again, or to the end, after your agent added something before it.
         let theirs = theirs(plan, &self.who(&plan.project));
         let theirs: Vec<_> = theirs.into_iter().filter(|(fact, _)| !known.contains(fact)).collect();

@@ -1,12 +1,12 @@
-//! A line over the app you're in, for a few seconds, when a command ends while you're elsewhere. It never takes the
-//! keyboard, and clicks go through it.
+//! A line over the app you're in, for a few seconds, when a command ends while you're elsewhere. During a test run it's there
+//! the whole time, and says which step it is. It never takes the keyboard, and clicks go through it.
 
 use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindowBuilder};
 
 use crate::error::Result;
 use crate::runs::{Run, State};
@@ -15,10 +15,21 @@ use crate::turns::lock;
 use crate::{target, windows};
 
 const LABEL: &str = "strip";
+/// Tells it that it says something else now.
+const SAYS: &str = "strip";
 const SHOWN_FOR: Duration = Duration::from_secs(7);
 
-/// How a command ended, and at which step.
+/// The step that a test run is at.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+struct Step {
+    /// Its number in the run, from 1. 0 once the run is over.
+    at: usize,
+    of: usize,
+    title: String,
+}
+
+/// How a command ended, and at which step. Or where a test run is.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Told {
     #[serde(skip)]
     project: String,
@@ -31,8 +42,10 @@ pub struct Told {
     command: String,
     state: State,
     seconds: u64,
-    /// What opens its step. Empty if you have no shortcut for that.
+    /// What opens its step, or stops the test run. Empty if you have no shortcut for that.
     shortcut: String,
+    #[serde(rename = "step", skip_serializing_if = "Option::is_none")]
+    run: Option<Step>,
 }
 
 impl Told {
@@ -45,7 +58,7 @@ impl Told {
             command: run.command.clone(),
             state: run.state,
             seconds: run.seconds,
-            shortcut: String::new(),
+            ..Self::default()
         }
     }
 }
@@ -67,9 +80,16 @@ pub fn tell(app: &AppHandle, told: Told) {
         return;
     }
     let dogear = app.state::<Dogear>();
+    if dogear.alone.is_on() {
+        return;
+    }
     let plan = dogear.store.plan(&told.project, &told.name);
     let shortcut = plan.ok().filter(|plan| plan.is_live()).map(|_| dogear.settings().plan_shortcut);
     let told = Told { shortcut: shortcut.unwrap_or_default(), ..told };
+    say_for_a_while(app, &dogear, told, front);
+}
+
+fn say_for_a_while(app: &AppHandle, dogear: &Dogear, told: Told, front: Option<target::Target>) {
     *lock(&dogear.strip.0) = Some(told.clone());
     let about = front.and_then(|front| target::place(front.hwnd));
     if show(app, about).is_err() {
@@ -81,6 +101,27 @@ pub fn tell(app: &AppHandle, told: Told) {
     if dogear.strip.now().as_ref() == Some(&told) {
         close(app);
     }
+}
+
+/// A test run is at this step. The line stays where it came up first.
+pub fn run_is_at(app: &AppHandle, (at, of): (usize, usize), title: &str) {
+    let dogear = app.state::<Dogear>();
+    let run = Some(Step { at, of, title: title.to_string() });
+    let told = Told { state: State::Running, shortcut: dogear.settings().plan_shortcut, run, ..Told::default() };
+    let was = lock(&dogear.strip.0).replace(told);
+    if was.is_some_and(|was| was.run.is_some()) && app.get_webview_window(LABEL).is_some() {
+        let _ = app.emit_to(LABEL, SAYS, ());
+        return;
+    }
+    // Without it the run goes on all the same.
+    let _ = show(app, target::front().and_then(|front| target::place(front.hwnd)));
+}
+
+/// It ended while you were in another app.
+pub fn run_is_over(app: &AppHandle, of: usize) {
+    let dogear = app.state::<Dogear>();
+    let run = Some(Step { at: 0, of, title: String::new() });
+    say_for_a_while(app, &dogear, Told { run, ..Told::default() }, target::front());
 }
 
 fn show(app: &AppHandle, about: Option<target::Edges>) -> Result<()> {
@@ -103,7 +144,7 @@ fn close_window(app: &AppHandle) {
     }
 }
 
-fn close(app: &AppHandle) {
+pub fn close(app: &AppHandle) {
     *lock(&app.state::<Dogear>().strip.0) = None;
     close_window(app);
 }

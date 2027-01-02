@@ -52,8 +52,10 @@ export interface Told {
   command: string;
   state: Run["state"];
   seconds: number;
-  /** What opens its step. */
+  /** What opens its step, or stops the test run. */
   shortcut: string;
+  /** The step that a test run is at, from 1. It says this as long as the run goes on, and is at 0 once that's over. */
+  step?: { at: number; of: number; title: string };
 }
 
 type Which = Pick<Plan, "project" | "name">;
@@ -85,3 +87,5 @@ export const chooseFolder = (project: string) => invoke<void>("choose_folder", {
 /** A command started, printed something or ended. */
 export const onRun = (handler: () => void) => listen("run", handler);
 export const toldRun = () => invoke<Told | null>("told_run");
+/** The line over the app says something else now. */
+export const onTold = (handler: () => void) => listen("strip", handler);

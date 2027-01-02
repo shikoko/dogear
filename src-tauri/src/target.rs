@@ -18,9 +18,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_MOUSE, SendInput}
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconFromResourceEx, DestroyIcon, GetForegroundWindow, GetWindowPlacement, GetWindowRect,
-    GetWindowThreadProcessId, HICON, ICON_BIG, IsIconic, IsWindow, IsZoomed, LR_DEFAULTCOLOR, SC_KEYMENU, SW_RESTORE,
-    SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOZORDER, SendMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
-    ShowWindowAsync, WINDOWPLACEMENT, WM_SETICON, WM_SYSCOMMAND, WPF_RESTORETOMAXIMIZED,
+    GetWindowThreadProcessId, HICON, ICON_BIG, IsHungAppWindow, IsIconic, IsWindow, IsZoomed, LR_DEFAULTCOLOR,
+    SC_KEYMENU, SW_RESTORE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOZORDER, SendMessageW, SetForegroundWindow,
+    SetWindowPos, ShowWindow, ShowWindowAsync, WINDOWPLACEMENT, WM_SETICON, WM_SYSCOMMAND, WPF_RESTORETOMAXIMIZED,
 };
 use windows::core::PWSTR;
 use windows_capture::window::Window;
@@ -124,6 +124,16 @@ pub fn window_of(pid: u32, title: &str) -> Option<isize> {
         |target: &Target| place(target.hwnd).map_or(0, |(left, top, right, bottom)| (right - left) * (bottom - top));
     let windows = open_windows().into_iter().filter(|target| target.pid == pid);
     windows.max_by_key(|target| (target.title == title, area(target))).map(|target| target.hwnd)
+}
+
+/// The window that's there now in the place of this one: an app can close its window and open the same one again.
+pub fn same_again(gone: &Target) -> Option<Target> {
+    open_windows().into_iter().find(|target| (target.pid, &target.title) == (gone.pid, &gone.title))
+}
+
+/// Windows says that the app doesn't answer: it hasn't looked at its window for 5 seconds.
+pub fn hangs(hwnd: isize) -> bool {
+    unsafe { IsHungAppWindow(handle(hwnd)).as_bool() }
 }
 
 /// The windows that are open, by app, for choosing which app to record. One program can have

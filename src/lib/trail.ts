@@ -42,6 +42,8 @@ export function calledNow(spot: Spot, { notes, plans, films, pages, cases, check
       const plan = plans.find((it) => planKey(it) === spot.key);
       return plan && nameOf(plan).replaceAll("`", "");
     }
+    case "run":
+      return plans.some((it) => planKey(it) === spot.key) ? "The test run" : undefined;
     case "round":
       return roundAt(spot.key, plans)?.name;
     case "film":

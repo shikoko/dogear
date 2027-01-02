@@ -32,6 +32,11 @@ impl Ring {
         Self { span, shots: VecDeque::new(), ended: None }
     }
 
+    /// From now on it keeps this much. If that's less than before, the rest goes with the next picture.
+    pub fn keep_for(&mut self, span: Duration) {
+        self.span = span;
+    }
+
     /// The recording is over. A clip doesn't go on after this.
     pub fn end(&mut self, at: Instant) {
         self.ended.get_or_insert(at);
@@ -131,6 +136,18 @@ mod tests {
         let times: Vec<u64> = (0..5000).map(|n| n * 80).collect();
         let (ring, _) = ring(10, &times);
         assert!(ring.shots.len() <= 127, "{} pictures kept", ring.shots.len());
+    }
+
+    #[test]
+    fn it_can_keep_more_for_a_while() {
+        let (mut ring, zero) = ring(2, &[0, 1000, 2000]);
+        let at = |ms| zero + Duration::from_millis(ms);
+        ring.keep_for(Duration::from_secs(4));
+        ring.push(at(4000), Arc::from(*b"4000"));
+        assert_eq!(ring.clip(at(4000), ring.span).1.as_millis(), 4000);
+        ring.keep_for(Duration::from_secs(2));
+        ring.push(at(5000), Arc::from(*b"5000"));
+        assert_eq!(ring.shots.len(), 3);
     }
 
     #[test]

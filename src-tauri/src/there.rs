@@ -65,14 +65,14 @@ pub fn take_me_to(
 }
 
 /// "go 120 40 8" has only numbers, and "go baker" a name. lib/there.ts says the same.
-fn has_numbers(command: &str) -> bool {
+pub fn has_numbers(command: &str) -> bool {
     let number = |word: &str| !word.contains(char::is_alphabetic) && word.parse::<f64>().is_ok();
     command.split_whitespace().skip(1).all(number)
 }
 
 /// The title of the window that you test a project in: the one that's recorded, or else the one of your newest note. An
 /// app can have a bigger one, as Unreal's editor does while a game runs in it.
-fn usual_window(dogear: &Dogear, project: &str) -> String {
+pub fn usual_window(dogear: &Dogear, project: &str) -> String {
     let settings = dogear.settings();
     let recorded = dogear.recording().window.filter(|window| settings.project(&window.exe) == Some(project));
     let noted = || dogear.store.list().into_iter().find(|it| it.project == project && !it.note.window.is_empty());

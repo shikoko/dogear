@@ -73,7 +73,7 @@ impl One<'_> {
     }
 
     fn take_words(&mut self, path: &str, place: Place, number: u64, text: &str, at: u64) -> Result<()> {
-        if matches!(place, Place::Note(_) | Place::Film(_) | Place::Answers(_) | Place::Page(_)) {
+        if matches!(place, Place::Note(_) | Place::Film(_) | Place::Answers(_) | Place::TestRun(_) | Place::Page(_)) {
             let is_its = |other: &str| Place::of(other).is_some_and(|other| other != place && other.words() == place);
             let waits = |path: &str, one: &Known| is_its(path) && one.has_to_come() && made_from(path).is_none();
             let files = self.seen.files.iter().filter(|(path, one)| waits(path, one));
@@ -136,7 +136,7 @@ impl One<'_> {
         Ok(())
     }
 
-    /// Files that the notes, films and pages here name, and that aren't here, or are older than there. False if there are none.
+    /// Files that the notes, films, test runs and pages here name, and that aren't here, or are older than there. False if there are none.
     pub fn fetch_the_rest(&mut self, bundles: &[Bundle]) -> Result<bool> {
         let named = bundles.iter().flat_map(|bundle| bundle.items.iter().map(|item| &item.path));
         let older = named.filter(|path| self.seen.files.get(*path).is_some_and(Known::has_to_come));

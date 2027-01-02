@@ -23,10 +23,11 @@ pub(super) enum Went {
     Stopped,
 }
 
-/// What you said at a plan's steps also goes when there's no room for the pictures. None if it isn't about that.
+/// What you said at a plan's steps, and how a test run went, also goes when there's no room for the pictures and the films.
+/// None if it isn't about that.
 fn answers_without_files(items: &[Item]) -> Option<Vec<Item>> {
     let words: Vec<_> = items.iter().filter(|item| matches!(item.what, What::Words(_))).cloned().collect();
-    let is_answers = |item: &Item| matches!(Place::of(&item.path), Some(Place::Answers(_)));
+    let is_answers = |item: &Item| matches!(Place::of(&item.path), Some(Place::Answers(_) | Place::TestRun(_)));
     (words.len() < items.len() && words.iter().any(is_answers)).then_some(words)
 }
 
@@ -115,7 +116,7 @@ impl One<'_> {
             let is_deleted = |place| is_deleted(&self.store.place(&self.project.here, place));
             let is_gone = match place {
                 // Its words don't name it any more, or they're gone too.
-                Place::NoteFile(..) | Place::FilmFile(..) | Place::PlanPicture(..) | Place::PagePicture(..) => {
+                file if file.is_file() => {
                     let known = bundle.is_some() || is_deleted(place.words());
                     known && !is_here(path) && !made_from(path).is_some_and(is_here)
                 }
@@ -126,9 +127,9 @@ impl One<'_> {
             if !is_gone {
                 continue;
             }
-            // A plan goes with its answers, or not at all.
+            // A plan goes with its answers and its test run, or not at all.
             let whose = match whose {
-                Whose::Answers(name) if is_deleted(Place::Plan(&name)) => Whose::Plan(name),
+                Whose::Answers(name) | Whose::Run(name) if is_deleted(Place::Plan(&name)) => Whose::Plan(name),
                 whose => whose,
             };
             gone.entry(whose).or_default().push(path.clone());

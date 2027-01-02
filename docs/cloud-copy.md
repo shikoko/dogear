@@ -27,6 +27,8 @@ Nothing, until you choose a project. Then its open notes and its test plans:
 - how the commands you ran from a test plan went, with at most 60 lines of what each one printed,
 - the words of the wiki's pages. Their pictures stay on your PC,
 - the test cases, with how each one went every time,
+- the last [test run](test-cases.md#a-test-run-without-you) of each test plan: what happened at each step, and for 30 days its
+  films and what the app wrote in its log,
 - the names of the preview films your AI sent, and whether they look right. The films themselves stay on your PC,
 - how the project is on your PC: where its folder is, the git branch and commit there, how far that is from its remote, the
   names of the files you haven't committed (50 at most, and never what's in them), and which version of the app ran last.

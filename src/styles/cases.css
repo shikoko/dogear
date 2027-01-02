@@ -152,6 +152,16 @@
   margin-bottom: 2px;
 }
 
+.cases-page .both-ways {
+  display: flex;
+  gap: 10px;
+}
+
+.cases-page > .page-top > .quiet {
+  margin-left: auto;
+  margin-right: 14px;
+}
+
 .cases-page > .page-top small {
   color: var(--text-muted);
 }

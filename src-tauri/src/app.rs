@@ -5,8 +5,8 @@ use tauri::Manager;
 use crate::state::Dogear;
 use crate::{
     case_page, cloud, cloud_page, commands, connect, film_page, follow, icon, in_app, invitation, needs, note_box,
-    notes, pc_watch, people_page, place, plan_lock, plan_page, run_page, settings, shortcut, speech_page, step_box,
-    step_pictures, there, told, tray, updates, wiki_box, wiki_page, windows,
+    notes, pc_watch, people_page, place, plan_lock, plan_page, run_alone, run_page, settings, shortcut, speech_page,
+    step_box, step_pictures, there, told, tray, updates, wiki_box, wiki_page, windows,
 };
 
 pub fn run() {
@@ -142,6 +142,9 @@ pub fn run() {
             run_page::use_folder,
             run_page::choose_folder,
             run_page::told_run,
+            run_alone::start_test_run,
+            run_alone::stop_test_run,
+            run_alone::printed_in_run,
             speech_page::speaking,
             speech_page::turn_on_speaking,
             speech_page::turn_off_speaking,
@@ -161,6 +164,7 @@ pub fn run() {
             shortcut::settle(app.handle());
             show_pictures(app)?;
             app.state::<Dogear>().store.nothing_runs();
+            app.state::<Dogear>().store.no_test_run_goes_on(chrono::Local::now());
             // Apps only say where you are if this is there. Dogear works without it.
             if let Some(live) = told::live_folder() {
                 let _ = std::fs::create_dir_all(live);

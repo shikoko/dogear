@@ -1,4 +1,4 @@
-//! What goes to the cloud copy: the open notes, the test plans with their pictures, the test cases, the words of the wiki's
+//! What goes to the cloud copy: the open notes, the test plans with their pictures and test runs, the test cases, the words of the wiki's
 //! pages, what there is to know of the preview films, and what's on this computer (on_pc.rs), for the projects that are turned on. Each note is
 //! sent as a whole, its files before its words, so that an AI never reads about a picture that isn't there.
 
@@ -90,6 +90,13 @@ pub fn parcels(store: &Store, settings: &Settings, projects: &[String], shared: 
             let items =
                 names.iter().filter_map(|name| file(&folder, &format!("{path}.pictures"), name, true)).flatten();
             plan_pictures.push(Parcel { is_note: false, items: items.collect() });
+            if let Some(run) = &plan.run {
+                let about = in_words(store, &plan.project, Place::TestRun(&plan.name));
+                words.extend(about);
+                let names = store.run_files_to_send(&plan).into_iter();
+                let items = names.filter_map(|name| file(&run.folder, &format!("{path}.run"), &name, false)).flatten();
+                plan_pictures.push(Parcel { is_note: false, items: items.collect() });
+            }
         }
     }
     for project in projects.iter().filter(|project| is_sent(project)) {

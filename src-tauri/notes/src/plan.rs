@@ -77,7 +77,7 @@ pub struct Step {
 
 impl Step {
     /// Its words. Without any, its commands, or the first thing to do.
-    pub(crate) fn in_words(&self, between: &str) -> String {
+    pub fn in_words(&self, between: &str) -> String {
         let commands = self.commands.join(between);
         let first =
             self.parts.iter().flat_map(|part| [part.text.clone(), part.menu.join(" > "), part.commands.join(between)]);

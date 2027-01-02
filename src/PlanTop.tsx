@@ -1,5 +1,5 @@
 import { Crumb } from "./Crumb";
-import { CopyDots, ListDots, PeopleDots, PlanDots, StepDots } from "./dots";
+import { CopyDots, FilmDots, ListDots, PeopleDots, PlanDots, StepDots } from "./dots";
 import { EndPlan } from "./EndPlan";
 import { BinIcon } from "./icons";
 import { inList, isWaiting, nameOf, stepsOf } from "./lib/plans";
@@ -19,6 +19,8 @@ interface Props {
   /** The round it's in, if it's in one. */
   round?: Round | undefined;
   onRound?: ((round: Round) => void) | undefined;
+  /** To its test run. Not for a plan that Dogear can do nothing of. */
+  onRunPage?: (() => void) | undefined;
   onStep: (key: string) => void;
   /** To the page with every step. Not while you're typing what's wrong, as that would be gone. */
   onSteps: (() => void) | undefined;
@@ -32,7 +34,7 @@ interface Props {
 }
 
 /** Over a plan: the way back, which plan it is, a light for each step, and what you seldom do with it. */
-export function PlanTop({ plan, on, heads, copies, round, onRound, onStep, onSteps, onCopy, onEnd, onHandBack, onDelete }: Props) {
+export function PlanTop({ plan, on, heads, copies, round, onRound, onRunPage, onStep, onSteps, onCopy, onEnd, onHandBack, onDelete }: Props) {
   const Name = heads ? "h1" : "b";
   const name = (round ? nameOf(plan) : inList(plan)).replaceAll("`", "");
   const hasSteps = !isWaiting(plan) && stepsOf(plan).length > 0;
@@ -55,6 +57,11 @@ export function PlanTop({ plan, on, heads, copies, round, onRound, onStep, onSte
             }}
           >
             <CopyDots /> <span role="status">{copies}</span>
+          </button>
+        )}
+        {onRunPage && (
+          <button type="button" title={plan.run ? undefined : "Dogear goes through it in the app by itself, and films each step. You see everything it will do first"} onClick={onRunPage}>
+            <FilmDots /> {plan.run ? "See the test run" : "Run without you"}
           </button>
         )}
         {round && onRound && (

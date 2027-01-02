@@ -150,6 +150,9 @@ pub fn delete_plan(app: AppHandle, dogear: State<'_, Dogear>, project: String, n
     if dogear.command.is_of(&project, &name) {
         return Err(Error::said("One of its commands is still running. Stop it first."));
     }
+    if dogear.alone.is_of(&project, &name) {
+        return Err(Error::said("Dogear is going through its steps. Stop that first."));
+    }
     plan_lock::not_taken(&dogear.store.plan(&project, &name)?)?;
     dogear.store.bin_plan(&project, &name)?;
     changed(&app)

@@ -221,6 +221,14 @@ impl Recorder {
         Ok(())
     }
 
+    /// Keeps this much of it from now on, for a film that's longer than a note's clip. A recording that starts later
+    /// keeps what it's asked for.
+    pub fn keep_for(&self, span: Duration) {
+        if let Some(session) = lock(&self.session).as_ref() {
+            lock(&session.ring).keep_for(span);
+        }
+    }
+
     /// Stops, and forgets what was recorded.
     pub fn stop(&self) {
         end(lock(&self.session).take());

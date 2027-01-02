@@ -71,7 +71,8 @@ pub fn settle(app: &AppHandle) {
         let on = is_on(app, keys);
         let wanted = match which {
             Which::Note | Which::Video => true,
-            Which::Plan => testing,
+            // It stops a test run.
+            Which::Plan => testing || dogear.alone.is_on(),
             Which::Wiki => wiki,
         };
         if keys.is_empty() || on == wanted {

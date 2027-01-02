@@ -15,6 +15,7 @@ An AI writes them, with the tools of Dogear's connector:
 - `list_cases` lists them, all or by their labels, how they stand, or the version they last worked in.
 - `read_case` gives one with its whole history.
 - `remove_case` takes one out of use, with its history. Only you can delete one.
+- `read_run` says what happened in a [test run](#a-test-run-without-you), with pictures of each step's film.
 
 None of them can say that a test case passed, and none can start testing one.
 
@@ -57,6 +58,8 @@ Under that you can say what it's about in a few sentences. Then come its steps, 
 - **Add a `Check:`** where the app knows the answer better than you can see it. It's a command that only asks, and what it
   should say. [Running a command](telling-dogear.md#running-a-command) says what the app has to do for it.
 - **Give each step an `[id: …]`,** so that it's still the same one when its words change.
+- **Leave as little as you can to the hands.** A step that has all of its commands and places can also be done in a
+  [test run](#a-test-run-without-you). `Wait:` with a time, like `Wait: 10 s`, gives the app that long before the next one.
 
 ## How one stands
 
@@ -83,3 +86,29 @@ differently keeps all of it.
 - Its pages of the wiki are beside it, so you can read how it should work. A page shows its test cases under the text, and
   can start them.
 - Group them by **Wiki page** to see which pages have no test cases.
+
+## A test run without you
+
+Dogear can go through test cases by itself, in the running app, and film each step. Afterwards you look at the films and say
+what passed. It works for any test plan, if the app [runs commands](telling-dogear.md#running-a-command) or [goes to
+places](telling-dogear.md#go-there).
+
+1. Tick the test cases and press **Run without you**. In a test plan it's behind the button with three dots. You see every
+   command that Dogear will give the app, and the steps that need your hands.
+2. Press **Start the run**, and leave the app in front. Nothing starts before that, and an AI can't press it. A line over the
+   app says which step it's at. Your shortcut for the test plan stops it, which is Alt+A if you haven't changed it.
+3. Once it's over, Dogear shows a picture of each step. Open one to play its film, and to say how the step went.
+
+**What it does at a step:** the commands for the app's own console, the places, and each `Check:`, one after another. It waits
+as long as a `Wait:` says, or a few seconds if that has no time. It leaves out the commands for a terminal, and everything that
+needs your hands.
+
+**What it keeps of a step:** the film, of its last 45 seconds if it took longer. Also what each command said, and what the app
+wrote in its log meanwhile, with the lines that say error.
+
+- It goes on after a command that the app refuses, and after a wrong answer.
+- If the app closes, or says nothing for a minute, the run ends there. It says at which step.
+- It never marks a step as fine or a test case as passed. You do that.
+- Only the last run of a test plan is kept. Another one takes its place, with its films.
+- Your AI is told when a run ends, if it waits for you. It reads all of it with `read_run`, also [in the cloud](cloud-copy.md).
+  There the films are kept for 30 days.

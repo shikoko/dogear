@@ -21,6 +21,7 @@ mod people;
 mod pictures;
 mod plans;
 mod rounds;
+mod runs;
 mod waits;
 mod wiki;
 
@@ -122,6 +123,7 @@ fn an_agent_of_either_kind_is_told_what_dogear_is() {
             "read_page",
             "read_pc",
             "read_results",
+            "read_run",
             "ready_to_check",
             "remove_case",
             "remove_page",

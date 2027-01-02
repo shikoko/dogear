@@ -34,6 +34,13 @@ export function goingFrom({ places, at, plans, look, change }: From) {
   }
   return {
     plan,
+    /** To the films of its test run, or to what one will do. If you came from there, that's the way back. */
+    run: (it: Plan) => {
+      const key = planKey(it);
+      const below = places.opened.at(-2);
+      if (at.is === "plan" && below?.is === "run" && below.key === key) places.back(places.opened.length - 1);
+      else places.open({ is: "run", key });
+    },
     /** Opens the plan. It's the one you're testing from then on, so the small box over the app shows it too. */
     goOn: async (it: Plan, step?: string) => {
       const went = change(goToStep(it, step ?? (it.begun ? it.on : "")));

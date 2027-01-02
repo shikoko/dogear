@@ -70,7 +70,7 @@ fn an_agent_starts_there_as_anywhere_and_is_told_what_is_different() {
     );
     let answer = both.ask("tools/list", &json!({})).answer.unwrap();
     let tools = answer["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 26);
+    assert_eq!(tools.len(), 27);
     assert!(!answer.to_string().contains("full path"), "{answer:#}");
     // Something that isn't a question has no answer.
     let message = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
@@ -381,6 +381,39 @@ fn a_plans_pictures_have_a_stand_in_too() {
     let there = |name: &str| format!("Town/plans/rain.pictures/{name}");
     assert_eq!(ask("see_pictures"), [Wanted::Picture { path: there("one.png.small.jpg") }]);
     assert_eq!(ask("get_files"), [Wanted::Link { path: there("one.png") }]);
+}
+
+#[test]
+fn a_test_run_is_read_there_with_its_film() {
+    let both = Both::new();
+    both.there
+        .add_plan("Town", "# Rain\nBranch: rain\n\n- Rain [id: rain]\n  Do: `weather rain`\n", Local::now())
+        .unwrap();
+    let run = json!({ "at": "2027-01-01T14:30:00Z", "ended": "2027-01-01T14:31:00Z", "on": "rain", "steps": [
+        { "step": "rain", "film": "a.mp4", "seconds": 6.4, "moments": ["a-1.jpg"], "commands": [{ "command": "weather rain" }] }
+    ] });
+    let folder = both.there.root().join("Town").join("plans").join("rain.run");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("run.json"), run.to_string()).unwrap();
+    let ask = |tool: &str, with: Value, files: &[&str]| {
+        let message =
+            json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": { "name": tool, "arguments": with } });
+        let files = files.iter().map(|name| (format!("Town/plans/rain.run/{name}"), 1)).collect();
+        let question = Question { message, code: "c0de".into(), fresh: "fresh".into(), files, coming: BTreeMap::new() };
+        let reply = super::answer(both.there.root().to_path_buf(), question).unwrap();
+        (reply.answer.unwrap()["result"]["content"].to_string(), reply.wanted)
+    };
+    let step = json!({ "project": "Town", "step": 1 });
+    let there = |name: &str| format!("Town/plans/rain.run/{name}");
+    let (words, wanted) = ask("read_run", step.clone(), &["a.mp4", "a-1.jpg"]);
+    assert!(words.contains("Film, 6 s: "), "{words}");
+    assert_eq!(wanted, [Wanted::Picture { path: there("a-1.jpg") }]);
+    // They're only there for a month.
+    let (words, wanted) = ask("read_run", step, &[]);
+    assert!(words.contains("weather rain") && words.contains("can't be shown") && wanted.is_empty(), "{words}");
+    let film = json!({ "note": folder.join("a.mp4") });
+    assert_eq!(ask("get_files", film.clone(), &["a.mp4"]).1, [Wanted::Link { path: there("a.mp4") }]);
+    assert!(ask("see_pictures", film, &["a.mp4"]).0.contains("isn't a picture"));
 }
 
 #[test]

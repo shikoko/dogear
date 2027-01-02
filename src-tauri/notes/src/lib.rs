@@ -74,11 +74,14 @@ pub mod run_line;
 pub mod run_words;
 pub mod runs;
 mod runs_elsewhere;
-mod says_error;
+pub mod says_error;
 pub mod settings;
 #[cfg(not(target_family = "wasm"))]
 pub mod shared;
 pub mod store;
+pub mod test_run;
+pub mod test_run_steps;
+mod test_run_words;
 pub mod turns;
 pub mod who;
 pub mod wiki;
