@@ -1,5 +1,6 @@
-// Dogear's own code (src-tauri/cloud), which answers an AI's message as it would on your computer. It sees the notes as
-// files in a folder, so they're put in one that's only in memory, and what it changed is read back from there.
+// Dogear's own code (src-tauri/cloud), which answers an AI's message as it would on your computer, and what your iPhone asks.
+// It sees the notes as files in a folder, so they're put in one that's only in memory, and what it changed is read back from
+// there.
 import { ConsoleStdout, Directory, File, type Inode, OpenFile, PreopenDirectory, WASI } from "@bjorn3/browser_wasi_shim";
 import dogear from "./dogear.wasm";
 import type { Pieces } from "./sent";
@@ -12,10 +13,16 @@ export interface Kept {
 
 export type Wanted = { put: "link" | "picture"; path: string } | { put: "room"; name: string; size: number };
 
+/** Something for the PC to do too (src-tauri/notes/src/done.rs). */
+export interface Did {
+  did: string;
+  project: string;
+}
+
 export interface Reply {
   answer: unknown;
   wanted: Wanted[];
-  done: { project: string }[];
+  done: Did[];
   /** A wait that can end by itself soon, without anything else happening here. */
   soon: boolean;
 }
@@ -28,12 +35,24 @@ export interface Question {
   coming: Record<string, number>;
 }
 
-export interface Ran {
-  reply: Reply;
+/** What a phone asks (src-tauri/notes/src/phone.rs), and the answer. */
+export interface PhoneQuestion {
+  phone: { project: string; what: string };
+}
+
+export interface PhoneReply {
+  answer: { problem?: string };
+  done: Did[];
+}
+
+export interface Ran<Of = Reply> {
+  reply: Of;
   /** The files with words that are new or different, by their path. */
   texts: Map<string, string>;
   /** The files an AI had sent that are in a note now: the path there, and the name it was sent as. */
   taken: Map<string, string>;
+  /** The files that have another name now, by the one they had. */
+  moved: Map<string, string>;
 }
 
 /** Where the times are in what a program hears about a file, by the rules of WASI. */
@@ -94,17 +113,27 @@ function* filesIn(folder: Directory, path = ""): Generator<[string, File]> {
 export const WAITS = ".waits.json";
 
 /** Dogear writes a note's page and how to write a plan for AIs that read the files. Here nobody can. */
-const WORDS =
-  /(^|\/)note\.json$|\/films\/[^/]+\/film\.json$|\/(pages|cases)\/[^/.]+\.(md|json)$|\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/;
+const WORDS = [
+  /(^|\/)note\.json$/,
+  /\/films\/[^/]+\/film\.json$/,
+  /\/(pages|cases)\/[^/.]+\.(md|json)$/,
+  /\/pages\/\.seen\.json$/,
+  /\/plans\/([^/]+\.(md|json)|[^/]+\.earlier\/\d+\.md)$/,
+];
 const isKept = (path: string) =>
-  path === WAITS || (WORDS.test(path) && !path.endsWith("/how-to-write-one.md"));
+  path === WAITS || (WORDS.some((words) => words.test(path)) && !path.endsWith("/how-to-write-one.md"));
 
-export function run(texts: Map<string, Kept>, sent: Map<string, Pieces>, question: Question): Ran {
+export function run(texts: Map<string, Kept>, sent: Map<string, Pieces>, question: Question): Ran;
+/** `files` are the ones that it may give other names. It only sees that they're there. */
+export function run(texts: Map<string, Kept>, sent: Map<string, Pieces>, question: PhoneQuestion, files: string[]): Ran<PhoneReply>;
+export function run(texts: Map<string, Kept>, sent: Map<string, Pieces>, question: Question | PhoneQuestion, files: string[] = []) {
   const notes = new Directory(new Map());
   const uploads = new Directory(new Map());
   for (const [path, { text, at }] of texts) put(notes, path, new Dated(new TextEncoder().encode(text), at));
   for (const [name, pieces] of sent) put(uploads, name, new Sent(pieces));
   const names = new Map([...uploads.contents].map(([name, file]) => [file, name]));
+  const places = new Map<File, string>(files.map((path) => [new Dated(new Uint8Array(), 0), path]));
+  for (const [file, path] of places) put(notes, path, file);
 
   let said = "";
   let problem = "";
@@ -120,11 +149,14 @@ export function run(texts: Map<string, Kept>, sent: Map<string, Pieces>, questio
   const ended = wasi.start(program as Parameters<typeof wasi.start>[0]);
   if (ended !== 0) throw new Error(`Dogear's tools stopped (${ended}): ${problem}`);
 
-  const ran: Ran = { reply: JSON.parse(said) as Reply, texts: new Map(), taken: new Map() };
+  const reply = JSON.parse(said) as Reply | PhoneReply;
+  const ran: Ran<typeof reply> = { reply, texts: new Map(), taken: new Map(), moved: new Map() };
   for (const [path, file] of filesIn(notes)) {
-    const name = names.get(file);
+    const [name, was] = [names.get(file), places.get(file)];
     if (name !== undefined) ran.taken.set(path, name);
-    else if (isKept(path)) {
+    else if (was !== undefined) {
+      if (was !== path) ran.moved.set(was, path);
+    } else if (isKept(path)) {
       const text = new TextDecoder().decode(file.data);
       if (texts.get(path)?.text !== text) ran.texts.set(path, text);
     }

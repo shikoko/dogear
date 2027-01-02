@@ -10,7 +10,7 @@ import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
 export const DOGEAR = "a-long-secret-that-only-dogear-has";
 export const CODE = "ABCD-EFGH-JKLM-NPQR-STUV";
-const ADDRESS = "https://dogear.example.workers.dev";
+export const ADDRESS = "https://dogear.example.workers.dev";
 const built = (name: string) => readFileSync(fileURLToPath(new URL(`../dist/${name}`, import.meta.url)));
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 

@@ -68,14 +68,14 @@ export class Shared {
 
   /**
    * What Dogear keeps on a PC about who is who and who is on which plan (src-tauri/notes/src/who.rs), as the owner's has it:
-   * the AI is theirs.
+   * the AI is theirs. Or as it is for someone else, with their phone.
    */
-  who(): Map<string, Kept> {
-    const names = Object.fromEntries(this.people.around(OWNER).map(({ number, name }) => [number, name]));
+  who(me = OWNER): Map<string, Kept> {
+    const names = Object.fromEntries(this.people.around(me).map(({ number, name }) => [number, name]));
     const of = (project: string) => {
       const all = this.people.members(project);
       const [members, git] = [all, all.filter((it) => it.git)].map((some) => some.map((it) => it.person));
-      return JSON.stringify({ me: OWNER, names, members, git, locks: this.locks.all(project) });
+      return JSON.stringify({ me, names, members, git, locks: this.locks.all(project) });
     };
     return new Map(this.people.projects().map((project) => [`.shared/${project}/who.json`, { text: of(project), at: 0 }]));
   }

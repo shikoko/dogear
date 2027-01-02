@@ -51,6 +51,20 @@ export class Shelf {
     return new Map([...all].map(({ path, text, at }) => [path, { text, at }]));
   }
 
+  /** Only what's in one project. */
+  textsOf(project: string): Map<string, Kept> {
+    const all = "SELECT path, text, at FROM texts WHERE path > ? AND path < ?";
+    // The character after the slash.
+    const found = this.sql.exec<{ path: string; text: string; at: number }>(all, `${project}/`, `${project}0`);
+    return new Map([...found].map(({ path, text, at }) => [path, { text, at }]));
+  }
+
+  /** The files in one folder. */
+  filesIn(folder: string): string[] {
+    const found = this.sql.exec<{ path: string }>("SELECT path FROM files WHERE path > ? AND path < ?", `${folder}/`, `${folder}0`);
+    return [...found].map(({ path }) => path);
+  }
+
   text(path: string): string | undefined {
     return this.sql.exec<{ text: string }>("SELECT text FROM texts WHERE path = ?", path).toArray()[0]?.text;
   }
@@ -101,6 +115,13 @@ export class Shelf {
     // First all of them, as one note can give up what another one gets.
     const before = files.map(({ path, key }) => this.put(path, key, stamp));
     before.forEach((key) => this.forget(key));
+  }
+
+  /** Gives a file another name. It's the same one, so Dogear needn't send it again. */
+  move(from: string, to: string) {
+    const before = this.take(to);
+    this.sql.exec("UPDATE files SET path = ? WHERE path = ?", to, from);
+    this.forget(before);
   }
 
   remove(path: string) {

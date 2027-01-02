@@ -77,6 +77,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `cloud_key.rs` | Keeps the cloud copy's key and code with the Windows passwords |
 | `../cloud/`, `cloud/` | The cloud copy's server: what runs at Cloudflare, and the notes code in it as WebAssembly |
 | `../cloud/src/shared.ts`, `people.ts`, `locks.ts`, `versions.ts`, `asks.ts` | In that server, a project that several people work on: who's in it, who's on which plan, and what changed when |
+| `phone.rs`, `../cloud/src/phone.ts`, `phone-asks.ts`, `phones.ts`, `passkey.ts` | What an iPhone sees and does in the cloud copy, doing that on the PC too, and there who gets in: the code, the iPhone's key and Face ID |
 | `together.rs`, `people_page.rs`, `person_key.rs`, `src/PeoplePage.tsx`, `src/Members.tsx`, `src/Roster.tsx` | The people in a project, everyone you test with, and keeping the shared projects up to date in the background |
 | `invitation.rs`, `src/Invitation.tsx`, `src/YouAreIn.tsx`, `../cloud/src/join.ts` | An invitation: its page in the browser, the one in Dogear, and joining |
 | `notes/src/shared.rs`, `copy/src/shared.rs` | The same project on a PC: putting what comes in its place together with what was changed here, and keeping up with the cloud copy |

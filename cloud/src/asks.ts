@@ -1,6 +1,7 @@
 // What a Dogear can ask of a shared project, and who may ask it.
 import { hash, Refused } from "./env";
 import { OWNER } from "./people";
+import type { Phone, Phones } from "./phones";
 import type { Edit, Shared } from "./shared";
 
 export interface Asked {
@@ -23,12 +24,14 @@ export interface Helps {
   changed: () => void;
   /** The owner's Dogear has to look at everything that's only its own again. */
   again: () => void;
+  /** A code to let an iPhone in, and the link in it. */
+  newCode: (person: number) => Promise<{ letters: string; until: number; link: string }>;
   /** An AI did something in the project that the owner's Dogear hasn't yet. */
   isBehind: (project: string) => boolean;
 }
 
-/** Any Dogear can send anything, so each of these is looked at before it's used. */
-class Said {
+/** Any Dogear, and any phone, can send anything, so each of these is looked at before it's used. */
+export class Said {
   constructor(private readonly said: Record<string, unknown>) {}
 
   private get<Of>(name: string, is: (it: unknown) => boolean): Of {
@@ -37,7 +40,7 @@ class Said {
     return it as Of;
   }
 
-  text = (name: string) => this.get<string>(name, (it) => typeof it === "string" && it.length <= 1_000);
+  text = (name: string, most = 1_000) => this.get<string>(name, (it) => typeof it === "string" && it.length <= most);
   number = (name: string) => this.get<number>(name, Number.isSafeInteger);
   yes = (name: string) => this.get<boolean>(name, (it) => typeof it === "boolean");
   numbers = (name: string) => this.get<number[]>(name, (it) => Array.isArray(it) && it.every((one) => Number.isSafeInteger(one) && one >= 0));
@@ -58,8 +61,21 @@ function isEdit(it: unknown): boolean {
 const OWNERS = ["share", "unshare", "invite", "take-back", "remove", "git"];
 const DONE = { done: true };
 
+/** One of the phones that are in, for the page in Dogear. `sees` is nothing if that's every project. */
+const seenBy =
+  ({ people }: Shared) =>
+  ({ number, person, made, last, passkey }: Phone) => ({
+    number,
+    person: { number: person, name: people.nameOf(person) },
+    made,
+    last,
+    locks: passkey !== null,
+    sees: person === OWNER ? null : people.projectsOf(person).map((project) => people.shared(project) ?? project),
+  });
+
 /** Nothing if there's no such thing to ask. */
-export async function ask({ what, owner, secret, hash: hashed, asked }: Asked, shared: Shared, box: Helps): Promise<unknown> {
+export async function ask(from: Asked, shared: Shared, phones: Phones, box: Helps): Promise<unknown> {
+  const { what, owner, secret, hash: hashed, asked } = from;
   const { people, locks } = shared;
   const said = new Said(asked as Record<string, unknown>);
 
@@ -78,6 +94,18 @@ export async function ask({ what, owner, secret, hash: hashed, asked }: Asked, s
   if (what === "news") return shared.news(me, said.each<number>("since"), said.each<unknown>("pc"));
   if (what === "name") {
     box.atOnce(() => people.call(me, said.text("name")));
+    return DONE;
+  }
+
+  // Each has their own iPhone, and what it sees is what they see. The owner says who comes into the cloud copy at all.
+  if (what === "phones") return { phones: phones.all(owner ? undefined : me).map(seenBy(shared)), waits: phones.waits(me) };
+  if (what === "phone-code") return box.newCode(me);
+  if (what === "phone-hide") {
+    phones.hide(me);
+    return DONE;
+  }
+  if (what === "phone-out") {
+    phones.remove(said.number("phone"), owner ? undefined : me);
     return DONE;
   }
 
