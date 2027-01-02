@@ -148,6 +148,11 @@
   opacity: 1;
 }
 
+/* A little outside it, so that its picture and its words stay clear. */
+.ran-step:hover:enabled::after {
+  inset: -6px;
+}
+
 .ran-step code {
   font: 500 12.5px/19px var(--mono);
 }

@@ -1,6 +1,7 @@
-/* The test cases: a row for each over the whole width, with what tells it apart in columns. */
+/* The test cases: a row for each over the whole width, with what tells it apart in columns. Each column has room for its
+   name with the arrow. */
 .case-table {
-  --columns: 32px minmax(0, 1fr) 108px 108px 132px 112px;
+  --columns: 32px minmax(0, 1fr) 94px 106px 144px 130px;
 }
 
 .case-table header,
@@ -15,9 +16,12 @@
 .case-table header button {
   display: flex;
   align-items: center;
+  justify-self: start;
   gap: 8px;
   height: 30px;
-  padding: 0;
+  /* The lights go around the word, which still starts where its column does. */
+  margin-left: -10px;
+  padding: 0 10px;
   font: 500 12.5px/18px var(--font);
   letter-spacing: var(--caps);
   text-align: left;
@@ -28,7 +32,7 @@
   --arm: 9px;
 }
 
-/* A word this small has no room for the lights. */
+/* The arrow says which one they're sorted by, so the lights are only for the pointer. */
 .case-table header button::after {
   content: none;
 }
@@ -176,7 +180,7 @@
 /* In a small window the titles need the room more. */
 @container (max-width: 760px) {
   .case-table {
-    --columns: 32px minmax(0, 1fr) 92px 84px 106px;
+    --columns: 32px minmax(0, 1fr) 92px 84px 130px;
   }
 
   .case-table .its-about {

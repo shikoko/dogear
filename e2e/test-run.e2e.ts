@@ -3,6 +3,7 @@ import type { RanStep, TestRun } from "../src/testRunApi";
 import { ran, testRun } from "../src/testRuns";
 import { testCase } from "../src/testCases";
 import { part } from "../src/testPlan";
+import { underLights } from "./lights";
 import { NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -58,6 +59,12 @@ test("a run starts with everything that was on the page, and can be stopped", as
   expect(args).toEqual({ project: "Lantern", name: PLAN.name, seen: ["go tower", "bell ring", "bell count", COMMAND, "bag say bread", "lamps on"] });
   await page.getByRole("button", { name: "Stop it" }).click();
   await expect(page.getByText("You stopped it at step 1")).toBeVisible();
+});
+
+test("the lights leave a film and what's under it clear", async ({ page }) => {
+  await openRun(page, testRun(all));
+  const films = page.locator(".ran-step:enabled");
+  for (let at = 0; at < (await films.count()); at++) expect(await underLights(films.nth(at))).toMatchObject({ shows: true, covers: [] });
 });
 
 test("a step shows its film, what each command did and the log", async ({ page }) => {
