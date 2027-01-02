@@ -326,7 +326,8 @@ steps, the commands, the points to stop at and the questions.
 - **A round is several plans that are tested together.** Under its title each one says which round it's in and its place in it
   (`Round: The big build`, `Order: 3`), so the title only says what's tested (`plan_order.rs`). Bogdan asked for it on
   2026-12-27, as the plans of a round all looked alike in the list. Plans of the same round never take each other's place.
-  - The test plans have one row for a round, with how many of its plans you're done with. It opens a page (`RoundPage.tsx`) with
+  - The test plans have one row for a round, with how many of its plans you're done with and a light for each. With more than
+    20 plans, a light is for a few of them (`lightsOf` in `lib/rounds.ts`), so a round of a hundred fits too. It opens a page (`RoundPage.tsx`) with
     every plan's whole title in order, a light for each step, and **Go on**. Bogdan chose that on 2026-12-27 over a group
     that folds open. ← from a plan in it goes back to the round.
   - An AI is told where a plan is in its round, and how far the others are, when it sends one and when it reads the results.

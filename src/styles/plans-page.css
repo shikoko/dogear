@@ -24,7 +24,13 @@
 /* One light for a plan, and not for a step. */
 .for-plans {
   --wide: 22px;
-  --sections: 3px;
+}
+
+@container (max-width: 760px) {
+  .for-many-plans {
+    --wide: 4px;
+    --apart: 2px;
+  }
 }
 
 .plans-page .archive ol {
