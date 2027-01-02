@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import * as speech from "./speechApi";
 
 /** Held for less than this, nothing was said. In milliseconds. */
@@ -83,11 +83,12 @@ export function useTalk(on: boolean, onWords: (words: string) => void) {
   }
 
   const latest = useRef({ now, start, forget, letGo, hear });
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = { now, start, forget, letGo, hear };
   });
 
-  useEffect(() => {
+  // At once, as you can hold Tab the moment that the box shows.
+  useLayoutEffect(() => {
     if (!on) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.isComposing) return;
