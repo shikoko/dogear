@@ -9,13 +9,13 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{Error, Result};
 use crate::fixed::Fixed;
-use crate::plan_lock::note_not_taken;
 use crate::running;
 use crate::shortcut;
 use crate::state::{CHANGED, Dogear};
 use crate::step_box;
 use crate::store::Listed;
 use crate::turns::lock;
+use crate::who::note_not_taken;
 use crate::windows;
 
 const LOOK_EVERY: Duration = Duration::from_millis(1500);

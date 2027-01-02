@@ -48,11 +48,14 @@ fn what_an_ai_writes_there_is_here_and_can_be_changed_there() {
         let here = store.wiki_picture("Town", page, &name).unwrap();
         assert_eq!(fs::read(here).unwrap(), fs::read(&made).unwrap());
     }
-    // The words are there, and the pictures aren't any more.
+    // The words are there, with what you've read, and the pictures aren't any more.
     let have = there.server().have().unwrap();
     let mut pages: Vec<_> = have.keys().filter(|path| path.contains("/pages/")).map(String::as_str).collect();
     pages.sort_unstable();
-    assert_eq!(pages, ["mill.json", "mill.md", "well.json", "well.md"].map(|name| format!("Town/pages/{name}")));
+    assert_eq!(
+        pages,
+        [".seen.json", "mill.json", "mill.md", "well.json", "well.md"].map(|name| format!("Town/pages/{name}"))
+    );
     // So the page can be sent again as it was read.
     store.open_page("Town", "well").unwrap();
     let read = there.ai("read_page", &json!({ "project": "Town", "page": "well" }));

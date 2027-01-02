@@ -89,21 +89,6 @@ pub fn not_taken(plan: &ListedPlan) -> Result<()> {
     }
 }
 
-/// What you say about a note is the answer to the step that checks it, too.
-pub fn note_not_taken(store: &Store, project: &str, note: &str) -> Result<()> {
-    if !store.who(project).is_shared() {
-        return Ok(());
-    }
-    let plans = store.plans();
-    let checks = |plan: &&ListedPlan| plan.project == project && plan.plan.steps().any(|step| step.note == note);
-    match plans.iter().filter(checks).find(|plan| plan.is_taken()) {
-        Some(ListedPlan { held: Some(Held { name, .. }), plan, .. }) => {
-            Err(Error::said(format!("{name} is testing this, in \"{}\".", plan.title)))
-        }
-        _ => Ok(()),
-    }
-}
-
 /// Somebody else has the plan now, or nobody. The others hear of it from the server.
 fn change(app: &AppHandle, dogear: &Dogear, project: &str, plan: &str, now: Option<Lock>) {
     {
@@ -240,6 +225,7 @@ pub fn try_again_in_box(app: AppHandle) {
 
 #[cfg(test)]
 mod tests {
+    use crate::who::note_not_taken;
     use chrono::Local;
     use dogear_copy::Kept;
     use dogear_copy::shared::Person;

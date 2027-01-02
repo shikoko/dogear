@@ -1,13 +1,14 @@
 //! The notes on disk: a folder for each project, and in it a folder for each note. They're
 //! ordinary files, so Claude (or anything else) can read them without Dogear.
 
+use std::fmt::Display;
 use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use chrono::{DateTime, Local};
+use chrono::{DateTime, Local, TimeZone};
 use serde::Serialize;
 
 use crate::error::{Error, Result};
@@ -35,6 +36,14 @@ pub struct Listed {
 }
 
 const GONE: &str = "That note isn't there any more.";
+
+/// What a note's folder is called: when it was made, and how it begins.
+pub(crate) fn name_of<Zone: TimeZone>(text: &str, at: &DateTime<Zone>) -> String
+where
+    Zone::Offset: Display,
+{
+    format!("{} {}", at.format("%Y-%m-%d %H%M%S"), slug(text)).trim().to_string()
+}
 
 pub struct Store {
     root: PathBuf,
@@ -107,11 +116,18 @@ impl Store {
     /// Starts a note with your words, before its picture and clip are made: whatever happens
     /// to those, what you said is safe.
     pub fn create(&self, project: &str, note: &Note, at: DateTime<Local>) -> Result<Listed> {
+        self.create_as(project, note, &name_of(&note.text, &at))
+    }
+
+    /// The same, in a folder with this name, or with a number behind it if there's one already.
+    pub(crate) fn create_as(&self, project: &str, note: &Note, name: &str) -> Result<Listed> {
+        if !is_plain(name) {
+            return Err(Error::said(GONE));
+        }
         let project = folder_name(project);
         let parent = self.root.join(&project);
         fs::create_dir_all(&parent)?;
-        let name = format!("{} {}", at.format("%Y-%m-%d %H%M%S"), slug(&note.text)).trim().to_string();
-        let mut id = name.clone();
+        let mut id = name.to_string();
         for number in 2.. {
             match fs::create_dir(parent.join(&id)) {
                 Ok(()) => break,
@@ -156,9 +172,14 @@ impl Store {
 
     /// It's fixed. Its videos are kept for a while from now (old_videos.rs).
     pub fn close(&self, project: &str, id: &str) -> Result<()> {
+        self.close_at(project, id, Local::now())
+    }
+
+    /// The same, if you said so a while ago.
+    pub(crate) fn close_at(&self, project: &str, id: &str, at: DateTime<Local>) -> Result<()> {
         self.change(project, id, |note| {
             note.status = Status::Fixed;
-            note.fixed_at = Local::now().to_rfc3339();
+            note.fixed_at = at.to_rfc3339();
         })?;
         // If it can't be counted, it's still fixed. The statistics say what's wrong.
         let _ = self.count_one(project, id);
@@ -290,7 +311,6 @@ pub fn folders(parent: &Path) -> Vec<(String, PathBuf)> {
 mod tests {
     use super::*;
     use crate::note::Status;
-    use chrono::TimeZone;
 
     fn store() -> (tempfile::TempDir, Store) {
         let folder = tempfile::tempdir().unwrap();
