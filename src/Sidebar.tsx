@@ -1,95 +1,58 @@
 import type { ReactNode } from "react";
-import type { Listed, Status } from "./api";
-import { BarsDots, BookDots, CasesDots, HomeDots, PeopleDots, StatusDots } from "./dots";
-import type { Case } from "./caseApi";
-import type { Film } from "./filmApi";
-import { FilmList } from "./FilmList";
-import { AllIcon, PlusIcon } from "./icons";
-import { GROUPS } from "./lib/notes";
-import type { Round } from "./lib/rounds";
-import type { Plan } from "./planApi";
-import { PlanList } from "./PlanList";
+import { BarsDots, BookDots, CasesDots, FilmDots, HomeDots, PeopleDots, PlanDots, StatusDots } from "./dots";
 import { Item } from "./SidebarItem";
+import type { Place } from "./usePlaces";
 
-export type Overall = "home" | "statistics" | "people";
+interface PlaceInMenu {
+  is: Place;
+  name: string;
+  picture: ReactNode;
+  /** What its number counts: the ones that need you. */
+  needs?: string;
+}
+
+const PLACES: PlaceInMenu[] = [
+  { is: "home", name: "Home", picture: <HomeDots /> },
+  { is: "notes", name: "Notes", picture: <StatusDots status="check" />, needs: "To check" },
+  { is: "plans", name: "Test plans", picture: <PlanDots />, needs: "To test" },
+  { is: "films", name: "Films", picture: <FilmDots />, needs: "To look at" },
+  { is: "wiki", name: "Wiki", picture: <BookDots />, needs: "New or changed" },
+  { is: "cases", name: "Test cases", picture: <CasesDots />, needs: "To test again" },
+];
+
+/** You don't go there every day, so they're at the bottom. */
+const SELDOM: PlaceInMenu[] = [
+  { is: "people", name: "People", picture: <PeopleDots /> },
+  { is: "statistics", name: "Statistics", picture: <BarsDots /> },
+];
+
+export const nameOfPlace = (place: Place) => [...PLACES, ...SELDOM].find((it) => it.is === place)?.name ?? "";
 
 interface Props {
-  /** Which of the pages about all of it is showing, if one is. */
-  overall: Overall | null;
-  /** How many are in the project. 0 if it's only yours, and null for all the projects together. */
-  people: number | null;
-  onOverall: (page: Overall) => void;
-  /** How many of the wiki's pages are new or changed. Null if it has none at all. */
-  wiki: number | null;
-  wikiOn: boolean;
-  onWiki: () => void;
-  /** The project's, or everyone's. */
-  cases: Case[];
-  casesOn: boolean;
-  onCases: () => void;
-  /** The project's, or everyone's. */
-  notes: Listed[];
-  /** Which notes are showing: null for all of them, and undefined while something else is. */
-  status: Status | null | undefined;
-  onStatus: (status: Status | null) => void;
-  /** The project's, or everyone's, in the order to list them. */
-  plans: Plan[];
-  /** The key of the plan that's showing, or of one in the round that is. "" while you add one, and null while something else is showing. */
-  planOn: string | null;
-  onPlan: (plan: Plan) => void;
-  onRound: (round: Round) => void;
-  onAddPlan: () => void;
-  /** The project's, or everyone's. */
-  films: Film[];
-  /** The key of the film that's showing. */
-  filmOn: string | null;
-  onFilm: (film: Film) => void;
+  /** Where you are. Null while something else has the page. */
+  at: Place | null;
+  /** The places that there are. One with nothing in it isn't there. */
+  places: Place[];
+  /** How many things need you in each. */
+  needs: Partial<Record<Place, number>>;
+  onGo: (place: Place) => void;
   /** Which project it's about, at the top. */
   children: ReactNode;
 }
 
-export function Sidebar({ overall, people, onOverall, wiki, wikiOn, onWiki, cases, casesOn, onCases, notes, status, onStatus, plans, planOn, onPlan, onRound, onAddPlan, children, ...film }: Props) {
-  const again = cases.filter((it) => !it.archived && it.state === "again").length;
+/** The menu: where you can go, and nothing else. What's in a place is on its page. */
+export function Sidebar({ at, places, needs, onGo, children }: Props) {
+  const item = ({ is, name, picture, needs: what }: PlaceInMenu) => (
+    <Item key={is} on={at === is} onClick={() => onGo(is)}>
+      {picture} <b>{name}</b> {!!needs[is] && <span title={what}>{needs[is]}</span>}
+    </Item>
+  );
+  const there = ({ is }: PlaceInMenu) => places.includes(is);
   return (
-    <nav className="sidebar" aria-label="Notebook">
+    <nav className="sidebar places" aria-label="Notebook">
       {children}
-      <Item on={overall === "home"} onClick={() => onOverall("home")}>
-        <HomeDots /> <b>Home</b>
-      </Item>
-      <Item on={overall === "statistics"} onClick={() => onOverall("statistics")}>
-        <BarsDots /> <b>Statistics</b>
-      </Item>
-      {people !== null && (
-        <Item on={overall === "people"} onClick={() => onOverall("people")}>
-          <PeopleDots /> <b>People</b> {people > 0 && <span>{people}</span>}
-        </Item>
-      )}
-      {wiki !== null && (
-        <Item on={wikiOn} onClick={onWiki}>
-          <BookDots /> <b>Wiki</b> {wiki > 0 && <span title="New or changed">{wiki}</span>}
-        </Item>
-      )}
-      {cases.length > 0 && (
-        <Item on={casesOn} onClick={onCases}>
-          <CasesDots /> <b>Test cases</b> {again > 0 && <span title="To test again">{again}</span>}
-        </Item>
-      )}
-      <h2>Test plans</h2>
-      <PlanList plans={plans} on={planOn} onPlan={onPlan} onRound={onRound} />
-      <Item on={planOn === ""} onClick={onAddPlan}>
-        <PlusIcon /> <b>Add a plan</b>
-      </Item>
-      <FilmList films={film.films} notes={notes} on={film.filmOn} onFilm={film.onFilm} />
-      <h2>Notes</h2>
-      <Item on={status === null} onClick={() => onStatus(null)}>
-        <AllIcon /> <b>All</b> <span>{notes.length}</span>
-      </Item>
-      {GROUPS.map((group) => (
-        <Item key={group.status} on={status === group.status} onClick={() => onStatus(group.status)}>
-          <StatusDots status={group.status} /> <b>{group.name}</b>{" "}
-          <span>{notes.filter((it) => it.note.status === group.status).length}</span>
-        </Item>
-      ))}
+      {PLACES.filter(there).map(item)}
+      <div className="seldom">{SELDOM.filter(there).map(item)}</div>
     </nav>
   );
 }

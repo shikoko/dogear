@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { failed, passed, testCase } from "../src/testCases";
 import { part } from "../src/testPlan";
 import { page as pageOf } from "../src/testWiki";
+import { goTo } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -29,7 +30,7 @@ for (const width of [900, 1100, 1240]) {
   test(`the test cases fit in a window ${width} wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openPage(page, book());
-    await page.getByRole("button", { name: /^Test cases/ }).click();
+    await goTo(page, "Test cases");
     await page.evaluate(() => document.fonts.ready);
     expect(await cutOff(page)).toEqual([]);
     // The part of the row that's for the title stays wide enough to read it.
@@ -46,12 +47,12 @@ for (const width of [900, 1100, 1240]) {
 
 test("one is ticked and tested, opened, and marked to be tested again", async ({ page }) => {
   await openPage(page, book());
-  await page.getByRole("button", { name: /^Test cases/ }).click();
+  await goTo(page, "Test cases");
   await page.getByRole("checkbox", { name: "Buy a loaf" }).click();
   await page.getByRole("button", { name: "Test the one you ticked" }).click();
   expect(await last(page, "start_cases")).toEqual({ project: "Lantern", names: ["loaf"] });
   await expect(page.locator(".cases-page")).toBeHidden();
-  await page.getByRole("button", { name: /^Test cases/ }).click();
+  await goTo(page, "Test cases");
   await page.getByPlaceholder("Find a test case").fill("loaf baker");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Mark to test again" }).click();
@@ -63,7 +64,7 @@ test("one is ticked and tested, opened, and marked to be tested again", async ({
 
 test("a check at a step says what the app said, in the test case and in the small box", async ({ page }) => {
   await openPage(page, book());
-  await page.getByRole("button", { name: /^Test cases/ }).click();
+  await goTo(page, "Test cases");
   await row(page, /^Buy a loaf/).click();
   await expect(page.locator(".should")).toHaveText("It should say 3");
   await page.getByRole("button", { name: "Run bag count bread in the app" }).click();

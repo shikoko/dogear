@@ -17,7 +17,7 @@ interface Props {
   onName: (name: string) => Promise<boolean>;
 }
 
-/** Which project the sidebar is about, the others to choose from, and a pencil to name it. */
+/** Which project the notebook is about. It opens the others to choose from, and a way to name this one. */
 export function ProjectSwitch({ projects, project, onChoose, suggested, onName }: Props) {
   const [open, setOpen] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -41,53 +41,42 @@ export function ProjectSwitch({ projects, project, onChoose, suggested, onName }
   }
 
   return (
-    <div
-      className={several ? "project-switch" : "project-switch only"}
-      onBlur={onLeave}
-      onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
-    >
-      <div className="chosen">
-        <button
-          type="button"
-          className="pixel"
-          title={several ? "Choose a project" : undefined}
-          aria-expanded={several ? open : undefined}
-          disabled={!several}
-          onClick={() => setOpen(!open)}
-        >
-          <b>{project?.name ?? "All projects"}</b>
-          {several && <ChooseDots />}
-        </button>
-        {project && (
-          <button
-            type="button"
-            className="pen"
-            title="Name this project"
-            aria-label="Name this project"
-            onClick={() => {
-              setOpen(false);
-              setNaming(true);
-            }}
-          >
-            <PencilDots />
-          </button>
-        )}
-      </div>
+    <div className="project-switch" onBlur={onLeave} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+      <button type="button" className="pixel" title={several ? "Choose a project, or name this one" : "Name this project"} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <b>{project?.name ?? "All projects"}</b>
+        <ChooseDots />
+      </button>
       {open && (
         <div className="menu">
-          {projects.map((it) => (
-            <button type="button" key={it.folder} aria-pressed={it === project} onClick={() => choose(it.folder)}>
-              <b title={it.name}>{it.name}</b>
-              {it.check > 0 && (
-                <span className="to-check" title="To check">
-                  <EyeDots /> {it.check}
-                </span>
-              )}
+          {several && (
+            <>
+              {projects.map((it) => (
+                <button type="button" key={it.folder} aria-pressed={it === project} onClick={() => choose(it.folder)}>
+                  <b title={it.name}>{it.name}</b>
+                  {it.check > 0 && (
+                    <span className="to-check" title="To check">
+                      <EyeDots /> {it.check}
+                    </span>
+                  )}
+                </button>
+              ))}
+              <button type="button" aria-pressed={!project} onClick={() => choose(null)}>
+                <b>All projects</b>
+              </button>
+            </>
+          )}
+          {project && (
+            <button
+              type="button"
+              className="to-name"
+              onClick={() => {
+                setOpen(false);
+                setNaming(true);
+              }}
+            >
+              <PencilDots /> <b>Name this project</b>
             </button>
-          ))}
-          <button type="button" aria-pressed={!project} onClick={() => choose(null)}>
-            <b>All projects</b>
-          </button>
+          )}
         </div>
       )}
     </div>

@@ -27,6 +27,7 @@ import { startCloudflare } from "./cloudflare.mjs";
 import { commandSteps } from "./commands.mjs";
 import { filmSteps } from "./films.mjs";
 import { watch } from "./frozen.mjs";
+import { goTo, more, openNote } from "./going.mjs";
 import { notedSteps } from "./noted.mjs";
 import { numberSteps } from "./numbers.mjs";
 import { onPcSteps } from "./on-pc.mjs";
@@ -215,18 +216,18 @@ const steps = {
   },
   "shows the note, and gives it to Claude": async () => {
     await app.goTo(".notebook");
-    await app.click(".sidebar button", "All");
+    await openNote(app, "New", "The door is stuck");
     await app.waitFor("h1", { text: "The door is stuck" });
     await until("Showing the picture", () => app.execute("return [...document.querySelectorAll('main img')].some((image) => image.naturalWidth > 100);"));
     await app.click("button", "Copy for Claude");
     await until("Giving it to Claude", () => note().status === "claude");
   },
   "changes the note, and adds to it": async () => {
-    await app.click("button[aria-label='Change what you said']");
+    await more(app, "Change what you said");
     await app.type(".words-box textarea", "The door is stuck again");
     await app.click(".words-box button", "Save");
     await app.waitFor("h1", { text: "The door is stuck again" });
-    await app.click("button", "Add to this note");
+    await more(app, "Add to this note");
     await app.type(".words-box textarea", "Only after loading");
     await app.click(".words-box button", "Add");
     await app.waitFor("main", { text: "Claude hasn't read your change yet" });
@@ -239,6 +240,7 @@ const steps = {
     const ai = await startAi(binary, notes);
     const labels = { note: basename(folder()), kind: "behaviour", part: "Doors" };
     await ai.use("label_notes", { notes: [labels], new_parts: ["Doors"] });
+    await app.click(".note-details > button", "Details");
     await app.waitFor(".labels", { text: "Doors" });
     await app.click(".labels button", "Change");
     await app.click(".choose .chip", "Idea");
@@ -272,19 +274,19 @@ const steps = {
     if (!note().fixedAt || !existsSync(join(folder(), "clip.mp4"))) throw new Error("The video wasn't kept");
   },
   "counts the fixed note in the statistics": async () => {
-    await app.click(".sidebar button", "Statistics");
+    await goTo(app, "Statistics");
     await app.waitFor("main", { text: "1 of 1" });
     const counted = (await ask("fixed_notes")).find((it) => it.project === "Lantern");
     const moves = counted.moved.map(({ to }) => to).join();
     if (counted.tries !== 1 || counted.fixedAt !== note().fixedAt || moves !== "claude,check,fixed") throw new Error(JSON.stringify(counted, null, 2));
-    await app.click(".sidebar button", "Home");
+    await goTo(app, "Home");
     await app.waitFor("main", { text: "Every note is fixed" });
   },
   ...filmSteps({ app, ask, until, named, binary, notes, project, root }),
   "notices a test plan by itself, and shows its step over the app": async () => {
     mkdirSync(join(project, "plans"), { recursive: true });
     writeFileSync(join(project, "plans", "doors.md"), "# Doors\n\n- Open the door\n  Do: Walk up to it: `go door`\n  Menu: Tools > Doors > Open\n  See: It opens\n  Do: Walk around it\n  Do: Look at the hinges\n  Do: Look at the handle\n  Do: Close it again\n- Walk through it\n");
-    await app.waitFor(".sidebar [title='Steps left']", { text: "2" });
+    await app.waitFor(".sidebar [title='To test']", { text: "1" });
     press("%a", TITLE);
     await app.goTo(".window-note .now");
     await app.waitFor(".now", { text: "Open the door" });

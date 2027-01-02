@@ -6,7 +6,7 @@ import { sayingYes } from "./lib/ways";
 import type { Answer, Plan, Step } from "./planApi";
 import { StillWrong } from "./StillWrong";
 import { Verdict, YesNo } from "./Verdict";
-import "./styles/checking.css";
+import "./styles/one-note.css";
 import "./styles/pixel-button.css";
 
 interface Props {
@@ -117,7 +117,7 @@ export function CopyResults({ says, main = true, copied, onCopy }: CopyProps) {
           {says}
         </span>
         <span className="caps" aria-hidden={!copied}>
-          Copied
+          Copied. Paste it
         </span>
       </span>
       {main && <kbd aria-hidden="true">Enter</kbd>}

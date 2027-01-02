@@ -57,7 +57,8 @@ async function save(page, name, { window = true } = {}) {
   await page.context().close();
 }
 
-const openAll = (page) => page.getByRole("button", { name: /^All \d/ }).click();
+/** Goes to a place in the menu. */
+const goTo = (page, place) => page.getByRole("navigation").getByRole("button", { name: place }).click();
 
 const takes = {
   async home() {
@@ -65,19 +66,22 @@ const takes = {
   },
   async statistics() {
     const page = await open("/", 1240, 730, { plans: [plan] });
-    await page.getByRole("navigation").getByRole("button", { name: "Statistics" }).click();
+    await goTo(page, "Statistics");
     await save(page, "statistics");
   },
   async notebook() {
-    // Tall enough for all of the open note.
-    const page = await open("/", 1240, 856);
-    await openAll(page);
-    await page.getByRole("button", { name: /The bench is blocking the door/ }).click();
+    const notes = noting
+      .filter((it) => it.project === "Lantern Town")
+      .map((it) => ({ ...it, note: { ...it.note, status: it.id === "light" ? "check" : "new" } }));
+    const page = await open("/", 1240, 420, { notes });
+    await goTo(page, "Notes");
+    await page.getByRole("button", { name: /^New/ }).click();
     await save(page, "notebook");
   },
   async "check-this"() {
     const page = await open("/", 1240, 800, { notes: fixed });
-    await page.getByRole("button", { name: /^Check this/ }).click();
+    await goTo(page, "Notes");
+    await page.locator(".note-row").first().click();
     await save(page, "check-this");
   },
   async settings() {

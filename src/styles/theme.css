@@ -130,7 +130,7 @@ kbd {
 }
 
 /* The key that does the same as the button. */
-.actions kbd {
+:is(.actions, .crumb) kbd {
   padding: 3px 6px;
   font-size: 12px;
   line-height: 1;

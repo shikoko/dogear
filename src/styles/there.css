@@ -15,31 +15,31 @@
 
 /* A small window. The keys work without being on the buttons. */
 @media (max-width: 960px) {
-  .checking .actions kbd {
+  .one-note .actions kbd {
     display: none;
   }
 
-  .checking .actions .pixel {
+  .one-note .actions .pixel {
     gap: 7px;
   }
 
-  .checking .done {
+  .one-note .done {
     gap: 0;
     padding-left: 0;
   }
 
-  .checking .done > span {
+  .one-note .done > span {
     margin-right: 0;
   }
 
-  .checking .done button {
+  .one-note .done button {
     padding: 0 8px;
   }
 }
 
 /* At the end of a round there's a button more. The folder and the bin are in the open note too. */
 @media (max-width: 1060px) {
-  .checking .done:has(button + button) ~ .tail button:not(.there) {
+  .one-note .done:has(button + button) ~ .tail .more {
     display: none;
   }
 }

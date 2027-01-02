@@ -11,11 +11,14 @@
   text-align: center;
 }
 
-.empty h1 {
+.empty :is(h1, h2) {
   margin: 34px 0 0;
   font-size: 25px;
   font-weight: 600;
   line-height: 1.25;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
 }
 
 .empty p {

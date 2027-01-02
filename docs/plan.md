@@ -25,7 +25,8 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `save.rs` | Step 5: the picture, the clip and the pictures for Claude, each added to the note as soon as it's there |
 | `saving.rs` | Lets Quit and an update wait until every note has its picture and clip |
 | `commands.rs`, `src/Settings.tsx`, `src/RecordedApps.tsx`, `src/MakingNotes.tsx` | Step 7: the apps, the shortcut, the clip's length, pausing, and what's being recorded now |
-| `notes.rs`, `src/Notebook.tsx`, `src/OpenNote.tsx`, `src/Checking.tsx` | Step 6: the notes, their pictures and clips, copying one for Claude, closing it, sending it back, and noticing Claude's changes |
+| `notes.rs`, `src/Notebook.tsx`, `src/NotesPage.tsx`, `src/OneNote.tsx`, `src/Checking.tsx` | Step 6: the notes, their pictures and clips, copying one for Claude, closing it, sending it back, and noticing Claude's changes |
+| `src/usePlaces.ts`, `src/going.ts`, `src/lib/trail.ts`, `src/Sidebar.tsx`, `src/Crumb.tsx` | The menu, what's open, every way to go from one page to another, and the way back |
 | `src/Home.tsx`, `src/BigPicture.tsx`, `src/Tile.tsx` | The page Dogear opens on: the next thing to do, over a large picture |
 | `src/Statistics.tsx`, `src/Calendar.tsx`, `src/lib/statistics.ts` | What got fixed, how fast and in how many tries, with a light for each day of the last year |
 | `moves.rs`, `fixed.rs` | When a note went to Claude, came back and was fixed, and what's kept of a fixed note once it's deleted |
@@ -44,7 +45,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `preview.rs` | The pictures shown in the note box and the settings |
 | `plan.rs`, `plan_step.rs`, `plan_parts.rs`, `plan_check.rs` | Reads a test plan written in Markdown, what each step says and the menu in it, and tells an agent what's wrong with one |
 | `plans.rs`, `plan_results.rs` | The plans on disk, your answers beside them, and the message with how it went |
-| `plan_order.rs`, `src/PlanList.tsx` | The order of the plans, with the ones of a round together, and which one you're testing |
+| `plan_order.rs`, `src/PlansPage.tsx` | The order of the plans, with the ones of a round together, and which one you're testing |
 | `src/lib/rounds.ts`, `src/RoundPage.tsx` | A round: how far you are in it, and its page |
 | `plan_end.rs`, `src/EndPlan.tsx` | Ending a plan yourself, and going on with it |
 | `src/PlanIntro.tsx`, `src/PlanEnd.tsx`, `src/Wall.tsx`, `src/InLights.tsx` | A plan's page before its first step and the one after its last, and the wall of lights behind their words |
@@ -104,25 +105,42 @@ blue.
 What's chosen has a bracket of yellow lights in its corners, and what's under the pointer a
 grey one (`pixels.css`). **Fixed** has a tint of green and **Still wrong** one of red, and both crumble into
 pixels on the left (`Verdict.tsx`). The buttons that copy for Claude, and the ones in the
-settings, have stepped corners (`pixel-button.css`). Colours are only set in `src/styles/theme.css`. The layout is the one from before: a sidebar, the list of notes and the
-open note beside it, with a big picture and the clip's frames.
+settings, have stepped corners (`pixel-button.css`). Colours are only set in `src/styles/theme.css`.
+
+**The notebook has a short menu and one page beside it.** Bogdan asked for fewer things at once on 2027-01-01. Until then a
+choice in the sidebar opened a list beside it, and a choice there a third column. They picked this from three drawings, over
+a menu along the top and over a list that takes the menu's place.
+
+- The menu (`Sidebar.tsx`) only has places: Home, Notes, Test plans, Films, Wiki, Test cases, People and Statistics. Films, the
+  wiki and test cases are there once the project has one. A number beside a place is how many things in it need you
+  (`lib/menu.ts`), and nothing else is counted there.
+- A page shows a list, or the one thing you opened from it. What's open has a line over it with the way back, its name and its
+  tools (`Crumb.tsx`). When you go back, a list is where you left it.
+- `usePlaces.ts` keeps what you opened, one after another, so a note opened from a plan goes back to that plan. `going.ts` has
+  every way to go. A plan you go on with from Home goes back to its round or the test plans, and not to Home.
+- Each page has one yellow button, for what you'd do next. What you seldom need is under **Details** or behind the button with
+  three dots (`More.tsx`).
 
 **The settings have a sidebar of their own** (`SettingsSidebar.tsx`), with a page each for the apps, making a note, your AI,
 the cloud copy and updates. Bogdan chose that on 2026-12-25 over an overview and over tabs, as everything was on one page.
 Beside each page's name is how it is: how many apps there are, the shortcut, a green tick for what's on, and a yellow sign
 if the cloud copy isn't copying. A shortcut that doesn't fit there isn't shown. **Back**, and the gear, go to where you were.
 
-**The sidebar is about one project at a time,** with its test plans and its notes. Bogdan asked for that on 2026-12-24, and
-chose a switch at the top (`ProjectSwitch.tsx`) over every project under each other. The switch lists the others, with how
-many notes each has to check, and **All projects**. Dogear opens with the one you chose last. With only one project there's
-nothing to choose. The plans are listed by their titles, the newest first, and every one with something left to do or to
-tell Claude is there. Until 2026-12-25 there were three at most, and Bogdan's agent split a round of testing into five. The
-finished ones are folded away under **Finished**, with the ones you ended.
+**The menu and the pages are about one project at a time.** Bogdan asked for that on 2026-12-24, and chose a
+switch at the top (`ProjectSwitch.tsx`) over every project under each other. The switch lists the others, with how many notes
+each has to check, and **All projects**. Dogear opens with the one you chose last. With only one project there's
+nothing to choose. Choosing another one stays at the same place, like its notes.
+
+**The notes have a page for each status:** Check this, New, With Claude and Fixed (`NotesPage.tsx`). It opens on **Check this** if
+something waits there. The test plans are on a page of their own, by their titles and the newest first, with a light for each
+step (`PlansPage.tsx`). Every one with something left to do or to tell Claude is there. Until 2026-12-25 there were three at
+most, and Bogdan's agent split a round of testing into five. The finished ones are folded away under **Finished**, with the ones
+you ended.
 
 **Dogear opens on Home** (`Home.tsx`), which shows the next thing to do. Bogdan asked for it on 2026-12-25, and chose one big
 picture over a page of equal tiles. It's the first note to check, as Claude's picture shows it fixed. With nothing to check,
 it's the first new note. Under it are the test plan with steps left, the new notes, the ones with Claude, and how many were
-fixed in the last 7 days. Home and Statistics are about the project you chose, and choosing another one stays on the page.
+fixed in the last 7 days. Each of those is one thing to press.
 
 **Statistics** (`Statistics.tsx`) looks back at 7 days, 30 days or everything: how many notes were fixed, how many of them the
 first time, and how long it took from the note to fixed. That time is the middle one, as a note left over a weekend would
@@ -130,34 +148,38 @@ pull an average up. Bogdan chose the page with the numbers on 2026-12-25, with t
 for each day, as GitHub does it, brighter the more was fixed. It has a whole year if the window is wide enough. Where the time
 goes, with Claude or waiting for you, is only counted for notes that Dogear saw go to Claude and come back.
 
-**A project has the name you give it,** with the pencil beside it. A game run from the Unreal editor was called
+**A project has the name you give it,** in the menu of the switch. A game run from the Unreal editor was called
 "Unrealeditor", as the editor is its program. Dogear suggests what the game's window says. The name is in `settings.json`
 (`names`), and the project's folder keeps its own, as an AI may have been told that path. Over MCP both names work. Another
 program of the same app, like the finished game, is suggested the same project when you add it.
 
-An open note has your sentence under the pictures, then what Claude changed, then the details in a group (`Details.tsx`):
-the app, when, the build and how smoothly it ran, then the place, what you looked at, the weather and the position. What isn't known has no row. A project nobody named, in an app that
-says where you are, is called what its window says, without what's in brackets at the end. `note.md` keeps the full title.
+An open note has your sentence under the picture, then what Claude changed, and then **Details**, which stay open once you
+open them (`NoteDetails.tsx`): the moments of its video, its labels, the app, when, the build and how smoothly it ran, then
+the place, what you looked at, the weather and the position. What isn't known has no row. A project nobody named, in an app
+that says where you are, is called what its window says, without what's in brackets at the end. `note.md` keeps the full
+title.
 
-**Changing a note after it's made.** Bogdan asked for it on 2026-12-24, and chose a pencil after the sentence, with **Add to
-this note** under it. Both work on a note that's new or with Claude. In **Check this**, **Still wrong** is the way to say more.
+**Changing a note after it's made.** Bogdan asked for it on 2026-12-24. **Change what you said** and **Add to this note** are
+behind the button with three dots, and work on a note that's new or with Claude. In **Check this**, **Still wrong** is the way
+to say more.
 
 - What you add is kept apart from the sentence, in `added`, with its time and after how many fixes you said it. So Claude can
-  tell what's new. The pencil changes an addition too, and an empty one is removed.
+  tell what's new. Each addition has a pencil to change it, and an empty one is removed.
+- While you type, the note stays as it is, also when Claude answers it meanwhile (`OneNote.tsx`).
 - A change to a note that Claude has already sets `unread`. The open note says so, and **Copy again** turns yellow. Copying the
   note or reading it over MCP clears it. Until then `ready_to_check` refuses the answer, and asks the AI to read the note again.
 - The folder keeps its name, because plans and copied messages point to it. If the note was made at a step of a test plan, the
   step's answer gets the new words.
 
-**Checking what Claude fixed** has a view of its own, which **Check this** in the sidebar opens (`Checking.tsx`). Bogdan
-chose it on 2026-12-24 over an overview with every note in it. It shows one note at a time, with Before and After large and
-side by side, and the videos playing in their place. A side with a video has a play sign in its middle, each side's tags say
-what it has, and one switch over the line between them shows the images or the videos (`BeforeAfter.tsx`). Bogdan chose that
-on 2026-12-24, as a button on Before alone hid that After had a video too. Notes on the same branch come one after another, with what to do
+**Checking what Claude fixed** is what an open note under **Check this** is for (`Checking.tsx`). Bogdan chose it on
+2026-12-24 over an overview with every note in it. It shows one note at a time, with Before and After large and side by side,
+and the videos playing in their place. A side with a video has a play sign in its middle, each side's tags say what it has,
+and one switch over the line between them shows the images or the videos (`BeforeAfter.tsx`). Bogdan chose that on 2026-12-24,
+as a button on Before alone hid that After had a video too. Notes on the same branch come one after another, with what to do
 first above them: Claude writes that in `fixSteps`. **Fixed** and **Still wrong** go on to the next note that's left. The
-answered ones stay in the row below, and you can go back to one and change its answer, with no time limit. After the last
-one, all the answers are shown together (`Summary.tsx`), with a button that copies what's still wrong for Claude. A round
-is over once you leave with nothing left to check. After that, **Check again** on an open note does the same.
+answered ones stay in the row below, and you can go back to one and change its answer, with no time limit. After the last one,
+all the answers are shown together (`Summary.tsx`), with a button that copies what's still wrong for Claude. A round is over
+once you leave with nothing left to check. After that, **Check again** on an open note does the same.
 
 A fixed note keeps its videos for 7 days, so that checking it again brings them back too (`old_videos.rs`). `fixedAt` says
 since when. Dogear looks at the start and every hour.
@@ -251,7 +273,7 @@ The notebook shows the marked picture, and **Hide drawing** shows the clean one.
 2026-12-24, over one of little squares. There are only two shapes and no colours or text: the sentence is for the rest. The
 video isn't marked.
 
-**Labels, filters and sorting.** Bogdan asked for them on 2026-12-25, and chose two buttons over the list, over more in the
+**Labels, filters and sorting.** Bogdan asked for them on 2026-12-25, and chose buttons over the list, over more in the
 sidebar and over a wall of pictures. A note has a `kind` and a `part` in `note.json`.
 
 - The kind is one of eight that are always the same: look, movement, behaviour, speed, crash, sound, text and idea
@@ -264,7 +286,7 @@ sidebar and over a wall of pictures. A note has a `kind` and a `part` in `note.j
 - **Filter** has the kinds, the parts and what the app said, with how many notes each would show. Two of the same sort show
   the notes with either, and a kind with a place shows those with both. The copy button only copies what's showing. The
   filter is gone when Dogear opens again, as notes that are hidden for no reason you remember look lost.
-- **By status** puts the notes in other groups and in another order (`lib/arrange.ts`), and that is kept. By part, a pencil
+- **Filter** also puts the notes in groups and in another order (`lib/arrange.ts`), and that is kept. By part, a pencil
   renames one in all of its notes, and with another part's name the two become one.
 - What the app says in its live file is for filtering too (`lib/facts.ts`). A few names are known, like `area` and `weather`.
   Any other short text shows under **More from the app**. Only what tells notes apart is offered: not a value that all notes
@@ -304,9 +326,9 @@ steps, the commands, the points to stop at and the questions.
 - **A round is several plans that are tested together.** Under its title each one says which round it's in and its place in it
   (`Round: The big build`, `Order: 3`), so the title only says what's tested (`plan_order.rs`). Bogdan asked for it on
   2026-12-27, as the plans of a round all looked alike in the list. Plans of the same round never take each other's place.
-  - The sidebar has one row for a round, with how many of its plans you're done with. It opens a page (`RoundPage.tsx`) with
-    every plan's whole title in order, a light for each step, and **Go on**. Bogdan chose that on 2026-12-27 over a group in
-    the sidebar that folds open. A plan in a round says which one it is, and that goes back to the round.
+  - The test plans have one row for a round, with how many of its plans you're done with. It opens a page (`RoundPage.tsx`) with
+    every plan's whole title in order, a light for each step, and **Go on**. Bogdan chose that on 2026-12-27 over a group
+    that folds open. ← from a plan in it goes back to the round.
   - An AI is told where a plan is in its round, and how far the others are, when it sends one and when it reads the results.
   - An AI changes the version, "not ready", "ready" or the round's name in all of its plans at once, with `change_round`
     (`plan_round.rs`). Bogdan asked for it on 2026-12-28, because a new build took 46 calls of `change_plan`, and as many
@@ -324,7 +346,7 @@ steps, the commands, the points to stop at and the questions.
   `change_plan`, which writes a line under the plan's title (`Replaced by: the-sea-at-night | the-old-well`). Bogdan asked for
   it on 2026-12-27, as old plans piled up beside the new ones. Nothing is deleted, and only you can delete a plan.
   - A plan in the archive isn't in your list, on Home or behind `Alt+A`, and a new plan for its branch doesn't take its place.
-    It's folded away under **Archive** in the sidebar. Its page (`Archived.tsx`) says what replaced it, and puts it back.
+    It's folded away under **Archive**, below the test plans. Its page (`Archived.tsx`) says what replaced it, and puts it back.
   - One you put back stays in your list, unless an AI names other plans that replace it. `back` in its answers says so.
   - The AI has to have read your answers first. It's told which steps without an answer no newer plan has, and it can't change
     a plan in the archive any more.
@@ -340,14 +362,16 @@ steps, the commands, the points to stop at and the questions.
     don't. An AI can't end a plan.
 - An agent can say that a plan isn't ready yet, and why, with a line `Not ready: a fix is being merged` under its title
   (`plan_ready.rs`). Bogdan asked for that on 2026-12-27, because an agent had to write a first step that said to wait.
-  - The notebook and the small box show the reason instead of the steps, and the sidebar has an hourglass instead of the
-    number of steps left. So does a round's page, where **Go on** passes the plan. Your answers stay as they are.
+  - The notebook and the small box show the reason instead of the steps, and the list of plans has an hourglass instead of
+    the lights. So does a round's page, where **Go on** passes the plan. Your answers stay as they are.
   - The small box can go on to another plan from there too, with **Enter**.
   - Going on to the next plan, Home and `Alt+A` take a plan that's ready first. A note you make isn't about one that isn't.
   - It's over when the agent says `ready` with `change_plan` or `change_round`, or sends the plan without the line. A
     plan you ended, or with nothing left to do, isn't waiting for anything.
+- A plan shows one step at a time, with a light for each step over it. **All steps** opens a page with every one and its answer
+  (`StepsPage.tsx`).
 - A plan opens on a page that says what it's about, and ends on one with a checkmark that draws itself. Bogdan asked for both
-  on 2026-12-25. They look like Home: a large picture with tiles under it, and no list of steps beside them.
+  on 2026-12-25. They look like Home: a large picture with tiles under it.
   - The words on the first page are the ones under the plan's title, which is only in the bar over them. Dogear counts
     the steps, the questions and your notes in it. The picture is from a note that the plan checks.
   - Without one it's a picture from the project's other notes, made of coarse lights, so that it isn't taken for something
@@ -519,7 +543,7 @@ that a build error never has to be copied again.
 what's wrong in it at that moment of it. Bogdan asked for it on 2026-12-28, and picked the notes beside the film from two
 drawings.
 
-- Films are in the sidebar, under the test plans, and one you haven't seen yet is on Home. They're kept in the project's
+- Films have a place in the menu (`FilmsPage.tsx`), and one you haven't seen yet is on Home. They're kept in the project's
   `films` folder: each has a folder with its versions (`1.mp4`, `2.mp4`) and a `film.json` (`films.rs`).
 - A film with the same title, or with the name of the older one, is a newer version. The older ones stay, with their notes.
   The same file sent twice is one version.
@@ -556,8 +580,8 @@ plan is for checking one build, once, and a page stays. `docs/wiki.md` says how 
   all the ones since you were there, and not only the last.
 - In the notebook the pictures and the buttons are beside the text and stay there while it scrolls. Bogdan picked that from
   two drawings on 2026-12-31. In a small window the page looks like an open note, with the buttons at the bottom.
-- Until you open a page, the wiki shows what's new or changed. The search looks in the titles first, then in all of the text
-  (`lib/wiki.ts`). **Dead ends** shows only the pages without "Leads to".
+- The wiki opens on what's new or changed, over all of its pages (`WikiPage.tsx`). The search looks in the titles first, then in
+  all of the text (`lib/wiki.ts`). **Dead ends** shows only the pages without "Leads to".
 - **A button does its lines in order** (`useActions.ts`). It waits for the app's answer to each, and stops at the first that
   the app can't do. Nothing is copied then, unlike in a test plan, as a button has several commands and the first ones ran.
   It shows for a moment that it worked, and nothing is kept. A page has nine buttons at most, as each has a number.

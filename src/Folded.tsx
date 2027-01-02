@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { DownDots, UpDots } from "./dots";
 
-/** Rows in the sidebar that are only there once you open them. */
+/** Rows that are only there once you open them. */
 export function Folded({ name, children }: { name: string; children: ReactNode[] }) {
   const [open, setOpen] = useState(false);
   if (children.length === 0) return null;

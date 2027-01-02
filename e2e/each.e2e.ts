@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Answer, Other, Plan } from "../src/planApi";
+import { openPlan, openStep } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step, TOGETHER } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -41,7 +42,7 @@ const APART = everyone(
 async function open(page: Page, plan: Plan, width = 1240) {
   await page.setViewportSize({ width, height: 740 });
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [plan], others: { people: TOGETHER } });
-  await page.getByRole("navigation").getByRole("button", { name: /How walking looks/ }).click();
+  await openPlan(page, /How walking looks/);
 }
 const title = (page: Page) => page.getByRole("main").getByRole("heading", { level: 1 });
 
@@ -97,7 +98,7 @@ test("your end says who isn't finished", async ({ page }) => {
   // What they say is under what you say.
   await page.keyboard.press("ArrowLeft");
   await expect(title(page)).toHaveText("What would you change?");
-  await page.getByRole("button", { name: "Done: The walk looks natural" }).click();
+  await openStep(page, "Done: The walk looks natural");
   await expect(title(page)).toHaveText("The walk looks natural");
   await expect(page.locator(".said-by")).toContainText("The feet slide.");
 });

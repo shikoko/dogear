@@ -59,3 +59,6 @@ export function useNotebook() {
 
   return { now, notes, plans, films, pages, cases, fixed, problem, uncounted, change };
 }
+
+/** All of it, once it's there. */
+export type Notebook = { [Name in keyof ReturnType<typeof useNotebook>]: NonNullable<ReturnType<typeof useNotebook>[Name]> };

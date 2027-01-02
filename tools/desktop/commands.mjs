@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { startAi } from "./ai.mjs";
+import { openPlan, openStep } from "./going.mjs";
 
 const SCRIPTS = {
   "count.mjs": `console.log("Two hinges");`,
@@ -56,8 +57,8 @@ export function commandSteps({ app, press, until, binary, notes, project, window
       writeFileSync(join(project, "plans", "hinges.md"), PLAN);
 
       await app.goTo(".notebook");
-      await app.click(".sidebar button", "Hinges");
-      await app.waitFor(".plan-bar h1", { text: "Hinges" });
+      await openPlan(app, "Hinges");
+      await app.waitFor(".crumb h1", { text: "Hinges" });
       await app.click("button", "Start");
       await app.waitFor(".where-code .path");
       await app.click("button", "Use this folder");
@@ -93,7 +94,7 @@ export function commandSteps({ app, press, until, binary, notes, project, window
       await ai.stop();
     },
     "stops a command, with everything it started": async () => {
-      await app.click(".step", "Listen to the door");
+      await openStep(app, "Listen to the door");
       await app.click("button[aria-label^='Run node listen.mjs']");
       await app.waitFor(".printed.live", { text: "creak" });
       const id = Number(readFileSync(join(code, "listen.pid"), "utf8"));
@@ -106,7 +107,7 @@ export function commandSteps({ app, press, until, binary, notes, project, window
       const head = join(code, ".git", "HEAD");
       const ran = () => readdirSync(join(project, "plans", "hinges.printed")).length;
       const before = ran();
-      await app.click(".step", "Pack the hinges");
+      await openStep(app, "Pack the hinges");
       // These steps run in Node themselves.
       await app.waitFor(".need.is-missing", { text: "Node is still open. Close it first." });
       await app.waitFor(".need.is-missing", { text: "The code is on feature/hinges, and this needs feature/doors." });

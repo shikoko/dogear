@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Listed } from "../src/api";
 import type { Answer, Plan } from "../src/planApi";
+import { goBack, openNote, openPlan, rows } from "./going";
 import { minutesAgo, NOTES, OVERVIEW, PLAN, TOGETHER } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -33,34 +34,32 @@ async function open(page: Page, plans: Plan[] = PLANS) {
   await page.addInitScript(() => localStorage.setItem("project", "Lantern"));
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes, plans, others: { people: TOGETHER } });
 }
-const list = (page: Page, name: RegExp) => page.getByRole("navigation").getByRole("button", { name });
 const names = (page: Page, where: string) => page.locator(`${where} .person`);
 
 test("a note says who made it, and Same here adds you", async ({ page }) => {
   await open(page);
-  await list(page, /^All/).click();
-  const card = page.locator(".list .card", { hasText: "The bench blocks the door" });
-  await card.click();
-  await expect(card.locator(".person")).toHaveText(["Ana"]);
+  await openNote(page, "New", "The bench blocks the door");
   await expect(names(page, ".where")).toHaveText(["Ana"]);
   await expect(page.locator(".body h2", { hasText: "Added" }).locator(".person")).toHaveText("You");
   await page.getByRole("button", { name: "Same here" }).click();
   await expect(names(page, ".where")).toHaveText(["Ana", "You"]);
-  await expect(card.locator(".person")).toHaveText(["Ana", "You"]);
+  await goBack(page);
+  await expect(rows(page, "The bench blocks the door").locator(".person")).toHaveText(["Ana", "You"]);
+  await rows(page, "The bench blocks the door").click();
   expect((await sent(page)).filter(([it]) => it === "same_here").at(-1)?.[1]).toMatchObject({ project: "Lantern", saw: true });
   expect(await cutOff(page)).toEqual([]);
   await page.getByRole("button", { name: "You saw it too" }).click();
   await expect(page.getByRole("button", { name: "Same here" })).toBeVisible();
 
   // One from before the others came is the owner's, and nobody has to see their own note twice.
-  await page.locator(".list .card", { hasText: "No sound" }).click();
+  await openNote(page, "Fixed", "No sound");
   await expect(names(page, ".where")).toHaveText(["You"]);
   await expect(page.getByRole("button", { name: "Same here" })).toHaveCount(0);
 });
 
 test("an answer says who gave it, when and in which version", async ({ page }) => {
   await open(page);
-  await list(page, /^The big build/).click();
+  await openPlan(page, /^The big build/);
   await expect(names(page, ".round-page")).toHaveText(["Ana", "Ana", "You"]);
   await expect(page.locator(".round-page .did").last()).toContainText("+1");
   await page.locator(".round-page li").first().getByRole("button").first().click();
@@ -74,7 +73,7 @@ test("an answer says who gave it, when and in which version", async ({ page }) =
 test("what somebody else said there stays under your answer", async ({ page }) => {
   const yours: Answer = { verdict: "done", by: 1, at: at(1), version: "0.4.12", before: [ana] };
   await open(page, [round("Rain on the roofs", 1, { on: steps[0]!.key, before: {}, held: { ...held, number: 1, mine: true }, answers: { [steps[0]!.key]: yours } })]);
-  await list(page, /^The big build/).click();
+  await openPlan(page, /^The big build/);
   await page.locator(".round-page li").first().getByRole("button").first().click();
   await expect(names(page, ".said-by")).toHaveText(["You", "Ana"]);
   await expect(page.locator(".said-by")).toContainText("The rain is under the roof");

@@ -1,8 +1,9 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listed, Status, Target } from "./api";
 import { Notebook } from "./Notebook";
+import { goTo, inMenu as button, menu as sidebar, row, rows as cards, tab, wayBack } from "./testWays";
 import type { Plan } from "./planApi";
 import { plan } from "./testPlan";
 
@@ -49,47 +50,49 @@ async function open(notes: Listed[], plans: Plan[] = []) {
   planApi.plans.mockResolvedValue(plans);
   const user = userEvent.setup();
   render(<Notebook />);
-  await user.click(await screen.findByRole("button", { name: /^All \d/ }));
+  await goTo(user, "Notes");
   return user;
 }
-const sidebar = () => within(screen.getByRole("navigation"));
-const button = (name: string | RegExp) => sidebar().getByRole("button", { name });
-const cards = () => [...document.querySelectorAll(".card strong")].map((it) => it.textContent);
+const plansListed = () => [...document.querySelectorAll(".plans-page b")].map((it) => it.textContent);
 const NOTES = [note("Editor", "Bench"), note("Paint", "Brush", "check"), note("Editor", "Lamp", "fixed")];
 
 describe("the projects in the sidebar", () => {
   it("shows one project at a time, with its plans, and remembers it", async () => {
     const plans = [plan({ project: "Editor", title: "Rain" }), plan({ project: "Paint", title: "Layers", name: "layers" })];
     const user = await open(NOTES, plans);
-    expect(cards()).toEqual(["Brush", "Bench", "Lamp"]);
-    expect(screen.getAllByText(/^(Paint|Editor)$/, { selector: ".card small span" })).toHaveLength(3);
+    expect(cards()).toEqual(["Brush"]);
+    expect(screen.getByText("Paint", { selector: ".note-row small span" })).toBeTruthy();
+    expect(["Check this", "New", "Fixed"].map((it) => tab(it).querySelector("span")?.textContent)).toEqual(["1", "1", "1"]);
     await user.click(button("All projects"));
     expect(button(/^Paint/).textContent).toBe("Paint 1");
     await user.click(button("Editor"));
-    expect(cards()).toEqual(["Bench", "Lamp"]);
-    expect(document.querySelector(".card small")?.textContent).toBe("");
-    expect([button("All 2"), button("New 1"), button("Check this 0")].every(Boolean)).toBe(true);
-    expect([sidebar().queryByText("Rain"), sidebar().queryByText("Layers")].map(Boolean)).toEqual([true, false]);
+    expect(cards()).toEqual(["Bench"]);
+    expect(document.querySelector(".note-row small")?.textContent).toBe("");
+    expect(["Check this", "New", "Fixed"].map((it) => tab(it).querySelector("span")?.textContent)).toEqual(["0", "1", "1"]);
+    await goTo(user, "Test plans");
+    expect(plansListed()).toEqual(["Rain"]);
 
     cleanup();
     await open(NOTES, plans);
-    expect(cards()).toEqual(["Bench", "Lamp"]);
+    expect(cards()).toEqual(["Bench"]);
   });
 
-  it("goes to all of a project's notes when you choose it, from a plan too", async () => {
-    const user = await open(NOTES, [plan({ project: "Editor", title: "Rain" })]);
-    await user.click(button(/^Rain/));
-    expect(button(/^Rain/).getAttribute("aria-pressed")).toBe("true");
+  it("stays at the same place when you choose another, at its list", async () => {
+    const user = await open(NOTES, [plan({ project: "Editor", title: "Rain" }), plan({ project: "Paint", title: "Layers", name: "layers" })]);
+    await goTo(user, "Test plans");
+    await user.click(screen.getByRole("button", { name: /^Rain/ }));
+    expect(wayBack()).toBe("Test plans");
     await user.click(button("All projects"));
     await user.click(button(/^Paint/));
-    expect(cards()).toEqual(["Brush"]);
-    expect(button(/^All/).getAttribute("aria-pressed")).toBe("true");
+    expect([plansListed(), wayBack()]).toEqual([["Layers"], undefined]);
+    expect(button(/^Test plans/).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("has nothing to choose with only one project", async () => {
-    await open([note("Editor", "Bench")]);
-    expect(button("Editor").hasAttribute("disabled")).toBe(true);
+  it("has nothing to choose with only one project, but its name", async () => {
+    const user = await open([note("Editor", "Bench")]);
     expect(cards()).toEqual(["Bench"]);
+    await user.click(button("Editor"));
+    expect([...document.querySelectorAll(".project-switch .menu button")].map((it) => it.textContent?.trim())).toEqual(["Name this project"]);
   });
 
   it("closes the list again with Escape", async () => {
@@ -103,7 +106,8 @@ describe("the projects in the sidebar", () => {
     const user = await open(NOTES);
     await user.click(button("All projects"));
     await user.click(button(/^Paint/));
-    await user.click(button("Add a plan"));
+    await goTo(user, "Test plans");
+    await user.click(screen.getByRole("button", { name: "Add a plan" }));
     expect(screen.getByLabelText<HTMLSelectElement>("Project").value).toBe("Paint");
     await user.selectOptions(screen.getByLabelText("Project"), "Editor");
     await user.type(screen.getByLabelText("The plan"), "1. Walk");
@@ -111,23 +115,30 @@ describe("the projects in the sidebar", () => {
     planApi.addPlan.mockResolvedValue(added);
     planApi.plans.mockResolvedValue([added]);
     await user.click(screen.getByRole("button", { name: /^Add the plan/ }));
-    expect((await sidebar().findByRole("button", { name: /^Walk/ })).getAttribute("aria-pressed")).toBe("true");
+    expect(await screen.findByText("Walk", { selector: ".crumb b, .crumb h1" })).toBeTruthy();
+    expect(wayBack()).toBe("Test plans");
     expect(button("Editor")).toBeTruthy();
   });
 });
 
 describe("naming a project", () => {
+  async function name(user: UserEvent, now: string) {
+    await user.click(button(now));
+    await user.click(button("Name this project"));
+  }
   const GAME = [note("Editor", "Bench", "new", "LanternTown (64-bit)")];
 
   it("suggests what its windows say, and shows the name everywhere", async () => {
     const user = await open(GAME);
     expect(screen.getByText("Recording Editor")).toBeTruthy();
-    await user.click(button("Name this project"));
+    await name(user, "Editor");
     expect(screen.getByLabelText<HTMLInputElement>("The project's name").value).toBe("Lantern Town");
     await user.keyboard("{Enter}");
     expect(api.nameProject).toHaveBeenCalledWith("Editor", "Lantern Town");
     expect(await sidebar().findByRole("button", { name: "Lantern Town" })).toBeTruthy();
     expect(screen.getByText("Recording Lantern Town")).toBeTruthy();
+    await user.click(row("Bench"));
+    await user.click(screen.getByRole("button", { name: "Details" }));
     expect(screen.getAllByRole("definition")[0]?.textContent).toBe("Lantern Town");
   });
 
@@ -140,11 +151,11 @@ describe("naming a project", () => {
 
   it("keeps the old name without Enter, or if the new one is taken", async () => {
     const user = await open(GAME);
-    await user.click(button("Name this project"));
+    await name(user, "Editor");
     await user.keyboard("{Escape}");
     expect(button("Editor")).toBeTruthy();
     api.nameProject.mockRejectedValue("There's another project called Paint.");
-    await user.click(button("Name this project"));
+    await name(user, "Editor");
     await user.keyboard("Paint{Enter}");
     expect((await screen.findByRole("alert")).textContent).toContain("another project called Paint");
     expect(screen.getByLabelText<HTMLInputElement>("The project's name").value).toBe("Paint");

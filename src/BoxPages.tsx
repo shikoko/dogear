@@ -2,7 +2,7 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 import { FindDots } from "./dots";
 import { find, keyOf, nearFirst } from "./lib/wiki";
 import type { Page } from "./wikiApi";
-import { PageRow } from "./WikiList";
+import { PageRow } from "./PageRow";
 import "./styles/wiki-list.css";
 import "./styles/box-pages.css";
 

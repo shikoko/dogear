@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Plan } from "../src/planApi";
+import { goBack, goTo, openPlan, plan as row, top } from "./going";
 import { NOTES, OVERVIEW, PLAN } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -33,29 +34,30 @@ const alone = { ...PLAN, name: "alone", title: "Rainy evenings" };
 
 async function openRound(page: Page) {
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [...plans, alone] });
-  await page.getByRole("navigation").getByRole("button", { name: /^The big build/ }).click();
+  await openPlan(page, /^The big build/);
 }
 
 test("a round is one row, and its page has every plan in order", async ({ page }) => {
   await openRound(page);
-  const sidebar = page.getByRole("navigation");
-  await expect(sidebar.getByRole("button", { name: "The big build 2/12" })).toHaveAttribute("aria-pressed", "true");
-  await expect(sidebar.getByRole("button", { name: "Walking in the rain" })).toBeHidden();
+  await goBack(page);
+  await expect(row(page, /^The big build/)).toContainText("2 of 12 plans");
+  await expect(row(page, "Walking in the rain")).toBeHidden();
+  await row(page, /^The big build/).click();
   await expect(page.getByRole("heading", { name: "The big build" })).toBeVisible();
   await expect(page.getByText(`2 of 12 plans, 6 of ${12 * steps.length} steps`)).toBeVisible();
   await expect(page.locator(".round-page li b")).toHaveText(TITLES);
 
   // On with the one you're in, and back.
   await page.keyboard.press("Enter");
-  await expect(page.locator(".plan-bar b")).toHaveText(TITLES[2]);
-  await expect(page.locator(".step[aria-current=true]")).toContainText("Tell me it's done");
-  await page.getByRole("button", { name: "3 of 12 in The big build" }).click();
+  await expect(top(page).locator("b")).toHaveText(TITLES[2]!);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Tell me it's done");
+  await goBack(page);
   await expect(page.getByRole("heading", { name: "The big build" })).toBeVisible();
 
   // A light goes to its step.
   await page.locator(".round-page li").nth(5).locator(".lights u").nth(2).click();
-  await expect(page.locator(".plan-bar b")).toHaveText(TITLES[5]);
-  await expect(page.locator(".step[aria-current=true]")).toContainText("The lamps come on");
+  await expect(top(page).locator("b")).toHaveText(TITLES[5]!);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("The lamps come on");
 });
 
 for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) {
@@ -71,7 +73,7 @@ for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) 
     await rows.last().scrollIntoViewIfNeeded();
     await expect(rows.last()).toBeInViewport({ ratio: 1 });
     await rows.last().getByRole("button").first().click();
-    await expect(page.locator(".plan-bar h1")).toHaveText(TITLES[11]);
+    await expect(top(page).locator("h1")).toHaveText(TITLES[11]!);
     expect(await cutOff(page)).toEqual([]);
   });
 }
@@ -81,7 +83,7 @@ for (const width of [760, 1100]) {
     await page.setViewportSize({ width, height: 740 });
     const long = { ...plans[2], notReady: "a fix is being merged" };
     await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [plans[0], plans[1], long, plans[3]] });
-    await page.getByRole("navigation").getByRole("button", { name: /^The big build/ }).click();
+    await openPlan(page, /^The big build/);
     const row = page.locator(".round-page li").nth(2);
     const sign = row.getByTitle("Not ready yet: a fix is being merged");
     const [around, wait, name] = [await row.boundingBox(), await sign.boundingBox(), await row.locator("b").boundingBox()];
@@ -104,18 +106,21 @@ for (const width of [760, 1100]) {
     await page.setViewportSize({ width, height: 740 });
     const old = { ...PLAN, name: "old", title: "The harbour", archived: true, newer: ["plan-3", "plan-4"] };
     await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [old, ...plans] });
-    const sidebar = page.getByRole("navigation");
-    await sidebar.getByRole("button", { name: "Archive 1" }).click();
-    await sidebar.getByRole("button", { name: "The harbour" }).click();
+    await goTo(page, "Test plans");
+    await row(page, "Archive 1").click();
+    await row(page, "The harbour").click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plan is in the archive");
     expect(await cutOff(page)).toEqual([]);
     await page.getByRole("button", { name: /^Go to the round/ }).click();
     await expect(page.getByRole("heading", { name: "The big build" })).toBeVisible();
-    await sidebar.getByRole("button", { name: "The harbour" }).click();
+    await goTo(page, "Test plans");
+    await row(page, "Archive 1").click();
+    await row(page, "The harbour").click();
     await page.getByRole("button", { name: "Put it back" }).click();
-    await expect(sidebar.getByRole("button", { name: /^Archive/ })).toBeHidden();
     expect((await sent(page)).find(([command]) => command === "put_plan_back")?.[1]).toEqual({ project: "Lantern", name: "old" });
-    await expect(page.locator(".plan-bar b").first()).toHaveText("The harbour");
-    await expect(page.getByRole("button", { name: "End plan" })).toBeVisible();
+    await expect(top(page)).toContainText("The harbour");
+    await goTo(page, "Test plans");
+    await expect(row(page, /^Archive/)).toBeHidden();
+    await expect(row(page, "The harbour")).toBeVisible();
   });
 }

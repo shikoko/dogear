@@ -5,6 +5,7 @@ import type { Listed, Running } from "./api";
 import type { Plan } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { plan } from "./testPlan";
+import { more } from "./testWays";
 
 const api = vi.hoisted(() => ({ goToStep: vi.fn(), answerStep: vi.fn(), endPlan: vi.fn() }));
 vi.mock("./planApi", () => api);
@@ -53,7 +54,7 @@ it("says what a plan is about and what's in it, and starts with Enter", async ()
   const user = open({}, [BENCH]);
   expect(title()).toBe("Rainy evenings");
   // Its title is only in the bar, and not over the picture too.
-  expect(screen.getAllByRole("heading", { level: 1 }).map((it) => it.closest(".plan-bar") !== null)).toEqual([true]);
+  expect(screen.getAllByRole("heading", { level: 1 }).map((it) => it.closest(".crumb") !== null)).toEqual([true]);
   expect(document.querySelector(".over p")?.textContent).toBe(ABOUT.replaceAll("`", ""));
   expect(screen.getByLabelText("5")).toBeTruthy();
   expect([...(tile("In this plan")?.querySelectorAll("li") ?? [])].map((it) => it.textContent)).toEqual(["Build 2", "Rain 2", "Questions 1"]);
@@ -148,7 +149,7 @@ it("shows a new version to test if you were at the end", async () => {
 
 it("can end a plan before it starts", async () => {
   const user = open();
-  await user.click(screen.getByRole("button", { name: "End plan" }));
+  await more(user, "End plan");
   await reaches("You ended this plan");
   expect(screen.getByText("You didn't test anything in it.")).toBeTruthy();
 });

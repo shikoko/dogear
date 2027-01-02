@@ -1,9 +1,9 @@
-import { type FocusEvent, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Chip } from "./Chip";
-import { FunnelDots, SortDots } from "./dots";
+import { FunnelDots } from "./dots";
+import { FilterField } from "./FilterField";
 import type { Kind } from "./lib/labels";
 import "./styles/arrange.css";
-import "./styles/pixel-button.css";
 
 export interface Choice {
   key: string;
@@ -26,62 +26,28 @@ interface Props {
   orders: Choice[];
   order: string;
   onOrder: (key: string) => void;
-  /** What opens under Filter. */
+  /** What there is to look for. */
   filters: ReactNode;
   looking: Looking[];
 }
 
-/** The two buttons over a list: what to show, and in which groups and order. */
+/** The button over a list that opens what to show, and in which groups and order. What you look for stays in sight. */
 export function ArrangeTools({ groups, by, onBy, orders, order, onOrder, filters, looking }: Props) {
-  const [open, setOpen] = useState<"filter" | "by" | null>(null);
-
-  function choose(then: () => void) {
-    then();
-    setOpen(null);
-  }
-
-  function onLeave(event: FocusEvent<HTMLElement>) {
-    if (open === "by" && !event.currentTarget.contains(event.relatedTarget)) setOpen(null);
-  }
-
+  const [open, setOpen] = useState(false);
+  const choices = (from: Choice[], chosen: string) => from.map(({ key, name }) => ({ key, words: name, on: key === chosen }));
   return (
-    <div className="arrange" onBlur={onLeave} onKeyDown={(event) => event.key === "Escape" && setOpen(null)}>
-      <div className="tools">
-        <button type="button" className="pixel" aria-expanded={open === "filter"} onClick={() => setOpen(open === "filter" ? null : "filter")}>
-          <FunnelDots />
-          <span className="caps">Filter</span>
-        </button>
-        <button
-          type="button"
-          className="pixel"
-          title="Choose the groups and the order"
-          aria-expanded={open === "by"}
-          onClick={() => setOpen(open === "by" ? null : "by")}
-        >
-          <SortDots />
-          <span className="caps">By {by.name}</span>
-        </button>
-      </div>
-      {open === "filter" && filters}
-      {open === "by" && (
-        <div className="menu">
-          <div role="group" aria-label="Groups">
-            {groups.map((it) => (
-              <button type="button" key={it.key} aria-pressed={it.key === by.key} onClick={() => choose(() => onBy(it.key))}>
-                {it.name}
-              </button>
-            ))}
-          </div>
-          <div role="group" aria-label="Order">
-            {orders.map((it) => (
-              <button type="button" key={it.key} aria-pressed={it.key === order} onClick={() => choose(() => onOrder(it.key))}>
-                {it.name}
-              </button>
-            ))}
-          </div>
+    <div className="arrange" onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+      <button type="button" className="quiet with-dots" title="Choose what to show, the groups and the order" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <FunnelDots /> <span className="caps">Filter</span>
+      </button>
+      {open && (
+        <div className="filters">
+          {filters}
+          {groups.length > 1 && <FilterField name="In groups by" values={choices(groups, by.key)} onSwitch={onBy} />}
+          <FilterField name="Order" values={choices(orders, order)} onSwitch={onOrder} />
         </div>
       )}
-      {open !== "filter" && looking.length > 0 && (
+      {!open && looking.length > 0 && (
         <div className="chips">
           {looking.map(({ key, words, kind, letGo }) => (
             <Chip key={key} words={words} kind={kind} on letsGo onClick={letGo} />

@@ -4,16 +4,6 @@
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
-.case-page .go-back {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 32px;
-  margin: 0 0 8px -11px;
-  padding: 0 11px;
-  font-size: 14px;
-}
-
 .case-page .its-text {
   margin-top: 16px;
 }

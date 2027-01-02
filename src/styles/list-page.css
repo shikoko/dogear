@@ -1,0 +1,210 @@
+/* A place from the menu: its name and the one thing to do there, then a list over the whole width. */
+.list-page {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 14px 20px 2px;
+  container-type: inline-size;
+}
+
+.list-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+/* What it opens is under both, over the whole width. */
+.list-tools .arrange {
+  display: contents;
+}
+
+.list-tools .arrange > :is(.filters, .chips) {
+  grid-column: 1 / -1;
+}
+
+/* Which of the notes. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tabs button {
+  --arm: 13px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 14px 0 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.tabs button:hover:enabled {
+  background: var(--bg-panel);
+}
+
+.tabs button[aria-pressed="true"],
+.tabs button[aria-pressed="true"]:hover:enabled {
+  font-weight: 500;
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.tabs b {
+  font-weight: inherit;
+  text-box: trim-both cap alphabetic;
+}
+
+.tabs span {
+  font: 500 14px var(--font);
+  font-variant-numeric: tabular-nums;
+  text-box: trim-both cap alphabetic;
+  color: var(--text-faint);
+}
+
+.tabs button[aria-pressed="true"] span {
+  color: var(--accent);
+}
+
+.list-page .kept {
+  margin: 0 2px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-faint);
+}
+
+.list-page > section > h2 {
+  margin: 20px 2px 10px;
+}
+
+.list-page .rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  background: var(--bg-panel);
+  border-radius: 6px;
+}
+
+.note-row,
+.note-row:hover:enabled {
+  --arm: 13px;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 190px 108px 84px;
+  align-items: center;
+  column-gap: 18px;
+  width: 100%;
+  height: auto;
+  min-height: 70px;
+  padding: 8px 20px 8px 10px;
+  font-weight: 400;
+  text-align: left;
+  background: transparent;
+}
+
+.note-row:hover:enabled {
+  background: var(--bg-hover);
+}
+
+.note-row .thumbnail {
+  width: 96px;
+  height: 54px;
+}
+
+/* Three lines at most, so that one long note doesn't take the room of five. */
+.note-row strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+/* Whose it is, and of which project, if there's more than one. */
+.note-row small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  font: 400 13px/20px var(--font);
+  color: var(--text-faint);
+}
+
+.note-row small:empty {
+  display: none;
+}
+
+.note-row :is(.its-part, time) {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.note-row time {
+  text-align: right;
+}
+
+/* In the middle of what's left of the page. */
+.list-page > .empty {
+  min-height: calc(100% - 130px);
+  padding-bottom: 20px;
+}
+
+/* A low window has no room for all of the dog's size. */
+@media (max-height: 600px) {
+  .list-page > .empty {
+    padding-bottom: 10px;
+  }
+
+  .list-page > .empty .dog {
+    zoom: calc(2 / 3);
+  }
+
+  .list-page > .empty h2 {
+    margin-top: 16px;
+  }
+
+  .list-page > .empty .actions {
+    margin-top: 18px;
+  }
+}
+
+/* A narrow window: the words need the room more. */
+@container (max-width: 860px) {
+  .note-row,
+  .note-row:hover:enabled {
+    grid-template-columns: 96px minmax(0, 1fr) 176px 76px;
+  }
+
+  .note-row .its-part {
+    display: none;
+  }
+}
+
+@container (max-width: 620px) {
+  .note-row,
+  .note-row:hover:enabled {
+    grid-template-columns: 64px minmax(0, 1fr) 76px;
+    column-gap: 12px;
+  }
+
+  .note-row .thumbnail {
+    width: 64px;
+    height: 36px;
+  }
+
+  .note-row .its-tags {
+    display: none;
+  }
+}

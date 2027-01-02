@@ -3,6 +3,7 @@
 import { readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { startAi } from "./ai.mjs";
+import { goTo } from "./going.mjs";
 import { liveApp } from "./live.mjs";
 
 const VERSION = "0.4.12";
@@ -41,7 +42,7 @@ export function caseSteps({ app, until, binary, notes, project, window }) {
       });
       live.start();
       await app.goTo(".notebook");
-      await app.click(".sidebar button", "Wiki");
+      await goTo(app, "Wiki");
       await app.click(".page-cards .card", "The baker");
       await app.waitFor(".page-cases .card", { text: "Light the oven" });
       await app.click(".page-cases .card", "Buy a loaf");
@@ -54,7 +55,7 @@ export function caseSteps({ app, until, binary, notes, project, window }) {
       await app.waitFor(".case-page .should.is-wrong", { text: "It said 0, and should say 1" });
     },
     "tests one of them, and keeps how it went": async () => {
-      await app.click(".sidebar button", "Test cases");
+      await goTo(app, "Test cases");
       await app.waitFor(".case-table .its-title", { text: "Light the oven" });
       await app.click(".case-table .its-title", "Buy a loaf");
       await app.click("button.test-this");
@@ -65,11 +66,11 @@ export function caseSteps({ app, until, binary, notes, project, window }) {
       await app.click(".answer .actions button");
       const [result] = await until("Keeping how it went", kept);
       if (!result.passed || result.version !== VERSION) throw new Error(JSON.stringify(result, null, 2));
-      // It goes back to the one that was open, and from there to all of them.
-      await app.click(".sidebar button", "Test cases");
-      await app.waitFor(".case-page .status", { text: "Passed" });
-      await app.click(".sidebar button", "Test cases");
+      await goTo(app, "Test cases");
       await app.waitFor(".case-table section", { text: "Passed" });
+      await app.click(".case-table .its-title", "Buy a loaf");
+      await app.waitFor(".case-page .status", { text: "Passed" });
+      await app.click(".go-back", "Test cases");
     },
     "shows that one has to be tested again, and lets the AI read all of it": async () => {
       const { plan } = kept()[0];

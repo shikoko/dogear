@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * A light for each step. The one under the pointer glows and says which step it is, as the marks beside Tributary's
- * list do, and a click opens it. It's all for the mouse: the list has the same steps for the keyboard.
+ * list do, and a click opens it. It's all for the mouse: the page with every step has the same ones for the keyboard.
  */
 export function Lights({ plan, on, onStep }: Props) {
   const strip = useRef<HTMLDivElement>(null);
@@ -42,7 +42,7 @@ export function Lights({ plan, on, onStep }: Props) {
     <div className="progress">
       <div
         ref={strip}
-        className={steps.length > 24 ? "lights many" : "lights"}
+        className={steps.length > 24 ? "lights long many" : steps.length > 14 ? "lights long" : "lights"}
         aria-hidden="true"
         onPointerLeave={() => setLit(null)}
       >

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Listed } from "../src/api";
+import { goTo, rows, tab } from "./going";
 import { note, OVERVIEW } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -25,31 +26,32 @@ const NOTES: Listed[] = PARTS.flatMap((part, at) => {
 
 async function openNotes(page: Page) {
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES });
-  await page.getByRole("navigation").getByRole("button", { name: /^All \d/ }).click();
+  await goTo(page, "Notes");
+  await tab(page, "With Claude").click();
 }
 
 for (const [width, height] of [[760, 480], [1100, 740]] as const) {
   test(`notes are filtered, grouped and labelled at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openNotes(page);
-    const list = page.locator(".list");
+    const list = page.locator(".notes-page");
     const press = (name: string | RegExp) => list.getByRole("button", { name, exact: true }).click();
     expect(await cutOff(page)).toEqual([]);
 
     await press("Filter");
-    await press("5 more");
+    await press("4 more");
     await press("More from the app");
-    await expect(list.getByRole("button", { name: "Umbrella 16" })).toBeVisible();
+    await expect(list.getByRole("button", { name: "Umbrella 8" })).toBeVisible();
     expect(await cutOff(page)).toEqual([]);
-    await press("Donaudampfschifffahrtskapitäne 2");
-    await expect(list.locator(".card")).toHaveCount(2);
+    await press("Donaudampfschifffahrtskapitäne 1");
+    await expect(rows(page)).toHaveCount(1);
     await press("Filter");
     expect(await cutOff(page)).toEqual([]);
     await press("Donaudampfschifffahrtskapitäne");
 
-    await press("By Status");
-    expect(await cutOff(page)).toEqual([]);
-    await press("Part");
+    await press("Filter");
+    await page.getByRole("region", { name: "In groups by" }).getByRole("button", { name: "Part", exact: true }).click();
+    await press("Filter");
     await expect(list.getByRole("heading", { name: "Donaudampfschifffahrtskapitäne" })).toBeVisible();
     expect(await cutOff(page)).toEqual([]);
     await press("Rename Part 2");
@@ -57,9 +59,12 @@ for (const [width, height] of [[760, 480], [1100, 740]] as const) {
     expect(await cutOff(page)).toEqual([]);
     await page.keyboard.press("Enter");
     await expect.poll(() => sent(page)).toContainEqual(["rename_part", { project: "Lantern", from: "Part 2", to: "Lamps" }]);
-    await expect(list.getByRole("region", { name: "Lamps" }).locator(".card")).toHaveCount(3);
+    await expect(list.getByRole("region", { name: "Lamps" }).locator(".note-row")).toHaveCount(2);
 
-    await press(/^The second one about Lamps/);
+    await tab(page, "New").click();
+    expect(await cutOff(page)).toEqual([]);
+    await rows(page, "The second one about Lamps").click();
+    await page.getByRole("button", { name: "Details" }).click();
     const open = page.getByRole("main");
     await expect(open.getByText("Claude adds the labels when it looks at your notes.")).toBeVisible();
     await open.getByRole("button", { name: "Do it yourself" }).click();

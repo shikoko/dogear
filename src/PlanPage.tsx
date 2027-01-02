@@ -5,7 +5,7 @@ import { Archived } from "./Archived";
 import { ForOtherBar } from "./ForOther";
 import { toChoose } from "./lib/each";
 import { nothingElse } from "./lib/locks";
-import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isApart, isTaken, isWaiting, left, madeOn, notedAt, stepsToSee, wentBack } from "./lib/plans";
+import { checkedAt, copyResults, draftAt, goOnWithout, hasFix, isApart, isTaken, isWaiting, left, madeOn, notedAt, stepsToSee, waitsForOthers, wentBack } from "./lib/plans";
 import { nextToRun } from "./lib/runs";
 import { runIfSeen } from "./lib/runIfSeen";
 import { eachOf, eachToSee, startOf, tickedIn, toTick, toUndo, wholeOf } from "./lib/shared";
@@ -14,18 +14,19 @@ import { isForOther, sayingYes } from "./lib/ways";
 import type { Round } from "./lib/rounds";
 import { noteKeys } from "./ItsNotes";
 import { NotReady } from "./NotReady";
-import { type Answer, answerStep, deletePlan, endPlan, goToStep, handBack, type Plan, putPlanBack, setTesters, startPlan, type Step, wrongAsNoted, wrongAtStep } from "./planApi";
-import { PlanBar } from "./PlanBar";
+import { type Answer, answerStep, deletePlan, endPlan, handBack, type Plan, putPlanBack, setTesters, startPlan, type Step, wrongAsNoted, wrongAtStep } from "./planApi";
 import { PlanEnd } from "./PlanEnd";
 import { PlanIntro } from "./PlanIntro";
+import { PlanTop } from "./PlanTop";
 import { Reply } from "./Reply";
 import { Settle } from "./Settle";
 import { SoFar } from "./SoFar";
-import { StepList } from "./StepList";
+import { StepsPage } from "./StepsPage";
 import { StepWords } from "./StepWords";
 import { TakeMeThere } from "./TakeMeThere";
 import { Taken, TakenBar } from "./Taken";
 import { useKeys } from "./useKeys";
+import { useIntro, useStep } from "./usePlanStep";
 import { useNeeds } from "./useNeeds";
 import { useRuns } from "./useRuns";
 import { useSameStep } from "./useSameStep";
@@ -53,7 +54,7 @@ interface Props {
   onNote: (note: Listed) => void;
 }
 
-/** A test plan: its steps, and the one you're on. */
+/** A test plan: the step you're on, or the page with all of them. */
 export function PlanPage({ plan, others, newer = [], round, onRound, next, onNext, notes, running, change, onPlan, onNote }: Props) {
   const [on, setOn] = useStep(plan, change);
   const waiting = isWaiting(plan);
@@ -66,6 +67,8 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
   /** You're looking at a step of a plan that's in the archive. */
   const [inside, setInside] = useState(false);
   const atArchive = plan.archived && !inside;
+  /** Every step shows, and not the one you're on. */
+  const [listing, setListing] = useState(false);
   const [wrong, setWrong] = useState(false);
   /** The plan as it was when you copied the results. Any new answer makes them old. */
   const [copied, setCopied] = useState("");
@@ -107,6 +110,7 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
     setWrong(false);
     setIntro(false);
     setInside(key !== "");
+    setListing(false);
     setOn(key);
   }
 
@@ -163,22 +167,39 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
   }
   const toRun = step && nextToRun(runs, step);
   if (step && toRun !== undefined && yours) keys.r = () => runIfSeen(() => void change(start(step.key, toRun)));
-  useKeys((wrong && !taken) || waiting || atTaken || plan.unreadable ? null : keys);
+  useKeys(listing || (wrong && !taken) || waiting || atTaken || plan.unreadable ? null : keys);
 
   const ofProject = notes.filter((it) => it.project === plan.project);
+  const copies = isCopied ? "Copied. Paste it to Claude" : (left(plan) > 0 || waitsForOthers(plan)) && !plan.ended ? "Copy results so far" : "Copy the results";
+  if (listing) {
+    return (
+      <StepsPage
+        plan={plan}
+        notes={notes}
+        on={on}
+        copies={copies}
+        onCopy={() => void copy()}
+        onStep={go}
+        onTick={taken ? undefined : (it, ticked) => void answer(ticked ? toTick(plan, it) : tickedIn(plan, it), ticked ? { verdict: "done" } : null, false)}
+        onBack={() => setListing(false)}
+      />
+    );
+  }
   return (
     <div className="plan">
-      <PlanBar
+      <PlanTop
         plan={plan}
         on={isAbout ? "" : on}
         heads={atIntro}
+        copies={copies}
         // At the end, the button to end it is beside the results.
-        ends={!plan.archived && !taken && (waiting || atIntro || !!step || plan.ended)}
+        onEnd={!plan.archived && !taken && (waiting || atIntro || !!step || plan.ended) ? end : undefined}
         onHandBack={plan.held?.mine && left(plan) > 0 ? () => void change(handBack(plan)) : undefined}
         round={round}
         onRound={onRound}
         onStep={go}
-        onEnd={end}
+        onSteps={wrong || atTaken ? undefined : () => setListing(true)}
+        onCopy={() => void copy()}
         onDelete={taken ? undefined : () => void change(deletePlan(plan))}
       />
       {waiting && <NotReady plan={plan} others={others} next={next} onNext={onNext} />}
@@ -213,134 +234,82 @@ export function PlanPage({ plan, others, newer = [], round, onRound, next, onNex
         />
       )}
       {(step || (plan.unreadable && !atArchive)) && (
-        <div className="both">
-          <StepList
-            plan={plan}
-            // The ones of a round are on its page.
-            others={others.filter((it) => !it.round)}
-            notes={notes}
-            on={on}
-            copied={isCopied}
-            onCopy={() => void copy()}
-            onStep={go}
-            // Ticking the step you're on goes to the next, as its button does.
-            onTick={taken ? undefined : (it, ticked) => void answer(ticked ? toTick(plan, it) : tickedIn(plan, it), ticked ? { verdict: "done" } : null, ticked && it === step)}
-            onPlan={onPlan}
-          />
-          <main className="open">
-            <div className="body" key={`${same} words`}>
-              {plan.unreadable && (
-                <>
-                  <h1>This plan can&apos;t be read</h1>
-                  <p role="alert">{plan.unreadable}</p>
-                </>
-              )}
-              {!plan.unreadable && step && (
-                <StepWords
-                  plan={plan}
-                  step={step}
-                  here={here}
-                  checks={checks}
-                  notes={notes}
-                  made={madeOn(plan, notes)}
-                  running={running}
-                  runs={runs}
-                  needs={needs}
-                  change={change}
-                  onRun={(command) => void change(start(step.key, command))}
-                  keys={!wrong}
-                  onNote={onNote}
-                  onStep={go}
-                />
-              )}
-              {step?.kind === "ask" && yours && (
-                <Reply
-                  text={reply}
-                  onText={(text) => setDrafts({ ...drafts, [on]: text })}
-                  onSend={() => say({ verdict: "done", text: reply }, true)}
-                />
-              )}
-              {!plan.unreadable && step?.kind === "stop" && <SoFar plan={plan} notes={ofProject} onNote={onNote} />}
-            </div>
-            {taken && plan.held && step && (
-              <TakenBar
-                held={plan.held}
-                onTakeOver={() => setReading(false)}
-                onBack={back}
-                onNext={after !== undefined ? () => go(after) : undefined}
-              />
+        <main className="open">
+          <div className="body" key={`${same} words`}>
+            {plan.unreadable && (
+              <>
+                <h1>This plan can&apos;t be read</h1>
+                <p role="alert">{plan.unreadable}</p>
+              </>
             )}
-            {theirs && (
-              <ForOtherBar
-                onGoOn={() => go(goOnWithout(plan, step))}
-                onBack={back}
-                onNext={after !== undefined ? () => go(after) : undefined}
-              />
-            )}
-            {!plan.unreadable && yours && here && (
-              <AnswerBar
-                key={`${same} answer`}
+            {!plan.unreadable && step && (
+              <StepWords
                 plan={plan}
-                step={here}
-                fix={hasFix(plan, here, notes)}
-                wrong={wrong}
-                more={isWrong && noted.length > 0 && !(checks && wentBack(checks))}
-                copied={isCopied}
-                reply={reply}
-                onAnswer={say}
-                onWrong={(starts) => (starts ? sayWrong() : setWrong(false))}
-                onSayWrong={async (text) => {
-                  if (await change(wrongAtStep(plan, here.key, text))) setWrong(false);
-                }}
-                onCopy={() => void copy()}
-                onBack={back}
-                onNext={after !== undefined ? () => go(after) : undefined}
-              >
-                {step && <TakeMeThere way={wayAt(step, checks, running)} change={change} keys={!wrong} />}
-              </AnswerBar>
+                step={step}
+                here={here}
+                checks={checks}
+                notes={notes}
+                made={madeOn(plan, notes)}
+                running={running}
+                runs={runs}
+                needs={needs}
+                change={change}
+                onRun={(command) => void change(start(step.key, command))}
+                keys={!wrong}
+                onNote={onNote}
+                onStep={go}
+              />
             )}
-          </main>
-        </div>
+            {step?.kind === "ask" && yours && (
+              <Reply
+                text={reply}
+                onText={(text) => setDrafts({ ...drafts, [on]: text })}
+                onSend={() => say({ verdict: "done", text: reply }, true)}
+              />
+            )}
+            {!plan.unreadable && step?.kind === "stop" && <SoFar plan={plan} notes={ofProject} onNote={onNote} />}
+          </div>
+          {taken && plan.held && step && (
+            <TakenBar
+              held={plan.held}
+              onTakeOver={() => setReading(false)}
+              onBack={back}
+              onNext={after !== undefined ? () => go(after) : undefined}
+            />
+          )}
+          {theirs && (
+            <ForOtherBar
+              onGoOn={() => go(goOnWithout(plan, step))}
+              onBack={back}
+              onNext={after !== undefined ? () => go(after) : undefined}
+            />
+          )}
+          {!plan.unreadable && yours && here && (
+            <AnswerBar
+              key={`${same} answer`}
+              plan={plan}
+              step={here}
+              fix={hasFix(plan, here, notes)}
+              wrong={wrong}
+              more={isWrong && noted.length > 0 && !(checks && wentBack(checks))}
+              copied={isCopied}
+              reply={reply}
+              onAnswer={say}
+              onWrong={(starts) => (starts ? sayWrong() : setWrong(false))}
+              onSayWrong={async (text) => {
+                if (await change(wrongAtStep(plan, here.key, text))) setWrong(false);
+              }}
+              onCopy={() => void copy()}
+              onBack={back}
+              onNext={after !== undefined ? () => go(after) : undefined}
+            >
+              {step && <TakeMeThere way={wayAt(step, checks, running)} change={change} keys={!wrong} />}
+            </AnswerBar>
+          )}
+        </main>
       )}
     </div>
   );
-}
-
-/** Whether to show the page about the plan: until you begin, and when you go back to it. In a shared project you begin once
-    nobody else can, so it also shows for one that somebody handed back. In one for everyone, others can. */
-function useIntro(plan: Plan, atEnd: boolean, reading: boolean) {
-  const [begun, setBegun] = useState(plan.begun);
-  const free = plan.shared && !plan.held;
-  const [wasFree, setWasFree] = useState(free);
-  const [intro, setIntro] = useState(!plan.begun || (free && !plan.each));
-  if (free !== wasFree) {
-    setWasFree(free);
-    setIntro(free && !reading);
-  }
-  if (plan.begun !== begun) {
-    setBegun(plan.begun);
-    // You began in the small box, or there's a new version. That one only gets its page now if you had nothing left to do.
-    if (plan.begun || atEnd) setIntro(!plan.begun);
-  }
-  return [intro && left(plan) > 0 && !plan.ended && !plan.archived && !plan.unreadable, setIntro] as const;
-}
-
-/** The step that's showing. The small box over the app can move it too, so it follows the plan. */
-function useStep(plan: Plan, change: Props["change"]) {
-  const [on, setOn] = useState(plan.on);
-  const [seen, setSeen] = useState(plan.on);
-  /** Where you're going, until the plan says so too. Without it, a quick ← ← would jump back for a moment. */
-  const [going, setGoing] = useState<string | null>(null);
-  if (plan.on !== seen) {
-    setSeen(plan.on);
-    if (going === null || going === plan.on) setOn(plan.on);
-  }
-  function go(key: string) {
-    setOn(key);
-    setGoing(key);
-    void change(goToStep(plan, key)).then(() => setGoing((now) => (now === key ? null : now)));
-  }
-  return [on, go] as const;
 }
 
 /** Changes when any answer does. */

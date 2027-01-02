@@ -7,33 +7,6 @@
   container-type: inline-size;
 }
 
-.round-page .page-top {
-  gap: 20px;
-  height: auto;
-  min-height: 48px;
-  margin-bottom: 14px;
-}
-
-.round-page .page-top > div:first-child {
-  min-width: 0;
-}
-
-.round-page h1 {
-  overflow-wrap: anywhere;
-}
-
-.round-page .page-top p {
-  margin: 5px 2px 0;
-  font: 14px/18px var(--font);
-  color: var(--text-muted);
-}
-
-.round-page .actions {
-  flex: none;
-  margin: 0;
-  padding: 0;
-}
-
 .round-page ol {
   margin: 0;
   padding: 6px 0;

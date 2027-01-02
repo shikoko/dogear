@@ -34,7 +34,7 @@ changed for it.
 Dogear opens on what's next, like a fix to look at, new notes for Claude, or a test plan that's half done.
 
 <p align="center">
-  <img src="docs/images/home.webp" alt="Dogear's first page. A large picture of the game, with the note 'The lamp shines through the wall', what Claude changed, and the button Check it. Under it are a test plan with 7 of 13 steps done, 2 new notes, 1 note with Claude, and 25 fixed in the last 7 days.">
+  <img src="docs/images/home.webp" alt="Dogear's first page. A large picture of the game, with the note 'The lamp shines through the wall', what Claude changed, and the button Check it. Under it you can go on with a test plan, or copy 2 new notes for Claude. At the bottom: Claude has 1 note, and 25 were fixed in the last 7 days.">
 </p>
 
 ### Draw on the picture
@@ -60,7 +60,7 @@ a dog's in your game.
 ### All your notes in one place
 
 <p align="center">
-  <img src="docs/images/notebook.webp" alt="Dogear's notes, grouped into Check this, With Claude, New and Fixed. The open one shows a large picture of the game, eight small ones from the seconds before, the app, the time, the build, the place, the weather and the position, and the button Copy for Claude. Over the notes are the buttons Filter and By status.">
+  <img src="docs/images/notebook.webp" alt="Dogear's notes. Beside them is a short menu: Home, Notes, Test plans and Statistics. Over them you choose Check this, With Claude, New or Fixed. Each of the new ones is a row with a small picture of the app, what was typed, its labels and the time. At the top is the button Copy 3 new for Claude.">
 </p>
 
 Each note has a picture of the window. With a video, you can also look through the seconds before you pressed the
@@ -68,7 +68,7 @@ shortcut. **Hide drawing** shows the picture without what you drew on it. The pl
 the app [tells Dogear about them](docs/telling-dogear.md). Copy one note for Claude, or all the new ones at once.
 
 Claude labels each note with its kind, like look, movement or speed, and the part of your app it's about. **Filter** shows
-only the ones you want, and the button beside it puts them in groups and in order. You can also use what the app says, like
+only the ones you want, in the groups and the order you choose. You can also use what the app says, like
 the place or the version. A label isn't right? Change it, and Claude leaves it alone.
 
 Left something out? Change what you typed, or add to it. If Claude has the note already, Dogear reminds you to copy it again.
@@ -76,7 +76,7 @@ Left something out? Change what you typed, or add to it. If Claude has the note 
 ### You decide when it's fixed
 
 <p align="center">
-  <img src="docs/images/check-this.webp" alt="A note that Claude fixed. Before, the bench blocks the door. After, it's under the window. Above them are the branch and what to do first: pull, build, restart the game. Below them are what Claude changed, and the buttons Fixed and Still wrong.">
+  <img src="docs/images/check-this.webp" alt="A note that Claude fixed. Before, the bench blocks the door. After, it's under the window. Under them are what to do first: pull, build, restart the game, the branch, what Claude changed, and the buttons Fixed and Still wrong.">
 </p>
 
 Claude writes what it changed and what you have to do before you see it. It's also asked for a picture or a video of the fix,
@@ -172,7 +172,7 @@ Paste it to a Claude that can open files on your PC, like Claude Code. In the no
 
 Connect your AI once, and there's nothing left to copy. Open Dogear's settings, go to **Your AI** and choose **Connect
 Claude Code**, whether you use it in the Claude app or in a terminal. Then start a new session and say "check Dogear".
-Claude reads your new notes, and each fix comes back to you under **Check this**. It can also send you a test plan, and read
+Claude reads your new notes, and each fix comes back to you under **Notes**, in **Check this**. It can also send you a test plan, and read
 how it went.
 
 - **It works with other AI tools too,** if they take MCP servers. **Copy the settings** gives you what to paste into theirs.
@@ -191,7 +191,7 @@ your PC.
 
 ### Test it with others
 
-Invite others to a project with a link, under **People** in the notebook. Everyone in it sees the same test plans and notes,
+Invite others to a project with a link, under **People** in the menu. Everyone in it sees the same test plans and notes,
 with their pictures and videos, and can add their own. It goes through your cloud copy, and the others only need Dogear.
 [Testing a project with others](docs/sharing.md) says how, and what they see.
 
@@ -206,8 +206,8 @@ An app can also tell Dogear where you were in it, its git branch and the end of 
 2. Download `x64-setup.exe`, or `arm64-setup.exe` for Windows on ARM, and open it. Windows may warn that it doesn't know the
    setup, as it isn't signed with a certificate yet: choose **More info**, then **Run anyway**.
 3. Go to the app you want to make notes in and press **Alt+Q**. Dogear asks for a project name, and adds the app.
-   Give two programs of the same app the same name, and their notes stay together. You can rename the project later, with the
-   pencil at the top left.
+   Give two programs of the same app the same name, and their notes stay together. You can rename the project later, in the
+   menu under its name at the top left.
 
 Dogear looks for a new version every six hours, and installs it when you restart or quit it. A beta gets the next betas. You
 can change both in the settings. Uninstalling Dogear leaves your notes and settings where they are, and deletes what it

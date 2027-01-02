@@ -3,6 +3,7 @@
 import { rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { startAi } from "./ai.mjs";
+import { goTo } from "./going.mjs";
 import { liveApp } from "./live.mjs";
 
 const page = (picture) => `# The bakery
@@ -45,7 +46,7 @@ export function wikiSteps({ app, ask, press, until, named, binary, notes, projec
       await ai.stop();
       live.start();
       await app.goTo(".notebook");
-      await app.click(".sidebar button", "Wiki");
+      await goTo(app, "Wiki");
       await app.click(".page-cards .card", "The bakery");
       await app.waitFor(".wiki-page h1", { text: "The bakery" });
       await until("Showing its picture", () => app.execute("return document.querySelector('.wiki-page img')?.naturalWidth > 0;"));

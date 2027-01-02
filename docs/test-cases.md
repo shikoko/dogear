@@ -73,7 +73,7 @@ differently keeps all of it.
 
 ## In Dogear
 
-- **Test cases** is in the sidebar once a project has one. They're in a table, which you can group, sort and filter by type,
+- **Test cases** is in the menu once a project has one. They're in a table, which you can group, sort and filter by type,
   part, person or place, page of the wiki, how they stand, and the version they last worked in.
 - **Test these** makes a test plan of the ones in the table, or of the ones you ticked. So for a new version, choose the type
   Quest and press it. From there on it's like any other plan: the small box, the commands, the pictures and the notes.

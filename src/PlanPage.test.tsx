@@ -6,6 +6,7 @@ import { stepsOf } from "./lib/plans";
 import type { Answer, Plan, Step } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { menu, part, plan, sentAnswers, step } from "./testPlan";
+import { allSteps, goBack, more } from "./testWays";
 
 const api = vi.hoisted(() => ({
   answerStep: vi.fn(),
@@ -165,13 +166,13 @@ describe("a test plan", () => {
     expect(sentAnswers(api.answerStep.mock.calls)).toContainEqual([["The bench"], { verdict: "done" }, true]);
   });
 
-  it("shows the menu, the wait and what you should see on their own", () => {
+  it("shows the menu, the wait and what you should see on their own", async () => {
     const words = "Run Tools > Rain > Try It. After some minutes it rains";
     const long = step(words, {
       title: "Run Try It",
       parts: [menu("Tools", "Rain", "Try It"), part("wait", "some minutes"), part("see", "it rains"), part("see", "`stat wet` says 1")],
     });
-    open({ on: words, sections: [{ name: "Rain", about: "Before the shops open.", steps: [long] }] });
+    const user = open({ on: words, sections: [{ name: "Rain", about: "Before the shops open.", steps: [long] }] });
     expect(title()).toBe("Run Try It");
     expect(screen.getAllByRole("listitem").filter((it) => it.title).map((it) => it.title)).toEqual(["Tools", "Rain", "Try It"]);
     for (const name of ["In the menu", "Wait", "You should see", "About this part"]) {
@@ -180,6 +181,7 @@ describe("a test plan", () => {
     expect(screen.getByText("Some minutes")).toBeTruthy();
     expect(screen.getByText("It rains")).toBeTruthy();
     expect(screen.getByText("stat wet").tagName).toBe("CODE");
+    await allSteps(user);
     expect(button("Run Try It").title).toBe(words);
   });
 
@@ -221,18 +223,26 @@ describe("a test plan", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
-  it("ticks another step in the list without leaving this one", async () => {
+  it("ticks another step on the page with them all, and goes back to this one", async () => {
     const user = open();
+    await allSteps(user);
+    // Enter would tick the step you can't see.
+    await user.keyboard("{Enter}");
+    expect(api.answerStep).not.toHaveBeenCalled();
     await user.click(button("Tick: Walk in the rain"));
     expect(sentAnswers(api.answerStep.mock.calls)).toContainEqual([["Walk in the rain"], { verdict: "done" }, false]);
+    expect(title()).toBe("All steps");
+    await goBack(user);
     expect(title()).toBe("Build it");
   });
 
   it("keeps an answer you're typing while you look at another step", async () => {
     const user = open({ on: "Is it too dark?" });
     await user.type(screen.getByLabelText("Your answer"), "A bit");
+    await allSteps(user);
     await user.click(button("The bench"));
     await reaches("The bench");
+    await allSteps(user);
     await user.click(button("Question: Is it too dark?"));
     expect(screen.getByLabelText<HTMLTextAreaElement>("Your answer").value).toBe("A bit");
     await user.keyboard("{Enter}");
@@ -308,28 +318,23 @@ describe("a test plan", () => {
     expect(api.answerStep).not.toHaveBeenCalled();
   });
 
-  it("has its title at the top, and its branch under it", () => {
-    open({ title: "The sea at `night`", part: { number: 3, of: null } });
-    const top = within(screen.getByRole("banner"));
-    expect([...screen.getByRole("banner").querySelectorAll("b, code")].slice(0, 2).map((it) => it.textContent)).toEqual(["3. The sea at night", "feature/rain"]);
-    expect(top.getByRole("button", { name: "Copy the branch's name" })).toBeTruthy();
+  it("has its title at the top, and its branch over its steps", async () => {
+    const user = open({ title: "The sea at `night`", part: { number: 3, of: null } });
+    expect(screen.getByRole("banner").querySelector("b")?.textContent).toBe("3. The sea at night");
+    await allSteps(user);
+    expect(document.querySelector(".facts code")?.textContent).toBe("feature/rain");
+    expect(button("Copy the branch's name")).toBeTruthy();
   });
 
   it("says where it is in its round, and goes to the whole round", async () => {
     const [sea, rain] = [3, 4].map((number) => plan({ name: `${number}`, title: "The sea at night", round: "The big build", part: { number, of: null } }));
     const onRound = vi.fn();
-    const round = { key: "big", name: "The big build", plans: [rain, sea] };
-    render(<PlanPage plan={sea} others={[]} round={round} onRound={onRound} notes={[]} running={[]} change={change} onNext={vi.fn()} onPlan={onPlan} onNote={onNote} />);
-    expect(screen.getByRole("banner").querySelector("b")?.textContent).toBe("The sea at night");
-    await userEvent.click(button("2 of 2 in The big build"));
+    const round = { key: "big", name: "The big build", plans: [rain!, sea!] };
+    render(<PlanPage plan={sea!} others={[]} round={round} onRound={onRound} notes={[]} running={[]} change={change} onNext={vi.fn()} onPlan={onPlan} onNote={onNote} />);
+    const name = screen.getByRole("banner").querySelector("b");
+    expect([name?.textContent, name?.title]).toEqual(["The sea at night", "The sea at night\n2 of 2 in The big build"]);
+    await more(userEvent, "See the whole round");
     expect(onRound).toHaveBeenCalledWith(round);
-  });
-
-  it("lists the other plans beside its steps, but not the ones of a round", () => {
-    const [bag, sea] = ["The bag", "The sea at night"].map((title) => plan({ name: title, title }));
-    open({}, [bag!, { ...sea!, round: "The big build" }]);
-    expect(button(/^The bag/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^The sea/ })).toBeNull();
   });
 
   it("is called after its branch without a title", () => {
@@ -337,15 +342,20 @@ describe("a test plan", () => {
     expect(within(screen.getByRole("banner")).getAllByText("feature/rain").map((it) => it.tagName)).toEqual(["B"]);
   });
 
-  it("opens an earlier plan, and asks before it throws one away", async () => {
-    const older = plan({ name: "older", title: "The bag", at: "2026-12-20T10:00:00+00:00" });
-    const user = open({}, [older]);
-    await user.click(button(/^The bag/));
-    expect(onPlan).toHaveBeenCalledWith(older);
-    await user.click(button("Move this plan to the Recycle Bin"));
-    expect(api.deletePlan).not.toHaveBeenCalled();
-    await user.click(button("Move it to the Recycle Bin"));
+  it("is moved to the Recycle Bin from the button with the dots", async () => {
+    const user = open();
+    expect(screen.queryByRole("button", { name: /Recycle Bin/ })).toBeNull();
+    await more(user, "Move to the Recycle Bin");
     expect(api.deletePlan).toHaveBeenCalled();
+    // The menu is closed again.
+    expect(screen.queryByRole("button", { name: /Recycle Bin/ })).toBeNull();
+  });
+
+  it("says in its menu that the results are copied", async () => {
+    const user = open();
+    await more(user, "Copy results so far");
+    expect(await screen.findByRole("button", { name: "Copied. Paste it to Claude" })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith("How it went");
   });
 
   it("says why a plan can't be read, and offers nothing to answer", () => {

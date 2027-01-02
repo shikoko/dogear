@@ -67,8 +67,8 @@
     top: 0;
     display: block;
     grid-column: 2;
-    /* Without the bar over it, and the room under it. */
-    max-height: calc(100vh - 66px);
+    /* Without the bar and the way back over it, and the room under it. */
+    max-height: calc(100vh - 122px);
     padding: 18px 18px 18px 0;
     overflow: auto;
   }

@@ -7,8 +7,8 @@ import { KEPT_DAYS } from "./lib/notes";
 import { useNameOf } from "./useNameOf";
 
 interface Props {
-  /** Which notes there are none of. Null if there are none at all. */
-  status: Exclude<Status, "check"> | null;
+  /** Which notes there are none of. */
+  status: Exclude<Status, "check">;
   settings: Settings;
   /** The new notes were just copied, so they're with Claude now. */
   copied: Copied | null;
@@ -20,13 +20,13 @@ interface Props {
   copyNew: ReactNode;
 }
 
-/** What the notebook shows when there's no note to list. */
+/** What's in the place of the list when there's no such note. */
 export function NoNotes({ status, settings, copied, mixed, before, copyNew }: Props) {
   const nameOf = useNameOf();
   if (status === "new" && copied) {
     const { count, project } = copied;
     return (
-      <Empty mood="happy" title={`Copied ${count === 1 ? "1 note" : `${count} notes`}`}>
+      <Empty mood="happy" title={`Copied ${count === 1 ? "1 note" : `${count} notes`}`} listed>
         <span role="status">
           {mixed && `${count === 1 ? "It's" : "They're"} from ${nameOf(project)}. `}
           Paste {count === 1 ? "it" : "them"} to Claude.
@@ -36,14 +36,14 @@ export function NoNotes({ status, settings, copied, mixed, before, copyNew }: Pr
   }
   if (status === "new") {
     return (
-      <Empty mood="awake" title="No new notes">
+      <Empty mood="awake" title="No new notes" listed>
         Press <kbd>{settings.shortcut}</kbd> in an app when you see something wrong.
       </Empty>
     );
   }
   if (status === "claude") {
     return (
-      <Empty mood="waiting" title="Claude has no notes" action={copyNew}>
+      <Empty mood="waiting" title="Claude has no notes" action={copyNew} listed>
         {copyNew
           ? "Copy your new notes for Claude, and they wait here until they're fixed."
           : "When you copy a note for Claude, it waits here until it's fixed."}
@@ -52,19 +52,16 @@ export function NoNotes({ status, settings, copied, mixed, before, copyNew }: Pr
   }
   if (status === "fixed" && before) {
     return (
-      <Empty mood="awake" title="Nothing fixed lately">
+      <Empty mood="awake" title="Nothing fixed lately" listed>
         A note you mark as fixed stays here for {KEPT_DAYS} days. After that, it still counts in Statistics.
       </Empty>
     );
   }
-  if (status === "fixed") {
-    return (
-      <Empty mood="awake" title="Nothing fixed yet">
-        A note comes here once you&apos;ve checked it and it works.
-      </Empty>
-    );
-  }
-  return <FirstNote settings={settings} before={before} />;
+  return (
+    <Empty mood="awake" title="Nothing fixed yet" listed>
+      A note comes here once you&apos;ve checked it and it works.
+    </Empty>
+  );
 }
 
 /** How to make a note, when there are none, or none any more. */
@@ -87,7 +84,7 @@ export function FirstNote({ settings, before, part }: { settings: Settings; befo
 export function NothingToCheck({ count, onClaude }: { count: number; onClaude: () => void }) {
   if (count === 0) {
     return (
-      <Empty mood="asleep" title="Nothing to check">
+      <Empty mood="asleep" title="Nothing to check" listed>
         Notes come here once Claude has fixed them.
       </Empty>
     );
@@ -96,6 +93,7 @@ export function NothingToCheck({ count, onClaude }: { count: number; onClaude: (
     <Empty
       mood="asleep"
       title="Nothing to check"
+      listed
       action={
         <button type="button" className="pixel" onClick={onClaude}>
           <StatusDots status="claude" />
@@ -114,10 +112,11 @@ export function NothingToCheck({ count, onClaude }: { count: number; onClaude: (
 export const NoneFit = ({ onAll }: { onAll: () => void }) => (
   <Empty
     mood="awake"
-    title="No note has all of that"
+    title="No note here has all of that"
+    listed
     action={
       <button type="button" className="pixel" onClick={onAll}>
-        <span className="caps">Show all the notes</span>
+        <span className="caps">Show all of them</span>
       </button>
     }
   />

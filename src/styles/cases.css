@@ -1,35 +1,4 @@
 /* The test cases: a row for each over the whole width, with what tells it apart in columns. */
-.cases-page {
-  flex: 1;
-  min-width: 0;
-  overflow: auto;
-  padding: 0 14px 14px 2px;
-  container-type: inline-size;
-}
-
-.cases-page > .page-top {
-  height: 48px;
-}
-
-.find-and-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
-  gap: 10px;
-  margin: 6px 0 14px;
-}
-
-.find-and-tools .arrange {
-  display: contents;
-}
-
-.find-and-tools :is(.filters, .arrange > .chips) {
-  grid-column: 1 / -1;
-}
-
-.find-and-tools .arrange > .menu {
-  grid-column: 2;
-}
-
 .case-table {
   --columns: 32px minmax(0, 1fr) 108px 108px 132px 112px;
 }

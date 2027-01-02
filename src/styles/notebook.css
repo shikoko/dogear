@@ -23,12 +23,7 @@ body.window-notebook,
   margin: 20px 10px 6px;
 }
 
-.list h2 {
-  margin: 18px 2px 10px;
-}
-
-.sidebar h2:first-child,
-.list section:first-child h2 {
+.sidebar h2:first-child {
   margin-top: 4px;
 }
 
@@ -37,6 +32,38 @@ body.window-notebook,
   width: 240px;
   padding: 4px 10px 14px;
   overflow: auto;
+}
+
+/* The menu has few rows, so each can be as high as the page's own buttons. */
+.places {
+  display: flex;
+  flex-direction: column;
+  width: 216px;
+}
+
+.sidebar.places > button,
+.seldom button {
+  flex: none;
+  height: 40px;
+  margin-bottom: 2px;
+}
+
+.seldom {
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+/* What has the page: its top, and under it the list or what's open. */
+.on-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.on-page > * {
+  min-height: 0;
 }
 
 .sidebar button {
@@ -62,16 +89,6 @@ body.window-notebook,
   background: var(--bg-hover);
 }
 
-/* As wide as the pictures made of lights, so the words start in the same place. */
-.sidebar .icon {
-  margin: 0 1px;
-}
-
-/* And as wide with an arrow. */
-.sidebar > button[aria-expanded] > .dots {
-  margin: 0 2.5px;
-}
-
 /* The room above and below is for letters like g, which would be cut off. */
 .sidebar b {
   padding: 5px 0;
@@ -92,21 +109,6 @@ body.window-notebook,
 
 .sidebar button[aria-pressed="true"] span {
   color: var(--accent);
-}
-
-.list {
-  flex: none;
-  width: 318px;
-  padding: 4px 10px 14px;
-  overflow: auto;
-}
-
-/* What happens to the notes in a group. */
-.list .kept {
-  margin: 0 2px 12px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--text-faint);
 }
 
 .card {
@@ -197,10 +199,6 @@ body.window-notebook,
 @media (max-width: 900px) {
   .sidebar {
     width: 190px;
-  }
-
-  .list {
-    width: 256px;
   }
 
   .thumbnail {

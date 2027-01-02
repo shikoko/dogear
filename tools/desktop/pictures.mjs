@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startAi } from "./ai.mjs";
+import { openPlan } from "./going.mjs";
 import { liveApp } from "./live.mjs";
 
 const PLAN = `# The square
@@ -38,7 +39,7 @@ export function pictureSteps({ app, ask, press, place, front, until, binary, not
       live.start();
       writeFileSync(plan, PLAN);
       await app.goTo(".notebook");
-      await app.click(".sidebar button", "The square");
+      await openPlan(app, "The square");
       await app.click("button", "Start");
       await app.waitFor(".places .there", { text: "Take picture" });
       place("-Front");

@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Case } from "./caseApi";
 import { Cases } from "./Cases";
 import { Known } from "./Known";
+import { keyOf } from "./lib/cases";
 import { failed, passed, testCase } from "./testCases";
 import { plan } from "./testPlan";
 import { page } from "./testWiki";
+import { WayBack } from "./useBack";
 import { useCaseLook } from "./useCaseList";
 
 const api = vi.hoisted(() => ({ startCases: vi.fn(), labelCase: vi.fn(), testCaseAgain: vi.fn(), putCaseBack: vi.fn(), deleteCase: vi.fn() }));
@@ -36,7 +38,9 @@ function show(cases: Case[] = [LAMP, LOAF, WELL, OLD], open = "") {
     const [look, onLook] = useCaseLook();
     return (
       <Known names={{}} shared={[]} pages={PAGES} onPage={onPage}>
-        <Cases cases={cases} pages={PAGES} open={on} onOpen={setOn} look={look} onLook={onLook} running={[]} change={change} notes={[]} plans={[]} onPlan={onPlan} onNote={vi.fn()} onBare={onBare} />
+        <WayBack value={on ? { to: "Test cases", onBack: () => setOn("") } : null}>
+          <Cases cases={cases} pages={PAGES} one={cases.find((it) => keyOf(it) === on)} onOpen={(it) => setOn(keyOf(it))} look={look} onLook={onLook} running={[]} change={change} notes={[]} plans={[]} onPlan={onPlan} onNote={vi.fn()} onBare={onBare} />
+        </WayBack>
       </Known>
     );
   }
@@ -59,8 +63,8 @@ describe("the test cases", () => {
   it("begin with what needs you, and go by anything else", async () => {
     const { user, press } = show();
     expect(groups()).toEqual(["Test again1", "Failed1", "Never tested1"]);
-    await press("By State");
-    await user.click(within(screen.getByRole("group", { name: "Groups" })).getByRole("button", { name: "Type" }));
+    await press("Filter");
+    await user.click(within(screen.getByRole("region", { name: "In groups by" })).getByRole("button", { name: "Type" }));
     expect(groups()).toEqual(["Interaction1", "Quest2"]);
     await user.click(within(document.querySelector<HTMLElement>(".case-table header")!).getByRole("button", { name: "Last worked in" }));
     await user.type(screen.getByRole("textbox", { name: "Find a test case" }), "lamp");
@@ -87,7 +91,7 @@ describe("the test cases", () => {
 
   it("say which pages of the wiki have none", async () => {
     const { press } = show();
-    await press("By State");
+    await press("Filter");
     await press("Wiki page");
     await press("1 page has no test cases");
     expect(onBare).toHaveBeenCalled();
@@ -110,7 +114,7 @@ describe("a test case", () => {
     const history = within(screen.getByRole("heading", { name: "Last worked in 0.4.10" }).closest("section")!);
     expect(history.getAllByText(/^(Passed|Failed)$/).map((it) => it.textContent)).toEqual(["Failed", "Passed"]);
     expect(history.getByText("It's dark")).toBeTruthy();
-    await press("All test cases");
+    await press("Test cases");
     await press(/^The dark lamp/);
     await press("Ana");
     expect(onPage).toHaveBeenCalledWith(PAGES[0]);
@@ -121,7 +125,7 @@ describe("a test case", () => {
     await press("Mark to test again");
     await user.keyboard("The oven is new{Enter}");
     expect(api.testCaseAgain).toHaveBeenLastCalledWith(LOAF, "The oven is new");
-    await press("All test cases");
+    await press("Test cases");
     await press(/^The dark lamp/);
     expect(screen.getByText("Lamps burn slower now.")).toBeTruthy();
     await press("It doesn't need it");

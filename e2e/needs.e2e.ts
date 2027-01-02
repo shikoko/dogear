@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import type { Plan } from "../src/planApi";
 import type { Found } from "../src/runApi";
 import { needs, part, run, runs } from "../src/testPlan";
+import { openPlan } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -35,7 +36,7 @@ for (const [name, found] of [["isn't so yet", NOT_YET], ["is so", SO]] as const)
     for (const [width, height] of [[760, 480], [1100, 740], [1920, 1080]] as const) {
       await page.setViewportSize({ width, height });
       await openPage(page, { label: "notebook", overview: { ...OVERVIEW, running }, notes: NOTES, plans: [plan], runs: state, others: { look_at_needs: found } });
-      await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
+      await openPlan(page);
       await expect(page.locator(".need").first()).toHaveText(found[0]!.words);
       expect(await page.locator(".plan .open .body").evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
       expect(await cutOff(page)).toEqual([]);

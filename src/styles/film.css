@@ -1,33 +1,16 @@
-/* A preview film: its name, the film with all the room there is, and under it what plays it, or what you type. That part
+/* A preview film: the film with all the room there is, and under it what plays it, or what you type. That part
    always has the same height, so the film stays where it is. Your notes are beside the film. With two films, or in a
    narrow window, they're under it, as the films need the whole width. */
 .film-page {
   display: grid;
   flex: 1;
-  grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   min-width: 0;
   padding: 0 14px 14px 2px;
 }
 
 .film-page > .film-stage {
-  grid-row: 3;
-}
-
-.film-page .page-top {
-  gap: 20px;
-}
-
-.film-page h1 {
-  margin-right: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.its-files {
-  display: flex;
-  flex: none;
-  gap: 2px;
+  grid-row: 2;
 }
 
 .film-page .look {
@@ -289,20 +272,20 @@
 
 @media (min-width: 1080px) {
   .film-page:not(.two) {
-    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) 284px;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 284px;
     column-gap: 14px;
   }
 
-  .film-page:not(.two) > :is(.page-top, .look) {
+  .film-page:not(.two) > .look {
     grid-column: 1 / -1;
   }
 
   .film-page:not(.two) > .film-under {
-    grid-row: 4;
+    grid-row: 3;
   }
 
   .film-page:not(.two) > .film-notes {
-    grid-row: 3 / 5;
+    grid-row: 2 / 4;
     grid-column: 2;
     flex-direction: column;
     margin-top: 4px;

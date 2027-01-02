@@ -5,6 +5,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { goTo, more, openNote, openPlan } from "./going.mjs";
 
 /** A note that was made before, with a picture and a video. */
 const NOTE = "It closed";
@@ -46,7 +47,7 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
       await app().click(".project-switch button");
       await app().click(".project-switch .menu button", "Lantern");
     }
-    await app().click(".sidebar button", "People");
+    await goTo(app(), "People");
   };
 
   return {
@@ -86,8 +87,7 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
     },
     "sends what the other one adds": async () => {
       const { id } = noteIn(theirs);
-      await app().click(".sidebar button", "All");
-      await app().click(".list .card", NOTE);
+      await openNote(app(), "New", NOTE);
       await app().waitFor(".where .person", { text: "Ana" });
       await app().click("main button", "Same here");
       await app().waitFor(".where .person", { text: "You" });
@@ -96,15 +96,15 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
       await until("Sending it", async () => (await settled()) && both(theirs).includes("Light it") && both(theirs, join(id, "note.json")).includes(ADDED), 60);
     },
     "starts a plan, and answers a step": async () => {
-      await app().click(".sidebar button", "Wicks");
+      await openPlan(app(), "Wicks");
       await app().waitFor("main", { text: "Starting it locks it for the others." });
       await app().click(".plan-end .actions button", "Start");
-      await app().waitFor(".plan-bar button", { text: "Hand it back" });
+      await app().waitFor(".answer button", { text: "Done" });
       await app().click(".answer button", "Done");
       await until("Sending the answer", async () => (await settled()) && both(theirs, join("plans", "wicks.json")).includes("done"), 60);
     },
     "answers a plan that both test": async () => {
-      await app().click(".sidebar button", "The glow");
+      await openPlan(app(), "The glow");
       await app().waitFor("main", { text: "It doesn't lock." });
       await app().click(".plan-end .actions button", "Start");
       await app().click(".answer button", "Done");
@@ -115,7 +115,7 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
       await as(mine);
       await until("Getting it", () => isAdded(mine) && readFileSync(plan(mine), "utf8").includes("Light it"), 60);
       await until("Hearing who is on the plan", async () => (await wicks()).held?.name === "Tom", 60);
-      await app().click(".sidebar button", "Wicks");
+      await openPlan(app(), "Wicks");
       await app().waitFor("h1", { text: "Tom is on this one" });
       const { name, sections } = await wicks();
       const [first, second] = sections[0].steps.map((it) => it.key);
@@ -125,19 +125,19 @@ export function peopleSteps({ app, as, ask, until, binary, mine, theirs, server 
       await app().click(".plan-end .actions button", "Take over");
       await app().waitFor("h1", { text: "Take over from Tom?" });
       await app().click(".plan-end .actions button", "Take over");
-      await app().waitFor(".plan-bar button", { text: "Hand it back" });
+      await app().waitFor(".answer button", { text: "Done" });
       const { held, answers } = await wicks();
       if (!held.mine || answers[first]?.verdict !== "done" || answers[first].by !== 2) throw new Error(JSON.stringify({ held, answers }));
       const { also, added } = noteIn(mine);
       if (also?.[0]?.by !== 2 || added.at(-1).by !== 2) throw new Error(JSON.stringify({ also, added }));
-      await app().click(".plan-bar button", "Hand it back");
+      await more(app(), "Hand it back");
       await until("Handing it back", async () => !(await wicks()).held && (await settled()));
     },
     "chooses whose answer counts where they don't agree": async () => {
       const { name, sections } = await titled("The glow");
       const [{ key }] = sections[0].steps;
       await ask("answer_step", { project: "Lantern", name, keys: [key], answer: { verdict: "wrong", text: "It looks cold" }, goOn: true });
-      await app().click(".sidebar button", "The glow");
+      await openPlan(app(), "The glow");
       await app().waitFor("h1", { text: "You don't all agree on 1 step" });
       await app().click(".sides div:nth-child(2) button", "Choose this one");
       await app().waitFor(".sides .counts .person", { text: "Tom" });

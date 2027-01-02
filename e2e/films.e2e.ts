@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import type { Film } from "../src/filmApi";
 import type { Speaking } from "../src/speechApi";
+import { film as card, goBack, goTo, more, seeFilm } from "./going";
 import { NOTES, OVERVIEW, PLAN } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -55,7 +56,7 @@ const marks = (page: Page, side = 0) => page.locator(".film-side").nth(side).loc
 
 async function openFilm(page: Page, versions = 1, more: Partial<Parameters<typeof openPage>[1]> = {}) {
   await openPage(page, { ...page1(versions), ...more });
-  await page.getByRole("navigation").getByRole("button", { name: /^The dog jumps/ }).click();
+  await seeFilm(page, "The dog jumps");
   await page.waitForFunction(() => [...document.querySelectorAll("video")].every((it) => it.readyState >= 2 && it.duration > 0));
 }
 
@@ -135,7 +136,7 @@ test("you say how loud it is, and the next film is as loud", async ({ page }) =>
   await page.keyboard.press("ArrowUp");
   expect(await loud()).toBeCloseTo(quiet + 0.1, 2);
   // Another film, and the arrows still go one frame on.
-  await page.getByRole("navigation").getByRole("button", { name: /^Rain on the roof/ }).click();
+  await seeFilm(page, "Rain on the roof");
   await expect.poll(loud).toBeCloseTo(quiet + 0.1, 2);
   await page.keyboard.press("ArrowRight");
   await expect(where(page)).toContainText("frame 2 of 24");
@@ -206,7 +207,8 @@ test("a note has the moment, its picture and what you drew", async ({ page }) =>
   await expect(where(page)).toContainText("frame 10 of 24");
   await expect(marks(page)).not.toHaveCount(0);
   await page.getByRole("button", { name: "Open the note" }).click();
-  await expect(page.locator(".open")).toContainText("The paws slide");
+  await expect(page.locator(".one-note")).toContainText("The paws slide");
+  await page.getByRole("button", { name: "Details" }).click();
   await page.getByRole("button", { name: "The dog jumps, version 1, at 0.38 s" }).click();
   await expect(where(page)).toContainText("frame 10 of 24");
   await expect(marks(page)).not.toHaveCount(0);
@@ -214,7 +216,7 @@ test("a note has the moment, its picture and what you drew", async ({ page }) =>
 
 test("Escape leaves the note, and the words of one that fails stay", async ({ page }) => {
   await openPage(page, { ...page1(1), fails: { note_on_film: "The disk is full." } });
-  await page.getByRole("navigation").getByRole("button", { name: /^The dog jumps/ }).click();
+  await seeFilm(page, "The dog jumps");
   await page.keyboard.press("w");
   await page.keyboard.type("Too fast");
   await page.keyboard.press("Enter");
@@ -235,23 +237,24 @@ test("a film looks right, and the next one comes", async ({ page }) => {
   await right.click();
   await page.getByRole("button", { name: /Next film/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rain on the roof");
-  await expect(page.getByRole("navigation")).toContainText("Finished");
-  await page.getByRole("button", { name: "Move to the Recycle Bin" }).click();
-  await expect(page.locator(".home")).toBeVisible();
-  await expect(page.getByRole("navigation")).not.toContainText("Rain on the roof");
+  await more(page, "Move to the Recycle Bin");
+  // Back with the others, where the first one is finished. So is the one you looked at before.
+  await expect(page.getByRole("button", { name: "Finished 2" })).toBeVisible();
+  await expect(card(page, "Rain on the roof")).toHaveCount(0);
 });
 
 test("you make notes on a film, and then you're through with it", async ({ page }) => {
   await openFilm(page);
   const wrong = page.getByRole("button", { name: "Needs changes" });
-  const row = page.getByRole("navigation").getByRole("button", { name: /^The dog jumps/ });
   for (const words of ["The paws slide", "The tail is stiff"]) {
     await page.getByRole("button", { name: "Add a note" }).click();
     await page.keyboard.type(words);
     await page.keyboard.press("Enter");
     await expect(page.locator(".film-notes")).toContainText(words);
   }
-  await expect(row).toContainText("2");
+  await goBack(page);
+  await expect(card(page, "The dog jumps")).toContainText("2 notes");
+  await card(page, "The dog jumps").click();
   expect(await last(page, "answer_film")).toBeUndefined();
   // With notes on it, Enter says that it needs changes.
   await expect(wrong).toContainText("Enter");
@@ -265,9 +268,10 @@ test("you make notes on a film, and then you're through with it", async ({ page 
   await wrong.click();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rain on the roof");
-  await expect(row).toBeHidden();
+  await goTo(page, "Films");
+  await expect(card(page, "The dog jumps")).toHaveCount(0);
   await page.getByRole("button", { name: /^Finished 2/ }).click();
-  await expect(row.getByTitle("Needs changes")).toBeVisible();
+  await expect(card(page, "The dog jumps")).toContainText("Needs changes");
 });
 
 test("what needs changes is asked first, if you haven't said it", async ({ page }) => {
@@ -332,8 +336,7 @@ test("two versions play side by side, and a note is about the one you draw on", 
 
 test("Home shows the film you haven't seen yet", async ({ page }) => {
   await openPage(page, page1(1));
-  await expect(page.locator(".film-tile")).toContainText("The dog jumps");
-  await page.locator(".film-tile").getByRole("button", { name: "See it" }).click();
+  await page.getByRole("button", { name: "See the film The dog jumps" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The dog jumps");
   await openPage(page, { ...page1(1), notes: [] });
   await page.getByRole("button", { name: "See the film" }).click();

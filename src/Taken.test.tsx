@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Listed } from "./api";
 import { Notebook } from "./Notebook";
 import type { Held, Plan } from "./planApi";
 import { plan } from "./testPlan";
+import { goTo, more, row } from "./testWays";
 
 const api = vi.hoisted(() => ({ overview: vi.fn(), notes: vi.fn(), fixedNotes: vi.fn(), closeNote: vi.fn(), onChanged: vi.fn() }));
 const planApi = vi.hoisted(() => ({ plans: vi.fn(), goToStep: vi.fn(), startPlan: vi.fn(), handBack: vi.fn(), answerStep: vi.fn() }));
@@ -51,20 +52,31 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function open(name: RegExp, ...plans: Plan[]) {
+/** At a plan, or at Home without one. */
+async function open(name: string, ...plans: Plan[]) {
   shown = plans;
   const user = userEvent.setup();
   render(<Notebook />);
-  await user.click(within(await screen.findByRole("navigation")).getByRole("button", { name }));
+  if (!name) await screen.findByRole("navigation");
+  else {
+    await goTo(user, "Test plans");
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
+  }
   return user;
 }
 const title = () => screen.getByRole("main").querySelector("h1")?.textContent;
-const handsBack = () => screen.queryByRole("button", { name: "Hand it back" });
+/** What's behind the three dots. */
+async function behind(user: UserEvent) {
+  await user.click(screen.getByRole("button", { name: "More" }));
+  const words = [...document.querySelectorAll(".more .menu button")].map((it) => it.textContent?.trim());
+  await user.keyboard("{Escape}");
+  return words;
+}
 
 it("shows its first page again for a plan that nobody is on, and starts it for you", async () => {
-  const user = await open(/^The sea at night/, free);
+  const user = await open("The sea at night", free);
   expect(screen.getByText("Starting it locks it for the others.")).toBeTruthy();
-  expect(handsBack()).toBeNull();
+  expect(await behind(user)).not.toContain("Hand it back");
   planApi.goToStep.mockClear();
   planApi.startPlan.mockResolvedValueOnce(false);
   await user.keyboard("{Enter}");
@@ -74,14 +86,13 @@ it("shows its first page again for a plan that nobody is on, and starts it for y
   await user.keyboard("{Enter}");
   await waitFor(() => expect(planApi.goToStep).toHaveBeenCalledWith(free, "Build it"));
   now({ ...free, held: by(1, "Bogdan") });
-  await waitFor(() => expect(handsBack()).toBeTruthy());
-  expect(title()).toBe("Build it");
-  fireEvent.click(handsBack()!);
+  await waitFor(() => expect(title()).toBe("Build it"));
+  await more(user, "Hand it back");
   expect(planApi.handBack).toHaveBeenCalled();
 });
 
 it("turns into the page about who is on it when somebody takes it over, and back", async () => {
-  await open(/^The sea at night/, { ...free, held: by(1, "Bogdan") });
+  await open("The sea at night", { ...free, held: by(1, "Bogdan") });
   expect(title()).toBe("Build it");
   now({ ...free, held: by(2, "Ana", { lost: true }) });
   await waitFor(() => expect(title()).toBe("Ana took over this plan"));
@@ -91,22 +102,24 @@ it("turns into the page about who is on it when somebody takes it over, and back
 });
 
 it("has a lock in the list, and Home goes on with a free plan", async () => {
-  await open(/^Home/, anas, free);
-  const row = screen.getByRole("navigation").querySelector('[title="Ana is on it"]');
-  expect(row?.closest("button")?.textContent).toContain("Rain");
-  expect(within(screen.getByRole("main")).getByRole("heading", { name: "The sea at night" })).toBeTruthy();
+  const user = await open("", anas, free);
+  expect(within(screen.getByRole("main")).getByRole("button", { name: "Go on with the test plan The sea at night" })).toBeTruthy();
   now(anas);
-  await screen.findByText("Somebody else is on every plan that's left.");
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^Go on/ })).toBeNull());
+  await goTo(user, "Test plans");
+  expect(document.querySelector('.plans-page [title="Ana is on it"]')?.closest("button")?.textContent).toContain("Rain");
 });
 
 it("leaves a note alone that somebody else is testing", async () => {
-  const user = await open(/^Check this/, anas);
+  const user = await open("", anas);
+  await user.click(screen.getByRole("button", { name: "Check it" }));
   expect(title()).toBe("Bench");
   expect(document.querySelector(".tested-by")?.textContent).toBe("Ana is testing this, in Rain.");
   await user.keyboard("fw");
   expect(api.closeNote).not.toHaveBeenCalled();
   expect(screen.queryByRole("textbox")).toBeNull();
-  await user.click(screen.getByRole("button", { name: /^All/ }));
+  await goTo(user, "Notes");
+  await user.click(row("Bench"));
   expect(document.querySelector(".tested-by")).toBeTruthy();
   now(free);
   await waitFor(() => expect(document.querySelector(".tested-by")).toBeNull());

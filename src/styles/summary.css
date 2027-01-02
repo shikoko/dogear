@@ -1,11 +1,11 @@
-/* The end of a round of checking. It has the same parts as a note there: a line above, a panel and the buttons. */
-.checking > .summary {
-  padding-top: 18px;
-  border-radius: 6px 6px 0 0;
-}
-
+/* The end of a round of checking. It has the same parts as a note there: a panel and the buttons. */
 .summary h1 {
   margin: 0;
+}
+
+.summary > p {
+  margin-top: 4px;
+  color: var(--text-muted);
 }
 
 .summary ul {

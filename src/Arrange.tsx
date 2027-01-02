@@ -11,17 +11,17 @@ interface Props {
   notes: Listed[];
   fields: Field[];
   arranged: Arranged;
-  /** What the groups are by. Nothing for the status. */
+  /** What the groups are by, if there are any. */
   by: Field | undefined;
   /** What you look for, as far as there is any. */
   wanted: Wanted;
 }
 
-/** Where they stand, which every note says. */
-const STATUS = { key: "status", name: "Status" };
+/** The notes on a page stand at the same place already. */
+const NONE = { key: "status", name: "No groups" };
 const ORDERS = SORTS.map(({ sort, name }) => ({ key: sort, name }));
 
-/** The two buttons over the notes: which ones to show, and in which groups and order. */
+/** The button over the notes: which ones to show, and in which groups and order. */
 export function Arrange({ notes, fields, by, arranged, wanted }: Props) {
   const { sort, onBy, onSort, onWanted } = arranged;
   const looking = fields.flatMap((field) =>
@@ -36,8 +36,8 @@ export function Arrange({ notes, fields, by, arranged, wanted }: Props) {
   );
   return (
     <ArrangeTools
-      groups={[STATUS, ...fields.filter((it) => it === by || isLabel(it) || (!it.more && helps(it, notes)))]}
-      by={by ?? STATUS}
+      groups={[NONE, ...fields.filter((it) => it === by || isLabel(it) || (!it.more && helps(it, notes)))]}
+      by={by ?? NONE}
       onBy={onBy}
       orders={ORDERS}
       order={sort}

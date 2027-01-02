@@ -12,3 +12,16 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
+
+/* On a place from the menu, it's as high as the project over the menu, and as the way back from what's open. */
+.on-page .page-top {
+  flex: none;
+  gap: 20px;
+  height: auto;
+  min-height: 40px;
+  margin: 4px 0 14px;
+}
+
+.on-page .page-top h1 {
+  font-size: 24px;
+}

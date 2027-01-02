@@ -1,16 +1,6 @@
-/* Which project the sidebar is about, at its top. */
+/* Which project the notebook is about, at the top of its menu. */
 .project-switch {
-  /* Beside the arrows that say there are others. */
-  --pen: 30px;
   margin-bottom: 18px;
-}
-
-.project-switch.only {
-  --pen: 6px;
-}
-
-.project-switch .chosen {
-  position: relative;
 }
 
 .sidebar .project-switch .pixel,
@@ -24,45 +14,8 @@
   background: transparent;
 }
 
-/* The only project: there's nothing to choose. */
-.sidebar .project-switch .pixel:disabled {
-  opacity: 1;
-}
-
 .project-switch .pixel .dots {
   color: var(--text-muted);
-}
-
-/* Room for the pencil. */
-.project-switch .chosen:has(.pen) b {
-  margin-right: 30px;
-}
-
-.sidebar .project-switch .pen,
-.sidebar .project-switch .pen:hover:enabled {
-  position: absolute;
-  top: 6px;
-  right: var(--pen);
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-}
-
-.project-switch .dots.pencil {
-  color: var(--text-faint);
-}
-
-.project-switch .pen:is(:hover, :focus-visible) .dots.pencil {
-  color: var(--accent);
-}
-
-/* A button this small has no room for the lights. */
-.project-switch .pen:hover:enabled::after {
-  content: none;
 }
 
 .project-switch .menu {
@@ -84,4 +37,17 @@
   align-items: center;
   gap: 7px;
   color: var(--accent);
+}
+
+/* It isn't another project. */
+.sidebar .menu .to-name {
+  color: var(--text-muted);
+}
+
+.sidebar .menu .to-name:not(:first-child) {
+  margin-top: 6px;
+}
+
+.sidebar .menu .to-name .dots {
+  flex: none;
 }

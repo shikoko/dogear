@@ -5,6 +5,7 @@ import type { Fixed, Listed, Status } from "./api";
 import { Notebook } from "./Notebook";
 import type { Plan } from "./planApi";
 import { plan } from "./testPlan";
+import { goTo, rows, tab, wayBack } from "./testWays";
 
 const api = vi.hoisted(() => ({ overview: vi.fn(), notes: vi.fn(), fixedNotes: vi.fn(), givenToClaude: vi.fn(), onChanged: vi.fn() }));
 const planApi = vi.hoisted(() => ({ plans: vi.fn(), goToStep: vi.fn() }));
@@ -71,40 +72,49 @@ describe("Home", () => {
     fireEvent.error(document.querySelector(".big-picture img") as Element);
     expect(shown()).toContain("picture.png");
     await user.click(button("Check 2 notes"));
-    expect(page().getByText("1 of 2")).toBeTruthy();
+    expect(screen.getByText("1 of 2")).toBeTruthy();
   });
 
   it("copies the new notes when there's nothing to check", async () => {
     const user = await open([note("Bench", "new"), note("Rain", "claude", { moved: [{ to: "claude", at: time(1) }] })]);
     expect(title()).toBe("Bench");
-    expect(tile("With Claude").getByText("Since yesterday")).toBeTruthy();
+    expect(page().getByText("Claude has 1 note.")).toBeTruthy();
     await user.click(button("Copy 1 new for Claude"));
     expect(writeText).toHaveBeenCalledOnce();
     expect(api.givenToClaude).toHaveBeenCalledOnce();
-    expect(tile("New").getByRole("status").textContent).toBe("Copied 1. Paste it to Claude.");
+    expect(page().getByRole("status").textContent).toBe("Copied 1 notePaste it to Claude");
+  });
+
+  it("copies them from under the one to check, too", async () => {
+    const user = await open([note("Bench", "new"), note("Lamp", "check")]);
+    await user.click(button("Copy for Claude 1 new note"));
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(page().getByText("Paste it to Claude")).toBeTruthy();
+    await goTo(user, "Statistics");
+    await goTo(user, "Home");
+    expect(page().queryByText("Paste it to Claude")).toBeNull();
   });
 
   it("doesn't copy the notes of two projects together", async () => {
     const user = await open([note("Bench", "new"), note("Brush", "new", {}, "Paint")]);
     expect(page().queryByRole("button", { name: /^Copy/ })).toBeNull();
-    await user.click(page().getAllByRole("button", { name: "See them" })[0] as Element);
-    expect([...document.querySelectorAll(".card strong")].map((it) => it.textContent)).toEqual(["Bench", "Brush"]);
+    await user.click(button("See them"));
+    expect([rows(), tab("New").getAttribute("aria-pressed")]).toEqual([["Bench", "Brush"], "true"]);
   });
 
-  it("goes on with the plan, and to the statistics", async () => {
+  it("goes on with the plan, which is in its place in the menu then", async () => {
     const user = await open([note("Lamp", "fixed")], [fixed(1), fixed(20)], [plan({ project: "Lantern", title: "Rain" })]);
     expect(page().getByText("Every note is fixed.")).toBeTruthy();
-    await user.click(tile("Last 7 days").getByRole("button", { name: "Statistics" }));
-    expect(title()).toBe("Statistics");
-    await user.click(screen.getByRole("button", { name: "Home" }));
-    await user.click(tile("Test plan").getByRole("button", { name: "Go on" }));
+    expect(page().getByText("1 fixed in the last 7 days.")).toBeTruthy();
+    await user.click(button("Go on with the test plan Rain"));
     expect(document.querySelector(".plan")).toBeTruthy();
+    expect(wayBack()).toBe("Test plans");
   });
 
   it("doesn't go on with a plan you ended", async () => {
     await open([note("Lamp", "fixed")], [], [plan({ project: "Lantern", ended: true })]);
-    expect(tile("Test plan").getByText("Everything is tested.")).toBeTruthy();
-    expect(tile("Test plan").queryByRole("button", { name: "Go on" })).toBeNull();
+    expect(page().getByText("Every note is fixed.")).toBeTruthy();
+    expect(page().queryByRole("button", { name: /^Go on/ })).toBeNull();
   });
 
   it("says how to start when there are no notes", async () => {
@@ -131,7 +141,7 @@ describe("Statistics", () => {
     expect(tile("Records").getByText("A note you deleted")).toBeTruthy();
     // The other record is still here, and opens.
     await user.click(tile("Records").getByRole("button", { name: /Lamp/ }));
-    expect(title()).toBe("Lamp");
+    expect([title(), wayBack()]).toEqual(["Lamp", "Statistics"]);
   });
 
   it("says when there's nothing in those days, and nothing at all", async () => {

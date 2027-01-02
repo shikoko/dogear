@@ -33,12 +33,9 @@ export function Summary({ notes, change, onOpen, onBack }: Props) {
 
   return (
     <>
-      <header className="branch">
-        <b>All checked</b>
-        <small>Open one to change your answer.</small>
-      </header>
       <div className="body summary">
         <h1>{count(notes)}</h1>
+        <p>Open one to change your answer.</p>
         <ul>
           {notes.map((listed) => {
             const back = sentBack(listed);

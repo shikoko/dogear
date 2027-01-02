@@ -1,4 +1,4 @@
-/* A test plan: its steps on the left, and the one you're on. Every part keeps its place from step to step. */
+/* A test plan: the step you're on. Every part keeps its place from step to step. */
 .plan {
   display: flex;
   flex: 1;
@@ -6,221 +6,34 @@
   min-width: 0;
 }
 
-.plan-bar {
-  flex: none;
-  margin: 0 14px 12px 12px;
-}
-
-.plan-bar .branch {
-  margin: 0;
-}
-
-/* On the same line as the name, or as the branch and the time beside it. */
-.plan-bar .branch button {
-  text-box: trim-both cap alphabetic;
-}
-
-.plan-bar .branch :is(b, h1) {
-  margin: 0;
-  overflow: hidden;
-  font: 600 17px/1.3 var(--font);
-  color: var(--text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The branch is smaller, under the plan's name. */
-.plan-bar .about {
-  gap: 6px;
-  height: 20px;
-  margin: -4px 0 6px;
-}
-
-.plan-bar .about code {
-  overflow: hidden;
-  font: 500 13px/1.3 var(--mono);
-  color: var(--accent);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.plan-bar .about button {
-  height: 24px;
-  margin: -2px 0;
-  padding: 0 4px;
-}
-
-/* Its words start where the plan's name does. */
-.plan-bar .about .in-round {
-  flex: none;
-  margin: 0 4px 0 -4px;
-  font-size: 14px;
-}
-
-.plan .both {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.plan .list {
-  padding-top: 0;
-}
-
-.plan .copy-new {
-  top: 0;
-  padding: 0 0 12px;
-}
-
-.plan .copy-new + section h2 {
-  margin-top: 0;
-}
-
-/* Scrolled to, it isn't left under the button on top. */
-.row {
-  position: relative;
-  scroll-margin: 56px 0 10px;
-}
-
-.step {
-  --arm: 13px;
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  width: 100%;
+/* Its name gets the room that's left beside the lights and the buttons. */
+.plan > .crumb {
+  flex-wrap: wrap;
+  row-gap: 4px;
   height: auto;
-  min-height: 40px;
-  margin-bottom: 2px;
-  padding: 10px;
-  text-align: left;
-  font-weight: 400;
-  line-height: 20px;
-  background: transparent;
 }
 
-.step:hover:enabled {
-  background: var(--bg-panel);
+.plan > .crumb .tail {
+  display: contents;
 }
 
-.step > .dots {
-  margin-top: 1px;
+.plan > .crumb :is(h1, b) {
+  flex: 1 1 0;
 }
 
-/* Two lines at most, ticked or not, so nothing moves when a step is ticked. */
-.step > span:not(.thumbnail, .person) {
-  display: -webkit-box;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
+/* Long ones are on a line of their own under it. */
+.plan > .crumb .progress:has(.long) {
+  flex: 1 0 100%;
+  order: 1;
+  margin: 0 2px;
 }
 
-.step .thumbnail {
-  align-self: center;
-  width: 54px;
-  height: 30px;
-  margin: -5px 0;
-  border-radius: 3px;
-}
-
-/* How many notes it checks. */
-.step .how-many {
-  flex: none;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-/* Over the light. */
-.step-tick,
-.step-tick:hover:enabled {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 32px;
-  height: 34px;
-  padding: 0;
-  background: transparent;
-}
-
-.step-tick[aria-pressed="true"]:not(:hover)::after {
-  content: none;
-}
-
-.step.is-done,
-.step.is-skipped {
-  color: var(--text-muted);
-}
-
-.is-done > .dots {
-  color: var(--fixed);
-}
-
-/* A step where you commit something. */
-.step > .part-commit {
-  margin-top: 4px;
-  color: var(--accent);
-}
-
-.step:is(.is-done, .is-skipped) > .part-commit {
-  color: var(--text-faint);
-}
-
-.is-wrong > .dots {
-  color: var(--danger);
-}
-
-.is-skipped > .dots {
-  color: var(--text-faint);
-}
-
-.step.is-stop,
-.is-stop > .dots,
-.is-again > .dots {
-  color: var(--accent);
-}
-
-.is-ask > .dots {
-  color: var(--claude);
-}
-
-.step[aria-current="true"],
-.step[aria-current="true"]:hover:enabled {
-  color: var(--text);
-  background: var(--bg-raised);
-}
-
-.step[aria-current="true"] .off {
-  fill: #3a4150;
-}
-
-.step.is-stop[aria-current="true"] {
-  color: var(--accent);
-}
-
-/* What comes after a stop. */
-.step.waits > * {
-  opacity: 0.45;
-}
-
-.step.earlier {
-  min-height: 36px;
-  padding: 8px 10px;
-  font: 400 14px/20px var(--font);
-  color: var(--text-muted);
-}
-
-.step.earlier > span {
-  display: block;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.earlier small {
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--text-faint);
+@media (max-width: 1060px) {
+  .plan > .crumb .progress {
+    flex: 1 0 100%;
+    order: 1;
+    margin: 0 2px;
+  }
 }
 
 /* Only the words scroll, so the buttons stay where they are. */
@@ -244,6 +57,28 @@
 
 .plan .side {
   width: 100%;
+}
+
+/* How a step went, in its lights. */
+.is-done > .dots {
+  color: var(--fixed);
+}
+
+.is-wrong > .dots {
+  color: var(--danger);
+}
+
+.is-skipped > .dots {
+  color: var(--text-faint);
+}
+
+.is-stop > .dots,
+.is-again > .dots {
+  color: var(--accent);
+}
+
+.is-ask > .dots {
+  color: var(--claude);
 }
 
 .body h1 code {

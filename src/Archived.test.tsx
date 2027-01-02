@@ -5,6 +5,7 @@ import type { Round } from "./lib/rounds";
 import type { Plan } from "./planApi";
 import { PlanPage } from "./PlanPage";
 import { plan } from "./testPlan";
+import { allSteps } from "./testWays";
 
 const api = vi.hoisted(() => ({ putPlanBack: vi.fn(), goToStep: vi.fn() }));
 vi.mock("./planApi", () => api);
@@ -41,6 +42,7 @@ it("still has every step and answer, and can be put back", async () => {
   await userEvent.click(document.querySelectorAll(".lights u")[2]);
   expect(title()).toBe("Walk in the rain");
   expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  await allSteps(userEvent);
   await userEvent.click(screen.getByRole("button", { name: /Is it too dark/ }));
   await userEvent.click(screen.getByRole("button", { name: "Next step" }));
   expect(title()).toBe("This plan is in the archive");

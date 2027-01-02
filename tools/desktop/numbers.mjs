@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { openPlan } from "./going.mjs";
 import { liveApp } from "./live.mjs";
 
 const PLAN = `# The lamps
@@ -31,7 +32,7 @@ export function numberSteps({ app, press, front, until, named, project, window }
       writeFileSync(plan, PLAN);
       live.start();
       await app.goTo(".notebook");
-      await app.click(".sidebar button", "The lamps");
+      await openPlan(app, "The lamps");
       await app.click("button", "Start");
       await app.click(".body .command.runs", "lamps on");
       await app.waitFor(".body .command.is-worked", { text: "lamps on" });

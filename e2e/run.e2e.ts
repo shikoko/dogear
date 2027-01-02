@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import type { Plan, Step } from "../src/planApi";
 import type { Runs } from "../src/runApi";
 import { part, run, runs } from "../src/testPlan";
+import { openPlan } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -35,10 +36,10 @@ const STATES: Record<string, Runs> = {
 };
 const printed = Array.from({ length: 1284 }, (_, index) => (index === 813 ? wide : `Packed pictures/town/${index + 1}.png`));
 
-async function openPlan(page: Page, state: Runs, [width, height]: readonly [number, number] = [1100, 740]) {
+async function open(page: Page, state: Runs, [width, height]: readonly [number, number] = [1100, 740]) {
   await page.setViewportSize({ width, height });
   await openPage(page, { label: "notebook", overview: OVERVIEW, notes: NOTES, plans: [plan], runs: state, printed });
-  await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).first().click();
+  await openPlan(page);
   await expect(page.getByText("Build the game")).toBeAttached();
 }
 const ran = async (page: Page) => (await sent(page)).filter(([command]) => command === "run_command").map(([, args]) => (args as { command: string }).command);
@@ -46,7 +47,7 @@ const ran = async (page: Page) => (await sent(page)).filter(([command]) => comma
 for (const [name, state] of Object.entries(STATES)) {
   test(`a step's commands fit ${name}`, async ({ page }) => {
     for (const size of [[760, 480], [1100, 740], [1920, 1080]] as const) {
-      await openPlan(page, state, size);
+      await open(page, state, size);
       expect(await page.locator(".plan .open .body").evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
       expect(await cutOff(page)).toEqual([]);
     }
@@ -70,7 +71,7 @@ test("R starts the next command from the small box too", async ({ page }) => {
 });
 
 test("a command only runs when all of it is on the screen", async ({ page }) => {
-  await openPlan(page, runs({ runs: [pull] }), [760, 480]);
+  await open(page, runs({ runs: [pull] }), [760, 480]);
   const next = page.locator("[data-next-to-run]");
   await page.locator(".plan .open .body").evaluate((it) => it.scrollTo(0, 0));
   await expect(next).not.toBeInViewport({ ratio: 1 });
@@ -85,7 +86,7 @@ test("a command only runs when all of it is on the screen", async ({ page }) => 
 });
 
 test("the folder is asked for once, with the app's own buttons", async ({ page }) => {
-  await openPlan(page, runs({ folder: "", suggested: "D:\\Projects\\lantern-town" }));
+  await open(page, runs({ folder: "", suggested: "D:\\Projects\\lantern-town" }));
   for (const name of ["Use this folder", "Choose another"]) await expect(page.getByRole("button", { name })).toHaveClass(/pixel/);
   await page.getByRole("button", { name: "Use this folder" }).click();
   await expect(page.getByRole("button", { name: "Run git pull" })).toHaveClass(/pixel/);
@@ -93,7 +94,7 @@ test("the folder is asked for once, with the app's own buttons", async ({ page }
 });
 
 for (const size of [[760, 480], [1100, 740]] as const) test(`all it printed opens at the first error at ${size.join(" x ")}`, async ({ page }) => {
-  await openPlan(page, runs({ runs: [pull, failed] }), size);
+  await open(page, runs({ runs: [pull, failed] }), size);
   await page.getByRole("button", { name: "Show all" }).click();
   await expect(page.locator(".printed .on")).toBeInViewport();
   await expect(page.locator(".printed .on")).toContainText("814");

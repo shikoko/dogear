@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { part } from "../src/testPlan";
+import { openPlan } from "./going";
 import { NOTE_BOX, NOTES, OVERVIEW, PLAN, step } from "./made-up";
 import { cutOff, openPage, sent } from "./stand-in";
 
@@ -27,7 +28,7 @@ const asked = async (page: Page) =>
 
 async function openNotebook(page: Page, running = [lantern]) {
   await openPage(page, { label: "notebook", overview: { ...OVERVIEW, running }, notes: NOTES, plans: [plan] });
-  await page.getByRole("navigation").getByRole("button", { name: /^Rainy evenings/ }).click();
+  await openPlan(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(baker.text);
 }
 async function openBox(page: Page, on = baker, running = [lantern]) {
