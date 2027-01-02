@@ -140,10 +140,6 @@
   display: none;
 }
 
-.phone .typing-now .answer {
-  padding-bottom: 12px;
-}
-
 .phone .words-box textarea {
   height: 78px;
   margin: 0;
@@ -160,7 +156,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: 4px 14px 12px;
+  padding: 4px 14px calc(12px + var(--bottom));
 }
 
 .phone .new-note .words-box textarea {

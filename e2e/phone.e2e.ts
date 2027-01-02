@@ -64,13 +64,38 @@ const tooSmall = (page: Page) =>
       .map(({ it, box }) => `${it.textContent || it.getAttribute("aria-label")}: ${Math.round(box.width)} x ${Math.round(box.height)}`),
   );
 
+/** What an iPhone without a button has at the top and at the bottom. */
+const EDGES = { top: 59, bottom: 34 };
+
+/** Words and buttons under the line at the bottom of an iPhone, with everything scrolled to its end. */
+const underTheLine = (page: Page) =>
+  page.evaluate((bottom) => {
+    const all = [...document.querySelectorAll<HTMLElement>(".phone *")];
+    const scrolled = all.filter((it) => it.scrollHeight > it.clientHeight + 1 && getComputedStyle(it).overflowY === "auto");
+    const before = scrolled.map((it) => it.scrollTop);
+    for (const it of scrolled) it.scrollTop = it.scrollHeight;
+    const under = all
+      .filter((it) => it.matches("button, input, textarea") || [...it.childNodes].some((has) => has.nodeType === Node.TEXT_NODE && has.textContent?.trim()))
+      .filter((it) => it.offsetWidth > 0 && it.getBoundingClientRect().bottom > window.innerHeight - bottom + 1)
+      .map((it) => `${it.textContent?.slice(0, 40)}: ${Math.round(window.innerHeight - it.getBoundingClientRect().bottom)}`);
+    scrolled.forEach((it, at) => (it.scrollTop = before[at] ?? 0));
+    return under;
+  }, EDGES.bottom);
+
 for (const [name, viewport] of Object.entries({ "a small iPhone": { width: 375, height: 667 }, "a big iPhone": { width: 440, height: 956 } })) {
   test.describe(name, () => {
     test.use({ viewport, isMobile: true, hasTouch: true });
+    const hasLine = viewport.height > 667;
+    test.beforeEach(async ({ page }) => {
+      if (!hasLine) return;
+      const chromium = await page.context().newCDPSession(page);
+      await chromium.send("Emulation.setSafeAreaInsetsOverride", { insets: EDGES });
+    });
     const fits = async (page: Page) => {
       const where = await page.locator("h1, .go-back").allTextContents();
       expect.soft(await cutOff(page), where.join()).toEqual([]);
       expect.soft(await tooSmall(page), where.join()).toEqual([]);
+      if (hasLine) expect.soft(await underTheLine(page), where.join()).toEqual([]);
     };
     const press = (page: Page, what: string | RegExp) => page.getByRole("button", { name: what }).first().click();
     const go = (page: Page, place: string) => page.getByRole("navigation").getByRole("button", { name: place }).click();
@@ -92,6 +117,9 @@ for (const [name, viewport] of Object.entries({ "a small iPhone": { width: 375, 
       await press(page, "Notes");
       await fits(page);
       await press(page, "New note");
+      await fits(page);
+      await page.locator("input[type=file]").setInputFiles({ name: "lamp.svg", mimeType: "image/svg+xml", buffer: Buffer.from(PICTURE) });
+      await expect(page.getByRole("button", { name: "Remove the picture" })).toBeVisible();
       await fits(page);
       await press(page, "Notes");
       await go(page, "Plans");

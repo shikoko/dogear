@@ -33,6 +33,12 @@
   scrollbar-width: none;
 }
 
+/* These don't have the bar with the places under them. */
+.phone .settings,
+.phone .round-page {
+  padding-bottom: calc(20px + var(--bottom));
+}
+
 /* Nothing stays lit after a finger. */
 @media (hover: none) {
   .phone button:hover:enabled:not([aria-pressed="true"], [aria-current="true"])::after {
