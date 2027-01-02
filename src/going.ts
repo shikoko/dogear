@@ -47,6 +47,12 @@ export function goingFrom({ places, at, plans, look, change }: From) {
       // The page starts at the step the plan is on.
       if (!step || (await went)) plan(it);
     },
+    /** The small box over the app went on to this plan. If you're at another one here, it takes that one's place. */
+    along: (it: Plan) => {
+      const goes = (at.is === "plan" || at.is === "run") && at.key !== planKey(it);
+      if (goes) plan(it);
+      return goes;
+    },
     round: ({ key }: Round) => places.go("plans", { is: "round", key }),
     addPlan: () => places.open({ is: "add" }),
     film: (it: Film) => (at.is === "home" ? places.go("films", { is: "film", key: filmKey(it) }) : places.open({ is: "film", key: filmKey(it) })),

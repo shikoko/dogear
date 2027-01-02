@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AddFirst } from "./AddFirst";
 import * as api from "./api";
 import { draftAt, isTaken, isWaiting, keyOf as planKey, left, stepsOf } from "./lib/plans";
+import { newest } from "./lib/newest";
 import { wholeKey } from "./lib/shared";
 import { resizeHidden } from "./lib/resize";
 import { NotReadyBox } from "./NotReady";
@@ -36,11 +37,14 @@ export function NoteBox() {
   const has = useMemo(() => note && { number: note.number, pages }, [note, pages]);
   useFit(box, drawing || resizing ? null : has);
 
+  const [asks] = useState(newest);
   const load = useCallback(async () => {
+    const isNews = asks();
     const now = await api.noteBox();
+    if (!isNews()) return;
     setNote(now);
     if (now?.plan && left(now.plan) > 0) setUnfinished(now.number);
-  }, []);
+  }, [asks]);
 
   useEffect(() => {
     void load();

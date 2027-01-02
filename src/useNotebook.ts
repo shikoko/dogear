@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as api from "./api";
 import { type Case, cases as readCases } from "./caseApi";
 import { type Film, films as readFilms } from "./filmApi";
+import { newest } from "./lib/newest";
 import { type Plan, plans as readPlans } from "./planApi";
 import { type Page, pages as readPages } from "./wikiApi";
 
@@ -17,7 +18,9 @@ export function useNotebook() {
   const [problem, setProblem] = useState("");
   const [uncounted, setUncounted] = useState("");
 
+  const [asks] = useState(newest);
   const load = useCallback(async () => {
+    const isNews = asks();
     // All at once, or a note would be fixed a moment before its step is done.
     let broken = "";
     // The notes matter more than the numbers.
@@ -26,6 +29,7 @@ export function useNotebook() {
       return [];
     });
     const [now, notes, plans, films, pages, cases, fixed] = await Promise.all([api.overview(), api.notes(), readPlans(), readFilms(), readPages(), readCases(), counted]);
+    if (!isNews()) return;
     setNow(now);
     setNotes(notes);
     setPlans(plans);
@@ -34,7 +38,7 @@ export function useNotebook() {
     setCases(cases);
     setFixed(fixed);
     setUncounted(broken);
-  }, []);
+  }, [asks]);
   useEffect(() => {
     void load();
     const listening = api.onChanged(() => void load());

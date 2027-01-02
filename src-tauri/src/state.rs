@@ -18,6 +18,7 @@ use crate::place::Place;
 use crate::run_alone::Alone;
 use crate::run_now::Now;
 use crate::running::Running;
+use crate::same_plan::SamePlan;
 use crate::saving::Saving;
 use crate::settings::{self, Settings};
 use crate::speech::Speech;
@@ -78,8 +79,8 @@ pub struct Dogear {
     pub strip: Strip,
     /// What the test plan's shortcut shows.
     pub ready: Mutex<Ready>,
-    /// The project and the name of the plan that the small box showed last. You know its step, even if you haven't begun.
-    pub shown: Mutex<(String, String)>,
+    /// The plan you're on, for both windows.
+    pub same_plan: Mutex<SamePlan>,
     /// The page of each project's wiki that you read last, by the project, and where you were in the app then.
     pub read: Mutex<BTreeMap<String, OnWiki>>,
     /// The page that the notebook shows: the project and the page's name.
@@ -124,7 +125,7 @@ impl Dogear {
             stories: Stories::default(),
             strip: Strip::default(),
             ready: Mutex::new(Ready::default()),
-            shown: Mutex::default(),
+            same_plan: Mutex::default(),
             read: Mutex::default(),
             page_in_notebook: Mutex::default(),
             seen: Mutex::new(None),

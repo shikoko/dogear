@@ -7,6 +7,7 @@ use tauri::{AppHandle, State};
 
 use crate::error::Result;
 use crate::running::Running;
+use crate::same_plan::InBox;
 use crate::settings::{LONGEST, SHORTEST, Settings};
 use crate::shortcut::{self, Which};
 use crate::state::{Dogear, Recording};
@@ -35,6 +36,8 @@ pub struct Overview {
     running: Vec<Running>,
     /// The stories that are still aside from a test run that was cut off.
     stories_aside: Vec<Aside>,
+    /// The plan that the small box went to last.
+    in_box: InBox,
 }
 
 #[tauri::command]
@@ -52,6 +55,7 @@ pub fn overview(app: AppHandle, dogear: State<'_, Dogear>) -> Overview {
         update: updates::now(&app),
         running: lock(&dogear.running).clone(),
         stories_aside: dogear.stories.aside(),
+        in_box: lock(&dogear.same_plan).in_box(),
     }
 }
 

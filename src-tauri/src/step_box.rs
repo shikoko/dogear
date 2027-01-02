@@ -15,7 +15,7 @@ use crate::settings::Settings;
 use crate::state::Dogear;
 use crate::store::Store;
 use crate::turns::lock;
-use crate::{plan_lock, plan_page, running, target, wiki_box, windows};
+use crate::{plan_lock, plan_page, running, same_plan, target, wiki_box, windows};
 
 /// The step to show for each project that has a plan to test. It's known before you press the shortcut, as reading all the
 /// plans takes a moment.
@@ -155,6 +155,7 @@ pub fn wrong_as_noted(
 /// Back to the step, without a note.
 #[tauri::command(async)]
 pub fn back_to_step(app: AppHandle, dogear: State<'_, Dogear>) -> Result<()> {
+    same_plan::back_in_box(&dogear);
     let mut writing = lock(&dogear.pending);
     let Some(pending) = writing.as_mut() else { return Ok(()) };
     let was_large = pending.drawing;
@@ -179,9 +180,11 @@ pub fn go_on_in_box(app: AppHandle, dogear: State<'_, Dogear>, project: String, 
     if let Some(pending) = lock(&dogear.pending).as_mut().filter(|pending| pending.reading) {
         (pending.step, pending.offline) = (Some(OnStep::of(plan)), false);
     }
+    // The notebook goes along once it reads the plans again.
+    lock(&dogear.same_plan).box_went(&project, &name);
     app.emit_to(windows::NOTE, OPENED, ())?;
     plan_lock::start_in_box(&app);
-    plan_page::changed(&app)
+    plan_page::moved(&app)
 }
 
 /// You copied a command, so the app has the keyboard now, to paste it there. The step goes on showing.
@@ -195,7 +198,7 @@ pub fn back_to_app(app: AppHandle, dogear: State<'_, Dogear>) {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use crate::note::{Note, Status};
     use crate::plan_answers::Verdict;
@@ -205,7 +208,7 @@ mod tests {
     use chrono::Local;
 
     /// The step that's showing over an app of this project, which says that it's version 0.4.11.
-    fn over(store: &Store, project: Option<&str>) -> Pending {
+    pub fn over(store: &Store, project: Option<&str>) -> Pending {
         let place = [("version".to_string(), "0.4.11".into())].into_iter().collect();
         Pending {
             number: 1,

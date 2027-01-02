@@ -65,6 +65,7 @@ own in `src-tauri/notes/src`. It has nothing to do with windows or recording, so
 | `strip.rs`, `src/Strip.tsx` | The line over the app you're in when a command ends |
 | `plan_page.rs`, `src/PlanPage.tsx`, `src/AddPlan.tsx` | A plan in the notebook: its steps, the one you're on, pasting one |
 | `step_box.rs`, `src/StepBox.tsx` | The step you're on, in the small box over the app |
+| `same_plan.rs` | Keeps the small box and the notebook on the same plan and step |
 | `on_pc.rs`, `git.rs`, `pc_watch.rs`, `mcp/pc.rs` | What's on this PC for a project, for an AI: the branch, the commit and the uncommitted files in its folder, and which version of the app ran last |
 | `mcp.rs`, `mcp/` | `dogear.exe mcp`: lets an AI read the notes, say which ones are ready to check, send a test plan, change its steps and read how it went |
 | `mcp/plan_tools.rs`, `mcp/testing.rs` | The tools for test plans, and what an AI is told after each |
@@ -402,6 +403,15 @@ steps, the commands, the points to stop at and the questions.
 - `Alt+A` shows the step you're on over the app, and closes it. It's from the plan you or your agent did something with last,
   and opening one in the notebook counts. After a numbered one it goes on with the next number. An older plan you left
   doesn't come back by itself.
+- The small box and the notebook show the same plan and step (`same_plan.rs`). Bogdan asked for that on 2027-01-02, as **N** in
+  the small box left the notebook at the old plan, and the box only followed the notebook after `Alt+A`.
+  - The notebook goes along when it shows a plan or its test run. At any other page it stays, as you went there yourself. It
+    moves once it has read the plans again, so that it never shows the new one as it was before.
+  - The small box goes along to a plan that `Alt+A` would show. It doesn't for one that's over, not ready, or that somebody
+    else is on, and it stays with the plans of the app it's over. A note that you're typing stays, and **Esc** goes from it to
+    the plan you're on by then.
+  - During a test run the small box stays at the run's step.
+  - Opening a plan in the notebook doesn't start it for the others in a shared project, also if the small box goes along.
 - A click in the app takes the keyboard from the small box, and the box stays where it is. Bogdan pressed its keys then, and
   nothing happened. Now it dims them and says "Alt+A to use the keys", and pressing that once gives the keyboard back. It
   only closes the box if the box has the keyboard. While you type a note there, it's the note's shortcut (`NoKeys.tsx`).

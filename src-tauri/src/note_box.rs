@@ -15,6 +15,7 @@ use crate::pending::{JUST_ADDED, NOT_LISTED, OnStep, PAUSED, Pending, View};
 use crate::performance::Performance;
 use crate::plan_lock;
 use crate::plan_said::Wrong;
+use crate::same_plan;
 use crate::save::{self, Kept};
 use crate::speech;
 use crate::state::{CHANGED, Dogear};
@@ -217,7 +218,7 @@ fn open(
     let wiki = (wanted == Wanted::Wiki).then(|| wiki_box::over(dogear, project.as_deref())).flatten();
     let step_for = || step_box::step_for(&dogear.store, project.as_deref(), wanted);
     let mut step = if wanted == Wanted::Wiki { None } else { ready.or_else(step_for) };
-    if let Some(step) = step.as_mut().filter(|step| step.is_in(&lock(&dogear.shown))) {
+    if let Some(step) = step.as_mut().filter(|step| lock(&dogear.same_plan).was_shown(step)) {
         step.aside = false;
     }
     if wanted.reads() && step.is_none() && wiki.is_none() {
@@ -289,11 +290,12 @@ fn open(
 #[tauri::command(async)]
 pub fn note_box(app: AppHandle, dogear: State<'_, Dogear>) -> Option<View> {
     let settings = dogear.settings();
-    let view = lock(&dogear.pending).as_ref().map(|pending| step_box::view(&dogear.store, pending, &settings));
-    if let Some(plan) = view.as_ref().and_then(|view| view.plan.as_ref()) {
-        *lock(&dogear.shown) = (plan.project.clone(), plan.name.clone());
+    let view = |pending: &Pending| (pending.number, step_box::view(&dogear.store, pending, &settings));
+    let (number, view) = lock(&dogear.pending).as_ref().map(view)?;
+    if let Some(plan) = &view.plan {
+        same_plan::shown(&app, &dogear, number, plan);
     }
-    view.map(|view| with_talk(&app, &dogear, view))
+    Some(with_talk(&app, &dogear, view))
 }
 
 /// Says if you can talk, and gets ready for it, unless there's something to read.

@@ -2,6 +2,7 @@
 // run.mjs runs these steps between its own, with the box open at the last step of its plan.
 import { rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { goTo, openPlan } from "./going.mjs";
 
 const NOTE = "Dogear note";
 
@@ -49,20 +50,32 @@ export function boxSteps({ app, press, place, until, title }) {
 
 /** Once every step of the only plan has an answer, and the box is closed. `project` is the folder of its notes. */
 export function nextPlanSteps({ app, press, until, project, title }) {
-  const plan = join(project, "plans", "bells.md");
-  const open = async (words) => {
-    press("%a", title);
+  const plans = join(project, "plans");
+  /** A plan from an hour ago, or from before that. An older one doesn't come by itself. */
+  const write = (name, steps, hours = 1) => {
+    const file = join(plans, `${name.toLowerCase()}.md`);
+    writeFileSync(file, [`# ${name}`, "", ...steps.map((step) => `- ${step}`), ""].join("\n"));
+    const before = new Date(Date.now() - hours * 60 * 60 * 1000);
+    utimesSync(file, before, before);
+  };
+  const remove = (name) => ["md", "json"].forEach((kind) => rmSync(join(plans, `${name.toLowerCase()}.${kind}`)));
+  const inBox = async (words) => {
     await app.goTo(".window-note .now");
     await app.waitFor(".now", { text: words });
+  };
+  const inNotebook = async (words) => {
+    await app.goTo(".notebook");
+    await app.waitFor(".plan h1", { text: words });
+  };
+  const open = async (words) => {
+    press("%a", title);
+    await inBox(words);
     await until("The small box having the keys", () => app.execute("return document.hasFocus();"));
   };
 
   return {
     "goes on to the next plan in the small box, which the shortcut shows from then on": async () => {
-      writeFileSync(plan, "# Bells\n\n- Ring the bell\n");
-      // An older one doesn't come by itself.
-      const before = new Date(Date.now() - 60 * 60 * 1000);
-      utimesSync(plan, before, before);
+      write("Bells", ["Ring the bell"]);
       await open("That's the whole plan");
       await app.waitFor(".now small", { text: "Next: Bells" });
       press("n");
@@ -70,7 +83,35 @@ export function nextPlanSteps({ app, press, until, project, title }) {
       press("{ESC}");
       await open("Ring the bell");
       press("{ESC}");
-      for (const file of [plan, plan.replace(/md$/, "json")]) rmSync(file);
+      remove("Bells");
+    },
+    "goes to the same plan and step in the notebook and in the small box, from either of them": async () => {
+      write("Gongs", ["Hit the gong", "Hear the gong"]);
+      write("Drums", ["Beat the drum"], 2);
+      await app.goTo(".notebook");
+      await openPlan(app, "Gongs");
+      await app.click("button", "Start");
+      await open("Hit the gong");
+      press("{RIGHT}");
+      await inBox("Hear the gong");
+      await inNotebook("Hear the gong");
+      // The box stays open from here on, and nobody presses the shortcut for it.
+      await app.click("button[aria-label='Back']");
+      await inBox("Hit the gong");
+      await app.goTo(".notebook");
+      await openPlan(app, "Drums");
+      await inBox("Beat the drum");
+      await open("Beat the drum");
+      press("{ENTER}");
+      await app.waitFor(".now small", { text: "Next: Gongs" });
+      press("n");
+      await inBox("Hit the gong");
+      await inNotebook("Hit the gong");
+      await goTo(app, "Home");
+      await open("Hit the gong");
+      press("{ESC}");
+      remove("Gongs");
+      remove("Drums");
     },
   };
 }

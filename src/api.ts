@@ -51,6 +51,8 @@ export interface Overview {
   running: Running[];
   /** The stories that are still aside from a test run that was cut off (story.rs). */
   storiesAside?: Aside[];
+  /** The last plan that the small box went to before the notebook did, and how many times it did that (same_plan.rs). */
+  inBox?: { project: string; plan: string; times: number };
 }
 
 export interface Aside {

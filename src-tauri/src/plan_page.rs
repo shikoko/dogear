@@ -5,7 +5,7 @@ use std::thread;
 
 use chrono::Local;
 use serde::Deserialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 use crate::error::{Error, Result};
 use crate::note::Note;
@@ -13,6 +13,7 @@ use crate::plan_answers::Verdict;
 use crate::plan_lock;
 use crate::plan_results::Results;
 use crate::plans::ListedPlan;
+use crate::same_plan;
 use crate::shortcut;
 use crate::state::Dogear;
 
@@ -40,7 +41,7 @@ pub fn add_plan(app: AppHandle, dogear: State<'_, Dogear>, project: String, text
 /// about. The step after it is the one you're on then, if `goOn`.
 #[tauri::command(async)]
 pub fn answer_step(
-    app: AppHandle,
+    window: WebviewWindow,
     dogear: State<'_, Dogear>,
     project: String,
     name: String,
@@ -48,10 +49,11 @@ pub fn answer_step(
     answer: Option<Said>,
     go_on: bool,
 ) -> Result<()> {
-    plan_lock::hold(&app, &dogear, &project, &name)?;
+    plan_lock::hold(window.app_handle(), &dogear, &project, &name)?;
     let answer = answer.as_ref().map(|said| (said.verdict, said.text.as_str()));
     dogear.store.answer_steps(&project, &name, &keys, answer, go_on)?;
-    changed(&app)
+    same_plan::went(&window, &dogear, &project, &name);
+    moved(window.app_handle())
 }
 
 /// What's wrong at a step, typed in the notebook.
@@ -78,9 +80,16 @@ pub fn wrong_at_step(
 }
 
 #[tauri::command(async)]
-pub fn go_to_step(app: AppHandle, dogear: State<'_, Dogear>, project: String, name: String, key: String) -> Result<()> {
+pub fn go_to_step(
+    window: WebviewWindow,
+    dogear: State<'_, Dogear>,
+    project: String,
+    name: String,
+    key: String,
+) -> Result<()> {
     dogear.store.go_to_step(&project, &name, &key)?;
-    changed(&app)
+    same_plan::went(&window, &dogear, &project, &name);
+    moved(window.app_handle())
 }
 
 /// Who tests the plan: `anyone`, `everyone` or a person's number.
@@ -164,7 +173,14 @@ pub fn plan_guide(dogear: State<'_, Dogear>, project: String) -> Result<PathBuf>
     dogear.store.plan_guide(&project)
 }
 
+/// Something about the plans or the notes changed, for both windows.
 pub fn changed(app: &AppHandle) -> Result<()> {
+    same_plan::read_again(app, &app.state::<Dogear>());
+    moved(app)
+}
+
+/// The same, once the small box knows of it.
+pub fn moved(app: &AppHandle) -> Result<()> {
     let app = app.clone();
     thread::spawn(move || {
         app.state::<Dogear>().changed(&app);

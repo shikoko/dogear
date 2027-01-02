@@ -39,6 +39,8 @@ export function Notebook() {
   const look = useNoteLook();
   const [wikiLook, setWikiLook] = useState(EVERY_PAGE);
   const [caseLook, onCaseLook] = useCaseLook();
+  /** How many times the small box had gone on to another plan, when that was last looked at. */
+  const [followed, setFollowed] = useState<number>();
   const { change, films, pages, cases } = all;
   const projects = now && notes && plans ? projectsOf(now.settings, notes, plans, [...people.now.projects, ...pages]) : [];
   const [project, chooseProject] = useProject(projects);
@@ -68,6 +70,13 @@ export function Notebook() {
   const onBack = () => places.back(before?.keep ?? 0);
   const back = spots.length > 0 ? { to: before?.name ?? nameOfPlace(place), is: before?.spot.is, onBack } : null;
   const going = goingFrom({ places, at, plans, look, change });
+  const { inBox } = now;
+  const times = inBox?.times ?? 0;
+  if (followed !== times) {
+    setFollowed(times);
+    const its = followed === undefined ? undefined : plans.find((it) => it.project === inBox?.project && it.name === inBox.plan);
+    if (its && going.along(its) && project && project.folder !== its.project) chooseProject(its.project);
+  }
   // The round is over once you leave with nothing left to check.
   if (look.done.length > 0 && list.of("check").length === 0 && !opened.some((it) => it.is === "note" && it.among === "check")) look.setDone([]);
   const problems = [problem, uncounted, now.settingsProblem, now.shortcutProblem, now.recordingProblem].filter(Boolean);
