@@ -3,9 +3,19 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 /** What to do for each key, by `event.key` in small letters. Ctrl+Z is "ctrl+z". */
 export type Keys = Record<string, () => void>;
 
-/** Does things for keys anywhere in the window, but never while you're typing. Null for no keys. */
-export function useKeys(keys: Keys | null) {
+/** What's asking something. Until it's answered, no other keys do anything. */
+const asking: object[] = [];
+
+/** Does things for keys anywhere in the window, but never while you're typing. Null for no keys. With `asks`, the others
+ *  wait for these. */
+export function useKeys(keys: Keys | null, asks = false) {
   const now = useRef(keys);
+  const has = asks && keys !== null;
+  useLayoutEffect(() => {
+    if (!has) return;
+    asking.push(now);
+    return () => void asking.splice(asking.indexOf(now), 1);
+  }, [has]);
   // At once, or a key that's pressed the moment something shows would still do what it did before.
   useLayoutEffect(() => {
     now.current = keys;
@@ -24,6 +34,7 @@ export function useKeys(keys: Keys | null) {
       if (event.key === "Enter" && event.repeat) event.preventDefault();
       if (event.altKey || event.metaKey || event.shiftKey) return;
       const name = event.key.toLowerCase();
+      if (asking.length > 0 && asking.at(-1) !== now) return;
       const action = now.current?.[event.ctrlKey ? `ctrl+${name}` : name];
       if (!action) return;
       // Space would also press the button you clicked last, and a letter would be typed in what opens.

@@ -28,14 +28,16 @@ export function Strip() {
 }
 
 /** Where a test run is. */
-function InRun({ at, of, title, shortcut }: NonNullable<Told["step"]> & Pick<Told, "shortcut">) {
-  const state = at === 0 ? "worked" : "running";
+function InRun({ at, of, title, back = false, shortcut }: NonNullable<Told["step"]> & Pick<Told, "shortcut">) {
+  const isOver = at === 0 && !back;
+  const state = isOver ? "worked" : "running";
+  const [name, words] = back ? ["Your story is coming back", "Leave the app open"] : isOver ? ["The test run is over", "Dogear has the films"] : [`Step ${at} of ${of}`, title];
   return (
     <main className={`told is-${state}`} role="status">
       <RunDots state={state} small />
       <span className="says">
-        <b>{at === 0 ? "The test run is over" : `Step ${at} of ${of}`}</b>
-        <span className="its-title">{at === 0 ? "Dogear has the films" : title}</span>
+        <b>{name}</b>
+        <span className="its-title">{words}</span>
       </span>
       {at > 0 && shortcut && (
         <>

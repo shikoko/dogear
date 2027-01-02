@@ -22,11 +22,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function open() {
+function open(shown = walk) {
   const user = userEvent.setup();
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   const running = [{ project: "Lantern", version: "", runsCommands: ["day", "shop"] }];
-  render(<StepBox plan={plan(walk)} checks={null} version="" shortcut="Alt+A" running={running} draft={undefined} onDraft={() => {}} fresh={false} onChanged={async () => {}} onClose={onClose} />);
+  render(<StepBox plan={plan(shown)} checks={null} version="" shortcut="Alt+A" running={running} draft={undefined} onDraft={() => {}} fresh={false} onChanged={async () => {}} onClose={onClose} />);
   return user;
 }
 
@@ -106,4 +106,18 @@ describe("a command that the app refuses", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(NO);
     expect(plans.backToApp).not.toHaveBeenCalled();
   });
+});
+
+it("asks before it starts something over, and no other key does anything meanwhile", async () => {
+  const user = open({ on: "Walk", sections: [{ name: "", about: "", steps: [step("Walk", { commands: ["shop reset", "day 14:30"] })] }] });
+  await user.keyboard("1");
+  expect(screen.getByRole("alert").textContent).toBe("shop reset resets something in the app. Is that fine?");
+  await user.keyboard("2{Enter}{ArrowRight}");
+  expect(api.runInApp).not.toHaveBeenCalled();
+  expect(plans.answerStep).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "N No" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  await user.keyboard("1y");
+  expect(await screen.findByRole("button", { name: "shop reset worked" })).toBeTruthy();
+  expect(api.runInApp.mock.calls).toEqual([["Lantern", "shop reset", true]]);
 });

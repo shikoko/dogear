@@ -14,16 +14,23 @@ export interface Asking {
   answer: (yes: boolean) => void;
 }
 
-/** `press` is for the button that starts it, and `asking` is there while you haven't answered. */
-export function useSure(questions: Question[], start: () => void): { press: () => void; asking: Asking | undefined } {
+/** `press` is for the button that starts it, and `asking` is there while you haven't answered. Once it starts, the app first
+ *  puts your story aside, and until it has, `isStarting`. */
+export function useSure(questions: Question[], start: () => Promise<void>): { press: () => void; asking: Asking | undefined; isStarting: boolean } {
   /** What you were asked. If the plan says something else by now, you're asked again. */
   const [asked, setAsked] = useState("");
+  const [isStarting, setStarting] = useState(false);
   const now = questions.map(({ words }) => words).join("\n");
   const isAsking = asked !== "" && asked === now;
+  function begin() {
+    if (isStarting) return;
+    setStarting(true);
+    void start().finally(() => setStarting(false));
+  }
   function answer(yes: boolean) {
     setAsked("");
-    if (yes) start();
+    if (yes) begin();
   }
   useKeys(isAsking ? { y: () => answer(true), n: () => answer(false) } : null);
-  return { press: () => (now ? setAsked(now) : start()), asking: isAsking ? { questions, answer } : undefined };
+  return { press: () => (now ? setAsked(now) : begin()), asking: isAsking ? { questions, answer } : undefined, isStarting };
 }

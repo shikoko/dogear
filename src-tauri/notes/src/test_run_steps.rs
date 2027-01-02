@@ -8,6 +8,11 @@ use crate::plan_lines::time_in;
 use crate::plan_parts::What;
 use crate::plans::ListedPlan;
 
+/// An app that has a story puts it aside with the one before a run, and brings it back with the other after it. Dogear gives
+/// them by itself (story_kept.rs), so they're never in a plan.
+pub const KEEP: &str = "story keep";
+pub const BACK: &str = "story back";
+
 /// If the step doesn't say how long something takes.
 const A_MOMENT: Duration = Duration::from_secs(5);
 const A_WHILE: Duration = Duration::from_secs(60);
@@ -67,6 +72,15 @@ impl Task {
     }
 }
 
+fn is(command: &str, other: &str) -> bool {
+    command.split_whitespace().map(str::to_lowercase).eq(other.split(' '))
+}
+
+/// Dogear gives it by itself.
+pub fn is_for_the_story(command: &str) -> bool {
+    is(command, KEEP) || is(command, BACK)
+}
+
 /// What the app does of these, and the commands that it doesn't run. Nothing if it does none: then it's for your hands.
 pub fn done_by(tasks: Vec<Task>, does: impl Fn(&Task) -> bool) -> (Vec<Task>, Vec<String>) {
     let (does, left): (Vec<_>, Vec<_>) = tasks.into_iter().partition(|task| task.command().is_none() || does(task));
@@ -108,6 +122,16 @@ impl ListedPlan {
 mod tests {
     use super::*;
     use crate::plan::read;
+
+    #[test]
+    fn the_storys_own_commands_are_known() {
+        for command in ["story keep", "Story  Back ", "STORY KEEP"] {
+            assert!(is_for_the_story(command), "{command}");
+        }
+        for command in ["story is kept", "story", "story keep now", "keep story", ""] {
+            assert!(!is_for_the_story(command), "{command}");
+        }
+    }
 
     #[test]
     fn a_step_says_how_long_to_wait() {

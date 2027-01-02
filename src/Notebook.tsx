@@ -12,6 +12,7 @@ import { OnPage } from "./OnPage";
 import { notNow, seenOut } from "./peopleApi";
 import { ProjectSwitch } from "./ProjectSwitch";
 import { Settings, type SettingsPage } from "./Settings";
+import { StoryAside } from "./StoryAside";
 import { nameOfPlace, Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { WayBack } from "./useBack";
@@ -119,6 +120,9 @@ export function Notebook() {
         <p className="problem" role="alert" key={words}>
           {words}
         </p>
+      ))}
+      {now.storiesAside?.map((aside) => (
+        <StoryAside key={aside.project} aside={aside} change={change} />
       ))}
       {people.now.out.length > 0 && (
         <div className="problem is-news" role="status">

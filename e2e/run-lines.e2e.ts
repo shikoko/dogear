@@ -20,7 +20,7 @@ const ring = step("Ring the bell until the town is awake", {
 const lamps = step("Light every lamp on the quay", { commands: Array.from({ length: 40 }, (_, at) => `lamp on ${at + 1}`) });
 const SAYS = { "bell count": "4", "people where ana": "Bakery", "door is open bakery": "no" };
 const plans = (on: string, run?: TestRun) => [{ ...PLAN, project: "Lantern", begun: true, answers: {}, before: {}, on, sections: [{ name: "Morning", about: "", steps: [ring, lamps] }], ...(run && { run }) }];
-const overview = { ...OVERVIEW, running: [{ project: "Lantern", version: PLAN.version, takesYouThere: true, runsCommands: ["bell", "door", "people", "lamp"] }] };
+const overview = { ...OVERVIEW, running: [{ project: "Lantern", version: PLAN.version, takesYouThere: true, runsCommands: ["bell", "door", "people", "lamp", "story"] }] };
 
 /** What the run was started with. */
 const started = async (page: Page) => (await sent(page)).find(([command]) => command === "start_test_run")?.[1];
@@ -58,7 +58,7 @@ for (const width of [900, 1240]) {
     expect(await started(page)).toBeUndefined();
     await page.keyboard.press("y");
     await expect(page.locator(".alone")).toContainText("Dogear is doing this step");
-    expect(await started(page)).toMatchObject({ step: ring.key, seen: [SURE, "bell ring (5 times)", "door is open bakery", "bell count", "people where ana"] });
+    expect(await started(page)).toMatchObject({ step: ring.key, seen: ["story keep", SURE, "bell ring (5 times)", "door is open bakery", "bell count", "people where ana", "story back"] });
   });
 
   test(`its films say how fast it ran and what was written down, in a window ${width} wide`, async ({ page }) => {

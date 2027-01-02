@@ -63,7 +63,8 @@ Under that you can say what it's about in a few sentences. Then come its steps, 
   [test run](#a-test-run-without-you). `Wait:` with a time, like `Wait: 10 s`, gives the app that long before the next one.
   ``Wait until: `door is open bakery`, 2 min`` is better if the app can tell when it's ready.
 - **Say what it undoes.** If its commands start a quest over, give the step a `Sure:` with a question. You're asked once, before a
-  run starts. [Writing a test plan](test-plans.md#whats-in-it) has that line, and also `Write down:` and `Repeat:`.
+  run starts. A command with the word `reset` in it is asked about without that too, and also when you press it yourself.
+  [Writing a test plan](test-plans.md#whats-in-it) has that line, and also `Write down:` and `Repeat:`.
 
 ## How one stands
 
@@ -100,13 +101,19 @@ places](telling-dogear.md#go-there).
 1. Tick the test cases and press **Run without you**. In a test plan it's behind the button with three dots, as **Run the whole
    plan without you**. You see every command that Dogear will give the app, and what's yours to do.
 2. Press **Start the run**, and leave the app in front. Nothing starts before that, and an AI can't press it. If steps undo
-   something of yours, like a quest, Dogear first asks you once for all of them, and starts when you say yes. A line over the
-   app says which step it's at. Your shortcut for the test plan stops it, which is Alt+A if you haven't changed it.
+   something of yours, like a quest, Dogear first asks you once for all of them, and starts when you say yes. It also asks if the
+   app can't keep your story safe. A line over the app says which step it's at. Your shortcut for the test plan stops it, which
+   is Alt+A if you haven't changed it.
 3. Once it's over, Dogear shows a picture of each step. Open one to play its film, and to say how the step went. The steps that
    were left for you are in a list under that.
 
 **Only the step you're on:** choose **Run this step without you** behind the button with three dots. You stay on the step, and the
 lines that Dogear leaves out are dimmed. Press **Start**, and the film is there once it's done. The films of the other steps stay.
+
+**Your story stays as it is,** if the app can [put it aside](telling-dogear.md#your-story-during-a-test-run). Dogear has it do that
+before the first step, and bring it back after the last. That also happens when you stop the run, or when something goes wrong. If
+the app can't put it aside right now, nothing starts, and you read why. If the app or Dogear was closed in the middle, the notebook
+offers to bring it back once both are open again.
 
 **What it does at a step:** the commands for the app's own console, the places, and each `Check:`, `Write down:` and `Repeat:`,
 one after another. It waits as long as a `Wait:` says, or a few seconds if that has no time. At a `Wait until:` it asks the app

@@ -58,6 +58,8 @@ mod speech_page;
 mod state;
 mod step_box;
 mod step_pictures;
+mod story;
+mod story_kept;
 mod strip;
 pub mod target;
 mod there;

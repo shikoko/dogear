@@ -10,6 +10,7 @@ use crate::running::Running;
 use crate::settings::{LONGEST, SHORTEST, Settings};
 use crate::shortcut::{self, Which};
 use crate::state::{Dogear, Recording};
+use crate::story::Aside;
 use crate::target::{self, Target};
 use crate::turns::lock;
 use crate::updates::{self, Update};
@@ -32,6 +33,8 @@ pub struct Overview {
     update: Update,
     /// The apps that are running and tell Dogear about themselves.
     running: Vec<Running>,
+    /// The stories that are still aside from a test run that was cut off.
+    stories_aside: Vec<Aside>,
 }
 
 #[tauri::command]
@@ -48,6 +51,7 @@ pub fn overview(app: AppHandle, dogear: State<'_, Dogear>) -> Overview {
         seconds_range: (SHORTEST, LONGEST),
         update: updates::now(&app),
         running: lock(&dogear.running).clone(),
+        stories_aside: dogear.stories.aside(),
     }
 }
 

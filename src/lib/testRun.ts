@@ -8,6 +8,7 @@ import { inFolder } from "./notes";
 import type { Numbered } from "./numbers";
 import type { Question } from "../useSure";
 import { linesOf, titleOf } from "./plans";
+import { isForTheStory, keepsStory, NOT_KEPT } from "./story";
 import { wayTo } from "./there";
 import { neededIn } from "./ways";
 
@@ -50,7 +51,7 @@ export const isOpen = (project: string, apps: Running[]) => apps.some((app) => a
 export const doesIn =
   (project: string, apps: Running[]) =>
   ({ command, place }: ToDo): boolean =>
-    !isOpen(project, apps) || (place ? wayTo(project, command, null, apps).goes : runsIn(project, command, apps));
+    !isForTheStory(command) && (!isOpen(project, apps) || (place ? wayTo(project, command, null, apps).goes : runsIn(project, command, apps)));
 
 export type Does = ReturnType<typeof doesIn>;
 
@@ -112,11 +113,17 @@ export const allOf = (steps: Step[], does: Does) =>
   });
 
 /** What these steps ask before the run starts, each once. */
-export function questionsOf(steps: Step[], does: Does): Question[] {
+function questionsOf(steps: Step[], does: Does): Question[] {
   const asking = steps.filter((step) => step.sure && partedAt(step, does).does.length > 0);
   const words = [...new Set(asking.map((step) => step.sure ?? ""))];
   return words.map((sure) => ({ words: sure, steps: steps.length > 1 ? asking.filter((step) => step.sure === sure).map(titleOf) : [] }));
 }
+
+/** The same, and first that your story isn't kept, if the app can't do that. */
+export const askedFirst = (project: string, apps: Running[], steps: Step[], does: Does): Question[] => [
+  ...(keepsStory(project, apps) ? [] : [{ words: NOT_KEPT, steps: [] }]),
+  ...questionsOf(steps, does),
+];
 
 /** There's something in it that Dogear can do by itself. */
 export const canRun = (plan: Plan) => everyOne(plan).some((step) => toDoAt(step).length > 0);

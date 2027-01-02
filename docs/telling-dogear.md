@@ -147,7 +147,7 @@ button **Copy spot**, and you paste the command in the app's console. With `take
 5. Dogear puts the app in front. If a step has more to do, the small box stays over the app and keeps the keyboard, so
    it has to work while the app isn't in front.
 
-Dogear waits 5 seconds for the answer. Then it deletes its file, and says that the app didn't answer. So answer as soon as
+Dogear waits 10 seconds for the answer. Then it deletes its file, and says that the app didn't answer. So answer as soon as
 you've moved, and don't wait until everything around has loaded.
 
 **Use the values in the file, and never run its text.** Read the numbers, also the ones in `goThere`, check that they're
@@ -181,8 +181,9 @@ there**, with other files:
    { "id": "1766662545123", "command": "day 14:30" }
    ```
    A button in the wiki can ask first whether you're sure, for something that can't be undone. So can a step of a test plan
-   before a test run starts, with `Sure:`. If you said yes, there's also `"sure": true` beside `command`, so the app needn't ask
-   again. An app that never asks can ignore it.
+   before a test run starts, with `Sure:`. Dogear also asks at every command of a step with the word `reset` in it, like `mill
+   reset`. If you said yes, there's also `"sure": true` beside `command`, so the app needn't ask again. An app that never asks
+   can ignore it.
 2. The app looks for that file twice a second, reads it and deletes it. If the file is more than 10 seconds old, it only
    deletes it.
 3. The app runs the command. The small box or the notebook has the keyboard meanwhile, so it has to work while the app
@@ -197,7 +198,7 @@ there**, with other files:
    `There's no time 27:00.` Dogear shows it, and copies the command, so that you can paste it. If a command only works typed
    in the console, say that: `It only works in the console.`
 
-Dogear waits 5 seconds for the answer. Then it deletes its file, and says that the app didn't answer. So answer as soon as the
+Dogear waits 10 seconds for the answer. Then it deletes its file, and says that the app didn't answer. So answer as soon as the
 command has started, and don't wait until all of its work is done. Dogear asks for one command at a time.
 
 In a [test run](test-cases.md#a-test-run-without-you) Dogear presses them for you, one after another, and the app is in front. It
@@ -214,7 +215,7 @@ command, and what it should say. Dogear compares the two, and shows whether it's
 - `said` is what you'd read in the console, up to 2,000 characters. It can be a text, a number, or `true` or `false`.
 - Give only the answer: `3`, and not `You have 3 loaves`. A `Check:` has to have the same words.
 - Put it in at the same moment as `id`, so wait for the answer before you write that the command ran. It has to be there within
-  the 5 seconds.
+  the 10 seconds.
 - For a `Wait until:` the answer is `yes` or `no`, or `true` or `false`. Dogear asks again every second until it's yes, so the
   command has to be quick and change nothing.
 - A `Write down:` keeps the answer as it is.
@@ -223,6 +224,27 @@ command, and what it should say. Dogear compares the two, and shows whether it's
   and call it wrong.
 - A few commands that only ask are worth adding for this, like how many of a thing you have, where a quest is, or whether a shop
   is open. They should change nothing.
+
+### Your story during a test run
+
+A test run changes things in the app: it starts quests over, moves you and spends what you have. An app with a story can put
+yours aside before that, and bring it back afterwards. It says so with `story` in its `runsCommands`. Then Dogear gives it these
+commands by itself, in the same file as any other, and you see them before you start the run:
+
+- **`story keep`, before the first step.** The app puts your story aside, as it is now. If it can't, it says why in `problem`.
+  Then the run doesn't start, and you read the reason.
+- **`story back`, after the last step,** and also if you stopped the run or something went wrong. The app brings your story back.
+  Answer as soon as that has begun, and leave `runsCommands` out until everything is open again. Dogear waits for that, for up
+  to 2 minutes, before it says that the run is over.
+- **`story is kept`, when Dogear first sees the app.** It only asks, and the app says `yes` or `no` in `said`. If the app or
+  Dogear was closed in the middle of a run, your story is still aside. The notebook then opens and offers to bring it back.
+
+The app has 15 seconds to answer each. Keep what you put aside on the disk, so that it's still there after the app was closed. If
+there's nothing to bring back, answer `story back` with a `problem` that has the words `no test run`, like `There's no test run
+on.` Dogear then knows that nothing is missing.
+
+If the app doesn't have `story`, Dogear says before each run that what it changes stays changed, and asks whether to start. An
+app with nothing to keep can have it too, and only answer.
 
 **Only run commands from a list of your own.** Any program on the computer can write that file. So never give its text to the
 engine's console, a terminal or anything else that runs whatever it's given. Split it into words and look the first one up in

@@ -277,6 +277,10 @@ function standIn(answers: Answers) {
     if (answers.others?.invitation && /^(join_project|not_now)$/.test(command)) answers.others.invitation = null;
     if (answers.others && command in answers.others) return answers.others[command];
     if (command === "overview") return answers.overview;
+    if (command === "bring_story_back" || command === "leave_story") {
+      if (answers.overview) answers.overview.storiesAside = [];
+      return changed();
+    }
     if (command === "notes") return structuredClone(notes);
     if (command === "fixed_notes") return answers.fixed ?? [];
     if (PLANS.test(command)) return plan(command, args);

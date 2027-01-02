@@ -242,7 +242,7 @@ in the small box, always with **T**.
     `go baker`, is a command for the app to run, as only the app knows where they are now (`wayTo` in `lib/there.ts`).
   - A note that the step checks has more about its place. So if the step's command is the same, the note's place is sent.
 - Only you can press it, as it moves you in a game you may be playing. There's no MCP tool for it.
-- An app that doesn't answer in 5 seconds isn't waited for, and Dogear takes its file away, so that nothing moves you later.
+- An app that doesn't answer in 10 seconds isn't waited for, and Dogear takes its file away, so that nothing moves you later.
 - The app's window comes to the front afterwards. For a note it's the one where you made it. For a step it's the one that's
   recorded, or else the one of your newest note, as Unreal's editor has a bigger window than the game that runs in it.
 - The button has the same name everywhere. The small box has all its keys on one line, so it's a short one. It was **Take
@@ -667,14 +667,23 @@ each step. Bogdan asked for it on 2027-01-01. `docs/test-cases.md` says what it 
   say how it went.
 - **What a run undoes is asked once, before it starts** (`Sure:`). Bogdan asked for that on 2027-01-02, as a quest was asked about at each
   step. The same question in several steps shows once. The page sends the questions with what it showed (`seen`), and only the
-  commands of steps that have one get `"sure": true`. By yourself, the app asks as it always did.
+  commands of steps that have one get `"sure": true`. By yourself, the app asks as it always did, but for what's next.
+- **A step's command with the word `reset` in it is always asked about,** before a run and also when you press it. Bogdan asked
+  for that on 2027-01-02, so that a plan can start one quest over. A step without a `Sure:` gets a question of Dogear's own (`plan_sure.rs`),
+  and the one at the command is `startsOver.ts`. The app gets `"sure": true` with it.
+- **Your story is put aside before a run and comes back after it** (`story_kept.rs`). Bogdan asked for that on 2027-01-02. Dogear
+  gives `story keep` and `story back` itself, and they can't be in a plan. They're in what you see before the start. If the app
+  can't put it aside, nothing starts. An app without `story` is asked about each time.
+  - It comes back however the run ends, and the run is only over once the app is open again. If the app closed, nobody can be
+    asked. So Dogear asks `story is kept` once it sees an app for the first time, and offers it in the notebook (`story.rs`).
+    That's the only thing that it asks an app by itself, and it changes nothing.
 - The frame rate of each step comes from the app's live file, twice a second (`run_speed.rs`). The average and the slowest second
   are kept with its film. What the app says while another window has the keyboard doesn't count, nor in the second after that.
 - The app is brought in front once, when it starts. If you go elsewhere the run goes on, as the app is recorded in its own window.
   It never records another one.
 - Its film comes from the same memory as a note's clip, which holds 45 seconds as long as the run goes on. So nothing is on the disk
   until a step is over. The films have 4 Mbit/s, which is about 23 MB for 45 seconds.
-- An app that's loading can take 15 seconds for an answer, and not 5. The run ends once it has said nothing for a minute, or
+- An app that's loading can take 15 seconds for an answer, and not 10. The run ends once it has said nothing for a minute, or
   its window is gone for 3 seconds (`run_in_app.rs`).
 - It's kept in `plans/<name>.run`: `run.json` and its files (`test_run.rs`). Only the last one is, as the films are big. What's
   wrong in it goes into notes, which stay.
@@ -1074,6 +1083,8 @@ The front end is in `src`. `npm run tauri dev` runs the app, and
   change. Also a table with hundreds of them on Bogdan's PC.
 - A test run in Feast of the Forgotten: how long a place takes to load. Its films were smooth, and the game looked fine meanwhile
   (Bogdan, 2027-01-02).
+- `story keep`, `story back` and `story is kept` with Feast of the Forgotten, and how long it takes until everything is open again.
+  On GitHub's Windows machine the test itself plays the app.
 - `Wait until:`, `Write down:`, `Repeat:` and `Sure:` in a run in Feast of the Forgotten, and its frame rate at each step.
 - `Check:` with Feast of the Forgotten, which doesn't give `said` yet. On GitHub's Windows machine the test itself plays the app.
 - A preview film from a real Claude, on Bogdan's PC. In Chromium, and in the real app on GitHub's Windows machine, a note had

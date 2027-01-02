@@ -49,6 +49,14 @@ export interface Overview {
   secondsRange: [number, number];
   update: Update;
   running: Running[];
+  /** The stories that are still aside from a test run that was cut off (story.rs). */
+  storiesAside?: Aside[];
+}
+
+export interface Aside {
+  project: string;
+  /** Why it isn't back yet, if Dogear tried. */
+  why: string;
 }
 
 /** An app that's running and tells Dogear about itself (running.rs). */
@@ -304,6 +312,10 @@ export const takeMeTo = (project: string, command: string, stays: boolean) =>
  * yes when you were asked about it, and the app is told so. */
 export const runInApp = (project: string, command: string, sure = false) =>
   unlessRefused(invoke<string | null>("run_in_app", { project, command, sure }));
+/** Has the app bring your story back after a run that was cut off. It's done once the app is open again. */
+export const bringStoryBack = (project: string) => invoke<void>("bring_story_back", { project });
+/** Dogear doesn't offer it again until the app or Dogear opens again. */
+export const leaveStory = (project: string) => invoke<void>("leave_story", { project });
 /** How a step's check went. */
 export type Compared = { refused: string | null; said: string; right: boolean };
 /** Has the app run the command of a check, and compares what it says with what it should say. It's kept at the plan's step, if

@@ -1,7 +1,8 @@
 import type { Running } from "./api";
-import { PartDots, PlayDots, StepDots } from "./dots";
+import { BookDots, PartDots, PlayDots, StepDots } from "./dots";
 import type { Does } from "./lib/testRun";
 import { isOpen, partedIn } from "./lib/testRun";
+import { keepsStory } from "./lib/story";
 import type { Plan, Step } from "./planApi";
 import { ToRunRow } from "./ToRunRow";
 
@@ -49,6 +50,22 @@ export function BeforeRun({ plan, app, running, does, at, yours }: Props) {
             )}
           </p>
         </li>
+        {runs.length > 0 && open && (
+          <li>
+            <BookDots small />
+            <p>
+              {keepsStory(plan.project, running) ? (
+                <>
+                  <b>Your story stays as it is.</b> Dogear gives <code>story keep</code> before the first step, and <code>story back</code> after the last.
+                </>
+              ) : (
+                <>
+                  <b>This version can&apos;t keep your story safe.</b> What the run changes stays changed.
+                </>
+              )}
+            </p>
+          </li>
+        )}
         {runs.length > 0 && (
           <li>
             <PartDots kind="do" small />

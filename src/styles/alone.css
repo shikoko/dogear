@@ -28,7 +28,7 @@
   color: var(--text-muted);
 }
 
-.alone small code {
+.alone :is(p, small) code {
   font: 500 0.95em var(--mono);
 }
 

@@ -59,6 +59,8 @@ export interface TestRun {
   of?: string[];
   /** You only chose those, so what the other steps have is from an earlier run. */
   part?: boolean;
+  /** Its steps are over, and the app is bringing your story back. */
+  back?: boolean;
   steps: RanStep[];
   /** Why it ended before its last step. The app closed, or didn't answer any more, or you stopped it or closed Dogear. */
   cut?: "closed" | "hung" | "stopped" | "quit";
@@ -71,7 +73,8 @@ type Which = Pick<Plan, "project" | "name">;
 const which = ({ project, name }: Which) => ({ project, name });
 
 /** Goes through its steps in the app, or through only this one, and films them. Only for when you press the button. `seen` is
- *  every command and place that's on the page, and the questions that you said yes to, so nothing else can run. */
+ *  every command and place that's on the page, the ones for your story, and the questions that you said yes to, so nothing
+ *  else can run. */
 export const startTestRun = (plan: Which, seen: string[], step?: string) => invoke<void>("start_test_run", { ...which(plan), step, seen });
 export const stopTestRun = () => invoke<void>("stop_test_run");
 /** What the app wrote in its log at a step: up to 2,000 lines, from a few before the first error. */

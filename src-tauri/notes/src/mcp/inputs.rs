@@ -203,6 +203,9 @@ pub struct SendPlan {
     /// - `Sure: This starts the baker's quest over. Is that fine?` is for a step whose commands undo something of theirs, like
     ///   a quest's progress. Before a run without them starts, Dogear asks it once for all the steps that have it, and the app
     ///   then doesn't ask again. Write the same words in each of those steps. It's a yes or no question, one for each step.
+    ///   A command with the word `reset` in it, like `mill reset`, is asked about without it too, and also when they press it.
+    /// - Never write `story keep` or `story back`. Dogear gives them by itself, before and after a run without them, so that
+    ///   their story in the app stays as it is.
     ///
     /// If they can't test it yet, never write a first step that says to wait. Say why on a line under the title, like
     /// `Not ready: a fix is being merged`. They see that instead of the steps, until `change_plan` says `ready` or you send

@@ -67,6 +67,15 @@
   color: var(--text);
 }
 
+/* What a command or a button asks first. It's under all that scrolls. */
+.now > .part.asks {
+  padding-bottom: 8px;
+}
+
+.now > .part.asks p {
+  margin: 0;
+}
+
 /* In the middle of the first line. */
 .now .part > .dots {
   margin-top: 3px;

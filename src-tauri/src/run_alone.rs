@@ -1,6 +1,7 @@
 //! A test run: Dogear goes through the steps of a test plan by itself in the running app, and films each. You press the
 //! button once you've seen every command, and nothing else can start one: an AI can't, and there's no MCP tool for it. It
-//! only gives the app's own commands and places, and never one for a terminal. It answers no step: that's yours.
+//! only gives the app's own commands and places, and never one for a terminal. It answers no step: that's yours. Your story
+//! is put aside before it starts, and comes back at the end (story_kept.rs).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -20,15 +21,16 @@ use crate::run_line::hidden;
 use crate::running::{self, Running};
 use crate::says_error::says_error;
 use crate::state::Dogear;
+use crate::story_kept::{Its, NOT_KEPT};
 use crate::target::{self, Target};
 use crate::test_run::Starts;
-use crate::test_run_steps::{Task, done_by, tasks};
+use crate::test_run_steps::{BACK, KEEP, Task, done_by, is_for_the_story, tasks};
 use crate::there::{has_numbers, usual_window};
 use crate::turns::lock;
 
 const LOOK_EVERY: Duration = Duration::from_millis(50);
-/// How long Dogear waits for it to end when you quit.
-const QUITTING: Duration = Duration::from_secs(3);
+/// How long Dogear waits for it to end when you quit. Your story is given back in it, too.
+const QUITTING: Duration = Duration::from_secs(8);
 /// How many lines of the log you get at once, and how many of them are before the first error.
 const PAGE: usize = 2000;
 const BEFORE_AN_ERROR: usize = 200;
@@ -42,6 +44,8 @@ pub struct Going {
     pub name: String,
     /// You stopped it.
     pub stop: AtomicBool,
+    /// Dogear closes, so there's no time to see the app open again.
+    pub leaves: AtomicBool,
 }
 
 impl Alone {
@@ -67,6 +71,7 @@ impl Alone {
     /// Before Dogear closes.
     pub fn stop_and_wait(&self) {
         let asked = Instant::now();
+        lock(&self.0).iter().for_each(|going| going.leaves.store(true, Ordering::Release));
         while self.stop() && asked.elapsed() < QUITTING {
             thread::sleep(LOOK_EVERY);
         }
@@ -87,12 +92,15 @@ pub struct Todo {
 /// The app does this by itself. lib/testRun.ts says the same, so that you see it before you start.
 pub fn does(app: &Running, task: &Task) -> bool {
     let takes = |command: &String| app.takes_you_there && has_numbers(command);
-    task.command().is_some_and(|command| app.runs(command) || (matches!(task, Task::Go(_)) && takes(command)))
+    task.command().is_some_and(|command| {
+        !is_for_the_story(command) && (app.runs(command) || (matches!(task, Task::Go(_)) && takes(command)))
+    })
 }
 
 /// You pressed the button, for the whole plan or for one step. `seen` is every command and place that was on the page
-/// then, in order, and before the ones of a step the question that you said yes to. A plan that changed since has to be
-/// looked at again, and so has an app that runs something else.
+/// then, in order, and before the ones of a step the question that you said yes to. The ones for your story are round them,
+/// or first that the app has none. A plan that changed since has to be looked at again, and so has an app that runs something
+/// else.
 #[tauri::command(async)]
 pub fn start_test_run(
     app: AppHandle,
@@ -115,7 +123,8 @@ pub fn start_test_run(
     };
     let mut chosen = plan.steps_alone().0;
     chosen.retain(|it| step.as_ref().is_none_or(|step| *step == it.key));
-    let steps = todo(&chosen, |task| does(&app_now, task), &seen)?;
+    let keeps = app_now.runs(KEEP);
+    let steps = todo(&chosen, |task| does(&app_now, task), round_the_story(keeps, &seen).ok_or_else(has_changed)?)?;
     let window = window_of(pid, &usual_window(&dogear, &project))
         .ok_or_else(|| Error::said(format!("{its_name} has no window to film.")))?;
     let going = {
@@ -123,20 +132,30 @@ pub fn start_test_run(
         if now.is_some() {
             return Err(Error::said("A test run is going on already. Stop it, or wait until it ends."));
         }
-        let going = Arc::new(Going { project, name, stop: AtomicBool::new(false) });
+        let going = Arc::new(Going { project, name, stop: AtomicBool::new(false), leaves: AtomicBool::new(false) });
         *now = Some(going.clone());
         going
     };
+    // First of all: the films of the last run are still there if it can't start.
+    let its = Its { live: &live, pid, name: &its_name };
+    if keeps && let Err(why) = its.keep() {
+        dogear.stories.look_again(pid);
+        dogear.alone.is_over();
+        return Err(why);
+    }
     let of = steps.iter().map(|step| step.key.clone()).collect();
     let starts = Starts { of, part: step.is_some(), version: running::version(&settings, &going.project) };
     match dogear.store.begin_test_run(&going.project, &going.name, starts, Local::now()) {
         Ok(folder) => {
-            let run =
-                InApp { app: app.clone(), going, name: its_name, live, pid, window, folder, at: AtStep::default() };
+            let at = AtStep::default();
+            let run = InApp { app: app.clone(), going, name: its_name, live, pid, window, keeps, folder, at };
             thread::spawn(move || run.go(&steps));
             Ok(())
         }
         Err(problem) => {
+            if keeps {
+                dogear.stories.came_back(pid, &going.project, its.back(&settings, || false));
+            }
             dogear.alone.is_over();
             Err(problem)
         }
@@ -159,6 +178,19 @@ pub fn printed_in_run(dogear: State<'_, Dogear>, project: String, name: String, 
     Ok(lines.map(|(at, text)| Line { number: from + at, error: says_error(&text), text }).collect())
 }
 
+fn has_changed() -> Error {
+    Error::said("What the run would do has changed. Look at it again before you start it.")
+}
+
+/// What you saw between the two commands for your story. If the app has none, you said yes to that first.
+fn round_the_story(keeps: bool, seen: &[String]) -> Option<&[String]> {
+    match seen {
+        [first, all @ .., last] if keeps && first == KEEP && last == BACK => Some(all),
+        [first, all @ ..] if !keeps && first == NOT_KEPT => Some(all),
+        _ => None,
+    }
+}
+
 fn todo(steps: &[&Step], does: impl Fn(&Task) -> bool, seen: &[String]) -> Result<Vec<Todo>> {
     let title = |step: &Step| Some(step.title.clone()).filter(|it| !it.is_empty()).unwrap_or(step.in_words(", "));
     let todo = |step: &&Step| {
@@ -177,7 +209,7 @@ fn todo(steps: &[&Step], does: impl Fn(&Task) -> bool, seen: &[String]) -> Resul
         return Err(Error::said(words));
     }
     if !shown.eq(seen.iter().cloned()) {
-        return Err(Error::said("What the run would do has changed. Look at it again before you start it."));
+        return Err(has_changed());
     }
     Ok(all)
 }
@@ -230,6 +262,30 @@ mod tests {
     }
 
     #[test]
+    fn you_see_that_your_story_is_kept_or_that_it_is_not() {
+        let round = |keeps, seen: &[&str]| {
+            let seen: Vec<_> = seen.iter().map(ToString::to_string).collect();
+            round_the_story(keeps, &seen).map(<[String]>::to_vec)
+        };
+        assert_eq!(round(true, &["story keep", "day", "story back"]), Some(vec!["day".into()]));
+        assert_eq!(round(false, &[NOT_KEPT, "day"]), Some(vec!["day".into()]));
+        for (keeps, seen) in [
+            (true, &["day"][..]),
+            (true, &["story keep", "day"]),
+            (true, &[NOT_KEPT, "day"]),
+            (false, &["story keep", "day", "story back"]),
+            (false, &["day"]),
+            (false, &[]),
+        ] {
+            assert_eq!(round(keeps, seen), None, "{keeps} {seen:?}");
+        }
+        // A plan can't have them.
+        let app = Running { runs_commands: vec!["story".into()], ..Running::default() };
+        let gives = |command: &str| does(&app, &Task::Give(command.into()));
+        assert!(gives("story is kept") && !gives("story keep") && !gives("story back"));
+    }
+
+    #[test]
     fn what_the_app_does_not_run_is_not_asked_for() {
         let plan = read(
             "# Rain\n\n- Rain [id: rain]\n  There: `go 1 2 3`\n  Do: `fps on`\n  Do: `Weather rain`\n- Numbers\n  Do: `fps on`\n",
@@ -254,7 +310,8 @@ mod tests {
     fn one_goes_on_at_a_time() {
         let alone = Alone::default();
         assert!(!alone.stop() && !alone.is_on());
-        let going = Going { project: "Town".into(), name: "rain".into(), stop: AtomicBool::new(false) };
+        let [stop, leaves] = [false, false].map(AtomicBool::new);
+        let going = Going { project: "Town".into(), name: "rain".into(), stop, leaves };
         *lock(&alone.0) = Some(Arc::new(going));
         assert!(alone.is_on() && alone.is_of("Town", "rain") && !alone.is_of("Town", "snow"));
         assert!(alone.stop());
